@@ -149,7 +149,6 @@
                 "yesterday": "أمس"
             },
             "page_qr_code": {
-                "page_url": "رابط الصفحة",
                 "qr_tooltip": "عرض رمز QR"
             },
             "password_score": {
@@ -239,8 +238,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "لم يتم العثور على نتائج.",
-            "shortcut_hint": "استخدم مفاتيح الأرقام لتحديد إجراء بسرعة."
+            "no_results": "لم يتم العثور على نتائج."
         },
         "search": {
             "filter": {
@@ -258,8 +256,7 @@
                 "toast": {
                     "already_creating": "يتم إنشاء وسم بالفعل",
                     "create_failed": "تعذر إنشاء الوسم",
-                    "create_success": "تم إنشاء الوسم",
-                    "tag_name_too_long": "يجب ألا يتجاوز اسم الوسم 50 حرفًا"
+                    "create_success": "تم إنشاء الوسم"
                 }
             },
             "selector": {
@@ -714,13 +711,10 @@
     "scanner": {
         "barcode_detected_message": "تم اكتشاف باركود المنتج",
         "barcode_fetch_data": "جلب بيانات المنتج",
-        "error": "حدث خطأ أثناء المسح",
         "invalid_url": "رابط الباركود غير صالح",
-        "no_sources": "لا توجد مصادر فيديو متاحة",
         "permission_denied": "تم رفض إذن الكاميرا، يُرجى السماح بالوصول إلى الكاميرا من إعدادات المتصفح",
         "select_video_source": "اختر مصدر فيديو",
-        "title": "الماسح",
-        "unsupported": "واجهة Media Stream API غير مدعومة دون HTTPS"
+        "title": "الماسح"
     },
     "scanner_ar": {
         "ar_mode": "وضع الواقع المعزز",

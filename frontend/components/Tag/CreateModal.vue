@@ -6,7 +6,7 @@
         :trigger-focus="focused"
         :autofocus="true"
         :label="$t('components.tag.create_modal.tag_name')"
-        :max-length="50"
+        :max-length="255"
         :min-length="1"
         :required="true"
       />
@@ -109,8 +109,8 @@
     }
     const name = form.name.trim();
     if (!name) return;
-    if (utf8Length(name) > 50) {
-      toast.error(t("components.tag.create_modal.toast.tag_name_too_long"));
+    if (utf8Length(name) > 255) {
+      toast.error(t("components.tag.selector.name_too_long"));
       return;
     }
 

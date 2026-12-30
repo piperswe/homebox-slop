@@ -16,9 +16,9 @@ const eventKey = "homebox:viewer-attachment-deleted";
 export function onViewerAttachmentDeleted(handler: (target: AttachmentTarget) => void) {
   const bus = useEventBus<AttachmentDeleted>(eventKey);
   const auth = useAuthContext();
-  const prefs = useViewPreferences();
+  const collection = useCurrentCollection();
   bus.on(event => {
-    if (event.session === auth.sessionVersion && event.tenant === (prefs.value.collectionId ?? null)) handler(event);
+    if (event.session === auth.sessionVersion && event.tenant === collection.value) handler(event);
   });
 }
 
@@ -29,9 +29,9 @@ export function useAttachmentViewerDeletion(
   const { t } = useI18n();
   const confirm = useConfirm();
   const { activeDialog, closeDialog } = useDialog();
-  const prefs = useViewPreferences();
+  const collection = useCurrentCollection();
   const auth = useAuthContext();
-  let openedTenant = prefs.value.collectionId ?? null;
+  let openedTenant = collection.value;
   let openedSession = auth.sessionVersion;
   const api = useUserApi(null);
   const bus = useEventBus<AttachmentDeleted>(eventKey);
@@ -43,7 +43,7 @@ export function useAttachmentViewerDeletion(
   };
   const opened = () => {
     invalidate();
-    openedTenant = prefs.value.collectionId ?? null;
+    openedTenant = collection.value;
     openedSession = auth.sessionVersion;
   };
   watch(
@@ -62,7 +62,7 @@ export function useAttachmentViewerDeletion(
     const tenant = openedTenant;
     const session = openedSession;
     const targetKey = key(target);
-    const sameContext = () => auth.sessionVersion === session && (prefs.value.collectionId ?? null) === tenant;
+    const sameContext = () => auth.sessionVersion === session && collection.value === tenant;
     const current = () =>
       activeDialog.value === dialogId && generation === start && key(selected()) === targetKey && sameContext();
     if (!target.itemId || !target.attachmentId || !current() || pending.has(targetKey)) return;

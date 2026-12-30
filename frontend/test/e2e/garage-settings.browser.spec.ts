@@ -1114,7 +1114,7 @@ test("entity type location conversions discard hidden templates and keep literal
   await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
   const create = page.getByRole("dialog", { name: "Add item type" });
   await create.getByRole("textbox", { name: /^Name(?: |$)/ }).fill("menu.home");
-  await create.getByRole("combobox", { name: "Template (Optional)" }).click();
+  await create.getByRole("combobox", { name: "Template (optional)" }).click();
   await page.getByRole("option", { name: template.name }).click();
   await toggle.check();
   const response = page.waitForResponse(

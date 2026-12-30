@@ -207,7 +207,6 @@
                 "yesterday": "ontem"
             },
             "page_qr_code": {
-                "page_url": "URL da Página",
                 "qr_tooltip": "Mostrar Código QR"
             },
             "password_score": {
@@ -317,8 +316,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nenhum resultado encontrado.",
-            "shortcut_hint": "Use as teclas numéricas para selecionar rapidamente uma ação."
+            "no_results": "Nenhum resultado encontrado."
         }
     },
     "global": {
@@ -635,13 +633,10 @@
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",
         "barcode_fetch_data": "Buscar dados do produto",
-        "error": "Ocorreu um erro ao digitalizar",
         "invalid_url": "URL de código de barras inválido",
-        "no_sources": "Sem fontes de vídeo disponíveis",
         "permission_denied": "Permissão da câmara negada. Permita o acesso à câmara nas definições do navegador",
         "select_video_source": "Escolha uma fonte de vídeo",
-        "title": "Leitor",
-        "unsupported": "A API Media Stream não é suportada sem HTTPS"
+        "title": "Leitor"
     },
     "tools": {
         "actions": "Ações de Inventário",

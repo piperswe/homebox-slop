@@ -208,7 +208,6 @@
                 "yesterday": "вчера"
             },
             "page_qr_code": {
-                "page_url": "URL-адрес страницы",
                 "qr_tooltip": "Показать QR-код"
             },
             "password_score": {
@@ -321,8 +320,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Результаты не найдены.",
-            "shortcut_hint": "Используйте цифровые клавиши, чтобы быстро выбрать действие."
+            "no_results": "Результаты не найдены."
         },
         "search": {
             "filter": {
@@ -340,8 +338,7 @@
                 "toast": {
                     "already_creating": "Метка уже создана",
                     "create_failed": "Невозможно создать метку",
-                    "create_success": "Метка создана",
-                    "tag_name_too_long": "Имя метки не может быть длиннее 50-ти символов"
+                    "create_success": "Метка создана"
                 }
             },
             "selector": {
@@ -799,13 +796,10 @@
     "scanner": {
         "barcode_detected_message": "обнаружен штрих-код продукта",
         "barcode_fetch_data": "Получить данные о продукте",
-        "error": "Произошла ошибка при сканировании",
         "invalid_url": "Недействительный URL штрих-кода",
-        "no_sources": "Видеоисточники недоступны",
         "permission_denied": "Доступ к камере запрещён, пожалуйста, разрешите доступ к камере в настройках браузера",
         "select_video_source": "Выберите видеоисточник",
-        "title": "Сканер",
-        "unsupported": "Media Stream API не поддерживается без HTTPS"
+        "title": "Сканер"
     },
     "scanner_ar": {
         "ar_mode": "Режим AR",

@@ -149,7 +149,6 @@
                 "yesterday": "duh"
             },
             "page_qr_code": {
-                "page_url": "URL-a rûpelê",
                 "qr_tooltip": "Koda QR nîşan bide"
             },
             "password_score": {
@@ -239,8 +238,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Tu encam nehat dîtin.",
-            "shortcut_hint": "Ji bo hilbijartina bilez a çalakiyekê bişkojkên hejmaran bikar bîne."
+            "no_results": "Tu encam nehat dîtin."
         },
         "search": {
             "filter": {
@@ -258,8 +256,7 @@
                 "toast": {
                     "already_creating": "Etîket jixwe tê çêkirin",
                     "create_failed": "Etîket nehate çêkirin",
-                    "create_success": "Etîket hate çêkirin",
-                    "tag_name_too_long": "Navê etîketê divê ji 50 tîpan dirêjtir nebe"
+                    "create_success": "Etîket hate çêkirin"
                 }
             },
             "selector": {
@@ -714,13 +711,10 @@
     "scanner": {
         "barcode_detected_message": "barkoda hilberê hate dîtin",
         "barcode_fetch_data": "Daneyên hilberê bîne",
-        "error": "Di dema scannerkirinê de çewtiyek çêbû",
         "invalid_url": "URL-a barkodê nederbasdar e",
-        "no_sources": "Çavkaniyên vîdeoyê berdest tune ne",
         "permission_denied": "Destûra kamerayê hate redkirin; ji kerema xwe di mîhengên gerokê de destûra gihîştina kamerayê bide",
         "select_video_source": "Çavkaniyek vîdeoyê hilbijêre",
-        "title": "Scanner",
-        "unsupported": "API ya Media Stream bê HTTPS nayê piştgirîkirin"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Moda AR",

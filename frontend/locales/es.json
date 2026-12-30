@@ -207,7 +207,6 @@
         "yesterday": "ayer"
       },
       "page_qr_code": {
-        "page_url": "URL de página",
         "qr_tooltip": "Mostrar QR"
       },
       "password_score": {
@@ -326,8 +325,7 @@
       }
     },
     "quick_menu": {
-      "no_results": "Sin resultados.",
-      "shortcut_hint": "Usa las teclas numéricas para seleccionar rápidamente una acción."
+      "no_results": "Sin resultados."
     },
     "search": {
       "filter": {
@@ -345,8 +343,7 @@
         "toast": {
           "already_creating": "Ya se está creando una etiqueta",
           "create_failed": "No se ha podido crear la etiqueta",
-          "create_success": "Etiqueta creada",
-          "tag_name_too_long": "El nombre de la etiqueta no debe tener más de 50 caracteres"
+          "create_success": "Etiqueta creada"
         }
       },
       "selector": {
@@ -835,13 +832,10 @@
   "scanner": {
     "barcode_detected_message": "código de barras del producto detectado",
     "barcode_fetch_data": "Obtener datos del producto",
-    "error": "Se ha producido un error mientras se escaneaba",
     "invalid_url": "URL de código de barras inválido",
-    "no_sources": "No hay fuentes de vídeo disponibles",
     "permission_denied": "Permiso de cámara denegado, por favor, permite el acceso a la cámara en la configuración de tu navegador",
     "select_video_source": "Elige una fuente de vídeo",
-    "title": "Escaner",
-    "unsupported": "La API Media Stream no se puede utilizar sin HTTPS"
+    "title": "Escaner"
   },
   "scanner_ar": {
     "ar_mode": "Modo RA",

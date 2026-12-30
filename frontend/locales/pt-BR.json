@@ -207,7 +207,6 @@
                 "yesterday": "ontem"
             },
             "page_qr_code": {
-                "page_url": "URL da página",
                 "qr_tooltip": "Exibir o Código QR"
             },
             "password_score": {
@@ -300,8 +299,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nenhum resultado encontrado.",
-            "shortcut_hint": "Use as teclas numéricas para selecionar uma ação rapidamente."
+            "no_results": "Nenhum resultado encontrado."
         },
         "search": {
             "filter": {
@@ -319,8 +317,7 @@
                 "toast": {
                     "already_creating": "Tag já está sendo criada",
                     "create_failed": "Não deu pra criar a tag",
-                    "create_success": "Tag criada",
-                    "tag_name_too_long": "Nome da tag tem que ter 50 caracteres ou menos"
+                    "create_success": "Tag criada"
                 }
             },
             "selector": {
@@ -745,13 +742,10 @@
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",
         "barcode_fetch_data": "Buscar dados do produto",
-        "error": "Ocorreu um erro durante a digitalização",
         "invalid_url": "Código de barras inválido",
-        "no_sources": "Nenhuma fonte de vídeo disponível",
         "permission_denied": "Permissão de câmera negada, permita o acesso à câmera nas configurações do seu navegador",
         "select_video_source": "Escolha uma fonte de vídeo",
-        "title": "Scanner",
-        "unsupported": "A API do Fluxo de Mídia não é suportada sem o protocolo HTTPS"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Modo RA",

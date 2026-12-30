@@ -164,7 +164,6 @@
                 "yesterday": "ieri"
             },
             "page_qr_code": {
-                "page_url": "URL Pagină",
                 "qr_tooltip": "Afișați codul QR"
             },
             "password_score": {

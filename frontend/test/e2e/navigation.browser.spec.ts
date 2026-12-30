@@ -730,7 +730,7 @@ test("an item deleted before its editor has loaded leaves nothing of it on scree
   await page.goto(`/item/${ids.item}/edit`);
   const alert = main.getByRole("alert").filter({ hasText: "Failed to load item" });
   await expect(alert).toBeVisible();
-  await expect(title(page, "Cordless drill")).toBeVisible();
+  await expect(title(page, "Edit Cordless drill")).toBeVisible();
   await page.unroute(draft);
   await alert.getByRole("button", { name: "Try again" }).click();
   await expect(main.getByLabel(/^\W*Name/).first()).toHaveValue("Cordless drill");

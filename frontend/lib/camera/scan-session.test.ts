@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { BarcodeDecoderFatalError, type BarcodeDecoder, type DetectedBarcode } from "../scan/decoder";
 import type { ScanFrame } from "../scan/result";
+import { CameraPlaybackError } from "./problem";
 import { createScanSession } from "./scan-session";
 
 const sample: DetectedBarcode = {
@@ -210,6 +211,24 @@ describe("createScanSession", () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(decoders[0]!.decodeCalls).toBe(0);
     expect(onDetect).not.toHaveBeenCalled();
+  });
+
+  test("tells a picture that does not start from a camera that is refused", async () => {
+    const refusal = Object.assign(new Error("no"), { name: "NotAllowedError" });
+    const { session, requests } = harness();
+    const video = fakeVideo();
+    video.play.mockRejectedValue(refusal);
+    const cam = fakeStream();
+    const blocked = session.start({}, video as unknown as HTMLVideoElement, vi.fn());
+    requests[0]!.resolve(cam.stream);
+    const error = await blocked.catch(error => error);
+    expect(error).toBeInstanceOf(CameraPlaybackError);
+    expect(error).toMatchObject({ name: "NotAllowedError", cause: refusal });
+    expect(cam.stop).toHaveBeenCalled();
+
+    const refused = session.start({}, video as unknown as HTMLVideoElement, vi.fn());
+    requests[1]!.reject(refusal);
+    await expect(refused).rejects.toBe(refusal);
   });
 
   test("releases the camera and reports fatal decoder errors", async () => {

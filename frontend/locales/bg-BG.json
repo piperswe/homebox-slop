@@ -207,7 +207,6 @@
                 "yesterday": "вчера"
             },
             "page_qr_code": {
-                "page_url": "Адрес на страницата (URL)",
                 "qr_tooltip": "Показване на QR код"
             },
             "password_score": {
@@ -299,8 +298,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Няма намерени резултати.",
-            "shortcut_hint": "Използвайте цифровите клавиши за бърз избор на действие."
+            "no_results": "Няма намерени резултати."
         },
         "search": {
             "filter": {
@@ -318,8 +316,7 @@
                 "toast": {
                     "already_creating": "Вече се създава таг",
                     "create_failed": "Неуспешно създаване на таг",
-                    "create_success": "Тагът е създаден",
-                    "tag_name_too_long": "Името на тага не трябва да надвишава 50 знака"
+                    "create_success": "Тагът е създаден"
                 }
             },
             "selector": {
@@ -795,13 +792,10 @@
     "scanner": {
         "barcode_detected_message": "Разпознат е продуктов баркод",
         "barcode_fetch_data": "Извличане на данни за продукта",
-        "error": "Възникна грешка при сканирането",
         "invalid_url": "Невалиден URL адрес на баркода",
-        "no_sources": "Няма налични видеоизточници",
         "permission_denied": "Достъпът до камерата е отказан. Разрешете го в настройките на браузъра",
         "select_video_source": "Изберете видеоизточник",
-        "title": "Скенер",
-        "unsupported": "Media Stream API не се поддържа без HTTPS"
+        "title": "Скенер"
     },
     "scanner_ar": {
         "ar_mode": "AR режим",

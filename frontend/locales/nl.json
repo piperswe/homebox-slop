@@ -207,7 +207,6 @@
                 "yesterday": "gisteren"
             },
             "page_qr_code": {
-                "page_url": "Pagina URL",
                 "qr_tooltip": "QR-code weergeven"
             },
             "password_score": {
@@ -409,8 +408,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Geen resultaten gevonden.",
-            "shortcut_hint": "Gebruik de numerieke toetsen om snel een actie te selecteren."
+            "no_results": "Geen resultaten gevonden."
         },
         "search": {
             "filter": {
@@ -428,8 +426,7 @@
                 "toast": {
                     "already_creating": "Een tag wordt al aangemaakt",
                     "create_failed": "Kan tag niet aanmaken",
-                    "create_success": "Tag aangemaakt",
-                    "tag_name_too_long": "Tagnaam mag niet langer zijn dan 50 tekens"
+                    "create_success": "Tag aangemaakt"
                 }
             },
             "selector": {
@@ -905,13 +902,10 @@
     "scanner": {
         "barcode_detected_message": "productbarcode gedetecteerd",
         "barcode_fetch_data": "Productgegevens ophalen",
-        "error": "Tijdens het scannen is er een fout opgetreden",
         "invalid_url": "Ongeldige streepjescode",
-        "no_sources": "Geen videobronnen beschikbaar",
         "permission_denied": "Cameratoestemming geweigerd, geef toegang tot de camera in uw browserinstellingen",
         "select_video_source": "Kies een videobron",
-        "title": "Scanner",
-        "unsupported": "Mediastream-API wordt niet ondersteund zonder HTTPS"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "AR Mode",

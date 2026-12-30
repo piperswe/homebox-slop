@@ -156,7 +156,6 @@
                 "yesterday": "eilen"
             },
             "page_qr_code": {
-                "page_url": "Sivun URL",
                 "qr_tooltip": "Näytä QR-koodi"
             },
             "password_score": {
@@ -246,8 +245,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Tuloksia ei löytynyt.",
-            "shortcut_hint": "Valitse toiminto nopeasti numeronäppäimillä."
+            "no_results": "Tuloksia ei löytynyt."
         },
         "search": {
             "filter": {
@@ -263,8 +261,7 @@
                 "toast": {
                     "already_creating": "Luodaan jo tunnistetta",
                     "create_failed": "Tunnistetta ei voitu luoda",
-                    "create_success": "Tunniste luotu",
-                    "tag_name_too_long": "Tunnisteen nimi ei tule olla yli 50 merkkiä pitkä"
+                    "create_success": "Tunniste luotu"
                 }
             },
             "selector": {
@@ -680,13 +677,10 @@
     "scanner": {
         "barcode_detected_message": "Tuotteen viivakoodi tunnistettu",
         "barcode_fetch_data": "Hae tuotteen tiedot",
-        "error": "Skannattaessa tapahtui virhe",
         "invalid_url": "Virheellinen viivakoodin URL",
-        "no_sources": "Videolähteitä ei ole saatavilla",
         "permission_denied": "Kameran käyttöoikeus evätty. Hyväksy kameran käyttö selaimessasi",
         "select_video_source": "Valitse videolähde",
-        "title": "Skanneri",
-        "unsupported": "Media Stream API ei ole tuettu ilman HTTPS:ää"
+        "title": "Skanneri"
     },
     "tags": {
         "no_results": "Tunnisteita ei löytynyt",

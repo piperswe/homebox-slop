@@ -11,6 +11,7 @@ import {
   itemName,
   parseSession,
   sessionProblem,
+  sessionProblems,
   uploadPhotos,
   within,
   type DraftPhoto,
@@ -605,6 +606,7 @@ export function useQuickAdd() {
     active: computed(() => s.session.active),
     nextName: computed(() => itemName(s.session.config.baseName, s.session.config.nextNumber)),
     problem: computed(() => sessionProblem(s.session.config)),
+    problems: computed(() => sessionProblems(s.session.config)),
     reports: computed(() => {
       const stored = s.session.reports;
       const dropped = Object.values(s.heldReports).filter(held => !stored.some(r => r.saveId === held.saveId));

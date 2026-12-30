@@ -207,7 +207,6 @@
                 "yesterday": "vakar"
             },
             "page_qr_code": {
-                "page_url": "Puslapio URL",
                 "qr_tooltip": "Rodyti KR kodą"
             },
             "password_score": {
@@ -299,8 +298,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Rezultatų nerasta.",
-            "shortcut_hint": "Naudokite skaičių klavišus, kad greitai pasirinktumėte veiksmą."
+            "no_results": "Rezultatų nerasta."
         },
         "search": {
             "filter": {
@@ -318,8 +316,7 @@
                 "toast": {
                     "already_creating": "Jau kuriama žyma",
                     "create_failed": "Nepavyko sukurti žymos",
-                    "create_success": "Žyma sukurta",
-                    "tag_name_too_long": "Žymos pavadinimas negali viršyti 50 simbolių"
+                    "create_success": "Žyma sukurta"
                 }
             },
             "selector": {

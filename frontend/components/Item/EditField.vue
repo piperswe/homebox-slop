@@ -12,12 +12,18 @@
 </script>
 
 <template>
-  <div :id="`edit-${field.ref}`" class="scroll-mt-32 border-b px-4 pb-4 pt-2 last:border-b-0 sm:px-6">
+  <div
+    :id="`edit-${field.ref}`"
+    class="min-w-0 scroll-mt-32"
+    :class="{
+      'md:col-span-2': field.type === 'textarea' || field.type === 'markdown',
+      'md:flex md:min-h-10 md:items-center md:self-end': field.type === 'checkbox',
+    }"
+  >
     <FormTextArea
       v-if="field.type === 'textarea'"
       v-model="value"
       :label="$t(field.label)"
-      inline
       :max-length="field.maxLength"
       :min-length="field.minLength"
     />
@@ -32,7 +38,6 @@
       v-else-if="field.type === 'text'"
       v-model="value"
       :label="$t(field.label)"
-      inline
       type="text"
       :max-length="field.maxLength"
       :min-length="field.minLength"
@@ -44,9 +49,8 @@
       step="any"
       :min="field.min"
       :label="$t(field.label)"
-      inline
     />
-    <FormDatePicker v-else-if="field.type === 'date'" v-model="value" :label="$t(field.label)" inline />
-    <FormCheckbox v-else v-model="value" :label="$t(field.label)" inline />
+    <FormDatePicker v-else-if="field.type === 'date'" v-model="value" :label="$t(field.label)" />
+    <FormCheckbox v-else v-model="value" :label="$t(field.label)" />
   </div>
 </template>

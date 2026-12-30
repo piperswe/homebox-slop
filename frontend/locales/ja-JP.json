@@ -217,7 +217,6 @@
         "yesterday": "昨日"
       },
       "page_qr_code": {
-        "page_url": "ページ URL",
         "qr_alt": "このページのQRコード",
         "qr_tooltip": "QRコードを表示"
       },
@@ -587,7 +586,6 @@
         "choose": "テンプレートや枚数を選択…",
         "download_png": "ラベルをPNGでダウンロード",
         "more": "その他の印刷オプション",
-        "no_defaults": "クイック印刷には既定のテンプレートとサーバー印刷が必要です",
         "print_label": "ラベルを印刷",
         "quick_hint": "既定のテンプレートでラベルプリンターに1枚印刷します。",
         "quick_with": "{template}で印刷",
@@ -673,7 +671,6 @@
     },
     "quick_menu": {
       "no_results": "該当する操作がありません。",
-      "shortcut_hint": "数字キーで操作をすばやく選べます。",
       "title": "クイックメニュー"
     },
     "search": {
@@ -692,8 +689,7 @@
         "toast": {
           "already_creating": "タグを作成中です",
           "create_failed": "タグを作成できません",
-          "create_success": "タグを作成しました",
-          "tag_name_too_long": "タグ名は50文字以内にしてください"
+          "create_success": "タグを作成しました"
         }
       },
       "selector": {
@@ -1330,13 +1326,10 @@
   "scanner": {
     "barcode_detected_message": "製品のバーコードを検出しました",
     "barcode_fetch_data": "製品情報を取得",
-    "error": "スキャン中にエラーが発生しました",
     "invalid_url": "バーコードのURLが正しくありません",
-    "no_sources": "利用できるカメラがありません",
     "permission_denied": "カメラへのアクセスが拒否されました。設定でカメラへのアクセスを許可してください",
     "select_video_source": "カメラを選択",
-    "title": "スキャナー",
-    "unsupported": "Media Stream APIはHTTPSでないと利用できません"
+    "title": "スキャナー"
   },
   "tools": {
     "actions": "インベントリの操作",

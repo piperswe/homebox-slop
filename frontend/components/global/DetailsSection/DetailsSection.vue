@@ -4,7 +4,7 @@
       <div
         v-for="{ detail, key, url, rawText } in rows"
         :key="key"
-        class="group py-4 sm:grid sm:grid-cols-3 sm:items-baseline sm:gap-4 sm:px-6"
+        class="py-4 sm:grid sm:grid-cols-3 sm:items-baseline sm:gap-4 sm:px-6"
       >
         <dt class="text-sm font-medium">
           {{ detail.literalName ? detail.name : $t(detail.name) }}
@@ -57,10 +57,7 @@
                   >{{ url.text || url.url }}</a
                 >
                 <span v-else class="overflow-hidden break-all">{{ detail.text }}</span>
-                <span
-                  v-if="detail.copyable"
-                  class="-my-2 ml-4 flex shrink-0 opacity-0 transition-opacity duration-75 focus-within:opacity-100 group-hover:opacity-100"
-                >
+                <span v-if="detail.copyable" class="-my-2 ml-4 flex shrink-0">
                   <CopyText v-if="rawText" :text="rawText" :icon-size="16" />
                 </span>
               </span>

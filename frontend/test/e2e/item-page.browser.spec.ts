@@ -224,8 +224,8 @@ test("empty rows are named instead of listed and each opens its field", async ({
   await expect(missing.getByRole("link", { name: "Serial number" })).toHaveCount(0);
 
   // Sections of the form that hold nothing are named too, and open at the right place.
-  await missing.getByRole("link", { name: "Warranty details" }).click();
-  await expect(page.locator("#warranty").getByRole("button", { name: /Warranty details/ })).toHaveAttribute(
+  await missing.getByRole("link", { name: "Warranty", exact: true }).click();
+  await expect(page.locator("#warranty").getByRole("button", { name: /^Warranty/ })).toHaveAttribute(
     "aria-expanded",
     "true"
   );
@@ -365,7 +365,7 @@ test("the edit form names its closed sections, opens the linked one and remember
     ["Custom fields", "Not filled in"],
     ["Purchase details", "Filled in"],
     ["Estimated market value details", "Not filled in"],
-    ["Warranty details", "Not filled in"],
+    ["Warranty", "Not filled in"],
     ["Sold details", "Not filled in"],
   ] as const)
     await expect(section(name)).toContainText(state);
@@ -922,9 +922,18 @@ test("default locations wait for the list and belong to the parent that is chose
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: /^Item/ }).first().click();
   await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Add", exact: true })).toBeDisabled();
+  // "Add" waits for the place the template names, and then adds the item once.
+  const created: Record<string, unknown>[] = [];
+  page.on("request", call => {
+    if (call.method() === "POST" && call.url().endsWith("/create-item")) created.push(call.postDataJSON());
+  });
+  await dialog.getByLabel(/^Item name/).fill("Water bottle");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog.getByText("Loading the defaults")).toBeVisible();
+  expect(created).toEqual([]);
   release();
-  await expect(location).toHaveText("Cellar");
+  await expect(page.getByRole("heading", { name: "Water bottle" })).toBeVisible();
+  expect(created).toMatchObject([{ name: "Water bottle", parentId: cellar }]);
 
   // On a location page the page decides, also when another template is chosen
   // before the last used one has loaded.

@@ -201,7 +201,6 @@
                 "yesterday": "昨天"
             },
             "page_qr_code": {
-                "page_url": "頁面網址",
                 "qr_tooltip": "顯示二維修碼"
             },
             "password_score": {
@@ -291,8 +290,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "無結果。",
-            "shortcut_hint": "使用數字鍵以快速操作。"
+            "no_results": "無結果。"
         },
         "search": {
             "filter": {
@@ -310,8 +308,7 @@
                 "toast": {
                     "already_creating": "建立標籤中",
                     "create_failed": "無法建立標籤",
-                    "create_success": "已建立標籤",
-                    "tag_name_too_long": "標籤名稱不得超過50個字元"
+                    "create_success": "已建立標籤"
                 }
             },
             "selector": {
@@ -729,13 +726,10 @@
     "scanner": {
         "barcode_detected_message": "條碼掃描成功",
         "barcode_fetch_data": "取得物品資訊",
-        "error": "掃描時發生錯誤",
         "invalid_url": "無效的條碼網址",
-        "no_sources": "未偵測到影像輸入裝置",
         "permission_denied": "無法存取相機，請於瀏覽器設定中允許存取相機",
         "select_video_source": "請選擇影像輸入裝置",
-        "title": "掃描",
-        "unsupported": "不支援非HTTPS協議使用媒體串流API"
+        "title": "掃描"
     },
     "tags": {
         "no_results": "找不到標籤",

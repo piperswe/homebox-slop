@@ -66,7 +66,6 @@
                 "yesterday": "včeraj"
             },
             "page_qr_code": {
-                "page_url": "URL strani",
                 "qr_tooltip": "Prikaži kodo QR"
             },
             "password_score": {
@@ -108,8 +107,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Ni resultatov.",
-            "shortcut_hint": "S številskimi tipkami hitro izberite dejanje."
+            "no_results": "Ni resultatov."
         }
     },
     "global": {
@@ -408,13 +406,10 @@
         }
     },
     "scanner": {
-        "error": "Med optičnim branjem je prišlo do napake",
         "invalid_url": "Neveljaven URL naslov v črtni kodi",
-        "no_sources": "Ni kamer / video virov",
         "permission_denied": "Dovoljenje za kamero je zavrnjeno. Dovolite dostop do kamere v nastavitvah brskalnika",
         "select_video_source": "Izberi kamero / video vir",
-        "title": "Optični bralnik",
-        "unsupported": "API za pretok medijev ni na voljo brez HTTPS"
+        "title": "Optični bralnik"
     },
     "tools": {
         "actions": "Dejanja inventarja",

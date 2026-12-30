@@ -207,7 +207,6 @@
                 "yesterday": "вчора"
             },
             "page_qr_code": {
-                "page_url": "URL сторінки",
                 "qr_tooltip": "Показати QR-код"
             },
             "password_score": {
@@ -299,8 +298,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Результатів не знайдено.",
-            "shortcut_hint": "Використовуйте цифрові клавіші для швидкого вибору дії."
+            "no_results": "Результатів не знайдено."
         },
         "search": {
             "filter": {
@@ -318,8 +316,7 @@
                 "toast": {
                     "already_creating": "Вже створюється тег",
                     "create_failed": "Не вдалося створити тег",
-                    "create_success": "Тег створено",
-                    "tag_name_too_long": "Назва тегу має бути менш ніж 50 символів"
+                    "create_success": "Тег створено"
                 }
             },
             "selector": {
@@ -783,13 +780,10 @@
     "scanner": {
         "barcode_detected_message": "розпізнано штрих-код товару",
         "barcode_fetch_data": "Отримати дані про товар",
-        "error": "Під час сканування сталася помилка",
         "invalid_url": "Неправильна URL-адреса штрих-коду",
-        "no_sources": "Немає доступних джерел відео",
         "permission_denied": "Доступ до камери заборонено. Будь ласка, дозвольте доступ до камери в налаштуваннях вашого браузера",
         "select_video_source": "Виберіть джерело відео",
-        "title": "Сканер",
-        "unsupported": "API медіапотоку не підтримується без HTTPS"
+        "title": "Сканер"
     },
     "scanner_ar": {
         "ar_mode": "AR Режим",

@@ -66,7 +66,6 @@
                 "yesterday": "เมื่อวาน"
             },
             "page_qr_code": {
-                "page_url": "ลิงก์ของหน้า",
                 "qr_tooltip": "แสดงคิวอาร์โค้ด"
             },
             "password_score": {
@@ -87,8 +86,7 @@
         "location": {
         },
         "quick_menu": {
-            "no_results": "ไม่พบผลลัพธ์",
-            "shortcut_hint": "ใช้ปุ่มตัวเลขเพื่อเลือกการกระทำอย่างรวดเร็ว"
+            "no_results": "ไม่พบผลลัพธ์"
         }
     },
     "global": {

@@ -48,7 +48,7 @@
   }>();
   const emit = defineEmits<{ detected: [format: PreviewFormat | "cfb"]; imageDecoded: [] }>();
   const auth = useAuthContext();
-  const preferences = useViewPreferences();
+  const collection = useCurrentCollection();
   const compact = () => matchMedia("(max-width: 640px), (pointer: coarse)").matches;
   const detected = ref<string>();
   const needsImageDecoder = computed(() => ["raw", "tiff", "heif", "jxl", "avif"].includes(detected.value ?? ""));
@@ -223,7 +223,7 @@
     },
     { immediate: true, flush: "sync" }
   );
-  watch([() => auth.sessionVersion, () => preferences.value.collectionId], cancel, { flush: "sync" });
+  watch([() => auth.sessionVersion, collection], cancel, { flush: "sync" });
   onBeforeUnmount(cancel);
 
   function toggleInspect() {

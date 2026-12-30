@@ -64,7 +64,7 @@
         <CommandInput v-model="search" :placeholder="$t('cables.ui.search_connectors')" :display-value="_ => ''" />
         <CommandEmpty>{{ $t("cables.ui.no_connector") }}</CommandEmpty>
         <!-- The list is a layer of its own and would keep Escape to itself. -->
-        <CommandList @escape-key-down="setOpen(false)">
+        <CommandList>
           <CommandGroup>
             <CommandItem v-if="any !== undefined && !search" :value="ANY" data-value="" @select.prevent="choose('')">
               <Check :class="cn('mr-2 size-4 shrink-0', selected && 'opacity-0')" />

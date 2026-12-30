@@ -61,7 +61,7 @@ test("page and asset QR dialog encodes a navigable URL exactly once", async ({ p
   try {
     await page.goto(`/item/${id}?sample=literal%2B%2520&tab=attachments`);
     await page.getByRole("button", { name: "Show QR code" }).click();
-    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "Page URL" }) });
+    const dialog = page.getByRole("dialog").filter({ has: page.getByRole("heading", { name: "QR code" }) });
     const qr = dialog.getByRole("img", { name: "QR code linking to this page" });
     async function check(expected: string) {
       await expect(qr).toBeVisible();

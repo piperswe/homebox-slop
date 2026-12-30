@@ -1,25 +1,10 @@
 <template>
-  <div v-if="!inline" ref="root" class="flex w-full flex-col">
-    <Label class="cursor-pointer"> {{ label }} </Label>
+  <div ref="root" data-date-picker class="flex w-full flex-col gap-1.5">
+    <Label :for="`dp-input-${uid}`" class="px-1">{{ label }}</Label>
     <VueDatePicker
       :key="dateOrderKey"
       v-model="selected"
-      :enable-time-picker="false"
-      clearable
-      :dark="isDark"
-      :locale="pickerLocale"
-      :select-text="t('global.select')"
-      :cancel-text="t('global.cancel')"
-      :format="formatDate"
-      :aria-labels="{ input: label }"
-      :state="describedby ? false : undefined"
-    />
-  </div>
-  <div v-else ref="root" class="sm:flex sm:items-start sm:gap-4">
-    <Label class="flex w-full cursor-pointer px-1 py-2"> {{ label }} </Label>
-    <VueDatePicker
-      :key="dateOrderKey"
-      v-model="selected"
+      :uid="uid"
       :enable-time-picker="false"
       clearable
       :dark="isDark"
@@ -50,10 +35,6 @@
       required: false,
       default: null,
     },
-    inline: {
-      type: Boolean,
-      default: false,
-    },
     label: {
       type: String,
       default: "Date",
@@ -65,6 +46,7 @@
     },
   });
 
+  const uid = useId();
   const isDark = useIsThemeInList(darkThemes);
 
   const { t, locale } = useI18n();
@@ -147,8 +129,39 @@
   });
 </script>
 
-<style class="scoped">
-  ::-webkit-calendar-picker-indicator {
-    filter: invert(1);
+<style scoped>
+  /* The input looks like the other ones of a form. The calendar keeps the look of the library. */
+  [data-date-picker] :deep(.dp__main),
+  [data-date-picker] :deep(.dp__input) {
+    font-family: inherit;
+  }
+
+  [data-date-picker] :deep(.dp__input) {
+    height: 2.5rem;
+    border-radius: calc(var(--radius) - 2px);
+    background-color: hsl(var(--background));
+    color: hsl(var(--foreground));
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  [data-date-picker] :deep(.dp__input:not(.dp__input_invalid)) {
+    border-color: hsl(var(--input));
+  }
+
+  @media (min-width: 768px) {
+    [data-date-picker] :deep(.dp__input) {
+      font-size: 0.875rem;
+    }
+  }
+
+  [data-date-picker] :deep(.dp__input:focus-visible) {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  [data-date-picker] :deep(.dp__input_icon),
+  [data-date-picker] :deep(.dp--clear-btn) {
+    color: hsl(var(--muted-foreground));
   }
 </style>

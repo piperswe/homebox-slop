@@ -3,10 +3,9 @@ import { expect, test } from "../playwright";
 import { renderBarcode, type RasterBarcode } from "./barcode";
 import { expectCameraFrame, expectPlayingCamera } from "./camera-preview";
 
-const SCANNER_ERROR = "An error occurred while scanning";
-const PERMISSION_DENIED = "Camera permission denied, please allow access to the camera in your browser settings";
-const UNSUPPORTED = "The camera needs a secure (HTTPS) connection";
-const NO_SOURCES = "No video sources available";
+const PERMISSION_DENIED = "This page may not use the camera. Allow it in the settings of your browser, then try again.";
+const UNSUPPORTED = "The camera only works over a secure (HTTPS) connection, in a browser that supports it.";
+const NO_SOURCES = "No camera was found. Connect one, or use a device that has one.";
 const LAST_USED_DEVICE_ID_KEY = "homebox:lastUsedDeviceId";
 const PREFERENCES_KEY = "homebox/preferences/location";
 
@@ -451,7 +450,7 @@ async function expectSingleLivePreview(page: Page) {
               );
             })
           : false;
-        const errorVisible = await scannerDialog(page).getByText(SCANNER_ERROR).isVisible();
+        const errorVisible = await scannerDialog(page).getByRole("alert").isVisible();
         const state = await stubState(page);
         return {
           playing,
@@ -627,6 +626,12 @@ test.describe("scanner camera", () => {
     await openScannerButton(page);
     await expectMessage(page, PERMISSION_DENIED);
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+
+    // Once it is allowed, the same camera starts without closing the scanner.
+    await page.evaluate(() => window.__hbCameraStub?.setMode("allow"));
+    await scannerDialog(page).getByRole("button", { name: "Try again" }).click();
+    await expect(scannerDialog(page).getByRole("alert")).toHaveCount(0);
+    await expectSingleLivePreview(page);
   });
 
   test("missing mediaDevices shows the unsupported message", async ({ page }) => {
@@ -665,7 +670,7 @@ test.describe("scanner camera", () => {
     const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
     const search = quickMenu.getByRole("combobox", { name: "Quick menu", exact: true });
     await expect(search).toBeVisible();
-    await expect(search).toHaveAttribute("placeholder", "Hold the Shift key and press a number to choose an action.");
+    await expect(search).toHaveAttribute("placeholder", "Search pages and actions");
     await quickMenu.getByRole("option", { name: "Scanner", exact: true }).click();
     await expect(scannerDialog(page)).toBeVisible();
     await expectSingleLivePreview(page);

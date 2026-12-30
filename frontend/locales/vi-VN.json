@@ -70,7 +70,6 @@
                 "yesterday": "hôm qua"
             },
             "page_qr_code": {
-                "page_url": "URL của trang",
                 "qr_tooltip": "Hiển thị mã QR"
             },
             "password_score": {

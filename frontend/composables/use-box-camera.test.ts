@@ -93,7 +93,7 @@ it("reports an autoplay rejection as playback failure", async () => {
     throw Object.assign(new Error("autoplay blocked"), { name: "NotAllowedError" });
   });
   await camera.start();
-  expect(camera.error.value).toBe("scanner.error");
+  expect(camera.error.value).toBe("scanner.playback_blocked");
   expect(cameraStream.track.stop).toHaveBeenCalled();
 });
 

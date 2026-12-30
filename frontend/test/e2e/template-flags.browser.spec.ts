@@ -175,7 +175,7 @@ test("both template pickers preserve the selected option across empty searches a
     await page.goto("/collection/entity-types");
     await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
     const full = page.getByRole("dialog", { name: "Add item type" });
-    await exercise(full.getByRole("combobox", { name: "Template (Optional)", exact: true }));
+    await exercise(full.getByRole("combobox", { name: "Template (optional)", exact: true }));
 
     await page.goto(`/location/${locationId}`);
     await page.getByRole("button", { name: "Add", exact: true }).first().click();

@@ -363,7 +363,7 @@ test("shows an error instead of hanging when the local WASM binary cannot load",
   const { locationId } = await inventory(page, headers);
 
   await page.goto(`/box-finder?location=${locationId}`);
-  await expect(page.getByRole("alert")).toContainText("An error occurred while scanning", { timeout: 15_000 });
+  await expect(page.getByRole("alert")).toContainText("The barcode reader stopped working", { timeout: 15_000 });
 });
 
 test("an item's actual location wins over legacy Box Code fields", async ({ page }) => {
@@ -507,6 +507,27 @@ test("the way back stays where the page was opened from, whatever is looked for"
   await page.getByRole("region").getByRole("button", { name: locationName }).click();
   await expect(target).toContainText(locationName);
   await expect(page.locator("[data-back-link]")).toHaveCount(0);
+});
+
+test("a target is listed by its name, with the path to it below", async ({ page }) => {
+  await page.addInitScript(installCamera);
+  const headers = await login(page);
+  const { locationId, locationName } = await inventory(page, headers);
+  const parent = (await (await page.request.get(`/api/v1/entities/${locationId}`, { headers })).json()) as {
+    entityType: { id: string };
+  };
+  const name = `Drawer ${locationName}`;
+  const created = await page.request.post("/api/v1/entities", {
+    headers,
+    data: { name, quantity: 1, parentId: locationId, entityTypeId: parent.entityType.id },
+  });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  await page.goto("/box-finder");
+  // The page is one of the app, with its navigation.
+  await expect(page.getByRole("navigation").getByRole("link", { name: "Box finder" }).first()).toBeAttached();
+  await page.getByLabel("Asset ID or location name").fill(name);
+  const row = page.getByRole("region").getByRole("button", { name });
+  await expect(row).toHaveText(new RegExp(`^\\s*${name}\\s+${locationName} > ${name}\\s*$`));
 });
 
 test("a dismissed target picker can be opened again", async ({ page }) => {

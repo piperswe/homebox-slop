@@ -1,5 +1,4 @@
 <script setup lang="ts">
-  import { Label } from "~/components/ui/label";
   import { Button } from "~/components/ui/button";
   import { availableIcons } from "~/lib/icons";
 
@@ -32,21 +31,18 @@
 
 <template>
   <div class="flex w-full flex-col gap-1.5">
-    <Label :for="id" class="flex w-full px-1">
-      <span>{{ label }}</span>
-    </Label>
+    <span :id="id" class="px-1 text-sm font-medium leading-none">{{ label }}</span>
     <div class="flex flex-col gap-1">
       <!-- Grid of icon buttons -->
-      <div class="grid w-fit grid-cols-6 gap-1">
+      <div role="group" :aria-labelledby="id" class="grid w-fit grid-cols-6 gap-1">
         <Button
-          v-for="(icon, index) in availableIcons"
-          :id="index === 0 ? id : undefined"
+          v-for="icon in availableIcons"
           :key="icon.name"
           :aria-pressed="value === icon.name"
           type="button"
           :variant="value === icon.name ? 'default' : 'outline'"
           class="flex size-10 items-center justify-center p-0 text-lg [&_svg]:size-6"
-          :aria-label="`Select ${icon.name} icon`"
+          :aria-label="$t(`components.form.icons.${icon.name}`)"
           @click="selectIcon(icon.name)"
         >
           <component :is="icon.component" />

@@ -213,7 +213,6 @@
                 "yesterday": "昨天"
             },
             "page_qr_code": {
-                "page_url": "页面URL",
                 "qr_alt": "指向此页面的二维码",
                 "qr_tooltip": "显示二维码"
             },
@@ -583,7 +582,6 @@
                 "choose": "选择模板、份数…",
                 "download_png": "将标签下载为 PNG",
                 "more": "更多打印选项",
-                "no_defaults": "快速打印需要默认模板和服务器打印支持",
                 "print_label": "打印标签",
                 "quick_hint": "使用默认模板在标签打印机上打印 1 份。",
                 "quick_with": "使用 {template} 打印",
@@ -669,7 +667,6 @@
         },
         "quick_menu": {
             "no_results": "未找到结果。",
-            "shortcut_hint": "使用数字键快速选择一个操作。",
             "title": "快捷菜单"
         },
         "search": {
@@ -688,8 +685,7 @@
                 "toast": {
                     "already_creating": "已在创建标签",
                     "create_failed": "无法创建标签",
-                    "create_success": "标签已经创建",
-                    "tag_name_too_long": "标签名称长度不得超过50个字符"
+                    "create_success": "标签已经创建"
                 }
             },
             "selector": {
@@ -1330,13 +1326,10 @@
     "scanner": {
         "barcode_detected_message": "检测到产品条形码",
         "barcode_fetch_data": "获取产品数据",
-        "error": "扫描遇到问题",
         "invalid_url": "非法的条形码地址",
-        "no_sources": "没有可用的摄像头资源",
         "permission_denied": "相机权限被拒绝，请在浏览器设置中允许访问相机",
         "select_video_source": "选择摄像头",
-        "title": "扫描器",
-        "unsupported": "媒体流API只在HTTPS环境下支持"
+        "title": "扫描器"
     },
     "scanner_ar": {
         "ar_mode": "AR模式",

@@ -207,7 +207,6 @@
                 "yesterday": "wczoraj"
             },
             "page_qr_code": {
-                "page_url": "Adres URL strony",
                 "qr_tooltip": "Pokaż kod QR"
             },
             "password_score": {
@@ -573,7 +572,6 @@
                 "choose": "Wybierz szablon, ilość kopii…",
                 "download_png": "Pobierz jako PNG",
                 "more": "Więcej opcji wydruku",
-                "no_defaults": "Funkcja szybkiego drukowania wymaga ustawionego domyślnego szablonu i włączonego drukowania na serwerze",
                 "print_label": "Drukuj etykietę",
                 "quick_hint": "Drukuje jedną etykietę używając domyślnego szablonu.",
                 "quick_with": "Drukuj z szablonu {template}",
@@ -658,8 +656,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nie znaleziono wyników.",
-            "shortcut_hint": "Użyj klawiszy numerycznych, aby szybko wybrać akcję."
+            "no_results": "Nie znaleziono wyników."
         },
         "search": {
             "filter": {
@@ -677,8 +674,7 @@
                 "toast": {
                     "already_creating": "Tag w trakcie tworzenia",
                     "create_failed": "Nie udało się utworzyć tagu",
-                    "create_success": "Utworzono tag",
-                    "tag_name_too_long": "Nazwa tagu nie może być dłuższa niż 50 znaków"
+                    "create_success": "Utworzono tag"
                 }
             },
             "selector": {
@@ -1242,13 +1238,10 @@
     "scanner": {
         "barcode_detected_message": "wykryto kod kreskowy przedmiotu",
         "barcode_fetch_data": "Pobierz dane przedmiotu",
-        "error": "Wystąpił błąd podczas skanowania",
         "invalid_url": "Nieprawidłowy URL kodu kreskowego",
-        "no_sources": "Brak dostępnych źródeł wideo",
         "permission_denied": "Odmowa dostępu do aparatu, zezwól na dostęp do aparatu w ustawieniach przeglądarki",
         "select_video_source": "Wybierz źródło wideo",
-        "title": "Skaner",
-        "unsupported": "Media Stream API nie jest obsługiwany bez HTTPS"
+        "title": "Skaner"
     },
     "scanner_ar": {
         "ar_mode": "Tryb AR",

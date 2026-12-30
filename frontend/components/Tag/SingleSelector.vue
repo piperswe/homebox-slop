@@ -39,7 +39,7 @@
           </span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent class="w-[--reka-popper-anchor-width] p-0" @keydown.escape="open = false">
+      <PopoverContent class="w-[--reka-popper-anchor-width] p-0">
         <Command :ignore-filter="true" :model-value="value?.id ?? ''">
           <CommandInput
             v-model="search"

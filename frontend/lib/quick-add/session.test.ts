@@ -7,6 +7,7 @@ import {
   itemName,
   parseSession,
   sessionProblem,
+  sessionProblems,
   uploadPhotos,
   type DraftPhoto,
   type SessionConfig,
@@ -38,6 +39,15 @@ describe("naming and validation", () => {
     expect(sessionProblem(config({ nextNumber: 1.5 }))).toBe("number");
     expect(sessionProblem(config({ nextNumber: Number.NaN }))).toBe("number");
     expect(sessionProblem(config({ locationId: "" }))).toBe("location");
+  });
+
+  it("names every field that is wrong", () => {
+    expect(sessionProblems(config())).toEqual({});
+    expect(sessionProblems(config({ baseName: "", nextNumber: -1, locationId: "" }))).toEqual({
+      name: "name_required",
+      number: "number",
+      location: "location",
+    });
   });
 
   it("limits the full name to 255 bytes, not characters", () => {

@@ -298,7 +298,6 @@
         "asset_id": "Asset-ID",
         "download_png": "Last ned PNG",
         "failed": "Kunne ikke opprette QR-etiketten",
-        "page_url": "Nettadresse til siden",
         "qr_alt": "QR-kode som lenker til denne siden",
         "qr_tooltip": "Vis QR-kode",
         "share": "Del QR-etikett",
@@ -523,7 +522,6 @@
     },
     "quick_menu": {
       "no_results": "Ingen treff.",
-      "shortcut_hint": "Bruk talltastene for å velge en handling raskt.",
       "title": "Hurtigmeny"
     },
     "search": {
@@ -542,8 +540,7 @@
         "toast": {
           "already_creating": "En merkelapp opprettes allerede",
           "create_failed": "Kunne ikke opprette merkelappen",
-          "create_success": "Merkelappen ble opprettet",
-          "tag_name_too_long": "Navnet på merkelappen kan være maks 50 tegn"
+          "create_success": "Merkelappen ble opprettet"
         }
       },
       "selector": {
@@ -978,7 +975,6 @@
         "quick_hint": "Skriver ut ett eksemplar på etikettskriveren med standardmalen din.",
         "choose": "Velg mal og antall eksemplarer…",
         "download_png": "Last ned etiketten som PNG",
-        "no_defaults": "Hurtigutskrift krever en standardmal og utskrift via serveren",
         "sent": "Etikett sendt til skriveren",
         "set_default": "Velg standardmal…",
         "change_default": "Endre standardmal…"
@@ -3414,15 +3410,12 @@
   "scanner": {
     "barcode_detected_message": "Produktstrekkode funnet",
     "barcode_fetch_data": "Hent produktdata",
-    "error": "Det oppstod en feil under skanning",
     "invalid_url": "Ugyldig URL i strekkoden",
-    "no_sources": "Ingen tilgjengelige videokilder",
     "permission_denied": "Tilgang til kameraet ble avvist. Tillat kameratilgang i nettleserinnstillingene.",
     "select_video_source": "Velg en videokilde",
     "title": "Skanner",
     "torch_off": "Slå av lyset",
     "torch_on": "Slå på lyset",
-    "unsupported": "Media Stream API krever HTTPS",
     "barcode_find_owned": "Har jeg allerede dette produktet?",
     "feedback": {
       "empty": "Fant ingen strekkode",

@@ -205,7 +205,6 @@
                 "yesterday": "ddoe"
             },
             "page_qr_code": {
-                "page_url": "URL y Dudalen",
                 "qr_tooltip": "Dangos Côd QR"
             },
             "password_score": {
@@ -295,8 +294,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Dim canlyniadau.",
-            "shortcut_hint": "Defnyddiwch yr allewddi rhifau i ddewis gweithred yn gyflym."
+            "no_results": "Dim canlyniadau."
         },
         "search": {
             "filter": {
@@ -314,8 +312,7 @@
                 "toast": {
                     "already_creating": "Wrthi'n creu tag yn barod",
                     "create_failed": "Methwyd creu tag",
-                    "create_success": "Tag wedi'w creu",
-                    "tag_name_too_long": "Dylsai enw tag ddim fod yn fwy na 50 cymeriad"
+                    "create_success": "Tag wedi'w creu"
                 }
             },
             "selector": {
