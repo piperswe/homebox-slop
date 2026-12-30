@@ -1,0 +1,19 @@
+frontend/test/e2e/label-editor.browser.spec.ts
+  s_619a3a2ca0aa5d::t_695443b9a9b0ac 312,314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a4fc5f7cd11a7b02fe34d985873b0ec51cf2e597",
+  "prompts": {},
+  "sessions": {
+    "s_619a3a2ca0aa5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8361908-d299-4ff4-8ff9-d9cdae41bdab",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
