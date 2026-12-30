@@ -6,6 +6,8 @@ export const stages = ["record", "documents", "drivers", "purchase", "warranty",
 export const search = ["exa", "kagi"];
 export const reader = ["fetch", "browser_run"];
 export const fileSources = ["download", "wayback"];
+// The server refuses a size limit outside 1 byte to these ceilings.
+export const sizeCeilings = { maxFileBytes: 2 ** 30, maxItemBytes: 8 * 2 ** 30 };
 
 export function sourceStages(name: string) {
   if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers"];
@@ -25,8 +27,8 @@ function validation(message: string, draft: EnrichSettings) {
     };
   if (message.includes("size limits"))
     return {
-      field: draft.maxFileBytes < 0 ? "maxFileBytes" : "maxItemBytes",
-      reason: "integer",
+      field: draft.maxFileBytes < 1 || draft.maxFileBytes > sizeCeilings.maxFileBytes ? "maxFileBytes" : "maxItemBytes",
+      reason: "size_limit",
     };
   if (message.includes("day counts"))
     return {
@@ -111,6 +113,12 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
         "revaluationDays",
         "warrantyLeadDays",
       ] as const) {
+        const ceiling = field in sizeCeilings ? sizeCeilings[field as keyof typeof sizeCeilings] : 0;
+        if (ceiling && (!Number.isSafeInteger(draft[field]) || draft[field] < 1 || draft[field] > ceiling)) {
+          state.field = field;
+          state.reason = "size_limit";
+          return;
+        }
         if (!Number.isSafeInteger(draft[field]) || draft[field] < 0) {
           state.field = field;
           state.reason = field === "parallelism" ? "invalid_parallelism" : "integer";

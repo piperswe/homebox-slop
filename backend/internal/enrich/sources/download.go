@@ -127,7 +127,21 @@ type Stager struct {
 
 // NewStager takes ownership of dir. Never share the page reader's robots
 // cache: it may have followed redirects that downloads must refuse.
+// Hard ceilings for one staged file and for one attempt's staging directory.
+// A caller's limits can lower them and can never raise or remove them.
+const (
+	HardFileCeiling  int64 = 1 << 30
+	HardTotalCeiling int64 = 8 << 30
+)
+
+// NewStager stages downloads under dir, bounded by the caller's limits and the hard ceilings.
 func NewStager(dir string, client *Client, _ *Reader, maxFile, maxTotal int64) *Stager {
+	if maxFile < 1 || maxFile > HardFileCeiling {
+		maxFile = HardFileCeiling
+	}
+	if maxTotal < 1 || maxTotal > HardTotalCeiling {
+		maxTotal = HardTotalCeiling
+	}
 	c := NewPublicClient(10*time.Minute, client.maxBody, client.guard, client.ledger, client.options)
 	c.wait = client.wait
 	robots := *c

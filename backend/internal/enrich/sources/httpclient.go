@@ -102,15 +102,15 @@ func (c *Client) Stream(source string, req *http.Request, check hopCheck, w io.W
 	if resp.StatusCode != http.StatusOK {
 		return resp, 0, nil
 	}
-	if limit > 0 && resp.ContentLength > limit {
+	// No caller may stream without a bound.
+	if limit < 1 || limit > HardFileCeiling {
+		limit = HardFileCeiling
+	}
+	if resp.ContentLength > limit {
 		return resp, 0, ErrTooLarge
 	}
-	var body io.Reader = resp.Body
-	if limit > 0 {
-		body = io.LimitReader(body, limit)
-	}
-	n, err := io.Copy(w, body)
-	if err == nil && limit > 0 && n == limit {
+	n, err := io.Copy(w, io.LimitReader(resp.Body, limit))
+	if err == nil && n == limit {
 		var extra [1]byte
 		if _, e := io.ReadFull(resp.Body, extra[:]); e == nil {
 			err = ErrTooLarge

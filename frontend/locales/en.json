@@ -1914,6 +1914,7 @@
     "invalid_account": "Enter a Browser Run account ID using letters, numbers, underscores or hyphens.",
     "invalid_parallelism": "Enter a whole number from 1 to 8.",
     "integer": "Enter a whole number of zero or more.",
+    "size_limit": "Enter a whole number of bytes, from 1 up to 1,073,741,824 per file and 8,589,934,592 per item.",
     "invalid_conventions": "Use at most 8,000 characters.",
     "invalid_retiredFields": "Use at most 100 field names of up to 255 characters each.",
     "invalid_approvedArchives": "Enter up to 50 lowercase host names without paths or protocols.",

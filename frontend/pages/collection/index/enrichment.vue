@@ -12,7 +12,15 @@
   import { Switch } from "~/components/ui/switch";
   import EnrichLimitsCard from "~/components/Enrich/LimitsCard.vue";
   import { collectionMembersKey } from "~/composables/use-collection-members";
-  import { settingsEditor, stages, search, reader, fileSources, sourceStages } from "~/lib/enrich-settings";
+  import {
+    settingsEditor,
+    stages,
+    search,
+    reader,
+    fileSources,
+    sourceStages,
+    sizeCeilings,
+  } from "~/lib/enrich-settings";
   import type { SourcesSourceInfo } from "~/lib/api/types/data-contracts";
 
   definePageMeta({ middleware: ["auth"] });
@@ -198,8 +206,8 @@
                 }}<input
                   v-model.number="draft[field]"
                   type="number"
-                  :min="field === 'parallelism' ? 1 : 0"
-                  :max="field === 'parallelism' ? 8 : undefined"
+                  :min="1"
+                  :max="field === 'parallelism' ? 8 : sizeCeilings[field]"
               /></label>
               <small v-if="field === 'parallelism'">{{ label("parallel_help") }}</small>
               <small v-else-if="Number.isSafeInteger(draft[field]) && draft[field] >= 0">{{

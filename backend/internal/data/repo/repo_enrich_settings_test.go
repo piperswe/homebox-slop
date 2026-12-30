@@ -258,6 +258,10 @@ func TestEnrichSettings_ValidateRejects(t *testing.T) {
 		{"negative monthly", func(s *EnrichSettings) { s.MonthlyMicros = -1 }},
 		{"negative file size", func(s *EnrichSettings) { s.MaxFileBytes = -1 }},
 		{"negative item size", func(s *EnrichSettings) { s.MaxItemBytes = -1 }},
+		{"no file size limit", func(s *EnrichSettings) { s.MaxFileBytes = 0 }},
+		{"no item size limit", func(s *EnrichSettings) { s.MaxItemBytes = 0 }},
+		{"file size above the ceiling", func(s *EnrichSettings) { s.MaxFileBytes = EnrichFileCeiling + 1 }},
+		{"item size above the ceiling", func(s *EnrichSettings) { s.MaxItemBytes = EnrichItemCeiling + 1 }},
 		{"negative revaluation", func(s *EnrichSettings) { s.RevaluationDays = -1 }},
 		{"negative warranty lead", func(s *EnrichSettings) { s.WarrantyLeadDays = -1 }},
 		{"archive with a scheme", func(s *EnrichSettings) { s.ApprovedArchives = []string{"https://archive.org"} }},
@@ -443,4 +447,13 @@ func TestEnrichSettings_TrustedDomains(t *testing.T) {
 	require.Error(t, s.check())
 	s.TrustedDomains = strings.Split(strings.Repeat("example.org,", enrichMaxArchives)+"example.org", ",")
 	require.Error(t, s.check())
+}
+
+// A document saved while zero still meant "no limit" must read back bounded.
+func TestEnrichSettings_OldUnlimitedSizesAreBounded(t *testing.T) {
+	s := DefaultEnrichSettings()
+	s.MaxFileBytes, s.MaxItemBytes = 0, EnrichItemCeiling+1
+	got := s.normalized()
+	assert.Equal(t, DefaultEnrichSettings().MaxFileBytes, got.MaxFileBytes)
+	assert.Equal(t, DefaultEnrichSettings().MaxItemBytes, got.MaxItemBytes)
 }

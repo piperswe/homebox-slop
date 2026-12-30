@@ -180,8 +180,8 @@ func (s EnrichSettings) check() error {
 			}
 		}
 	}
-	if s.MaxFileBytes < 0 || s.MaxItemBytes < 0 {
-		return enrichInvalid("size limits cannot be negative")
+	if !sizeAllowed(s.MaxFileBytes, EnrichFileCeiling) || !sizeAllowed(s.MaxItemBytes, EnrichItemCeiling) {
+		return enrichInvalid("size limits must be between 1 byte and %d bytes per file, %d per item", EnrichFileCeiling, EnrichItemCeiling)
 	}
 	if err := checkDownloadHosts(s.ApprovedArchives, "approved archive"); err != nil {
 		return err
@@ -244,9 +244,27 @@ func (s EnrichSettings) stored() EnrichSettings {
 	return s.normalized()
 }
 
+// The most one downloaded file, and all files archived for one item, may
+// take. They bound what a collection's own settings can allow, so a
+// collection cannot fill storage that others share.
+const (
+	EnrichFileCeiling int64 = 1 << 30
+	EnrichItemCeiling int64 = 8 << 30
+)
+
+func sizeAllowed(n, ceiling int64) bool { return n >= 1 && n <= ceiling }
+
 // normalized replaces nil collections so a client always reads arrays and an
 // object, never null.
 func (s EnrichSettings) normalized() EnrichSettings {
+	// A document saved before the ceilings existed may hold zero, which once
+	// meant no limit. No collection may switch the limits off.
+	if !sizeAllowed(s.MaxFileBytes, EnrichFileCeiling) {
+		s.MaxFileBytes = min(DefaultEnrichSettings().MaxFileBytes, EnrichFileCeiling)
+	}
+	if !sizeAllowed(s.MaxItemBytes, EnrichItemCeiling) {
+		s.MaxItemBytes = min(DefaultEnrichSettings().MaxItemBytes, EnrichItemCeiling)
+	}
 	if s.DisabledStages == nil {
 		s.DisabledStages = []string{}
 	}

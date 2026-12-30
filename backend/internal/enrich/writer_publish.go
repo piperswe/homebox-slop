@@ -215,28 +215,21 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		}
 		// An owner may have removed a trusted site or lowered a limit since
 		// the files were researched. Both plans would agree under the old policy.
-		if rc.filePolicy != "" {
-			settings, err := tx.Settings()
-			if err != nil {
-				return err
-			}
-			if settings.ProductPolicy(string(d.Stage)) != rc.filePolicy {
-				return s.finish(run, retry("The download settings changed while files were researched"))
-			}
+		changed := s.inputChanged(res)
+		reason, err := outdated(rc, tx, d.Stage, changed && retried(run, d.Stage))
+		if err != nil {
+			return err
 		}
-		if s.inputChanged(res) {
-			// Replanning attachments cannot refresh the evaluated identity.
-			if retried(run, d.Stage) {
-				return s.finish(run, retry("The item changed while its files were researched"))
-			}
+		if reason != "" {
+			return s.finish(run, retry(reason))
+		}
+		if changed {
 			queued = true
 			return s.queueInputRetry()
 		}
 		if !rc.DryRun && plan.State != StateRetry {
-			for _, v := range digests {
-				if err := tx.SaveEnrichDigests(v); err != nil {
-					return err
-				}
+			if err := saveDigests(tx, digests); err != nil {
+				return err
 			}
 		}
 		current, err := tx.Attachments()
@@ -364,4 +357,33 @@ func (s *stageWrite) presentation(o spec.FileOutcome, day string) (string, repo.
 		f.Description = "Source: " + o.URL + ". Copied from this collection's earlier research."
 	}
 	return basis, f
+}
+
+// outdated gives the reason a file result may not be published: the stored
+// download policy differs from the one the attempt researched under, or the
+// item changed again after its one retry. Replanning attachments cannot
+// refresh the identity the files were researched for.
+func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChangedAgain bool) (string, error) {
+	if rc.filePolicy != "" {
+		settings, err := tx.Settings()
+		if err != nil {
+			return "", err
+		}
+		if settings.ProductPolicy(string(stage)) != rc.filePolicy {
+			return "The download settings changed while files were researched", nil
+		}
+	}
+	if itemChangedAgain {
+		return "The item changed while its files were researched", nil
+	}
+	return "", nil
+}
+
+func saveDigests(tx *repo.EnrichWrite, digests []repo.EnrichDigests) error {
+	for _, v := range digests {
+		if err := tx.SaveEnrichDigests(v); err != nil {
+			return err
+		}
+	}
+	return nil
 }

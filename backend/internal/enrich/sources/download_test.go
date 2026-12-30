@@ -289,3 +289,16 @@ func TestSniff(t *testing.T) {
 		}
 	}
 }
+
+// A caller that passes no limit, or one above the ceiling, is still bounded.
+func TestStager_LimitsCannotBeSwitchedOff(t *testing.T) {
+	client := NewPublicClient(10, 1<<20, Guard{}, nil, nil)
+	for _, limit := range []int64{0, -1, HardFileCeiling * 16} {
+		s := NewStager(t.TempDir(), client, nil, limit, limit)
+		require.Equal(t, HardFileCeiling, s.maxFile)
+		require.Equal(t, HardTotalCeiling, s.maxTotal)
+	}
+	s := NewStager(t.TempDir(), client, nil, 10, 20)
+	require.Equal(t, int64(10), s.maxFile)
+	require.Equal(t, int64(20), s.maxTotal)
+}
