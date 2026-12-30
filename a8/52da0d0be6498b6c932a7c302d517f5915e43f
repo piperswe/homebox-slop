@@ -1,0 +1,19 @@
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_1672d6d2f39feb::t_5b6837f68e1b0f 250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a852da0d0be6498b6c932a7c302d517f5915e43f",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

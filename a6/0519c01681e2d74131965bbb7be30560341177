@@ -1,0 +1,30 @@
+frontend/components/Item/Card.vue
+  s_1672d6d2f39feb::t_ef067b647a1daf 5
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_1672d6d2f39feb::t_c52c168c35dcd1 293-294,301
+  s_1672d6d2f39feb::t_4e86d6e0e3bc27 295-300
+frontend/test/e2e/bulk-selection-safety.browser.spec.ts
+  s_1672d6d2f39feb::t_4e86d6e0e3bc27 162,164-165,176
+frontend/test/e2e/tree-rail.browser.spec.ts
+  s_1672d6d2f39feb::t_c52c168c35dcd1 90-97
+frontend/test/e2e/narrow-layout.browser.spec.ts
+  s_1672d6d2f39feb::t_c52c168c35dcd1 514-518
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_1672d6d2f39feb::t_2775571c2ab40f 84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a60519c01681e2d74131965bbb7be30560341177",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

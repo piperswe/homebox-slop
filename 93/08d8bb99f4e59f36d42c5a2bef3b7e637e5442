@@ -1,0 +1,59 @@
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_de09d6891467eb 29,42
+  s_1672d6d2f39feb::t_13fba1de41cef7 15,30-31,43-44
+frontend/app.vue
+  s_1672d6d2f39feb::t_13fba1de41cef7 12,34
+frontend/pages/collection/index.vue
+  s_1672d6d2f39feb::t_13fba1de41cef7 212,215,219
+  s_1672d6d2f39feb::t_c6ec1d67fc484b 4,6,225,231,233-235,238
+frontend/components/App/ScrollRow.vue
+  s_1672d6d2f39feb::t_c6ec1d67fc484b 1-9,12-62,64-72,75-81,84-89
+  s_1672d6d2f39feb::t_608e558f497461 63
+  s_1672d6d2f39feb::t_8e57751013106d 10-11,73-74,82-83
+frontend/components/App/IconTooltip.vue
+  s_1672d6d2f39feb::t_13fba1de41cef7 1-49,54-76,85-100
+  s_1672d6d2f39feb::t_de09d6891467eb 50-53,77-84
+frontend/components/Item/AttachmentsList.vue
+  s_1672d6d2f39feb::t_8e57751013106d 30,32,57,59
+  s_1672d6d2f39feb::t_11877923ff3424 70,72
+frontend/components/Template/Selector.vue
+  s_1672d6d2f39feb::t_13fba1de41cef7 2,17,23-24
+frontend/components/LabelTemplate/Card.vue
+  s_1672d6d2f39feb::t_11877923ff3424 2
+  s_1672d6d2f39feb::t_8e57751013106d 135-136,147
+frontend/components/global/PageQRCode.vue
+  s_1672d6d2f39feb::t_dce3d608a70c77 140,144-145
+frontend/pages/tags.vue
+  s_1672d6d2f39feb::t_13fba1de41cef7 5,7,183-204
+  s_1672d6d2f39feb::t_207bf52937b779 18,167,212
+frontend/pages/label-templates/batch.vue
+  s_1672d6d2f39feb::t_608e558f497461 477-483
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_dce3d608a70c77 679
+  s_1672d6d2f39feb::t_207bf52937b779 694,696-697,4306
+  s_1672d6d2f39feb::t_13fba1de41cef7 560-562,3835-3836
+  s_1672d6d2f39feb::t_11877923ff3424 770-771
+frontend/components/Detail/TabList.vue
+  s_1672d6d2f39feb::t_8e57751013106d 42
+  s_1672d6d2f39feb::t_c6ec1d67fc484b 3,41,69
+  s_1672d6d2f39feb::t_608e558f497461 43-68
+frontend/pages/locations.vue
+  s_1672d6d2f39feb::t_13fba1de41cef7 6,8,191-223
+  s_1672d6d2f39feb::t_207bf52937b779 20,175,244
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9308d8bb99f4e59f36d42c5a2bef3b7e637e5442",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

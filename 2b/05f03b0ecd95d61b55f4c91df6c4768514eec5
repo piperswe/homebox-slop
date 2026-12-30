@@ -1,0 +1,19 @@
+frontend/test/e2e/location-index.browser.spec.ts
+  s_1672d6d2f39feb::t_4d7cdb3da74219 179,204,208,255
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b05f03b0ecd95d61b55f4c91df6c4768514eec5",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
