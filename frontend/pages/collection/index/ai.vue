@@ -214,7 +214,11 @@
     // Saved model lists feed the suggestions of every profile, so they are read up
     // front. Nothing is asked of a provider here, and a failure costs only the suggestions.
     for (const x of view.value?.state.draft.connections ?? [])
-      if (x.enabled && descriptor(x.provider)?.operations.includes("models")) void list(c, x.id).catch(() => undefined);
+      if (x.enabled && descriptor(x.provider)?.operations.includes("models"))
+        void list(c, x.id)
+          // A list that is still being refreshed has to be watched until it is done.
+          .then(() => schedule(c))
+          .catch(() => undefined);
   }
   function schedule(c: Client) {
     clearTimeout(timer);
