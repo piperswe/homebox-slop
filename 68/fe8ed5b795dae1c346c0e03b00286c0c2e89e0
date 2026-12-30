@@ -1,0 +1,21 @@
+backend/internal/data/repo/repo_enrich_claims.go
+  s_6ed647de796c60::t_5b9388a91e7e26 1-415
+backend/internal/data/repo/repo_enrich_claims_test.go
+  s_6ed647de796c60::t_3a4b32f936357a 1-221
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68fe8ed5b795dae1c346c0e03b00286c0c2e89e0",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
