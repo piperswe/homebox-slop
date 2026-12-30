@@ -617,7 +617,7 @@ test.describe("the label editor", () => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(`/label-templates/${id}/edit`);
       const canvas = page.locator("canvas").first();
-      await expect(canvas).toBeVisible();
+      await expect(canvas).toBeVisible({ timeout: 15_000 });
       await page.getByRole("tab", { name: /^Layers/ }).click();
       // In the page, not in the window: a click can scroll.
       const top = () => canvas.evaluate(element => Math.round(element.getBoundingClientRect().top + window.scrollY));

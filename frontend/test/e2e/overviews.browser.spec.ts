@@ -549,13 +549,21 @@ test.describe("value", () => {
     await expect(chart.locator("[data-comparable=true]")).toHaveCount(1);
     await expect(chart).toContainText("Dashed: counted in another or an unknown way");
     // Every amount beside the plot is in view, and the line does not cross one.
-    const amounts = chart.locator("svg text");
-    const start = (await chart.locator("svg circle").first().boundingBox())!.x;
-    for (const amount of await amounts.all()) {
-      const box = (await amount.boundingBox())!;
-      expect(box.x + box.width).toBeLessThan(start);
-      expect(box.x).toBeGreaterThanOrEqual(0);
-    }
+    // Measured in one step: the chart is drawn again once it knows its width.
+    await expect(async () => {
+      const { start, amounts } = await chart.evaluate(element => ({
+        start: element.querySelector("svg circle")!.getBoundingClientRect().x,
+        amounts: [...element.querySelectorAll("svg text")].map(amount => {
+          const { left, right } = amount.getBoundingClientRect();
+          return { left, right };
+        }),
+      }));
+      expect(amounts.length).toBeGreaterThan(0);
+      for (const { left, right } of amounts) {
+        expect(right).toBeLessThan(start);
+        expect(left).toBeGreaterThanOrEqual(0);
+      }
+    }).toPass({ timeout: 5_000 });
 
     const status = chart.getByRole("status");
     await plot.focus();
