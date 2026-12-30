@@ -1,0 +1,145 @@
+package enrich
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
+)
+
+// Stage names a step of the enrichment graph.
+type Stage = spec.Stage
+
+// State describes a stage’s progress or result.
+type State = spec.State
+
+// Basis describes the support for a change.
+type Basis = spec.Basis
+
+// Source is the evidence attached to a proposed change.
+type Source = spec.Evidence
+
+// Evidence identifies material that supports a proposal.
+type Evidence = spec.Evidence
+
+// Change addresses an item field and optionally a specific row.
+type Change = spec.Change
+
+// Identity is the product record shared between stages.
+type Identity = spec.Identity
+
+// FileProposal describes an archive entry or labeled link.
+type FileProposal = spec.FileProposal
+
+// LineClaim assigns a receipt quantity to the item.
+type LineClaim = spec.LineClaim
+
+// Claims carries receipt associations between stages.
+type Claims = spec.Claims
+
+// Decision records the writer’s classifications.
+type Decision = spec.Decision
+
+// QuestionKind identifies a server-defined decision.
+type QuestionKind = spec.QuestionKind
+
+// ErrCeiling reports the enrichment limit that refused admission.
+type ErrCeiling = repo.ErrCeiling
+
+var (
+	// ErrUnpriced refuses an unpriced attempt under a ceiling.
+	ErrUnpriced = repo.ErrUnpriced
+	// ErrNoModel means Identify could not resolve an assignment.
+	ErrNoModel = errors.New("no model assigned")
+)
+
+// Choice describes a server-defined answer.
+type Choice struct{ ID, Label string }
+
+// Ask is a suggestion. The writer derives keys, wording and choices.
+type Ask struct {
+	Kind     QuestionKind `json:"kind"`
+	Subject  string       `json:"subject"`
+	Evidence []Evidence   `json:"evidence,omitempty"`
+	Change   *Change      `json:"change,omitempty"`
+}
+
+// Result is an attempt's proposal before the writer classifies each change.
+type Result struct {
+	State    State             `json:"state"`
+	Reason   string            `json:"reason"`
+	Changes  []Change          `json:"changes"`
+	Files    []FileProposal    `json:"files"`
+	Asks     []Ask             `json:"asks"`
+	Notes    map[string]string `json:"notes"`
+	Claims   Claims            `json:"claims"`
+	Identity *Identity         `json:"identity,omitempty"`
+}
+
+// Limits bounds a stage conversation.
+type Limits struct {
+	MaxTurns int
+	Timeout  time.Duration
+}
+
+// Inputs captures the evaluated snapshot. Extra contains generated or cached
+// material that does not reopen a stage. ImageIDs parallel Images for auditing.
+type Inputs struct {
+	Text, Extra     string
+	Images          [][]byte
+	ImageIDs        []uuid.UUID
+	Values          map[string]json.RawMessage
+	Revision        time.Time
+	ReceiptRevision int64
+}
+
+// Model is the effective binding for this conversation.
+type Model interface {
+	Allows(class string) bool
+	Converse(ctx context.Context, msgs []ai.Message, tools []ai.ToolSpec, require string) (ai.Turn, error)
+}
+
+var _ Model = ai.Binding{}
+
+// Research holds only the adapters enabled for this attempt.
+type Research struct {
+	Search sources.SearchBackend
+	Reader *sources.Reader
+}
+
+// RunContext is scoped to one stage attempt. Item is already projected.
+// Neither the original entity nor the observations belong here.
+type RunContext struct {
+	GroupID, BatchID, RunID, AttemptID, EntityID, Token uuid.UUID
+	Actor                                               repo.Actor
+	Item                                                Inputs
+	Identity                                            *Identity
+	Claims                                              Claims
+	Settings                                            repo.EnrichSettings
+	Repos                                               *repo.AllRepos
+	Research                                            Research
+	Guard                                               Guard
+	Retrieved                                           *Retrieved
+	Model                                               Model
+	DryRun                                              bool
+}
+
+// ToolOutput pairs model-visible data with any images handed to the model.
+type ToolOutput struct {
+	Value    any
+	Images   [][]byte
+	ImageIDs []uuid.UUID
+}
+
+// Tool describes a callable stage capability.
+type Tool struct {
+	Spec ai.ToolSpec
+	Web  bool
+	Run  func(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error)
+}
