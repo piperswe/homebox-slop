@@ -129,13 +129,17 @@
     ].filter(section => section.statuses.length);
     if (!short.value) return parts;
     // A few lines need no headings, except the one that says what several of them miss.
-    const plain = (rows: Section[]) => ({ id: rows[0]!.id, statuses: rows.flatMap(row => row.statuses) });
+    const plain = (id: string, rows: Section[]) => ({ id, statuses: rows.flatMap(row => row.statuses) });
     const alone = parts.filter(part => !part.reasonSaid);
     const urgent = alone.filter(part => part.id === "attention");
     const others = alone.filter(part => part.id !== "attention");
     const missing = parts.filter(part => part.reasonSaid);
-    if (!missing.length) return alone.length ? [plain(alone)] : [];
-    return [...urgent.map(part => plain([part])), ...missing, ...(others.length ? [plain(others)] : [])];
+    if (!missing.length) return alone.length ? [plain("attention", alone)] : [];
+    return [
+      ...urgent.map(part => plain(part.id, [part])),
+      ...missing,
+      ...(others.length ? [plain("others", others)] : []),
+    ];
   });
 
   function reviewText(count: number, reasons: string[]) {
@@ -160,21 +164,44 @@
     ].filter(text => !!text) as string[];
   });
 
-  // A line can go when its editor closes or its service is done. The focus that was in it
-  // goes to the button that shows all services, unless the line itself is still there.
+  // A line can go, or move to another group, when its editor closes or its service is done.
+  // The focus that was in it stays with the line, or goes to the button that shows all services.
   const root = ref<HTMLElement>();
   let edited = props.selected;
   let held = false;
+  let line: string | undefined;
+  const lineOf = (key?: string) =>
+    [...(root.value?.querySelectorAll<HTMLElement>("[data-service]") ?? [])].find(row => row.dataset.service === key);
+  function keepFocus() {
+    const row = lineOf(line);
+    const places = [
+      row?.querySelector<HTMLElement>("[data-service-editor] [type=submit]"),
+      row?.querySelector<HTMLElement>("[data-service-manage]"),
+      row?.querySelector<HTMLElement>("summary"),
+      toggle.value?.$el as HTMLElement | undefined,
+      root.value?.querySelector<HTMLElement>("summary"),
+    ];
+    // A button in a closed line does not take the focus.
+    for (const place of places) {
+      if (!focusLost(root.value)) return;
+      place?.focus({ preventScroll: true });
+    }
+  }
   onBeforeUpdate(() => {
-    const closed = !!edited && !props.selected;
+    const closed = edited && !props.selected ? edited : undefined;
     edited = props.selected;
-    held = !!root.value?.contains(document.activeElement) || (closed && focusLost(root.value));
+    const inside = !!root.value?.contains(document.activeElement);
+    if (inside) line = document.activeElement?.closest<HTMLElement>("[data-service]")?.dataset.service;
+    else if (closed && focusLost(root.value)) line = closed;
+    else return;
+    held = true;
   });
   onUpdated(async () => {
-    if (!held) return;
+    // An editor takes no focus while it is saved. It gets it back if that fails.
+    if (!held || props.saving) return;
     held = false;
     await nextTick();
-    if (focusLost(root.value)) (toggle.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true });
+    keepFocus();
   });
 </script>
 

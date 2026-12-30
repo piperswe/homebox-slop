@@ -220,6 +220,30 @@ test("a service is snoozed in its own row", async ({ page, request }) => {
   expect(statuses.filter((status: { decision?: unknown }) => status.decision)).toHaveLength(1);
 });
 
+// Beside services that all miss the same, the snoozed one moves to another group.
+for (const others of [{ fine: 1 }, { review: 2 }])
+  test(`the focus stays on a snoozed service of a small plan with ${Object.keys(others)[0]}`, async ({
+    page,
+    request,
+  }) => {
+    const car = await garageCar(request, page);
+    await car.plan("Small plan", { overdue: 1, ...others });
+    await car.open();
+    const row = servicesOf(page).getByRole("listitem").filter({ hasText: "overdue 1" });
+    await row.locator("summary").click();
+    await row.getByRole("button", { name: "Snooze or skip" }).press("Enter");
+    await row.getByLabel("Snooze until", { exact: true }).fill(car.day(20));
+    const save = row.getByRole("button", { name: "Save", exact: true });
+    await page.route("**/schedules/decisions", route => route.fulfill({ status: 500, json: { error: "failed" } }));
+    await save.press("Enter");
+    await expect(row.getByRole("alert")).toBeVisible();
+    await expect(save).toBeFocused();
+    await page.unroute("**/schedules/decisions");
+    await save.press("Enter");
+    await expect(row).toContainText("Snoozed until");
+    await expect(row.getByRole("button", { name: "Snooze or skip" })).toBeFocused();
+  });
+
 test("an open editor stays in reach of the short list and of the plan filter", async ({ page, request }) => {
   test.setTimeout(90_000);
   const car = await garageCar(request, page);

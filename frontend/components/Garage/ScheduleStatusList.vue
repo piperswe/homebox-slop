@@ -98,7 +98,8 @@
   const isOpen = (key: string) => key === props.selected || toggled.value.has(key) !== !!props.open;
   function rowToggled(key: string, event: Event) {
     const open = (event.target as HTMLDetailsElement).open;
-    if (open === isOpen(key) || key === props.selected) return;
+    // The event can come after the editor was opened in the row. The row stays open after it.
+    if (open === (toggled.value.has(key) !== !!props.open)) return;
     const next = new Set(toggled.value);
     if (!next.delete(key)) next.add(key);
     toggled.value = next;
