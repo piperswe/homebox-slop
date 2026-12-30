@@ -310,6 +310,7 @@ func run(cfg *config.Config) error {
 	enrich.RegisterTools()
 	stages.RegisterAll()
 	worker := enrich.NewRunner(enrich.Deps{Repos: app.repos, Runtime: managed, Barcode: cfg.Barcode})
+	runner.AddFunc("receipts", app.services.Receipts.Run)
 	runner.AddFunc("enrichment-notifications", app.services.Enrich.RunNotifications)
 	runner.AddFunc("enrichment", func(ctx context.Context) error { worker.Run(ctx); return nil })
 
