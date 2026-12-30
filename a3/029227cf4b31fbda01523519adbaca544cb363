@@ -1,0 +1,53 @@
+backend/app/api/handlers/v1/v1_ctrl_entities.go
+  s_f462841e287d38::t_4c0f29e7cc0407 82-83,270-276
+backend/app/api/static/docs/docs.go
+  s_6ed647de796c60::t_8f925136ec4a9b 1138-1143,1146
+backend/app/api/static/docs/openapi-3.json
+  s_6ed647de796c60::t_5d1d5dc4227f6f 1204-1212
+backend/app/api/static/docs/openapi-3.yaml
+  s_6ed647de796c60::t_47e72f57139130 725-729,731-732
+backend/app/api/static/docs/swagger.json
+  s_6ed647de796c60::t_8d0666760490a7 1135-1140,1143
+backend/app/api/static/docs/swagger.yaml
+  s_6ed647de796c60::t_72353ee7734fe1 15250-15253,15255-15256
+backend/internal/data/repo/repo_entities.go
+  s_f462841e287d38::t_716cfb15cf8a25 1061-1070
+backend/internal/data/repo/repo_owned_items.go
+  s_f462841e287d38::t_5a1bb48f30687d 131-148
+backend/internal/data/repo/repo_owned_items_test.go
+  s_f462841e287d38::t_35f98fb5159d52 489-520
+docs/public/api/openapi-3.0.json
+  s_6ed647de796c60::t_450a1e43194054 1204-1212
+docs/public/api/openapi-3.0.yaml
+  s_6ed647de796c60::t_7c20c0b34e465f 725-729,731-732
+docs/public/api/swagger-2.0.json
+  s_6ed647de796c60::t_d597e6abbe3925 1135-1140,1143
+docs/public/api/swagger-2.0.yaml
+  s_6ed647de796c60::t_50f359a7291384 15250-15253,15255-15256
+frontend/lib/api/classes/items.ts
+  s_f462841e287d38::t_ba92329efb248b 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3029227cf4b31fbda01523519adbaca544cb363",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_f462841e287d38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4c8-779a-7eb0-9b31-03bdf992d6ea",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
