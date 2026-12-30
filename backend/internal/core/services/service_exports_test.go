@@ -74,7 +74,7 @@ func TestExportRoundTrip(t *testing.T) {
 		Description: "stuff that hits other stuff",
 	})
 	require.NoError(t, err)
-	_, err = tClient.Entity.UpdateOneID(item.ID).AddTagIDs(tg.ID).Save(ctx)
+	_, err = tClient.Entity.UpdateOneID(item.ID).AddTagIDs(tg.ID).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 
 	// Real attachment + a fabricated thumbnail row pointing at it.
@@ -102,7 +102,7 @@ func TestExportRoundTrip(t *testing.T) {
 		SetMimeType("image/webp").
 		Save(ctx)
 	require.NoError(t, err)
-	_, err = tClient.Attachment.UpdateOneID(parentAtt.ID).SetThumbnailID(thumbAtt.ID).Save(ctx)
+	_, err = tClient.Attachment.UpdateOneID(parentAtt.ID).SetThumbnailID(thumbAtt.ID).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 
 	// --- Export --------------------------------------------------------
@@ -129,7 +129,8 @@ func TestExportRoundTrip(t *testing.T) {
 	dstContainerET, err := tRepos.EntityTypes.GetDefault(ctx, dst.ID, true)
 	require.NoError(t, err)
 	for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen} {
-		_, err := tRepos.Entities.CreateContainer(ctx, dst.ID, repo.EntityCreate{
+		// Starter rows carry no history, as registration's do not.
+		_, err := tRepos.Entities.CreateContainer(repo.FixtureCtx(ctx), dst.ID, repo.EntityCreate{
 			Name:         name,
 			EntityTypeID: dstContainerET.ID,
 		})
@@ -731,7 +732,7 @@ func TestIsGroupReadyForImport_BlocksUserCreatedRows(t *testing.T) {
 		locET, err := tRepos.EntityTypes.GetDefault(ctx, g.ID, true)
 		require.NoError(t, err)
 		for _, name := range []string{"Living Room", defaultLocationGarage, testDefaultLocationKitchen, "Bedroom", "Bathroom", "Office", "Attic", "Basement"} {
-			_, err := tRepos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
+			_, err := tRepos.Entities.CreateContainer(repo.FixtureCtx(ctx), g.ID, repo.EntityCreate{Name: name, EntityTypeID: locET.ID})
 			require.NoError(t, err)
 		}
 		for _, name := range []string{"Appliances", "IOT", "Electronics", "Servers", "General", "Important"} {
@@ -1109,7 +1110,7 @@ func TestRestoreSeedContents(t *testing.T) {
 			sc, _ := usageFixture(t, f)
 			dst, err := f.repos.Groups.GroupCreate(sc, "Seed check", sc.UID)
 			require.NoError(t, err)
-			loc, err := f.repos.Entities.CreateContainer(sc, dst.ID, repo.EntityCreate{Name: testDefaultLocationKitchen})
+			loc, err := f.repos.Entities.CreateContainer(repo.FixtureCtx(sc), dst.ID, repo.EntityCreate{Name: testDefaultLocationKitchen})
 			require.NoError(t, err)
 			check := func(want bool) {
 				ready, err := f.svc.Exports.IsGroupReadyForImport(sc, dst.ID)
@@ -1117,11 +1118,11 @@ func TestRestoreSeedContents(t *testing.T) {
 				require.Equal(t, want, ready)
 			}
 			check(true)
-			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("My kitchen").Exec(sc))
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("My kitchen").Exec(repo.FixtureCtx(sc)))
 			check(false)
-			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("").SetName("Workshop").Exec(sc))
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetDescription("").SetName("Workshop").Exec(repo.FixtureCtx(sc)))
 			check(false)
-			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName(testDefaultLocationKitchen).Exec(sc))
+			require.NoError(t, f.client.Entity.UpdateOneID(loc.ID).SetName(testDefaultLocationKitchen).Exec(repo.FixtureCtx(sc)))
 			_, err = f.repos.Tags.Create(sc, dst.ID, repo.TagCreate{Name: "Custom"})
 			require.NoError(t, err)
 			check(false)

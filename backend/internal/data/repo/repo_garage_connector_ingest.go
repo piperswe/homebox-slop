@@ -57,6 +57,7 @@ func (r *GarageRepository) ChargeConnectorRequest(ctx context.Context, digest []
 	if _, err := activeConnectorGrant(ctx, r.db, digest, now); err != nil {
 		return err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -140,6 +141,7 @@ func latestConnectorReading(ctx context.Context, tx *ent.Tx, meterID uuid.UUID) 
 }
 
 func (r *GarageRepository) IngestConnectorReading(ctx context.Context, digest []byte, reading garage.ConnectorReading, now time.Time) (ConnectorResult, uuid.UUID, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ConnectorResult{}, uuid.Nil, err
@@ -326,6 +328,7 @@ func queueConnectorDraft(ctx context.Context, tx *ent.Tx, grantID uuid.UUID, dra
 }
 
 func (r *GarageRepository) IngestConnectorDiagnostics(ctx context.Context, digest []byte, sample garage.ConnectorDiagnostics, now time.Time) (ConnectorResult, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ConnectorResult{}, err

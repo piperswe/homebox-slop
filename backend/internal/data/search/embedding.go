@@ -475,6 +475,15 @@ func (e *EmbeddingEngine) Rank(ctx context.Context, gid uuid.UUID, query string)
 		return pred, nil, fbErr
 	}
 
+	// A query naming one of the collection's product barcodes is answered by
+	// exact and text search only; it never reaches the embedding provider.
+	if private, err := privateQuery(ctx, e.db, gid, query); err != nil {
+		return nil, nil, err
+	} else if private {
+		pred, fbErr := e.fallback.Predicate(ctx, gid, query)
+		return pred, nil, fbErr
+	}
+
 	qvec, err := e.embedQueryCached(ctx, trimmed)
 	if err != nil {
 		// Do not trip the shared circuit breaker on caller cancellation or deadline.
@@ -1571,6 +1580,7 @@ func buildEmbeddingText(e *ent.Entity, locationPath string) string {
 
 	write("Name", e.Name)
 	write("Description", e.Description)
+	write("AI Description", e.AiDescription)
 	write("Manufacturer", e.Manufacturer)
 	write("Model", e.ModelNumber)
 	write("Notes", e.Notes)

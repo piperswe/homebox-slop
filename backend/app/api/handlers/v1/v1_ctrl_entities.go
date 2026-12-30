@@ -78,6 +78,7 @@ func applyAssetSearch(method string, query *repo.EntityQuery) error {
 //	@Param		insured					query		bool		false	"only insured (true) or only uninsured (false) entities; omit for both"
 //	@Param		nameBefore				query		string		false	"only entities whose lower-cased name sorts before this value"
 //	@Param		onlyArchived			query		bool		false	"only archived entities"
+//	@Param		productBarcode			query		[]string	false	"exact product barcodes; matches entities holding any of them"	collectionFormat(multi)
 //	@Param		orderBy					query		string		false	"field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived"
 //	@Param		orderDirection			query		string		false	"order direction; valid values: asc, desc. Defaults to desc for createdAt and updatedAt, asc otherwise"
 //
@@ -147,6 +148,7 @@ func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc 
 			IncludeArchived:        queryBool(params.Get("includeArchived")),
 			OnlyArchived:           queryBool(params.Get("onlyArchived")),
 			Fields:                 filterFieldItems(params["fields"]),
+			ProductBarcodes:        params["productBarcode"],
 			NameBefore:             params.Get("nameBefore"),
 			OrderBy:                params.Get("orderBy"),
 			OrderDirection:         params.Get("orderDirection"),
@@ -544,6 +546,24 @@ func (ctrl *V1Controller) HandleEntityPatch() errchain.HandlerFunc {
 	}
 
 	return adapters.ActionID("id", fn, http.StatusOK)
+}
+
+// HandleEntityAIDescriptionClear godoc
+//
+//	@Summary		Clear AI Description
+//	@Description	Removes the description enrichment wrote for an item. The field cannot be edited, only cleared.
+//	@Tags			Entities
+//	@Param			id	path	string	true	"Entity ID"
+//	@Success		204
+//	@Router			/v1/entities/{id}/ai-description [DELETE]
+//	@Security		Bearer
+func (ctrl *V1Controller) HandleEntityAIDescriptionClear() errchain.HandlerFunc {
+	fn := func(r *http.Request, ID uuid.UUID) (any, error) {
+		auth := services.NewContext(r.Context())
+		return nil, ctrl.repo.Entities.ClearAIDescription(auth, auth.GID, ID)
+	}
+
+	return adapters.CommandID("id", fn, http.StatusNoContent)
 }
 
 // HandleEntityDuplicate godoc

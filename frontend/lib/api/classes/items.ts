@@ -32,6 +32,7 @@ import type {
   EntitySummary,
   EntityUpdate,
   ItemDetailContext,
+  ItemHistoryPage,
   DetailActivity,
   DetailReferences,
   DetailEdit,
@@ -85,6 +86,8 @@ export type ItemsQuery = {
   attachmentOSVersion?: string;
   attachmentArchitecture?: string;
   fields?: string[];
+  /** Items whose product barcode is one of these exact values. */
+  productBarcode?: string[];
   /** Ignored by the server; keeps the service worker from answering from its cache. */
   live?: 1;
   isLocation?: boolean;
@@ -416,6 +419,16 @@ export class ItemsApi extends BaseAPI {
       headers: { "X-Tenant": tenant },
       signal,
     });
+  }
+
+  /** Removes the description enrichment wrote. It cannot be edited, only cleared. */
+  clearAIDescription(id: string) {
+    return this.http.delete<void>({ url: route(`/entities/${id}/ai-description`) });
+  }
+
+  /** One page of an item's recorded changes, newest first. */
+  history(id: string, cursor = "") {
+    return this.http.get<ItemHistoryPage>({ url: route(`/entities/${id}/history`, { cursor }) });
   }
 
   detailContext(id: string, tenant: string, signal?: AbortSignal) {

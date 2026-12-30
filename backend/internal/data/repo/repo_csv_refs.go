@@ -11,6 +11,7 @@ import (
 // EnsureImportRefs assigns stable, collection-local unique references to all
 // entities lacking one, under the same write gate as inventory mutations.
 func (r *EntityRepository) EnsureImportRefs(ctx context.Context, gid uuid.UUID) (int, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err

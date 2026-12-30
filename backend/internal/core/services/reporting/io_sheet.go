@@ -578,6 +578,8 @@ func (s *IOSheet) visitItems(ctx context.Context, entities []repo.EntityOut, gid
 			Manufacturer: item.Manufacturer,
 			ModelNumber:  item.ModelNumber,
 			SerialNumber: item.SerialNumber,
+			// Text, so a leading zero survives the round trip.
+			ProductBarcode: item.ProductBarcode,
 
 			LifetimeWarranty: item.LifetimeWarranty,
 			WarrantyExpires:  item.WarrantyExpires,

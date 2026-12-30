@@ -209,6 +209,33 @@
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.create_missing_thumbnails_sub'))" />
             <template #button> {{ $t("tools.actions_set.create_missing_thumbnails_button") }} </template>
           </DetailAction>
+          <DetailAction v-if="aiOwner">
+            <template #title>{{ $t("tools.actions_set.copy_barcodes") }}</template>
+            {{ $t("tools.actions_set.copy_barcodes_sub") }}
+            <Label class="mt-3 grid max-w-sm gap-1">
+              {{ $t("tools.actions_set.copy_barcodes_field") }}
+              <FormSelect
+                v-model="barcodeField"
+                data-testid="copy-barcodes-field"
+                :options="barcodeFieldOptions"
+                :disabled="!barcodeFieldOptions.length"
+              />
+            </Label>
+            <p v-if="fieldNames && !barcodeFieldOptions.length" class="mt-2 text-sm text-muted-foreground">
+              {{ $t("tools.actions_set.copy_barcodes_no_fields") }}
+            </p>
+            <template #action>
+              <Button
+                v-write-guard
+                class="min-w-52 grow"
+                size="lg"
+                :disabled="!barcodeField || copyingBarcodes"
+                @click="copyBarcodes"
+              >
+                {{ $t("tools.actions_set.copy_barcodes_button") }}
+              </Button>
+            </template>
+          </DetailAction>
           <!-- Until the status arrives, it is not known whether this is a demo that cannot be wiped. -->
           <DetailAction v-write-guard :disabled="statusState === 'pending'" @action="wipeInventory">
             <template #title> {{ $t("tools.actions_set.wipe_inventory") }} </template>
@@ -230,6 +257,8 @@
   import { useEntityTypeStore } from "~~/stores/entityTypes";
   import { toast } from "@/components/ui/sonner";
   import { Button } from "@/components/ui/button";
+  import { Label } from "@/components/ui/label";
+  import FormSelect from "@/components/Form/Select.vue";
   import MdiFileChart from "~icons/mdi/file-chart";
   import MdiArrowRight from "~icons/mdi/arrow-right";
   import MdiDatabase from "~icons/mdi/database";
@@ -277,6 +306,46 @@
   const getExportCSV = () => {
     const url = api.items.exportURL(prefs.value.collectionId ?? undefined);
     window.open(url, "_blank");
+  };
+
+  // - Copy product barcodes out of a custom field
+  const { data: fieldNames, refresh: refreshFieldNames } = useAsyncData(
+    "tools-custom-field-names",
+    async () => {
+      const { data, error } = await api.items.fields.getAll();
+      return error ? null : data;
+    },
+    { watch: [() => prefs.value.collectionId] }
+  );
+  const barcodeField = ref("");
+  const barcodeFieldOptions = computed(() => (fieldNames.value ?? []).map(name => ({ value: name, label: name })));
+  watch(barcodeFieldOptions, options => {
+    if (!options.some(o => o.value === barcodeField.value)) barcodeField.value = "";
+  });
+  const copyingBarcodes = ref(false);
+
+  const copyBarcodes = async () => {
+    const field = barcodeField.value;
+    if (!field || copyingBarcodes.value) return;
+    const { isCanceled } = await confirm.open({
+      title: t("tools.actions_set.copy_barcodes"),
+      message: t("tools.actions_set.copy_barcodes_confirm", { field }),
+      tone: "default",
+    });
+    if (isCanceled) return;
+
+    copyingBarcodes.value = true;
+    try {
+      const result = await api.actions.copyBarcodes(field).catch(() => null);
+      if (!result || result.error) {
+        toast.error(t("tools.toast.failed_copy_barcodes"));
+        return;
+      }
+      toast.success(t("tools.toast.copy_barcodes_success", { results: result.data.completed }));
+      void refreshFieldNames();
+    } finally {
+      copyingBarcodes.value = false;
+    }
   };
 
   const ensureAssetIDs = async () => {

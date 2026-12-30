@@ -74,6 +74,10 @@ type Tx struct {
 	CatalogComponentObservation *CatalogComponentObservationClient
 	// CatalogObservationLine is the client for interacting with the CatalogObservationLine builders.
 	CatalogObservationLine *CatalogObservationLineClient
+	// EnrichSecret is the client for interacting with the EnrichSecret builders.
+	EnrichSecret *EnrichSecretClient
+	// EnrichSettings is the client for interacting with the EnrichSettings builders.
+	EnrichSettings *EnrichSettingsClient
 	// Entity is the client for interacting with the Entity builders.
 	Entity *EntityClient
 	// EntityField is the client for interacting with the EntityField builders.
@@ -178,6 +182,8 @@ type Tx struct {
 	InvoiceAllocation *InvoiceAllocationClient
 	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
 	ItemEditReceipt *ItemEditReceiptClient
+	// ItemHistory is the client for interacting with the ItemHistory builders.
+	ItemHistory *ItemHistoryClient
 	// LabelTemplate is the client for interacting with the LabelTemplate builders.
 	LabelTemplate *LabelTemplateClient
 	// MaintenanceEntry is the client for interacting with the MaintenanceEntry builders.
@@ -408,6 +414,8 @@ func (tx *Tx) init() {
 	tx.CaptureSource = NewCaptureSourceClient(tx.config)
 	tx.CatalogComponentObservation = NewCatalogComponentObservationClient(tx.config)
 	tx.CatalogObservationLine = NewCatalogObservationLineClient(tx.config)
+	tx.EnrichSecret = NewEnrichSecretClient(tx.config)
+	tx.EnrichSettings = NewEnrichSettingsClient(tx.config)
 	tx.Entity = NewEntityClient(tx.config)
 	tx.EntityField = NewEntityFieldClient(tx.config)
 	tx.EntityTemplate = NewEntityTemplateClient(tx.config)
@@ -460,6 +468,7 @@ func (tx *Tx) init() {
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)
 	tx.InvoiceAllocation = NewInvoiceAllocationClient(tx.config)
 	tx.ItemEditReceipt = NewItemEditReceiptClient(tx.config)
+	tx.ItemHistory = NewItemHistoryClient(tx.config)
 	tx.LabelTemplate = NewLabelTemplateClient(tx.config)
 	tx.MaintenanceEntry = NewMaintenanceEntryClient(tx.config)
 	tx.MeterSegment = NewMeterSegmentClient(tx.config)

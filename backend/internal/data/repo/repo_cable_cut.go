@@ -87,6 +87,7 @@ func (r *EntityRepository) CutCable(ctx context.Context, gid, id uuid.UUID, in C
 	if !in.valid() {
 		return plan, cables.ErrInvalid
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return plan, err

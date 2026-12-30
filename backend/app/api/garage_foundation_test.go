@@ -275,9 +275,9 @@ func TestGarageSelectedAttachmentDownload(t *testing.T) {
 	require.NoError(t, err)
 	defer func() { _ = bucket.Close() }()
 	require.NoError(t, bucket.WriteAll(ctx, o.a.repos.Attachments.GetFullPath(validPath), []byte("synthetic thumbnail"), nil))
-	thumb, err := o.a.db.Attachment.Create().SetType(attachment.TypeThumbnail).SetMimeType("image/webp").SetPath(validPath).Save(ctx)
+	thumb, err := o.a.db.Attachment.Create().SetType(attachment.TypeThumbnail).SetMimeType("image/webp").SetPath(validPath).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
-	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(ctx))
+	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetThumbnailID(thumb.ID).Exec(repo.FixtureCtx(ctx)))
 
 	mode := map[string]any{"id": original.ID, "itemId": item, "mode": testAttachmentThumbnail, "encoding": "base64"}
 	require.Contains(t, o.ok("attachments_get", mode), "c3ludGhldGljIHRodW1ibmFpbA==")
@@ -297,7 +297,7 @@ func TestGarageSelectedAttachmentDownload(t *testing.T) {
 		{"path outside the collection document namespace", uuid.NewString() + "/documents/thumbnail", "image/webp"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.NoError(t, o.a.db.Attachment.UpdateOneID(thumb.ID).SetPath(tc.path).SetMimeType(tc.mimeType).Exec(ctx))
+			require.NoError(t, o.a.db.Attachment.UpdateOneID(thumb.ID).SetPath(tc.path).SetMimeType(tc.mimeType).Exec(repo.FixtureCtx(ctx)))
 			out, isError := o.callAs(o.token, "attachments_get", mode)
 			require.True(t, isError, out)
 			require.Contains(t, out, repo.ErrInvalidAttachmentReference.Error())
@@ -306,7 +306,7 @@ func TestGarageSelectedAttachmentDownload(t *testing.T) {
 		})
 	}
 
-	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetPath(uuid.NewString()+"/documents/manual").Exec(ctx))
+	require.NoError(t, o.a.db.Attachment.UpdateOneID(original.ID).SetPath(uuid.NewString()+"/documents/manual").Exec(repo.FixtureCtx(ctx)))
 	out, isError := o.callAs(o.token, "attachments_get", map[string]any{"id": original.ID, "mode": "original", "encoding": "base64"})
 	require.True(t, isError, out)
 	require.Contains(t, out, repo.ErrInvalidAttachmentReference.Error())

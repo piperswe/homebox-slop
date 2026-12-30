@@ -54,18 +54,21 @@ var meiliReindexDebounce = 2 * time.Second
 //     becomes its own facet — "Special Field" and "Color" are independent
 //     filters rather than one undifferentiated bucket of values.
 type meiliDocument struct {
-	ID           string              `json:"id"`
-	GroupID      string              `json:"group_id"`
-	Name         string              `json:"name"`
-	Description  string              `json:"description"`
-	SerialNumber string              `json:"serial_number"`
-	ModelNumber  string              `json:"model_number"`
-	Manufacturer string              `json:"manufacturer"`
-	Notes        string              `json:"notes"`
-	PurchaseFrom string              `json:"purchase_from"`
-	Tags         []string            `json:"tags"`
-	Fields       []meiliField        `json:"fields"`
-	FieldFacets  map[string][]string `json:"field_facets"`
+	ID           string `json:"id"`
+	GroupID      string `json:"group_id"`
+	Name         string `json:"name"`
+	Description  string `json:"description"`
+	SerialNumber string `json:"serial_number"`
+	ModelNumber  string `json:"model_number"`
+	Manufacturer string `json:"manufacturer"`
+	Notes        string `json:"notes"`
+	PurchaseFrom string `json:"purchase_from"`
+	// AIDescription and ProductBarcode are searched like the database engine does.
+	AIDescription  string              `json:"ai_description"`
+	ProductBarcode string              `json:"product_barcode"`
+	Tags           []string            `json:"tags"`
+	Fields         []meiliField        `json:"fields"`
+	FieldFacets    map[string][]string `json:"field_facets"`
 }
 
 // meiliField is a custom field on an entity. The name is stored for
@@ -255,7 +258,7 @@ func (e *MeilisearchEngine) ensureIndex(ctx context.Context, uid string) error {
 	task, err = e.index.UpdateSettingsWithContext(ctx, &meilisearch.Settings{
 		SearchableAttributes: []string{
 			"name", "description", "serial_number", "model_number",
-			"manufacturer", "notes", "purchase_from", "tags", "fields.value",
+			"manufacturer", "notes", "purchase_from", "ai_description", "product_barcode", "tags", "fields.value",
 		},
 		// group_id scopes every query; tags and the per-field facets under
 		// field_facets.* are faceted for the tag/field filter UI. Marking the
@@ -504,14 +507,16 @@ func checkMeiliTask(done *meilisearch.Task, op string) error {
 
 func buildMeiliDocument(e *ent.Entity) meiliDocument {
 	doc := meiliDocument{
-		ID:           e.ID.String(),
-		Name:         e.Name,
-		Description:  e.Description,
-		SerialNumber: e.SerialNumber,
-		ModelNumber:  e.ModelNumber,
-		Manufacturer: e.Manufacturer,
-		Notes:        e.Notes,
-		PurchaseFrom: e.PurchaseFrom,
+		ID:             e.ID.String(),
+		Name:           e.Name,
+		Description:    e.Description,
+		SerialNumber:   e.SerialNumber,
+		ModelNumber:    e.ModelNumber,
+		Manufacturer:   e.Manufacturer,
+		Notes:          e.Notes,
+		PurchaseFrom:   e.PurchaseFrom,
+		AIDescription:  e.AiDescription,
+		ProductBarcode: e.ProductBarcode,
 		// empty slices/maps (not nil) so documents serialize as []/{} not null
 		Tags:        []string{},
 		Fields:      []meiliField{},

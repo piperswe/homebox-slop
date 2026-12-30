@@ -16,6 +16,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/validate"
+	"github.com/sysadminsmedia/homebox/backend/internal/web/adapters"
 )
 
 type ActionAmountResult struct {
@@ -227,4 +228,29 @@ func (ctrl *V1Controller) HandleWipeInventory() errchain.HandlerFunc {
 
 		return server.JSON(w, http.StatusOK, ActionAmountResult{Completed: totalCompleted})
 	}
+}
+
+// CopyBarcodesOptions names the custom field whose values become product
+// barcodes.
+type CopyBarcodesOptions struct {
+	Field string `json:"field" validate:"required,max=255"`
+}
+
+// HandleCopyBarcodes godoc
+//
+//	@Summary		Copy product barcodes from a custom field
+//	@Description	Copies the value of the named custom field into the product barcode of each item that has none. Values that are not valid product barcodes, and items whose fields of that name disagree, are skipped. The custom field is left in place.
+//	@Tags			Actions
+//	@Accept			json
+//	@Produce		json
+//	@Param			options	body		CopyBarcodesOptions	true	"Custom field to copy from"
+//	@Success		200		{object}	ActionAmountResult
+//	@Router			/v1/actions/copy-barcodes [Post]
+//	@Security		Bearer
+func (ctrl *V1Controller) HandleCopyBarcodes() errchain.HandlerFunc {
+	return adapters.Action(func(r *http.Request, options CopyBarcodesOptions) (ActionAmountResult, error) {
+		ctx := services.NewContext(r.Context())
+		n, err := ctrl.repo.Entities.CopyBarcodesFromField(ctx, ctx.GID, options.Field)
+		return ActionAmountResult{Completed: n}, err
+	}, http.StatusOK)
 }

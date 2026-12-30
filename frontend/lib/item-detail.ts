@@ -2,7 +2,17 @@ import type { ItemDetailContext } from "./api/types/data-contracts";
 
 // Every kind of item starts with the same tabs in the same order, and then has
 // what only that kind has.
-const vehicleTabs = ["overview", "files", "service", "issues", "ownership", "equipment", "usage", "more"] as const;
+const vehicleTabs = [
+  "overview",
+  "files",
+  "service",
+  "issues",
+  "ownership",
+  "equipment",
+  "usage",
+  "more",
+  "history",
+] as const;
 const inventoryTabs = ["ownership", "equipment", "contents"] as const;
 export type ItemTab =
   | (typeof vehicleTabs)[number]
@@ -35,6 +45,8 @@ export function itemTabs(features: DetailFeatures): ItemTab[] {
     if (features.cable?.compatibility) tabs.push("compatibility");
     if (features.cable?.spool) tabs.push("stock");
   }
+  // What changed and who changed it comes last for every kind of item.
+  tabs.push("history");
   return tabs;
 }
 

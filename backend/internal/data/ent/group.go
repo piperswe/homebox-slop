@@ -38,6 +38,8 @@ type Group struct {
 	GarageTimeZone string `json:"garage_time_zone,omitempty"`
 	// GarageEffectsPaused holds the value of the "garage_effects_paused" field.
 	GarageEffectsPaused bool `json:"garage_effects_paused,omitempty"`
+	// LegacyBarcodesMovedAt holds the value of the "legacy_barcodes_moved_at" field.
+	LegacyBarcodesMovedAt *time.Time `json:"-" swaggerignore:"true"`
 	// Edges holds the relations/edges for other nodes in the graph.
 	// The values are being populated by the GroupQuery when eager-loading is set.
 	Edges        GroupEdges `json:"edges"`
@@ -181,7 +183,7 @@ func (*Group) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case group.FieldName, group.FieldCurrency, group.FieldContactMessage, group.FieldContactDetails, group.FieldGarageTimeZone:
 			values[i] = new(sql.NullString)
-		case group.FieldCreatedAt, group.FieldUpdatedAt:
+		case group.FieldCreatedAt, group.FieldUpdatedAt, group.FieldLegacyBarcodesMovedAt:
 			values[i] = new(sql.NullTime)
 		case group.FieldID:
 			values[i] = new(uuid.UUID)
@@ -265,6 +267,13 @@ func (_m *Group) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field garage_effects_paused", values[i])
 			} else if value.Valid {
 				_m.GarageEffectsPaused = value.Bool
+			}
+		case group.FieldLegacyBarcodesMovedAt:
+			if value, ok := values[i].(*sql.NullTime); !ok {
+				return fmt.Errorf("unexpected type %T for field legacy_barcodes_moved_at", values[i])
+			} else if value.Valid {
+				_m.LegacyBarcodesMovedAt = new(time.Time)
+				*_m.LegacyBarcodesMovedAt = value.Time
 			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
@@ -386,6 +395,11 @@ func (_m *Group) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("garage_effects_paused=")
 	builder.WriteString(fmt.Sprintf("%v", _m.GarageEffectsPaused))
+	builder.WriteString(", ")
+	if v := _m.LegacyBarcodesMovedAt; v != nil {
+		builder.WriteString("legacy_barcodes_moved_at=")
+		builder.WriteString(v.Format(time.ANSIC))
+	}
 	builder.WriteByte(')')
 	return builder.String()
 }

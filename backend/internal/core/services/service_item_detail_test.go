@@ -31,7 +31,7 @@ func TestItemDetailContext(t *testing.T) {
 			auth := Context{Context: repo.WithCableActor(ctx, owner.ID, repo.CableWrite), GID: g.ID, UID: owner.ID}
 			item, err := f.repos.Entities.Create(auth, g.ID, repo.EntityCreate{Name: "Car", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetSerialNumber("private-serial").Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetSerialNumber("private-serial").Exec(repo.FixtureCtx(ctx)))
 			get := func() repo.ItemDetailContext {
 				d, err := f.svc.Garage.ItemDetail(auth, item.ID)
 				require.NoError(t, err)
@@ -116,7 +116,7 @@ func TestItemDetailContext(t *testing.T) {
 			// Overview says how exact a sale's date is, as the list under More does.
 			for precision, date := range map[garage.DispositionPrecision]string{garage.DispositionMonth: "2026-01", garage.DispositionUndated: ""} {
 				require.NoError(t, f.client.Entity.UpdateOneID(item.ID).SetGarageDispositionKind("sale").
-					SetGarageDispositionPrecision(string(precision)).SetGarageDispositionDate(date).Exec(ctx))
+					SetGarageDispositionPrecision(string(precision)).SetGarageDispositionDate(date).Exec(repo.FixtureCtx(ctx)))
 				latest := get().Garage.Activity
 				require.Len(t, latest, 1)
 				require.Equal(t, []string{"sold", string(precision), date}, []string{latest[0].Kind, latest[0].Precision, latest[0].DateFrom})
@@ -141,7 +141,7 @@ func TestCableDetailAccess(t *testing.T) {
 			require.NoError(t, err)
 			item, err := f.repos.Entities.Create(ctx, g.ID, repo.EntityCreate{Name: "Cable", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(3).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(ctx))
+			require.NoError(t, f.client.CableProfile.Create().SetGroupID(g.ID).SetEntityID(item.ID).SetDefinitionVersion(1).SetRevision(3).SetKind("cable").SetLengthEvidence("unknown").SetColors("").SetConstruction("unknown").SetShielding("unknown").SetJacket("").SetEnvironmentRating("").SetReserved(false).Exec(repo.FixtureCtx(ctx)))
 			get := func(scope string) repo.ItemDetailContext {
 				auth := Context{Context: repo.WithCableActor(ctx, owner.ID, scope), GID: g.ID, UID: owner.ID}
 				d, err := f.svc.Garage.ItemDetail(auth, item.ID)

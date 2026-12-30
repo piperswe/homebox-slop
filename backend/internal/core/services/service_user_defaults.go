@@ -4,54 +4,8 @@ import "github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 
 const defaultLocationGarage = "Garage"
 
-func defaultLocations() []repo.EntityCreate {
-	return []repo.EntityCreate{
-		{
-			Name: "Living Room",
-		},
-		{
-			Name: defaultLocationGarage,
-		},
-		{
-			Name: "Kitchen",
-		},
-		{
-			Name: "Bedroom",
-		},
-		{
-			Name: "Bathroom",
-		},
-		{
-			Name: "Office",
-		},
-		{
-			Name: "Attic",
-		},
-		{
-			Name: "Basement",
-		},
-	}
-}
+// The starter rows live in the repository layer, which also decides whether a
+// collection still holds nothing else.
+func defaultLocations() []repo.EntityCreate { return repo.DefaultSeedLocations() }
 
-func defaultTags() []repo.TagCreate {
-	return []repo.TagCreate{
-		{
-			Name: "Appliances",
-		},
-		{
-			Name: "IOT",
-		},
-		{
-			Name: "Electronics",
-		},
-		{
-			Name: "Servers",
-		},
-		{
-			Name: "General",
-		},
-		{
-			Name: "Important",
-		},
-	}
-}
+func defaultTags() []repo.TagCreate { return repo.DefaultSeedTags() }

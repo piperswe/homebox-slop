@@ -38,7 +38,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = maintenanceCostArchiveVersion
+const ExportSchemaVersion = itemHistoryArchiveVersion
 const maintenanceCostArchiveVersion = 24
 const wheelWarningsArchiveVersion = 23
 const attachmentOrganizationArchiveVersion = 22
@@ -296,7 +296,7 @@ var exportTables = slices.Concat([]tableSpec{
 		omitColumns:  []string{"actor_id"},
 	},
 }, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
-	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables)
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables, itemHistoryArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -462,68 +462,12 @@ func (s *ExportService) isGroupReadyForImport(ctx context.Context, db sqlQuerier
 	return s.checkRestoreSeeds(ctx, db, gid)
 }
 
-// Compare the contents as well as counts. Registration may have created only
-// some defaults, and migrated collections use translation keys for type names.
+// The contents of the starter rows are compared as well as their counts, by
+// the same predicate startup housekeeping uses to leave such a collection
+// alone.
 func (s *ExportService) checkRestoreSeeds(ctx context.Context, db sqlQuerier, gid uuid.UUID) (bool, error) {
-	locations, tags := map[string]bool{}, map[string]bool{}
-	for _, v := range defaultLocations() {
-		locations[v.Name] = true
-	}
-	for _, v := range defaultTags() {
-		tags[v.Name] = true
-	}
-	checks := []struct {
-		query string
-		names map[string]bool
-	}{
-		{`SELECT CASE WHEN is_location THEN 'location' ELSE 'item' END,
-            ((is_location AND name IN ('Location','global.location')) OR (NOT is_location AND name IN ('Item','global.item')))
-            AND COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')='' AND entity_type_default_template IS NULL
-            FROM entity_types WHERE group_entity_types=?`, map[string]bool{"location": true, "item": true}},
-		{`SELECT name, COALESCE(description,'')='' AND COALESCE(icon,'')='' AND COALESCE(color,'')=''
-            AND NOT is_vehicle AND tag_children IS NULL FROM tags WHERE group_tags=?`, tags},
-		{`SELECT name, COALESCE(description,'')='' AND COALESCE(notes,'')='' AND COALESCE(import_ref,'')=''
-            AND quantity=1 AND asset_id=0 AND NOT insured AND NOT archived AND NOT sync_child_entity_locations
-            AND entity_children IS NULL AND entity_location_entities IS NULL AND entity_type_entities IS NOT NULL
-            AND COALESCE(serial_number,'')='' AND COALESCE(model_number,'')='' AND COALESCE(manufacturer,'')=''
-            AND NOT lifetime_warranty AND NOT notify_warranty_expiration AND warranty_expires IS NULL AND COALESCE(warranty_details,'')=''
-            AND purchase_date IS NULL AND purchase_price=0 AND COALESCE(purchase_from,'')='' AND NOT garage_purchase_price_known
-            AND estimated_market_value IS NULL AND estimated_market_value_date IS NULL AND COALESCE(estimated_market_value_justification,'')=''
-            AND sold_date IS NULL AND sold_price=0 AND COALESCE(sold_to,'')='' AND COALESCE(sold_notes,'')='' AND NOT garage_sale_price_known
-            AND garage_disposition_kind='' AND garage_disposition_precision='' AND garage_disposition_date='' AND garage_disposition_notes=''
-            FROM entities WHERE group_entities=?`, locations},
-	}
-	for _, check := range checks {
-		query := check.query
-		if _, ok := db.(*sql.Tx); ok && s.dialect == "postgres" {
-			query += " FOR UPDATE"
-		}
-		ok, err := checkSeedRows(ctx, db, rebindPlaceholders(query, s.dialect), gid, check.names)
-		if err != nil || !ok {
-			return false, err
-		}
-	}
-	return true, nil
-}
-
-func checkSeedRows(ctx context.Context, db sqlQuerier, query string, gid uuid.UUID, names map[string]bool) (bool, error) {
-	rows, err := db.QueryContext(ctx, query, gid.String())
-	if err != nil {
-		return false, err
-	}
-	defer func() { _ = rows.Close() }()
-	for rows.Next() {
-		var name string
-		var pristine bool
-		if err := rows.Scan(&name, &pristine); err != nil {
-			return false, err
-		}
-		if !pristine || !names[name] {
-			return false, nil
-		}
-		delete(names, name)
-	}
-	return true, rows.Err()
+	_, inTx := db.(*sql.Tx)
+	return repo.CheckPristineSeed(ctx, db, gid, inTx && s.dialect == "postgres")
 }
 
 func importReadinessCount(ctx context.Context, db sqlQuerier, dialect, query string, gid uuid.UUID) (int, error) {
@@ -1333,6 +1277,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	}
 	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows); err != nil {
 		return err
+	}
+	// An archive from before the barcode column carries barcodes in a custom
+	// field. They are moved here, so the move rolls back with the restore.
+	if err := repo.RestoreLegacyBarcodes(ctx, tx, s.dialect, gid, mf.SchemaVersion < itemHistoryArchiveVersion); err != nil {
+		return fmt.Errorf("move restored product barcodes: %w", err)
 	}
 	if err := pruneRestoredAttachmentPreferences(ctx, tx, s.dialect, gid); err != nil {
 		return err
@@ -2542,6 +2491,7 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
 			}
+			remapItemHistoryRef(spec.name, row, idMap)
 			newID, err := remapImportRow(row, spec, gid, userID, remapFK, idMap.remember)
 			if err != nil {
 				return fmt.Errorf("insert %s: %w", spec.name, err)
@@ -2650,6 +2600,10 @@ func prepareArchiveRow(spec tableSpec, version int, legacyCostCutoff string, row
 		}
 	case "garage_corrections":
 		row["historical"] = true
+	case itemHistoryTable:
+		// Runs are not in archives, and a restored row is marked so nothing
+		// treats it as written by this instance.
+		row["imported"] = true
 	case maintenanceArchiveTable:
 		if err := normalizeArchiveDates(row, version, "date", "scheduled_date"); err != nil {
 			return err

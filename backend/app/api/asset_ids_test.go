@@ -22,7 +22,7 @@ func TestAssetIDQueriesAndClear(t *testing.T) {
 	second := o.item("Beta asset fixture", room)
 	asset := o.entity(first).AssetID
 	require.Positive(t, asset)
-	require.NoError(t, o.a.db.Entity.UpdateOneID(second).SetAssetID(int64(asset)).Exec(ctx))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(second).SetAssetID(int64(asset)).Exec(repo.FixtureCtx(ctx)))
 
 	request := func(method, path string, body []byte) *httptest.ResponseRecorder {
 		t.Helper()

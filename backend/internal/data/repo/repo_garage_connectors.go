@@ -180,6 +180,7 @@ func (r *GarageRepository) IssueConnectorGrant(ctx context.Context, gid, itemID,
 	if err := in.validate(now); err != nil {
 		return ConnectorGrantView{}, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return ConnectorGrantView{}, err
@@ -234,6 +235,7 @@ func equalConnectorMeter(a, b *uuid.UUID) bool {
 }
 
 func (r *GarageRepository) RevokeConnectorGrant(ctx context.Context, gid, itemID, id uuid.UUID, now time.Time) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -280,6 +282,7 @@ func pendingConnectorDraft(ctx context.Context, tx *ent.Tx, gid, itemID, draftID
 }
 
 func (r *GarageRepository) DismissConnectorDraft(ctx context.Context, gid, itemID, draftID uuid.UUID, now time.Time) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

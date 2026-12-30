@@ -33,6 +33,7 @@ type ExportCSVRow struct {
 	Manufacturer                      string             `csv:"HB.manufacturer"`
 	ModelNumber                       string             `csv:"HB.model_number"`
 	SerialNumber                      string             `csv:"HB.serial_number"`
+	ProductBarcode                    string             `csv:"HB.product_barcode"`
 	WarrantyDetails                   string             `csv:"HB.warranty_details"`
 	SoldTo                            string             `csv:"HB.sold_to"`
 	SoldNotes                         string             `csv:"HB.sold_notes"`

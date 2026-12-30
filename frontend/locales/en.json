@@ -1594,6 +1594,27 @@
       "api": "API documentation"
     }
   },
+  "enrichment": {
+    "limits": {
+      "title": "Enrichment limits",
+      "summary": "Enrichment stops and says so when its spending on models and paid sources reaches a limit. Amounts are in US dollars. Use 0 for no limit.",
+      "per_item": "Per item",
+      "per_batch": "Per batch",
+      "per_day": "Per day",
+      "per_month": "Per month",
+      "order": "Each limit you set can’t be above the next one: per item, per batch, per day, per month.",
+      "save": "Save limits",
+      "saved": "Limits saved.",
+      "working": "Working…",
+      "reload": "Reload",
+      "offline": "Limits can’t be changed while offline.",
+      "invalid_amount": "{field} must be zero or more.",
+      "invalid_order": "{lower} can’t be above {upper}.",
+      "rejected": "These limits were not accepted. Check each amount and try again.",
+      "conflict": "Someone else changed these limits. Their values are shown now.",
+      "failed": "Could not reach the enrichment limits."
+    }
+  },
   "errors": {
     "api_failure": "The server could not do that."
   },
@@ -3423,7 +3444,73 @@
     "equipment": "Equipment",
     "item_label": "Item sections",
     "location_label": "Location sections",
-    "no_subitems": "No subitems."
+    "no_subitems": "No subitems.",
+    "history": "History"
+  },
+  "item_history": {
+    "title": "History",
+    "empty": "No changes recorded yet. History starts when this feature was installed.",
+    "failed": "Could not load history.",
+    "load_more": "Load more",
+    "run": "Run",
+    "imported": "Imported",
+    "hidden": "Changed. The value is hidden.",
+    "cleared": "Cleared",
+    "changed": "Changed",
+    "was": "Was",
+    "now": "Now",
+    "actors": {
+      "web": "Web",
+      "api_key": "API key",
+      "mcp": "MCP",
+      "enrichment": "Enrichment",
+      "system": "System"
+    },
+    "kinds": {
+      "created": "Added",
+      "tag_added": "Tag added",
+      "tag_removed": "Tag removed",
+      "attachment_added": "Attachment added",
+      "attachment_removed": "Attachment removed",
+      "merged": "Merged with"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "aiDescription": "AI description",
+      "productBarcode": "Product barcode",
+      "notes": "Notes",
+      "quantity": "Quantity",
+      "insured": "Insured",
+      "archived": "Archived",
+      "assetId": "Asset ID",
+      "serialNumber": "Serial number",
+      "modelNumber": "Model number",
+      "manufacturer": "Manufacturer",
+      "lifetimeWarranty": "Lifetime warranty",
+      "warrantyExpires": "Warranty expires",
+      "warrantyDetails": "Warranty details",
+      "notifyWarrantyExpiration": "Warranty expiry notice",
+      "purchaseDate": "Purchase date",
+      "purchaseFrom": "Purchased from",
+      "purchasePrice": "Purchase price",
+      "soldDate": "Sold date",
+      "soldTo": "Sold to",
+      "soldPrice": "Sold price",
+      "soldNotes": "Sale notes",
+      "syncChildEntityLocations": "Contents follow this item's location",
+      "importRef": "Import reference",
+      "marketValue": "Estimated market value",
+      "disposition": "Disposition",
+      "valuesTransferred": "Values transferred in a merge",
+      "entityType": "Item type",
+      "parent": "Moved",
+      "location": "Location"
+    },
+    "profile_fields": {
+      "vin": "VIN",
+      "frameNumber": "Frame number"
+    }
   },
   "item_setup": {
     "action": "Set up this item as…",
@@ -3464,6 +3551,13 @@
   },
   "items": {
     "add": "Add",
+    "ai_description": {
+      "title": "AI description",
+      "clear": "Clear",
+      "clear_title": "Clear AI description",
+      "clear_confirm": "Remove the AI description from this item? Your own description is not changed.",
+      "clear_failed": "Could not clear the AI description."
+    },
     "additional_warranties": "{count} additional warranty in Ownership | {count} additional warranties in Ownership",
     "all_photos": "All {count} photos",
     "filled_in": "Filled in",
@@ -4362,6 +4456,12 @@
   "tools": {
     "actions": "Inventory actions",
     "actions_set": {
+      "copy_barcodes": "Copy product barcodes from a custom field",
+      "copy_barcodes_button": "Copy barcodes",
+      "copy_barcodes_confirm": "Copy valid barcodes from the custom field \"{field}\" into items that have no product barcode?",
+      "copy_barcodes_field": "Custom field",
+      "copy_barcodes_no_fields": "This collection has no custom fields.",
+      "copy_barcodes_sub": "Copies each item's value of the chosen custom field into its product barcode when the item has none and the value is a valid UPC or EAN code. Items that already have a barcode are skipped, and the custom field is left in place.",
       "create_missing_thumbnails": "Make missing thumbnails",
       "create_missing_thumbnails_button": "Make thumbnails",
       "create_missing_thumbnails_confirm": "Make the missing thumbnails? This can take a while and cannot be paused.",
@@ -4438,6 +4538,8 @@
       "backup_load_failed": "Failed to load backup and restore jobs.",
       "backup_start_failed": "Failed to start backup.",
       "backup_started": "Backup started — it will appear in the table when ready.",
+      "copy_barcodes_success": "Product barcode set on { results } items.",
+      "failed_copy_barcodes": "Failed to copy barcodes.",
       "failed_create_missing_thumbnails": "Could not make the missing thumbnails.",
       "failed_ensure_ids": "Could not fill in the asset IDs.",
       "failed_ensure_import_refs": "Could not give the items import codes.",

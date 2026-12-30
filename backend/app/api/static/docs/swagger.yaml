@@ -1906,6 +1906,9 @@ definitions:
     type: object
   ent.Entity:
     properties:
+      ai_description:
+        description: AiDescription holds the value of the "ai_description" field.
+        type: string
       archived:
         description: Archived holds the value of the "archived" field.
         type: boolean
@@ -1988,6 +1991,9 @@ definitions:
         description: NotifyWarrantyExpiration holds the value of the "notify_warranty_expiration"
           field.
         type: boolean
+      product_barcode:
+        description: ProductBarcode holds the value of the "product_barcode" field.
+        type: string
       purchase_date:
         description: PurchaseDate holds the value of the "purchase_date" field.
         type: string
@@ -4512,6 +4518,32 @@ definitions:
       userId:
         type: string
     type: object
+  repo.Actor:
+    properties:
+      attemptId:
+        description: enrichment only
+        type: string
+        x-omitempty: true
+      kind:
+        description: '"user" | "api_key" | "enrichment" | "system"'
+        type: string
+      label:
+        description: |-
+          Label is the display name captured when the change is written: the
+          user's name, or the API key's name.
+        type: string
+      origin:
+        description: '"web" | "api" | "mcp" | "enrichment" | "system"'
+        type: string
+      runId:
+        description: enrichment only
+        type: string
+        x-omitempty: true
+      userId:
+        description: UserID is zero for system.
+        type: string
+        x-omitempty: true
+    type: object
   repo.AnnualOwnershipCost:
     properties:
       totals:
@@ -6098,6 +6130,10 @@ definitions:
     type: object
   repo.DetailInventory:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -6207,6 +6243,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -6594,6 +6634,77 @@ definitions:
       unit:
         type: string
     type: object
+  repo.EnrichSettings:
+    properties:
+      approvedArchives:
+        items:
+          type: string
+        type: array
+      conventions:
+        description: at most 8,000 characters
+        type: string
+      dailyMicros:
+        description: |-
+          DailyMicros and MonthlyMicros cap the collection's enrichment spend
+          across models and paid sources.
+        type: integer
+      disabledStages:
+        items:
+          type: string
+        type: array
+      maxFileBytes:
+        type: integer
+      maxItemBytes:
+        type: integer
+      monthlyMicros:
+        type: integer
+      parallelism:
+        description: 1–8
+        type: integer
+      perBatchMicros:
+        type: integer
+      perItemMicros:
+        type: integer
+      retiredFields:
+        description: at most 100
+        items:
+          type: string
+        type: array
+      revaluationDays:
+        type: integer
+      searchBackend:
+        description: '"exa" | "kagi"'
+        type: string
+      secretsSet:
+        description: |-
+          SecretsSet is read-only: the names that have a stored secret. The
+          values are never part of the settings.
+        items:
+          type: string
+        type: array
+      sources:
+        additionalProperties:
+          $ref: '#/definitions/repo.EnrichSourceConfig'
+        type: object
+      version:
+        description: Version is the token a save must send back. 0 means never saved.
+        type: integer
+      warrantyLeadDays:
+        type: integer
+    type: object
+  repo.EnrichSourceConfig:
+    properties:
+      enabled:
+        type: boolean
+      options:
+        additionalProperties:
+          type: string
+        type: object
+      stages:
+        items:
+          type: string
+        type: array
+    type: object
   repo.EntityCreate:
     properties:
       description:
@@ -6635,6 +6746,13 @@ definitions:
       parentId:
         type: string
         x-nullable: true
+      productBarcode:
+        description: ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored
+          as its canonical digits.
+        maxLength: 64
+        type: string
+        x-nullable: true
+        x-omitempty: true
       quantity:
         type: number
       tagIds:
@@ -6758,6 +6876,10 @@ definitions:
     type: object
   repo.EntityOut:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -6867,6 +6989,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -6946,6 +7072,13 @@ definitions:
         x-nullable: true
         x-omitempty: true
       parentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      productBarcode:
+        description: 'ProductBarcode: omitted leaves the stored code alone and ""
+          clears it.'
+        maxLength: 64
         type: string
         x-nullable: true
         x-omitempty: true
@@ -7416,6 +7549,14 @@ definitions:
       notifyWarrantyExpiration:
         type: boolean
       parentId:
+        type: string
+        x-nullable: true
+        x-omitempty: true
+      productBarcode:
+        description: |-
+          ProductBarcode: omitted leaves the stored code alone, "" clears it, and
+          any other value must be a valid UPC-A, EAN-13 or EAN-8 code.
+        maxLength: 64
         type: string
         x-nullable: true
         x-omitempty: true
@@ -9236,6 +9377,45 @@ definitions:
       type:
         type: string
     type: object
+  repo.ItemChange:
+    properties:
+      actor:
+        $ref: '#/definitions/repo.Actor'
+      at:
+        type: string
+      basis:
+        type: string
+      changeSet:
+        type: string
+      entityId:
+        type: string
+      field:
+        type: string
+      id:
+        type: string
+      imported:
+        type: boolean
+      kind:
+        type: string
+      masked:
+        description: Masked is true when a value exists and was withheld from this
+          caller.
+        type: boolean
+      new:
+        type: object
+      old:
+        description: |-
+          Old and New are JSON values. Either is null when the change had no
+          value on that side, or when the caller may not see the value.
+        type: object
+      refId:
+        type: string
+        x-nullable: true
+      refLabel:
+        type: string
+      source:
+        type: object
+    type: object
   repo.ItemDetailContext:
     properties:
       activityUnavailable:
@@ -9293,6 +9473,15 @@ definitions:
         type: boolean
       workUnavailable:
         type: boolean
+    type: object
+  repo.ItemHistoryPage:
+    properties:
+      changes:
+        items:
+          $ref: '#/definitions/repo.ItemChange'
+        type: array
+      nextCursor:
+        type: string
     type: object
   repo.LabelTemplateCreate:
     properties:
@@ -12951,6 +13140,10 @@ definitions:
     type: object
   services.AttachmentUploadResponse:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -13070,6 +13263,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -13736,6 +13933,14 @@ definitions:
       new:
         type: string
     type: object
+  v1.CopyBarcodesOptions:
+    properties:
+      field:
+        maxLength: 255
+        type: string
+    required:
+    - field
+    type: object
   v1.CreateRequest:
     properties:
       name:
@@ -13775,6 +13980,14 @@ definitions:
         type: string
       parentId:
         type: string
+      productBarcode:
+        description: |-
+          ProductBarcode: omitted uses the template's "Product Barcode" field when it
+          holds one valid code; "" creates the item with no barcode.
+        maxLength: 64
+        type: string
+        x-nullable: true
+        x-omitempty: true
       quantity:
         type: number
       tagIds:
@@ -13787,6 +14000,10 @@ definitions:
     type: object
   v1.ExternalAttachmentResponse:
     properties:
+      aiDescription:
+        description: AIDescription is written only by enrichment. It can be cleared,
+          not edited.
+        type: string
       archived:
         type: boolean
       assetId:
@@ -13898,6 +14115,10 @@ definitions:
         - $ref: '#/definitions/repo.EntitySummary'
         x-nullable: true
         x-omitempty: true
+      productBarcode:
+        description: ProductBarcode holds the canonical digits of the item's product
+          code.
+        type: string
       purchaseDate:
         description: Purchase
         type: string
@@ -14301,6 +14522,33 @@ info:
   title: Homebox API
   version: "1.0"
 paths:
+  /v1/actions/copy-barcodes:
+    post:
+      consumes:
+      - application/json
+      description: Copies the value of the named custom field into the product barcode
+        of each item that has none. Values that are not valid product barcodes, and
+        items whose fields of that name disagree, are skipped. The custom field is
+        left in place.
+      parameters:
+      - description: Custom field to copy from
+        in: body
+        name: options
+        required: true
+        schema:
+          $ref: '#/definitions/v1.CopyBarcodesOptions'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.ActionAmountResult'
+      security:
+      - Bearer: []
+      summary: Copy product barcodes from a custom field
+      tags:
+      - Actions
   /v1/actions/create-missing-thumbnails:
     post:
       description: Creates thumbnails for items that are missing them
@@ -14837,6 +15085,67 @@ paths:
       summary: Currency
       tags:
       - Base
+  /v1/enrichment/settings:
+    get:
+      description: Owners only. Returns the defaults with version 0 until settings
+        are saved. Source keys are never returned, only their names.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichSettings'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Get the collection's enrichment settings
+      tags:
+      - Enrichment
+    put:
+      consumes:
+      - application/json
+      description: Owners only. Send back the version that was read; a save over a
+        newer version is refused with 409. Ceilings are in micro-USD and 0 means no
+        ceiling.
+      parameters:
+      - description: Settings, with the version that was read
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/repo.EnrichSettings'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EnrichSettings'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Save the collection's enrichment settings
+      tags:
+      - Enrichment
   /v1/entities:
     get:
       parameters:
@@ -14900,6 +15209,13 @@ paths:
         in: query
         name: onlyArchived
         type: boolean
+      - collectionFormat: multi
+        description: exact product barcodes; matches entities holding any of them
+        in: query
+        items:
+          type: string
+        name: productBarcode
+        type: array
       - description: 'field to order by; valid values: relevance, name, createdAt,
           updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity,
           insured, archived'
@@ -15105,6 +15421,24 @@ paths:
       security:
       - Bearer: []
       summary: Update Entity
+      tags:
+      - Entities
+  /v1/entities/{id}/ai-description:
+    delete:
+      description: Removes the description enrichment wrote for an item. The field
+        cannot be edited, only cleared.
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - Bearer: []
+      summary: Clear AI Description
       tags:
       - Entities
   /v1/entities/{id}/appointments:
@@ -17663,6 +17997,42 @@ paths:
       summary: Undo Service Reconciliation
       tags:
       - Garage
+  /v1/entities/{id}/history:
+    get:
+      description: Returns one page of changes, newest first. Changes written by one
+        operation share a changeSet. Cable profile changes are returned only to a
+        caller with cable access. The serial number values of an item with a vehicle
+        profile are withheld unless identifiers is true.
+      parameters:
+      - description: Entity ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: nextCursor of the previous page
+        in: query
+        name: cursor
+        type: string
+      - description: Page size, 1 to 200. Defaults to 50
+        in: query
+        name: limit
+        type: integer
+      - description: Include the serial number values of a vehicle
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.ItemHistoryPage'
+      security:
+      - Bearer: []
+      summary: Get the recorded changes of an item
+      tags:
+      - Entities
   /v1/entities/{id}/inspection-checklists:
     post:
       consumes:

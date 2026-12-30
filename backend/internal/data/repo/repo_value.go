@@ -364,6 +364,7 @@ func (r *ValueRepository) RecordMonthly(ctx context.Context, gid uuid.UUID, now 
 }
 
 func (r *ValueRepository) withTx(ctx context.Context, fn func(*ent.Tx) error) error {
+	ctx = withChangeSet(ctx)
 	tx, err := r.db.Tx(ctx)
 	if err != nil {
 		return err

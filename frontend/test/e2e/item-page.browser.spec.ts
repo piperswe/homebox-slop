@@ -85,7 +85,7 @@ test("an ordinary item shows only its own tabs and turns into a vehicle or cable
   const data = await setup(page, request, { cables: true });
   const id = await data.create("Camera");
   await page.goto(`/item/${id}`);
-  await expect(tabs(page)).toHaveText(["Overview", "Attachments", "Maintenance"]);
+  await expect(tabs(page)).toHaveText(["Overview", "Attachments", "Maintenance", "History"]);
   await expect(page.getByRole("link", { name: /^Set up/ })).toHaveCount(0);
 
   await setUpItemAs(page, "Vehicle");
@@ -103,7 +103,7 @@ test("an ordinary item shows only its own tabs and turns into a vehicle or cable
   await expect(page.getByRole("tab", { name: "Issues" })).toHaveAttribute("aria-selected", "true");
   // Leaving the item and coming back forgets what was asked for but never used.
   await page.goto(`/item/${id}`);
-  await expect(tabs(page)).toHaveText(["Overview", "Attachments", "Maintenance"]);
+  await expect(tabs(page)).toHaveText(["Overview", "Attachments", "Maintenance", "History"]);
 });
 
 test("a lot splits into cables from the same menu with Garage off", async ({ page, request }) => {

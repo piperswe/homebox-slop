@@ -311,6 +311,7 @@ func (r *EntityTemplatesRepository) Create(ctx context.Context, gid uuid.UUID, d
 	if err := validateTemplateFields(data.Fields); err != nil {
 		return EntityTemplateOut{}, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityTemplateOut{}, err
@@ -378,6 +379,7 @@ func (r *EntityTemplatesRepository) Update(ctx context.Context, gid uuid.UUID, d
 	if err := validateTemplateFields(data.Fields); err != nil {
 		return EntityTemplateOut{}, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityTemplateOut{}, err

@@ -81,7 +81,7 @@ func TestExportRoundTripsVehicleFlagAndValueHistory(t *testing.T) {
 
 	tg, err := tRepos.Tags.Create(ctx, src.ID, repo.TagCreate{Name: "Vehicles"})
 	require.NoError(t, err)
-	_, err = tClient.Tag.UpdateOneID(tg.ID).SetIsVehicle(true).Save(ctx)
+	_, err = tClient.Tag.UpdateOneID(tg.ID).SetIsVehicle(true).Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	addSnapshot(t, src.ID, "2026-01-01", 10)
 

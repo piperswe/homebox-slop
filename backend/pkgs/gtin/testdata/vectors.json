@@ -1,0 +1,33 @@
+{
+  "comment": "Shared by backend/pkgs/gtin and frontend/lib/product-barcode.ts. `code` is null when the input is rejected.",
+  "parse": [
+    { "input": "036000291452", "code": "036000291452" },
+    { "input": "4006381333931", "code": "4006381333931" },
+    { "input": "96385074", "code": "96385074" },
+    { "input": "0036000291452", "code": "036000291452" },
+    { "input": " 0 036000291452 ", "code": "036000291452" },
+    { "input": "0360-0029-1452", "code": "036000291452" },
+    { "input": "0360 0029 1452", "code": "036000291452" },
+    { "input": "0360\t0029\t1452", "code": "036000291452" },
+    { "input": "0360\u00a00029\u00a01452", "code": "036000291452" },
+    { "input": "012345678905", "code": "012345678905" },
+    { "input": "036000291453", "code": null },
+    { "input": "4006381333932", "code": null },
+    { "input": "96385075", "code": null },
+    { "input": "12345", "code": null },
+    { "input": "999", "code": null },
+    { "input": "abc", "code": null },
+    { "input": "", "code": null },
+    { "input": "   ", "code": null },
+    { "input": "602508888073", "code": null },
+    { "input": "0360_0029_1452", "code": null },
+    { "input": "+036000291452", "code": null },
+    { "input": "٠٣٦٠٠٠٢٩١٤٥٢", "code": null },
+    { "input": "00036000291452", "code": null }
+  ],
+  "variants": [
+    { "code": "036000291452", "variants": ["036000291452", "0036000291452"] },
+    { "code": "4006381333931", "variants": ["4006381333931"] },
+    { "code": "96385074", "variants": ["96385074"] }
+  ]
+}

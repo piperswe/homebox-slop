@@ -45,7 +45,7 @@ func TestDemoSeedTransactionDatabaseParity(t *testing.T) {
 			const sheet = "HB.name,HB.manufacturer,HB.model_number,HB.quantity\nEdited fixture,Maker,Existing,\nNew fixture,Maker,New,3\n"
 			existing, err := f.repos.Entities.Create(ctx, gid, repo.EntityCreate{Name: "Renamed historical fixture", Quantity: 1})
 			require.NoError(t, err)
-			require.NoError(t, f.client.Entity.UpdateOneID(existing.ID).SetManufacturer("Maker").SetModelNumber("Existing").Exec(ctx))
+			require.NoError(t, f.client.Entity.UpdateOneID(existing.ID).SetManufacturer("Maker").SetModelNumber("Existing").Exec(repo.FixtureCtx(ctx)))
 
 			extra, err := f.repos.Groups.GroupCreate(ctx, "Additional owned group", demo.ID)
 			require.NoError(t, err)
@@ -63,7 +63,7 @@ func TestDemoSeedTransactionDatabaseParity(t *testing.T) {
 			stored, err := f.repos.Entities.GetOneByGroup(ctx, gid, created.ID)
 			require.NoError(t, err)
 			require.Equal(t, created.ID, stored.ID)
-			require.NoError(t, f.client.Entity.DeleteOneID(created.ID).Exec(ctx))
+			require.NoError(t, f.client.Entity.DeleteOneID(created.ID).Exec(repo.FixtureCtx(ctx)))
 			require.NoError(t, seed())
 			committed, err = f.client.Entity.Query().Where(entity.Name("New fixture")).Exist(ctx)
 			require.NoError(t, err)

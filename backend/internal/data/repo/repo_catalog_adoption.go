@@ -110,6 +110,7 @@ func (r *GarageRepository) PreviewCatalog(ctx context.Context, gid, itemID, plan
 	if err := in.ValidateSelections(); err != nil {
 		return CatalogAdoptionPreview{}, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return CatalogAdoptionPreview{}, err

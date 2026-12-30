@@ -36,6 +36,10 @@ type Entity struct {
 	SearchFoldNotes []byte `json:"-"`
 	// SearchFoldPurchaseFrom holds the value of the "search_fold_purchase_from" field.
 	SearchFoldPurchaseFrom []byte `json:"-"`
+	// SearchFoldAiDescription holds the value of the "search_fold_ai_description" field.
+	SearchFoldAiDescription []byte `json:"-"`
+	// SearchFoldProductBarcode holds the value of the "search_fold_product_barcode" field.
+	SearchFoldProductBarcode []byte `json:"-"`
 	// SearchFoldWrite holds the value of the "search_fold_write" field.
 	SearchFoldWrite string `json:"-"`
 	// CreatedAt holds the value of the "created_at" field.
@@ -66,6 +70,10 @@ type Entity struct {
 	ModelNumber string `json:"model_number,omitempty"`
 	// Manufacturer holds the value of the "manufacturer" field.
 	Manufacturer string `json:"manufacturer,omitempty"`
+	// ProductBarcode holds the value of the "product_barcode" field.
+	ProductBarcode string `json:"product_barcode,omitempty"`
+	// AiDescription holds the value of the "ai_description" field.
+	AiDescription string `json:"ai_description,omitempty"`
 	// LifetimeWarranty holds the value of the "lifetime_warranty" field.
 	LifetimeWarranty bool `json:"lifetime_warranty,omitempty"`
 	// WarrantyExpires holds the value of the "warranty_expires" field.
@@ -296,7 +304,7 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case entity.FieldSearchFoldName, entity.FieldSearchFoldDescription, entity.FieldSearchFoldSerialNumber, entity.FieldSearchFoldModelNumber, entity.FieldSearchFoldManufacturer, entity.FieldSearchFoldNotes, entity.FieldSearchFoldPurchaseFrom:
+		case entity.FieldSearchFoldName, entity.FieldSearchFoldDescription, entity.FieldSearchFoldSerialNumber, entity.FieldSearchFoldModelNumber, entity.FieldSearchFoldManufacturer, entity.FieldSearchFoldNotes, entity.FieldSearchFoldPurchaseFrom, entity.FieldSearchFoldAiDescription, entity.FieldSearchFoldProductBarcode:
 			values[i] = new([]byte)
 		case entity.FieldInsured, entity.FieldArchived, entity.FieldSyncChildEntityLocations, entity.FieldLifetimeWarranty, entity.FieldNotifyWarrantyExpiration, entity.FieldGaragePurchasePriceKnown, entity.FieldMergeValuesTransferred, entity.FieldGarageSalePriceKnown:
 			values[i] = new(sql.NullBool)
@@ -304,7 +312,7 @@ func (*Entity) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullFloat64)
 		case entity.FieldAssetID:
 			values[i] = new(sql.NullInt64)
-		case entity.FieldSearchFoldWrite, entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldGarageDispositionKind, entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate, entity.FieldGarageDispositionNotes, entity.FieldSoldNotes:
+		case entity.FieldSearchFoldWrite, entity.FieldName, entity.FieldDescription, entity.FieldImportRef, entity.FieldNotes, entity.FieldSerialNumber, entity.FieldModelNumber, entity.FieldManufacturer, entity.FieldProductBarcode, entity.FieldAiDescription, entity.FieldWarrantyDetails, entity.FieldPurchaseFrom, entity.FieldEstimatedMarketValueJustification, entity.FieldSoldTo, entity.FieldGarageDispositionKind, entity.FieldGarageDispositionPrecision, entity.FieldGarageDispositionDate, entity.FieldGarageDispositionNotes, entity.FieldSoldNotes:
 			values[i] = new(sql.NullString)
 		case entity.FieldCreatedAt, entity.FieldUpdatedAt, entity.FieldWarrantyExpires, entity.FieldPurchaseDate, entity.FieldEstimatedMarketValueDate, entity.FieldSoldDate:
 			values[i] = new(sql.NullTime)
@@ -380,6 +388,18 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field search_fold_purchase_from", values[i])
 			} else if value != nil {
 				_m.SearchFoldPurchaseFrom = *value
+			}
+		case entity.FieldSearchFoldAiDescription:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_ai_description", values[i])
+			} else if value != nil {
+				_m.SearchFoldAiDescription = *value
+			}
+		case entity.FieldSearchFoldProductBarcode:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field search_fold_product_barcode", values[i])
+			} else if value != nil {
+				_m.SearchFoldProductBarcode = *value
 			}
 		case entity.FieldSearchFoldWrite:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -470,6 +490,18 @@ func (_m *Entity) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field manufacturer", values[i])
 			} else if value.Valid {
 				_m.Manufacturer = value.String
+			}
+		case entity.FieldProductBarcode:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field product_barcode", values[i])
+			} else if value.Valid {
+				_m.ProductBarcode = value.String
+			}
+		case entity.FieldAiDescription:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field ai_description", values[i])
+			} else if value.Valid {
+				_m.AiDescription = value.String
 			}
 		case entity.FieldLifetimeWarranty:
 			if value, ok := values[i].(*sql.NullBool); !ok {
@@ -753,6 +785,12 @@ func (_m *Entity) String() string {
 	builder.WriteString("search_fold_purchase_from=")
 	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldPurchaseFrom))
 	builder.WriteString(", ")
+	builder.WriteString("search_fold_ai_description=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldAiDescription))
+	builder.WriteString(", ")
+	builder.WriteString("search_fold_product_barcode=")
+	builder.WriteString(fmt.Sprintf("%v", _m.SearchFoldProductBarcode))
+	builder.WriteString(", ")
 	builder.WriteString("search_fold_write=")
 	builder.WriteString(_m.SearchFoldWrite)
 	builder.WriteString(", ")
@@ -797,6 +835,12 @@ func (_m *Entity) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("manufacturer=")
 	builder.WriteString(_m.Manufacturer)
+	builder.WriteString(", ")
+	builder.WriteString("product_barcode=")
+	builder.WriteString(_m.ProductBarcode)
+	builder.WriteString(", ")
+	builder.WriteString("ai_description=")
+	builder.WriteString(_m.AiDescription)
 	builder.WriteString(", ")
 	builder.WriteString("lifetime_warranty=")
 	builder.WriteString(fmt.Sprintf("%v", _m.LifetimeWarranty))

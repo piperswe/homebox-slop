@@ -60,12 +60,9 @@
   import MdiBarcodeScan from "~icons/mdi/barcode-scan";
   import { dataURLtoFile } from "~/components/Form/photo-uploader";
   import {
-    fieldValue,
     hasAddedDuplicate,
-    normalizeProductBarcodeFields,
-    PRODUCT_BARCODE_FIELD,
+    normalizeProductBarcode,
     snapshotProductBarcode,
-    upsertTextField,
     type ProductBarcode,
   } from "~~/lib/product-barcode";
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
@@ -124,7 +121,7 @@
   const pageContext = useItemDetailContext(itemId);
 
   // The stored barcode as last loaded or saved, and the last one a lookup put in.
-  let savedBarcode = snapshotProductBarcode([]);
+  let savedBarcode = snapshotProductBarcode({ productBarcode: "", fields: [] });
   let appliedBarcode: ProductBarcode | null = null;
 
   const tagStore = useTagStore();
@@ -193,7 +190,7 @@
     // locationId is only set when the item has its own location, so it tells us
     // whether to keep sending it back or let the item follow its parent (#1688).
     locationExplicit.value = !!data.locationId;
-    savedBarcode = snapshotProductBarcode(data.fields);
+    savedBarcode = snapshotProductBarcode(data);
 
     uploadSeqAtFetch.set(data, uploadSeq);
     return data;
@@ -293,10 +290,14 @@
 
   const saving = ref(false);
 
-  /** The fields to send, or null when the product barcode was changed to an invalid one. */
+  /** The barcode and fields to send, or null when the product barcode was changed to an invalid one. */
   function fieldsToSave() {
-    const fields = normalizeProductBarcodeFields(item.value.fields, savedBarcode, appliedBarcode);
-    if (!fields) {
+    const holder = normalizeProductBarcode(
+      { productBarcode: item.value.productBarcode, fields: item.value.fields },
+      savedBarcode,
+      appliedBarcode
+    );
+    if (!holder) {
       toast.error(
         hasAddedDuplicate(item.value.fields, savedBarcode)
           ? t("components.item.product_lookup.duplicate_field")
@@ -305,8 +306,9 @@
       return null;
     }
     return {
-      fields,
-      entered: snapshotProductBarcode(item.value.fields),
+      fields: holder.fields,
+      productBarcode: holder.productBarcode ?? "",
+      entered: snapshotProductBarcode(item.value),
       applied: appliedBarcode,
     };
   }
@@ -422,6 +424,7 @@
       syncChildEntityLocations: payload.syncChildEntityLocations,
       manufacturer: payload.manufacturer,
       modelNumber: payload.modelNumber,
+      productBarcode: payload.productBarcode,
       serialNumber: payload.serialNumber,
       warrantyDetails: payload.warrantyDetails,
       warrantyExpires: payload.warrantyExpires,
@@ -617,6 +620,7 @@
     };
 
     payload.fields = barcode.fields;
+    payload.productBarcode = barcode.productBarcode;
     try {
       await saveAdaptive(payload);
     } finally {
@@ -857,8 +861,8 @@
 
   // - Product barcode
   const productBarcode = computed({
-    get: () => fieldValue(item.value?.fields ?? [], PRODUCT_BARCODE_FIELD),
-    set: value => (item.value.fields = upsertTextField(item.value.fields, PRODUCT_BARCODE_FIELD, value)),
+    get: () => item.value?.productBarcode ?? "",
+    set: value => (item.value.productBarcode = value),
   });
 
   function lookupBarcode() {

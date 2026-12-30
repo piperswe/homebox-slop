@@ -64,7 +64,7 @@ func checkPausedWheelCatalogDecision(t *testing.T, f garageFixture, choice strin
 	t.Helper()
 	sc, car := usageFixture(t, f)
 	const position, ruleKey = "front_left", "local.paused-tread"
-	_, err := f.client.Entity.UpdateOneID(car.ID).SetManufacturer("Fixture Auto").SetModelNumber("Touring").Save(sc)
+	_, err := f.client.Entity.UpdateOneID(car.ID).SetManufacturer("Fixture Auto").SetModelNumber("Touring").Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	_, err = f.svc.Garage.SaveVehicle(sc, car.ID, repo.VehicleUpdate{Kind: wheelTestAutomobile, RequestKey: uuid.NewString(),
 		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)
@@ -177,7 +177,7 @@ func checkWheelConditionScheduleBudget(t *testing.T, f garageFixture) {
 	t.Helper()
 	sc, car := usageFixture(t, f)
 	const corner = "front_left"
-	_, err := f.client.Entity.UpdateOneID(car.ID).SetManufacturer("Fixture Auto").SetModelNumber("Touring").Save(sc)
+	_, err := f.client.Entity.UpdateOneID(car.ID).SetManufacturer("Fixture Auto").SetModelNumber("Touring").Save(repo.FixtureCtx(sc))
 	require.NoError(t, err)
 	_, err = f.svc.Garage.SaveVehicle(sc, car.ID, repo.VehicleUpdate{Kind: wheelTestAutomobile, RequestKey: "wheel-budget-profile",
 		VehicleDescription: repo.VehicleDescription{Market: "US", ModelYear: new(2024)}}, usageTestNow)

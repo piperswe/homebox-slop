@@ -1225,6 +1225,8 @@ export interface EntAuthTokensEdges {
 }
 
 export interface EntEntity {
+  /** AiDescription holds the value of the "ai_description" field. */
+  ai_description: string;
   /** Archived holds the value of the "archived" field. */
   archived: boolean;
   /** AssetID holds the value of the "asset_id" field. */
@@ -1274,6 +1276,8 @@ export interface EntEntity {
   notes: string;
   /** NotifyWarrantyExpiration holds the value of the "notify_warranty_expiration" field. */
   notify_warranty_expiration: boolean;
+  /** ProductBarcode holds the value of the "product_barcode" field. */
+  product_barcode: string;
   /** PurchaseDate holds the value of the "purchase_date" field. */
   purchase_date: Date | string;
   /** PurchaseFrom holds the value of the "purchase_from" field. */
@@ -2583,6 +2587,24 @@ export interface APIKeyOut {
   userId: string;
 }
 
+export interface Actor {
+  /** enrichment only */
+  attemptId: string;
+  /** "user" | "api_key" | "enrichment" | "system" */
+  kind: string;
+  /**
+   * Label is the display name captured when the change is written: the
+   * user's name, or the API key's name.
+   */
+  label: string;
+  /** "web" | "api" | "mcp" | "enrichment" | "system" */
+  origin: string;
+  /** enrichment only */
+  runId: string;
+  /** UserID is zero for system. */
+  userId: string;
+}
+
 export interface AnnualOwnershipCost {
   totals: GarageCostTotals;
   year: number;
@@ -3343,6 +3365,8 @@ export interface DetailEvent {
 }
 
 export interface DetailInventory {
+  /** AIDescription is written only by enrichment. It can be cleared, not edited. */
+  aiDescription: string;
   archived: boolean;
   /** @example "0" */
   assetId: string;
@@ -3395,6 +3419,8 @@ export interface DetailInventory {
   notes: string;
   notifyWarrantyExpiration: boolean;
   parent?: EntitySummary | null;
+  /** ProductBarcode holds the canonical digits of the item's product code. */
+  productBarcode: string;
   /** Purchase */
   purchaseDate: Date | string;
   purchaseFrom: string;
@@ -3589,6 +3615,45 @@ export interface EnergyUpdate {
   unit: string;
 }
 
+export interface EnrichSettings {
+  approvedArchives: string[];
+  /** at most 8,000 characters */
+  conventions: string;
+  /**
+   * DailyMicros and MonthlyMicros cap the collection's enrichment spend
+   * across models and paid sources.
+   */
+  dailyMicros: number;
+  disabledStages: string[];
+  maxFileBytes: number;
+  maxItemBytes: number;
+  monthlyMicros: number;
+  /** 1–8 */
+  parallelism: number;
+  perBatchMicros: number;
+  perItemMicros: number;
+  /** at most 100 */
+  retiredFields: string[];
+  revaluationDays: number;
+  /** "exa" | "kagi" */
+  searchBackend: string;
+  /**
+   * SecretsSet is read-only: the names that have a stored secret. The
+   * values are never part of the settings.
+   */
+  secretsSet: string[];
+  sources: Record<string, EnrichSourceConfig>;
+  /** Version is the token a save must send back. 0 means never saved. */
+  version: number;
+  warrantyLeadDays: number;
+}
+
+export interface EnrichSourceConfig {
+  enabled: boolean;
+  options: Record<string, string>;
+  stages: string[];
+}
+
 export interface EntityCreate {
   /** @maxLength 1000 */
   description: string;
@@ -3610,6 +3675,11 @@ export interface EntityCreate {
    */
   name: string;
   parentId?: string | null;
+  /**
+   * ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored as its canonical digits.
+   * @maxLength 64
+   */
+  productBarcode?: string | null;
   quantity: number;
   /** Edges */
   tagIds: string[];
@@ -3673,6 +3743,8 @@ export interface EntityListResult {
 }
 
 export interface EntityOut {
+  /** AIDescription is written only by enrichment. It can be cleared, not edited. */
+  aiDescription: string;
   archived: boolean;
   /** @example "0" */
   assetId: string;
@@ -3725,6 +3797,8 @@ export interface EntityOut {
   notes: string;
   notifyWarrantyExpiration: boolean;
   parent?: EntitySummary | null;
+  /** ProductBarcode holds the canonical digits of the item's product code. */
+  productBarcode: string;
   /** Purchase */
   purchaseDate: Date | string;
   purchaseFrom: string;
@@ -3767,6 +3841,11 @@ export interface EntityPatch {
   id: string;
   locationId?: string | null;
   parentId?: string | null;
+  /**
+   * ProductBarcode: omitted leaves the stored code alone and "" clears it.
+   * @maxLength 64
+   */
+  productBarcode?: string | null;
   quantity?: number | null;
   tagIds?: string[] | null;
 }
@@ -4007,6 +4086,12 @@ export interface EntityUpdate {
   notes: string;
   notifyWarrantyExpiration: boolean;
   parentId?: string | null;
+  /**
+   * ProductBarcode: omitted leaves the stored code alone, "" clears it, and
+   * any other value must be a valid UPC-A, EAN-13 or EAN-8 code.
+   * @maxLength 64
+   */
+  productBarcode?: string | null;
   /** Purchase */
   purchaseDate: Date | string;
   /** @maxLength 255 */
@@ -4875,6 +4960,29 @@ export interface ItemAttachmentUpdate {
   type: string;
 }
 
+export interface ItemChange {
+  actor: Actor;
+  at: string;
+  basis: string;
+  changeSet: string;
+  entityId: string;
+  field: string;
+  id: string;
+  imported: boolean;
+  kind: string;
+  /** Masked is true when a value exists and was withheld from this caller. */
+  masked: boolean;
+  new: object;
+  /**
+   * Old and New are JSON values. Either is null when the change had no
+   * value on that side, or when the caller may not see the value.
+   */
+  old: object;
+  refId?: string | null;
+  refLabel: string;
+  source: object;
+}
+
 export interface ItemDetailContext {
   activityUnavailable: boolean;
   cableAccess: "disabled" | "denied" | "read" | "write";
@@ -4894,6 +5002,11 @@ export interface ItemDetailContext {
   workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;
+}
+
+export interface ItemHistoryPage {
+  changes: ItemChange[];
+  nextCursor: string;
 }
 
 export interface LabelTemplateCreate {
@@ -6589,6 +6702,8 @@ export interface SearchIndexWorkerProgress {
 }
 
 export interface AttachmentUploadResponse {
+  /** AIDescription is written only by enrichment. It can be cleared, not edited. */
+  aiDescription: string;
   archived: boolean;
   /** @example "0" */
   assetId: string;
@@ -6645,6 +6760,8 @@ export interface AttachmentUploadResponse {
   notifyWarrantyExpiration: boolean;
   originalFilenameUnknown: boolean;
   parent?: EntitySummary | null;
+  /** ProductBarcode holds the canonical digits of the item's product code. */
+  productBarcode: string;
   /** Purchase */
   purchaseDate: Date | string;
   purchaseFrom: string;
@@ -6969,6 +7086,11 @@ export interface ChangePassword {
   new: string;
 }
 
+export interface CopyBarcodesOptions {
+  /** @maxLength 255 */
+  field: string;
+}
+
 export interface CreateRequest {
   name: string;
 }
@@ -6987,11 +7109,19 @@ export interface EntityTemplateCreateItemRequest {
   /** @minLength 1 */
   name: string;
   parentId: string;
+  /**
+   * ProductBarcode: omitted uses the template's "Product Barcode" field when it
+   * holds one valid code; "" creates the item with no barcode.
+   * @maxLength 64
+   */
+  productBarcode?: string | null;
   quantity: number;
   tagIds: string[];
 }
 
 export interface ExternalAttachmentResponse {
+  /** AIDescription is written only by enrichment. It can be cleared, not edited. */
+  aiDescription: string;
   archived: boolean;
   /** @example "0" */
   assetId: string;
@@ -7045,6 +7175,8 @@ export interface ExternalAttachmentResponse {
   notes: string;
   notifyWarrantyExpiration: boolean;
   parent?: EntitySummary | null;
+  /** ProductBarcode holds the canonical digits of the item's product code. */
+  productBarcode: string;
   /** Purchase */
   purchaseDate: Date | string;
   purchaseFrom: string;

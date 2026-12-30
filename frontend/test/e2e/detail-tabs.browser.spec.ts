@@ -130,7 +130,14 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   await page.goto("/profile");
   await page.getByTestId("theme-system").click();
   await page.goto(path);
-  await expect(tabs.getByRole("tab")).toHaveText(["Overview", "Attachments", "Maintenance", "Ownership", "Contents"]);
+  await expect(tabs.getByRole("tab")).toHaveText([
+    "Overview",
+    "Attachments",
+    "Maintenance",
+    "Ownership",
+    "Contents",
+    "History",
+  ]);
   const maintenance = bar.getByRole("tab", { name: "Maintenance", exact: true });
   const edit = page.getByRole("link", { name: "Edit", exact: true });
 

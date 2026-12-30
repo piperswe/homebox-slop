@@ -25,6 +25,7 @@ describe("adaptive sections", () => {
       "equipment",
       "usage",
       "more",
+      "history",
     ]);
   });
   it("starts an ordinary item with the same tabs as a vehicle", () => {
@@ -36,6 +37,7 @@ describe("adaptive sections", () => {
       "ownership",
       "equipment",
       "contents",
+      "history",
     ]);
     expect(itemTabs({ ...ordinary, issues: false })).not.toContain("issues");
   });
@@ -51,10 +53,11 @@ describe("adaptive sections", () => {
       "specifications",
       "testing",
       "compatibility",
+      "history",
     ]);
     expect(
       itemTabs({ ...cable, cable: { testing: false, compatibility: false, spool: true }, inventory: [], issues: false })
-    ).toEqual(["overview", "files", "maintenance", "specifications", "stock"]);
+    ).toEqual(["overview", "files", "maintenance", "specifications", "stock", "history"]);
   });
   it("fails closed on conflicting profiles", () =>
     expect(itemTabs({ ...vehicle, profile: "conflict" })).toEqual(["overview"]));

@@ -319,9 +319,9 @@
     barcodesEquivalent,
     displaceTemplateBarcode,
     parseProductBarcode,
-    PRODUCT_BARCODE_FIELD,
     PRODUCT_BARCODE_RAW_FIELD,
     setProductBarcode,
+    templateBarcode as barcodeOfTemplate,
     type ProductBarcode,
   } from "~~/lib/product-barcode";
   import { inheritedLocationForChild } from "~~/lib/inherited-location";
@@ -504,7 +504,7 @@
   /** Shows a template's barcode in the form, where it can be checked or cleared. */
   function applyTemplateBarcode(data: EntityTemplateOut | null) {
     if (form.barcode && form.barcode !== templateBarcode) return;
-    form.barcode = templateBarcode = data?.fields?.find(f => f.name === PRODUCT_BARCODE_FIELD)?.textValue ?? "";
+    form.barcode = templateBarcode = barcodeOfTemplate(data?.fields);
   }
 
   function applyTemplateText(data: EntityTemplateOut) {
@@ -990,6 +990,8 @@
     }
 
     let fields = form.fields;
+    // Sent even when empty: an empty barcode tells the server not to use the template's.
+    let productBarcode = "";
     if (!selectedEntityType.value.isLocation && form.barcode.trim()) {
       const parsed = parseProductBarcode(form.barcode);
       if (!parsed) {
@@ -1000,7 +1002,7 @@
       let raw = parsed.raw;
       if (appliedBarcode?.code === parsed.code) raw = appliedBarcode.raw;
       else if (parseProductBarcode(templateRaw)?.code === parsed.code) raw = templateRaw;
-      fields = setProductBarcode(fields, parsed.code, raw);
+      ({ fields, productBarcode } = setProductBarcode({ productBarcode: "", fields }, parsed.code, raw));
     }
 
     loading.value = true;
@@ -1044,6 +1046,7 @@
           manufacturer: form.manufacturer,
           modelNumber: form.modelNumber,
           fields: displaceTemplateBarcode(fields, templateData.value.fields),
+          productBarcode,
           parentId: parentId as string,
           locationId: locationOverride,
           tagIds: form.tags,
@@ -1063,6 +1066,7 @@
           description: form.description,
           manufacturer: form.manufacturer,
           modelNumber: form.modelNumber,
+          productBarcode,
           fields,
           tagIds: form.tags,
           entityTypeId: selectedEntityType.value?.id || "",

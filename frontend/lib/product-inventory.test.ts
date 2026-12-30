@@ -20,7 +20,6 @@ const on = { external: true, providers: 1 };
 
 function deps(over: Partial<InventoryDeps> = {}): InventoryDeps {
   return {
-    barcodeValues: vi.fn(async () => [] as string[]),
     itemsByBarcode: vi.fn(async () => [] as EntitySummary[]),
     allItems: vi.fn(async () => [item("Cordless drill driver") as EntitySummary]),
     lookup: vi.fn(async () => ({ products: [found], problems: [] })),
@@ -29,13 +28,13 @@ function deps(over: Partial<InventoryDeps> = {}): InventoryDeps {
 }
 
 describe("findInventoryMatches", () => {
-  it("queries every equivalent and hand-typed spelling, and returns all exact matches", async () => {
+  it("queries every spelling of the code, and returns all exact matches", async () => {
     const d = deps({
-      barcodeValues: vi.fn(async () => ["0 36000 29145 2", "4006381333931"]),
       itemsByBarcode: vi.fn(async () => [item("b") as EntitySummary, item("a") as EntitySummary]),
     });
     const result = await findInventoryMatches(barcode, d, on);
-    expect(d.itemsByBarcode).toHaveBeenCalledWith(["036000291452", "0036000291452", "0 36000 29145 2"]);
+    // The server stores one canonical form, so no stored value has to be read first.
+    expect(d.itemsByBarcode).toHaveBeenCalledWith(["036000291452", "0036000291452"]);
     expect(result).toMatchObject({ status: "done", external: "not-needed" });
     expect(result.status === "done" && result.matches.map(m => [m.item.name, m.confidence])).toEqual([
       ["a", "exact"],
@@ -45,7 +44,7 @@ describe("findInventoryMatches", () => {
   });
 
   it("asks no provider when the local search fails", async () => {
-    for (const failing of ["barcodeValues", "itemsByBarcode"] as const) {
+    for (const failing of ["itemsByBarcode"] as const) {
       const d = deps({
         [failing]: vi.fn(async () => Promise.reject(new Error("offline"))),
       });

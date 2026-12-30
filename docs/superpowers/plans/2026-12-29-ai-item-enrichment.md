@@ -1,0 +1,3567 @@
+# AI Item Enrichment Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Homebox runs item enrichment itself: a member starts a batch for one item or a set, every item gets a recorded outcome per stage, safe changes apply, and everything else waits as a question in a shared Inbox.
+
+**Architecture:** A new `backend/internal/enrich` package owns a fixed graph of stages. Each stage is a short tool-calling model run through the existing `backend/internal/ai` layer, and returns a typed result that one writer per item validates and applies. Runs are claimed with database leases, all item changes land in a new general item history, and the web app, REST API and MCP tools sit on one `enrich.Service`.
+
+**Tech Stack:** Go, Ent ORM with goose SQL migrations (SQLite and PostgreSQL), Bifrost (`github.com/maximhq/bifrost/core`) behind `backend/internal/ai`, `github.com/google/jsonschema-go`, Nuxt 3 / Vue 3 / shadcn-vue, Vitest, Playwright.
+
+**Spec:** `docs/superpowers/specs/2026-12-29-ai-item-enrichment-prd.md` (Draft 3). Section numbers below refer to it.
+
+**Shape of this plan:** six milestones, each one pull request that leaves working software: 1a Foundations, 1b Runner, 2 Files, 3 Receipts, 4 Value, 5 Full Inbox and profiles. Tasks are numbered across the whole plan. A milestone's last task is its gate. Do not start a milestone before the previous gate has merged.
+
+## Global Constraints
+
+- Baseline `c77036b72` on branch `t3/ai-item-enrichment`. One pull request per milestone, through the repository's default `plan-review-pr-fix-merge` workflow (`.github/AGENTS.md`).
+- Every schema change needs an Ent schema in `backend/internal/data/ent/schema/` and a goose migration in **both** `backend/internal/data/migrations/sqlite3/` and `.../postgres/`, each with a `-- +goose Down` section. Use the same number in both folders, starting at `20261231000045`.
+- After any Ent schema change run `task generate`. Never edit generated files under `backend/internal/data/ent/` outside `schema/`.
+- Before each commit run `task swag --force`, `task typescript-types --force`, `task go:lint` and `task ui:fix`.
+- Every query is scoped by group ID. Handlers call services and repositories, never raw Ent.
+- Model calls go only through `backend/internal/ai`. Tool definitions are built by Homebox code and never read from owner or operator settings.
+- Stages never write to the inventory. One writer per item applies results. A fill of an empty field or an addition applies; any other change becomes a question (spec section 5 table).
+- No code path may execute a downloaded file, flash firmware, purchase, contact a seller, register a product or change sharing. Enrichment never moves an item, changes a parent, splits a quantity, archives, deletes or marks sold.
+- Outbound research uses public addresses only, sends no credentials except the source's own key, follows at most 5 redirects, and caps size and time. A query or URL containing the item's serial number, asset ID, VIN or a license key is blocked before it leaves.
+- History and transcripts are kept indefinitely and are deleted with their item. They are kept while the item is archived or sold. Every member can read receipts, history and transcripts. Only owners configure.
+- Only enrichment writes `ai_description`. A person can clear it and cannot edit it.
+- Collection backups (`backend/internal/core/services/service_exports*.go`) carry item history and the receipt directory. Batches, runs, attempts, transcripts, questions, memory, caches, enrichment settings and source keys stay on the instance, as AI settings do today (`TestAIArchiveExclusion`).
+- User-visible strings go in `frontend/locales/en.json`. Every pull request that changes UI includes reviewed screenshots.
+- Test fixtures use fictional items, serials and receipts. Tests never call a real provider or website; they use `httptest` servers.
+- Each milestone updates `docs/src/content/docs/en/`.
+
+## Review Focus
+
+The spec implies these and a person would hit them early. Each is pinned by a named test in the task shown.
+
+1. **A save that changes nothing.** The item form writes every field on save. An unchanged save must add no history rows, on SQLite and PostgreSQL, including dates and floats. Task 3, `TestHistory_UnchangedSaveWritesNothing`.
+2. **A model that never submits.** A stage whose model loops on tools or answers in plain text must end in Retry with a transcript, and the item must still get an outcome. Task 22, `TestRunStage_NoSubmitEndsRetry`.
+3. **An item deleted while its run is in flight.** Nothing is written, the run reports "item removed", and the batch counts still sum to the selection size. Task 27, `TestRunner_ItemDeletedMidRun`.
+4. **The same item in two batches.** Two runs must never write to one item at once. Task 14, `TestClaimRun_OneActiveRunPerItem`.
+5. **A serial number in disguise.** A query holding the serial with spaces, dashes, different case or URL encoding is still blocked. Task 18, `TestGuard_BlocksObfuscatedSerial`.
+
+## Review amendments (binding)
+
+Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Each names the tasks it changes. An implementer reads the amendments for their task before the task.
+
+**General**
+- G1. Stage new files explicitly with `git add <paths>`; never rely on `git commit -am`. Run the four pre-commit commands from `.github/AGENTS.md` first.
+- G2. Every new browser spec imports `test` and `expect` from `frontend/test/playwright.ts`, which enforces English translations.
+- G3. Migration numbers: `45` entity fields, `46` item history, `47` enrichment settings and secrets (moved into milestone 1a, see A18), `48` enrichment run tables, `49` inbox dismissals, `50` product cache, `51` receipts, `52` inbox snooze. Each new migration gets a fresh-install and an upgrade test in both dialects, following `backend/internal/data/migrations/ai_settings_test.go`.
+- G4. PostgreSQL tests (Tasks 3, 11, 12, 14): the repo test fixture is SQLite only, and `task test:ci:postgresql` runs no Go repo tests. Add `backend/internal/data/repo/pgtest_test.go`: when `HBOX_TEST_POSTGRES_URL` is set it migrates a scratch schema with goose and returns a client; otherwise the test is skipped. The history no-op test, the concurrent claim tests and the receipt claim tests each run on both. Add a step to the existing PostgreSQL CI workflow that sets the variable and runs `go test ./internal/data/repo -run 'Postgres' -count=1`.
+
+**Milestone 1a**
+- A1 (Task 1, search). `QueryByGroup` delegates to the configured search engine, so there is no predicate to edit. Add `ai_description` as a search source everywhere `description` is one: `backend/internal/data/searchfold/fields.go` (this generates a fold column through `ent/schema/search_fold.go`; add that column to both migrations and to the PostgreSQL fold invalidation trigger), `backend/internal/data/search/database.go`, the Meilisearch document and its searchable attributes, the legacy embedding text and the managed projection in `search/generation.go`. AI Description is sent to a search or embedding model only where `description` is granted. Tests: an item found by a word only in AI Description on the database engine; the index refreshes after `SetAIDescription` and after `ClearAIDescription`; a profile denied `description` receives neither text.
+- A2 (Task 1, 6, barcode updates). `EntityUpdate.ProductBarcode` is `*string`: nil leaves the stored value alone, so a client that does not send the field cannot erase it. Add the field to the explicit save payload in `frontend/pages/item/[id]/index/edit.vue`. Test `TestEntity_UpdateWithoutBarcodeKeepsIt`.
+- A3 (Tasks 2–4, atomic history). A history row and the change it describes commit together. The hook requires the mutation to be inside a transaction (`m.Tx()`); it writes history through that transaction after `next.Mutate` succeeds. Task 3 starts by listing every tracked write path that mutates outside a transaction (for example `repo_tags.go:558`) and wrapping each in the repository's existing transaction helper. In tests a strict mode makes the hook fail on a tracked mutation with no transaction, so a missed path is caught. Outside tests such a mutation is logged and its history written after success. Creates take the entity ID from the value `next.Mutate` returns, because `EntityMutation.IDs` rejects creates. Tests: a failed update leaves no history row; a failed history insert rolls the update back.
+- A4 (Tasks 2–4, coverage). Also recorded: location changes through the `location_entities` edge (`repo_entity_location.go`), entity type changes, `notify_warranty_expiration`, and an attachment moving between items (`repo_cable_batch.go`) as a removal on one item and an addition on the other. Custom fields are identified by their row UUID in `ref_id`, with the field's name at the time in `ref_label` and typed old and new values. `ItemHistory.field` and `ref_label` are `text`, not length-limited strings.
+- A5 (Tasks 2, 23, 28, provenance). `ItemHistory` gains `basis` string(16), `source` text (JSON `Source`), and `imported` bool default false. The archive import sets `imported` true on every restored row and clears `run_id` and `attempt_id`; it remaps `entity_id` and `ref_id` for tags, attachments and parents through the import's ID maps and nulls a `ref_id` it cannot map. Old and new values hold labels and scalars, never row IDs. "Written by enrichment and unchanged since" (Task 23) is true only when the newest history row for the field is not imported, has actor kind `enrichment`, has a `run_id` that exists in this instance's `enrich_runs`, and its new value equals the current value.
+- A6 (Task 5). Add `history` to the closed tab type and the per-profile tab lists in `frontend/lib/item-detail.ts`.
+- A7 (Tasks 7–10, 27, AI publication). New features must pass the whole path: draft → probe → publish → resolve. Extend `publication.go` (feature data validation), `requirements.go` (allow `Vision` on stage generation profiles and `Alternatives` on stage features), probe evidence, and `resolver.go`. A stage with no assignment inherits `enrich`; a stage the owner turned off in enrichment settings is disabled and does not inherit. Test `TestEnrichFeature_DraftProbePublishResolve` for a stage, the default, an escalation alternative, `receipts` and `receipts.index`, and the existing Garage feature tests stay green.
+- A8 (Tasks 7–9, timeouts). Replaced by B5.
+- A18a (Task 16 moves into milestone 1a, after Task 10). The spec puts per-collection ceilings in 1a. `EnrichSettings` and `EnrichSecret` get their own migration `47`; Task 12 no longer creates them.
+
+**Milestone 1b**
+- A9 (Tasks 12–15, 23, 27, fenced commits). Every write a worker makes carries its claim token, and the statement or transaction checks group, token, unexpired lease and batch state: `SaveStage`, `SaveIdentity`, `StartAttempt`, `FinishAttempt`, `AskQuestion`, `Remember`, `AddRunCost` and the writer. The writer applies one stage result in one transaction that re-reads the run row with the token, writes the item changes, their history rows and the stage's `applied` marker, and commits. A lost lease fails the transaction with `ErrLeaseLost`. One active run per item is a partial unique index on `enrich_runs(entity_id) WHERE state = 'running'`. Slot acquisition and the run claim happen in one transaction, as `backend/internal/ai/jobs.go:132` does. Tests: a worker that wakes after its run was reassigned cannot write; a crash between apply and marker leaves neither.
+- A10 (Tasks 12–17, 26–28, outcomes). `EnrichRepository.Finalize(ctx, gid, runID) error` is idempotent and is the only thing that sets a run's outcome. It builds the outcome from stage rows, and from the definitions when rows are gone, and it works for skipped, deleted, cancelled, failed, waiting and blocked runs. `CreateBatch` finalizes skipped runs and finishes a batch whose runs are all skipped. Stage rows hang off the run only (no cascading entity edge), so they survive a deleted item. Verify runs when every other stage is terminal, waiting or blocked, with or without an identity. `Answer` finalizes again. Test one case per path: outcome not null, counts sum to the total, one notification.
+- A11 (Tasks 15, 17, 27, memory). `EnrichMemory` gains `output` text: for Identify the identity record, for other stages their notes. A skipped stage restores it, so dependents of a skipped Identify still get an identity. The stored fingerprint is computed from the snapshot the stage evaluated with the changes the writer committed applied to it, not from a fresh read. A dry run never writes memory. The `not_applicable` skip stays, as author's call 13, which the owner saw before starting implementation.
+- A12 (Tasks 15, 23, 28, overwrites and questions). Classification order: `name` is checked first and is always a question. A change applied by an answered question is written with actor kind `user` (the answering member) and the run ID, so enrichment never owns it and a later run asks again. The writer re-reads the field inside its write transaction and compares it and the item's revision before applying, on the answer and bulk-answer paths too, following `repo_entities.go:2307`. Question keys are derived by the server from the validated change (`<stage>:<field>`), never taken from the model. `AskQuestion` keeps an open question whose proposal is unchanged, and marks one with a different proposal `superseded` instead of deleting it. Answering is one transaction and is idempotent: a second answer returns the first.
+- A13 (Tasks 23, 25, AI Researched). `Inputs` functions are pure and never write. The move is part of applying Record's result, inside the writer's transaction, and does not happen in a dry run or a failed attempt. The section runs from its heading line to the next heading line or the end of the text. When anything follows the section, or more than one marker exists, the move is a question. The description after the move equals the bytes before the heading, unmodified. Tests: a later user heading → question; failed attempt, dry run and concurrent edit → description untouched.
+- A14 (Tasks 2, 17, 22–24, 28, evidence and undo). A serial number is filled automatically only when its source is a photo attachment that was handed to the attempt as an image. Sources from keyed lookups are typed `lookup:<source>` and are evidence only for the fields that lookup returns. Undo restores a field only when the newest history row for that field is the run's own row; otherwise it reports "Edited since the run", even when the value has returned to what the run wrote. Undo rows are excluded from that check and undoing twice changes nothing.
+- A15 (Tasks 7, 17–25, 39, 56, 64, data boundaries). One function, `Project(item, granted []string)`, builds everything a stage sees: prompt text, every tool result, cached entries and escalation inputs. It follows the permission projection in `ai/adapters.go:27` and `search/generation.go:292`. Custom fields whose name matches the license-key pattern are never projected. A stage receives a class only when its requirement row lists it and the binding in use grants it. The guard has no short-secret exception: a secret shorter than 5 characters is blocked when it appears as a whole token. Model-written notes pass the guard before they are stored in memory or the product cache. VIN decode results handed to a stage contain no VIN. Tests assert on the bytes of outgoing model and source requests.
+- A16 (Tasks 18–22, 36–38, outbound). Every adapter, including the moved barcode lookups, takes the guarded, rate-limited requester by injection; none uses a shared or default HTTP client. The requester validates each redirect hop before sending it: public address, allowed host where one applies, the guard, robots rules, and no credentials forwarded across hosts. `Retrieved` keeps two sets. Only fetched content counts as evidence for a change. A refused or failed address is `attempted`, which is enough for a labeled link and nothing else.
+- A17 (Tasks 12, 24, 27–31, 63–64, authorization). `EnrichBatch` stores the initiator's restrictions without credentials: principal kind (user, API key, workload), API key scopes, and whether vehicle identifiers and cable writes were permitted. Before a run is dispatched and before each commit the worker checks the initiator is still a member with at least those permissions; if not, the batch is cancelled with reason `access_revoked`. History, transcript, question and MCP reads enforce the same restrictions the item itself has for that caller. Test: membership revoked mid-batch stops further writes.
+- A18 (Tasks 16, 22, 27, 28, 35, ceilings). Money is reserved before it is spent: `EnrichRepository.Reserve(ctx, runID, token, micros) error` atomically adds to the run's and batch's reserved totals and fails when a ceiling would be passed; `Settle` replaces the reservation with the real cost. A reservation is taken before every model turn (the profile's output limit and the request's input size priced at the profile's rates; an unpriced profile reserves nothing and is reported as unpriced), every retry and every paid source call. Reaching the item ceiling pauses the batch with reason `ceiling:item`, as the batch, day and month ceilings do (spec section 10). This replaces author's call 5.
+- A19 (Tasks 13, 17, 22, 24, 27, 31, 59, composition). `RunContext`, `Retrieved`, `Spend`, `Tool` and `Model` are defined in Task 17. `repo.EnrichBatch` carries `Profiles`. `Models.For` takes `override string`. Stages register through `stages.RegisterAll()` called from `backend/app/api/main.go` and from tests, never from `init`. `inbox` never imports `services`: `Act` and `Snooze` take `inbox.Caller{GroupID, UserID}`, and the actions that need other packages are functions injected in `main.go`.
+- A20 (Tasks 15, 22, 27–29, 32, transcripts). Transcript events are appended as they happen with `AppendTranscript(ctx, attemptID, token, event)`, so an interrupted attempt keeps what it did. An event records every image input by attachment ID and size, and Responses opaque items in full. `GET /v1/enrichment/runs/{id}/attempts` lists every attempt of any run, including failed and no-change attempts, and the item panel can open earlier runs.
+- A21 (Tasks 27, 28, 32, 35, test fixtures). The `HBOX_ENRICH_TEST_MODEL` switch is dropped. `backend/internal/ai/aitest` is a scripted provider: an HTTP server that speaks Chat Completions and Responses and replays a script keyed by stage. Go tests bind real `ai.Binding`s to it for both formats. `frontend/test/run-playwright.sh` starts it and an AI policy file that grants it, for a second "configured" fixture; the existing fixture stays unconfigured and covers "no model assigned". The Playwright spec for scenario 1 uses the real "select all matching" control.
+
+**Milestones 2–5**
+- A22 (Tasks 38, 47, 50, storage). Files are stored with the group-scoped upload API in `repo_attachment_dedup.go`, which carries metadata; `AttachmentRepo.Create` cannot. A receipt's original is stored once at the attachment content path (`ComputeContentPath`), and both the directory and each item's attachment point at it. The attachment cleanup job never deletes a blob a receipt references. `ReceiptRepository.Delete` removes the blob only when no attachment uses it. Undo removes the item's attachment and never the receipt. Receipts get their own archive version; restore remaps paths and IDs, verifies each digest and resets `parsing` receipts to `uploaded`.
+- A23 (Tasks 45–49, extraction). The cited-field type is `capture.Extraction` in `proposals.go`; it moves as `docextract.Fields`. `Describe` and `Prepare` take a `Limits` value: Garage passes today's (8 MiB), receipts pass 25 MiB, and the receipt upload route raises its body limit to match. The parsing model needs both the `receipts` and `documents` grants. `Scrub` runs on every stored and indexed string, SKU and order number included; an order number that looks like a card number is kept only when it does not pass the Luhn check. The worker that parses also calls `IndexNext`.
+- A24 (Tasks 47, 50, claims). A claim is taken in the same transaction as the purchase fields: it locks the line, checks that claimed quantity plus the new quantity does not pass the line's quantity, and inserts. The writer does not trust the model's candidate list. It runs its own search for the identity's model number and part number over the whole directory, and applies without a question only when exactly one unclaimed line of an accepted kind contains one of them, the line ID was handed to the attempt, the quantity covers the item and the currency matches. Tests: two simultaneous claims on a last unit → one wins; a second matching line the model left out → question.
+- A25 (Task 55). A value equal to the purchase price is applied only with an explanation. The question takes a required note from the person, and the note is written into the justification.
+- A26 (Task 64). Add `GarageRepository.PatchVehicleDescription(ctx, gid, id, expectedRevision, fields)`, which updates only the named description fields in its own transaction, leaves VIN, frame number and capabilities untouched, and applies the existing Garage authorization and emergency-stop checks. The stage does not call `SaveVehicle`.
+- A27 (Task 65). The final command also runs `./internal/core/services/...`.
+
+**Revision 3, after the second reviewer's first pass.** These are binding in the same way. Where a B amendment and an A amendment disagree, the B amendment wins.
+
+- B1 (Tasks 8, 9, 10; extends A18). The existing AI monthly cap cannot price a chat or responses call: `transport.go` sets `MaxInput` only for embed and rerank, so `Store.Reserve` treats a token-priced call as unpriced, returns `ErrBudget` whenever a monthly cap is set, and records no spend when it is not. In `route.request`, for `opChat` and `opResponses` set `a.MaxInput = int64(len(req.payload))*2 + 4096 + images*ImageTokenAllowance` (`ImageTokenAllowance = 2048`) and `a.MaxOutput = int64(r.profile.OutputLimit)`; a profile used for enrichment must have `OutputLimit > 0`, checked at assignment. Do not change the bound for existing decision callers that carry images without a per-request price. Tests: with `MonthlyMicros > 0` and a token-priced grant, a `Converse` call reserves, settles its real usage into `MonthSpend()`, and returns `ErrBudget` only once the cap would be exceeded; with no cap, `MonthSpend()` still rises.
+- B2 (Tasks 7, 10, 52; extends A7). Feature IDs with dots cannot be vue-i18n keys when one is a prefix of another. `ai.vue`'s `label(key)` and every other feature-keyed lookup use `key.replaceAll(".", "_")`, so the locale keys are `ai.features.enrich`, `ai.features.enrich_identify`, …, `ai.features.receipts`, `ai.features.receipts_index`. Feature IDs themselves do not change. `receipts` and `receipts.index` are **not** registered in `Requirements()` in milestone 1a: Task 7 registers only `enrich` and `enrich.*`; Task 46 registers the two receipt features together with their locale keys, `validData()` entries, capability tests and settings UI. Every registered feature has its locale keys in the same commit; a unit test iterates `Requirements()` and asserts each normalized key exists in `en.json`.
+- B3 (Tasks 7, 46, 49). `receipts.index` carries `Data: ["receipts", "query"]`, because `EmbedQuery` requires the `query` class. `validData()` accepts it. Test: `EmbedQuery` through the `receipts.index` binding succeeds and fails with `ErrPolicy` when the grant omits `query`.
+- B4 (Tasks 7, 8, 10; extends A7). (a) In `requirements.go`, the "no two profiles with the same model" rule applies only to `FeatureInvoice` and `FeatureOdometer`; enrichment features, including `FeatureEnrichDefault`, may list the same model twice with different reasoning effort and are capped at one alternative. (b) `Converse` and `Binding.test` accept `FeatureEnrichDefault` as well as the nine stage features; `EnrichFeatures()` stays the nine stages and a new `EnrichAssignable()` returns those plus the default. (c) `ProfileFields.vue` shows the `vision` flag on `chat/completions` and `responses` profiles; `ai.vue` checks vision for `enrich`, `enrich.identify`, `enrich.documents` and `enrich.purchase`, and shows the Alternatives control (labelled "Escalate to") for every enrichment feature; `generationOptions` copies `Vision`. Existing Garage profile validation is unchanged. Tests cover same-model escalation accepted for enrichment and still rejected for invoice.
+- B5 (Tasks 7–9; **replaces A8**). The grant and connection timeout default is 25 seconds and stays 25. Raise the maximum to 300 in `policy.go`, in connection validation and in the `providers.go` form field (`Max: 300`, default `"25"`). The transport reads `r.connection.Timeout`, which is already bounded by the grant, so a tool turn uses `min(ToolTurnTimeout, connection timeout)` and that one duration is passed through `route.request`, `route.send`'s `DestinationClient`, `sdkRequest` and the account's `DefaultRequestTimeoutInSeconds`. Existing callers keep their current behaviour and existing 25-second test expectations stay green. The enrichment capability test fails with a plain message when the connection timeout is under 120 seconds. Tests: a 90-second scripted turn succeeds on a 120-second connection and fails at 25 on a default one.
+- B6 (Tasks 3, 4; reconciles A3, A4). History identity for a custom field is `kind = custom_field`, `field` = the field's name, `ref_id` = the row UUID, `ref_label` = the name; Task 4's "compare by name, not row ID" sentence is withdrawn. Only the active typed value is compared, so an inactive `time_value` default never produces a row. `updateEntityByGroup` matches incoming fields with no ID to existing fields by `(name, type)` and updates them in place, so resaving unchanged fields writes nothing. One operation carries one `change_set` UUID and a `creating` flag in `ctx` (`repo.withChangeSet`), set by `insertEntity`, `CreateFromTemplate` and `updateEntityByGroup`; while `creating` is set, field, tag and attachment hooks write nothing and the create writes exactly one `created` row. `RegisterHistory(db)` is idempotent per `*ent.Client` (a `sync.Map` keyed by client). Tests: ID-less resave writes no rows; a create with five custom fields writes one row; one save touching a column and a custom field shares a `change_set`; registering twice writes one row per change.
+- B7 (Tasks 2, 3, 6, 23, 28; extends A5, A14). One file, `backend/internal/data/repo/history_fields.go`, owns the mapping both ways: `HistoryField(changeField string) (kind, field string)` and `ChangeField(kind, field string) string`, plus `HistoryValue(any) string` (dates as `YYYY-MM-DD`, empty as `""`, money as a decimal string, booleans as `true`/`false`). History rows store the **API field name** (`modelNumber`, `productBarcode`, `aiDescription`), never the ent column name; hooks translate through this file, and a test fails for any tracked column with no mapping. `marketValue` is one history row whose value is the JSON object `{"value","date","justification"}`, written and compared as a unit. `Undo` (Task 28): groups the run's rows by `(kind, field, ref_id)`; a group is undoable only when its newest row is the item's newest row for that key and the current value equals that row's `new_value`; it restores the group's **earliest** `old_value`; it uses `SetAIDescription`/`ClearAIDescription` for `aiDescription`, the custom-field and tag paths for those kinds, and removes attachments the run added; it deletes the run's `EnrichMemory` rows and the item's memory for every stage whose output was undone; all in one transaction recorded as actor `user`. Tests: a run that wrote `aiDescription` twice restores the pre-run text; undo then re-run executes Record again; a market value undone restores all three columns.
+- B8 (Tasks 18, 22, 27, 64; extends A15, A16). `Guard.Check` percent-decodes until the string stops changing, at most five passes, and refuses the request if it is still changing after five. `NewGuard` takes the vehicle's `VIN` and `FrameNumber`; the runner loads them from `VehicleProfile` with identifiers when a profile exists, only to build the guard, and they never enter a stage's inputs (`vehicle_read` passes `identifiers: false`). `Guard.Check` runs inside the shared outbound requester from A16 on every URL, header value and body, so no adapter can skip it. The single exception is the `nhtsa` VIN decode, which may send the VIN only when the source is enabled and `serials` is granted, and still checks every other secret. `barcode_lookup` rejects any code for which `gtin.Valid` is false before any request. Tests: a doubly encoded serial is refused; a frame number in a search query is refused; a serial passed as a barcode makes no request.
+- B9 (Tasks 12, 13, 17, 23, 25, 26, 27, 28, 32; extends A10, A12, A13).
+  - Identify waiting: `Next` returns no stage that depends on a `waiting` stage; those dependents are set `blocked` with reason `waiting:<stage>` and return to `queued` when it leaves `waiting`. `blocked` counts for Verify's condition in A10. When an Identify question is answered, `Answer` rewrites `EnrichRun.Identity` from the item's values after the answer (Keep keeps the person's value in the identity; Replace takes the proposal) before requeueing dependents. Test: Keep on a manufacturer conflict leaves the person's manufacturer in the identity Record receives.
+  - Decisions persist: `EnrichStage` gains `decision` (JSON text, the writer's `Decision` with its `Agreed`, `Planned`, `Rejected` and `Asked` lists), written by the writer in real and dry runs. `Finalize` and the dry-run comparison read only this column. Add it to migration 48.
+  - Edit during a run: the writer's re-read in A12 compares the item's revision with the one the stage read. If a field the stage **writes** changed, that change becomes a question. If only an **input** it does not write changed (for example `description` while Record runs), the stage's result is discarded and the stage is requeued once with the new inputs; a second change in the same run turns its remaining changes into questions. `TestWriter_StaleFieldBecomesQuestion` edits `name`; a new `TestWriter_StaleInputRerunsOnce` edits `description`.
+  - Cancel: `Cancel` sets every `queued` and `waiting` run in the batch to `cancelled` and calls `Finalize` on each in the same transaction; running runs finish their current turn, see the cancelled batch at the next token-fenced write, and finalize as `cancelled`.
+  - Answer during a run: `Answer` takes the run row lock. If any stage of the run is `running` it still records the answer and applies the item change, but sets `requeue_pending` on the run instead of requeueing; the worker's release applies it. Add `requeue_pending` to migration 48. Test: answer while Record runs, release, and the dependents requeue exactly once.
+- B10 (Tasks 27, 32, 35; extends A21). The default Playwright server on `127.0.0.1:7745` stays without an AI policy so `ai-settings.browser.spec.ts` keeps passing. Add `task test:e2e:enrich`, modelled on `test:e2e:passkeys`: it starts `aitest` on a free port, writes an operator AI policy file granting that endpoint to all enrichment features, starts a second API on `127.0.0.1:7746` with that policy and a separate data directory, and runs only `enrich*.browser.spec.ts` against it. `frontend/test/enrich-fixture.ts` exports `configureEnrichment(api)`, which through the REST API creates the connection and profile, runs the probe, publishes, assigns `enrich`, and enables enrichment for the test collection. CI runs the new task after the existing end-to-end step. Both tasks kill their servers by PID.
+- B11 (Tasks 2, 47; extends A5, A22). Task 2 bumps `ExportSchemaVersion` to 25 for `item_histories` and Task 47 to 26 for `receipts` and `receipt_lines`; each adds an "older archive still restores" test. `item_histories.actor_user_id` and `receipts.uploaded_by` are plain UUID columns with no database foreign key and are listed in the export's `userCols` so restore remaps or nulls them; a test restores into a collection with different users. `copyAttachmentBlobs`, `AttachmentExportPin` and restore verification also cover `receipts.storage_path` for receipts with no attachment row. Test: export and restore a collection with one unattached receipt and download its original.
+- B12 (contracts).
+  - (Task 28) `Service` gains `Batches(ctx, gid, page, size) ([]repo.EnrichBatch, int, error)`.
+  - (Task 7) `enrich.purchase` data is `name`, `manufacturer`, `modelNumber`, `purchase`, `receipts`.
+  - (Tasks 16, 21, 54) Discogs uses a per-collection `discogs` secret when set and otherwise the operator's `token_discogs`; Barcode Spider follows the same rule. The collection secret wins.
+  - (Tasks 27, 63) The runner context carries `repo.WithCableActor` built from the initiator's current cable access intersected with the access recorded on the batch (A17).
+  - (Tasks 46, 47) MCP `receipts_upload` accepts files up to 6 MiB, which fits the existing 10 MiB MCP body cap after base64; its description says so and points to the REST endpoint (25 MiB) for larger files. The MCP cap is not raised.
+- B13 (smaller items, adopted from the reviewer's suggestions).
+  - (Task 1) `search/experimental.go` includes `ai_description` in `experimentalDocs` and `ProductBarcode` in `exactIdentifier`.
+  - (Task 2) `SetUserCtx(ctx, nil, "")` resets the history actor to system.
+  - (Tasks 1, 3) Use the existing `EntityOut.AsUpdate()`; `WithoutHistory` is needed only for the demo seed, since restore uses raw SQL.
+  - (Tasks 12, 14) Drop `EnrichSettings.in_flight`; `ClaimRun` counts `running` rows while holding the settings row lock.
+  - (Task 25) "Existing tag decisions" means the item's current tags.
+  - (Tasks 29, 31) Add `backend/internal/enrich/**` and `backend/internal/core/inbox/**` to the `swag` task's `sources`.
+  - (Tasks 38, 41) Duplicate checks and Documents inputs read attachment hash, description and metadata from `AttachmentRepo`, not `ItemAttachment`.
+
+**Revision 4, after the first reviewer's second pass.** Binding. A C amendment wins over an A or B amendment where they disagree.
+
+**Review gate per milestone.** The plan is approved and implemented one milestone at a time. Before a milestone starts, both reviewers approve that milestone's tasks with every amendment that names them. Amendments for later milestones are recorded here now and are reviewed again, against the code as it then stands, before their milestone. Milestone 1a is Tasks 1–11 plus Task 16 and the repository shell from C24.
+
+*Milestone 1a*
+
+- C12 (Tasks 3, 23, 50, 55; extends B7). Purchase price and sold price each have a "known" flag in `repo_owned_items.go`, and a confirmed zero differs from an empty price. History records `purchasePrice` and `soldPrice` as the JSON object `{"amount","known"}`, compared and undone as a unit. An empty price is `known = false`; fills, overwrite checks and the equal-to-purchase rule (A25) treat only `known = true` as a price. Tests: unknown zero is fillable; a member-confirmed zero is an overwrite question.
+- C15 (Tasks 2–4; tightens A3). A3's fallback that writes history after a mutation with no transaction is removed: in production, a tracked mutation outside a transaction returns `ErrHistoryNoTx`, and every existing write path found by the Task 3 audit is wrapped. Deleting an entity first writes, in the same transaction, a `location` or `parent` history row for each surviving child whose reference the database will null, then deletes. Tests on both dialects: a failing save rolls back its history; deleting a location writes one row per surviving child.
+- C16 (Tasks 3, 4, 17, 23, 25, 28; narrows B6). Repeated custom-field names are legal. An incoming field with no ID is matched to an existing row only when exactly one unused row has that `(name, type)` and exactly one incoming ID-less field has it; otherwise it is created as today, and client references keep working. `Change` gains `Ref uuid.UUID`: a change to an existing custom field carries the row UUID, and proposals, questions, stale checks and undo use it. A stage sees custom fields as `{id, name, type, value}`. Time-typed values keep their full timestamp in history. Tests: two fields named alike stay two; a change addressed by UUID updates only that row.
+- C19 (Tasks 2–4, 47; extends B11). Collection bootstrap (`repo_users.go` default locations and tags) runs under `WithoutHistory`, so a fresh collection has no history rows and restore's "new tables must be empty" check passes. Seed detection also treats empty `ai_description` and `product_barcode` as pristine. On restore, `actor_user_id` and `uploaded_by` map through the archive's user map and become NULL when unmapped, never the importer; a NULL actor stays NULL. Tests: register then restore; edit a seeded location and see a history row.
+- C21 (Tasks 1, 6; replaces A2's frontend part). Product barcodes already exist as the custom field named by `PRODUCT_BARCODE_FIELD`, used by the edit form, create modal, scanner, product lookup, merge and duplicate search. The native column becomes the store for the code; the raw-scan custom field stays as it is.
+  - Migration 45 copies each item's legacy barcode custom-field value into `product_barcode` when the column is empty and the value passes `gtin.Valid`. It deletes nothing.
+  - `frontend/lib/product-barcode.ts` reads the native field first and falls back to the legacy custom field; `setProductBarcode` writes the native field and leaves an existing legacy field untouched. Edit, create, lookup apply and merge go through these helpers, so there is one barcode control, not two.
+  - Duplicate search (`ProductFindModal.vue`) matches the native field and the legacy field. `EntityCreate`, `EntityUpdate` and the item query gain `productBarcode`.
+  - When native and legacy values differ, the native value wins and the edit form shows the legacy one as an ordinary custom field.
+  - Tests: a leading-zero scan round-trips through create, edit and duplicate search; an item with only a legacy value is found and shows it; conflicting values keep native.
+- C22 (Tasks 7–10; narrows B4). Vision is needed only by features whose data classes include `photos`: `enrich`, `enrich.identify` and `enrich.garage`. B4's list is withdrawn. `publication.go` requires vision evidence only when the profile's flag is set **and** the feature being assigned includes `photos`; the probe sends an image only then. A vision profile may serve a text-only stage with text-only evidence. Test: one vision profile assigned to Identify and Record publishes with one image probe.
+- C23 (Tasks 7–10; extends B5). The probe and comparison handlers in `v1_ctrl_ai.go` extend their own response deadline with `http.NewResponseController(w).SetWriteDeadline` to the connection timeout plus 10 seconds, capped at 310 seconds; the server default stays 10 seconds. Capability evidence records the connection timeout it ran with and is invalid for enrichment when the timeout later drops under 120 seconds, checked at publication and at dispatch. Test: an HTTP-level probe against a 30-second scripted provider returns its result.
+- C24 (ordering; extends A18a, A19).
+  - New package `backend/internal/enrich/spec` with no imports from `repo` or `enrich`: stage names, the graph, states, `Outcome`, `Decision`, `Change`, `Evidence` and question kinds. `repo` and `enrich` both import it. `EnrichRepository.Finalize(ctx, tx, runID, build func(stages []EnrichStage) spec.Outcome)` takes the outcome builder as an argument.
+  - Task 12a (new, milestone 1a, before Task 16): the `EnrichRepository` struct, its constructor and its registration in `AllRepos`, with no methods. Task 16 adds settings and secrets methods to it.
+  - Order within 1b: 12, 13, 14, 15, then 18 (Guard), 19–21 (sources), then 17 (core types, which may now name `Guard` and the source interfaces), then 22 onward.
+  - Each task's own test command must compile at that task's commit.
+- C1a (Tasks 8–10; extends B1). `Store.Reserve` is called once per transport attempt, including retries, which the existing loop already does; B1's bounds make each attempt priced. A profile with no price is refused for enrichment when any monetary ceiling is active, unless its connection is marked `free` by the operator. The rest of the spend design is C1 below.
+
+*Milestone 1b*
+
+- C1 (Tasks 16, 22, 27, 49; replaces A18's mechanism). One ledger, `enrich_reservations` (`id`, `group_id`, `batch_id`, `run_id`, `kind` model|source|embedding, `reserved_micros`, `settled_micros` NULL, `created_at`). `EnrichRepository.Reserve` inserts a row in a transaction that locks the settings row and refuses when the run, batch, day or month total (settled plus open reservations) would pass its ceiling; `Settle` sets the real cost. Model turns reserve here **and** in `ai.Store` (provider caps); the run's cost is the sum of settled rows and `AddRunCost` is removed. Paid source calls and query embeddings reserve the same way with the source's configured price; a paid source with no configured price is refused while a ceiling is active. The reaper settles reservations older than 15 minutes at their reserved amount. Test: twenty concurrent reservations against room for three admit exactly three, on both dialects.
+- C2 (Tasks 23, 28, 38, 50, 63, 64; makes A9 implementable). The writer owns one `*ent.Tx`. Every repository method it calls gets a variant taking that transaction: `AttachmentRepo.CreateTx`, `CreateOrganizedLinkTx`, `DeleteTx`, `EntityRepository.SaveCableTx`, `GarageRepository.PatchVehicleDescriptionTx` (A26's "own transaction" is withdrawn), receipt claim changes, and all of `Undo`. Existing methods become thin wrappers that open a transaction and call the variant. Blob bytes are written to their content path before the transaction, the row is inserted inside it, and an orphaned blob is left to the existing cleanup. The transaction conditionally updates the run with its token and re-reads the batch state last, before commit. Tests inject a failure after each mutation on both dialects and assert nothing persists.
+- C3 (Tasks 7, 17–25; tightens A15). Data classes are split so no web-capable stage holds private text: `purchase` becomes `purchaseDate`, `purchaseSeller`, `purchasePrice`. Warranty gets `purchaseDate` and `purchaseSeller` only; Value gets `purchasePrice`, `condition` (a typed enum plus a 200-character note that passes the guard) and no raw notes or paths; Garage gets no `serials`. What one stage passes to another is the typed `Identity` and typed `Claims` only; `Notes` are stored for people and never enter another stage's inputs, and identity conflict text is limited to the two values and the field name. `Model` exposes `Allows(class)` for the effective binding, after overrides and escalation, and `Project` uses it. Test: seed a street address into a receipt, a note and a nested tool result, run every stage against a recording requester, and assert the bytes never leave.
+- C4 (Tasks 18, 22, 24). Identify runs in two phases with separate tool sets. Phase one sees photos and has no outbound tools; it returns typed observations (`brand`, `model`, `serial`, `barcode`, `labels`). Every observed serial, plus any token on a label that is 8 or more characters mixing letters and digits and is not the model or barcode, is added to the run's guard and stored sealed on the run. Phase two has research tools and no photos. Test: a serial present only in the image never appears in an outbound request.
+- C5 (Tasks 12, 24, 27–31, 63, 64; extends A17). A batch records `initiator_user_id`, `credential_kind` (session|api_key|oauth|workload), `credential_id`, `scopes` and the cable and Garage access at start. Before dispatch and before each commit the runner checks the membership, that the credential still exists and is unexpired, and that the recorded scopes and access are still held; it uses the intersection. `mcp.go` keeps the key ID in context. A VIN reaches `nhtsa` only when the initiator could read identifiers, which a workload never can. Tests: a deleted API key with membership intact ends runs as `access_revoked`; a workload batch makes no VIN request.
+- C6 (Tasks 13–15, 26–28; extends B9). `Cancel` also clears the token of every running run in the batch. The reaper finalizes, never requeues, a run whose batch is cancelled; a worker that gets `ErrLeaseLost` stops, and the reaper or `Cancel` owns the outcome. A run is complete when every stage is terminal or `blocked`. Test: crash, cancel, reap leaves every run with an outcome, correct counts and one notification.
+- C7 (Tasks 15, 27, 28; replaces A12's dedup). Questions are scoped to a run: unique on `(run_id, key)`. A new batch on the same item first supersedes that item's open questions from earlier runs and finalizes those runs with what they have, in one transaction. Each question stores the current value it was asked against and its evidence. Tests across two batches: same rename, and different rename.
+- C8 (Tasks 17, 23–25, 28, 50, 55). The model cannot define questions. `spec.QuestionKind` is a closed set: `overwrite`, `rename`, `move_ai_researched`, `new_tag`, `duplicate`, `packaging`, `receipt_choice`, `value_note`. Each kind has server-defined actions and a server-derived key from its kind and typed subject. A change inside a question passes ownership, retired-field, evidence and stale-value checks when stored and again when applied. Bulk approve applies to `rename` only.
+- C9 (Tasks 15, 23, 26–28, 38, 41, 51, 56; fixes B9). `spec.Decision` is the one schema: `Applied`, `Agreed`, `Asked`, `Rejected` (each a list of changes with reasons), `Files` and `Simulated bool`. In a dry run the writer fills the same lists with `Simulated = true`; settlement, escalation and downstream inputs (Warranty reading Purchase's values) read the decision, so a dry run and a real run of the same script classify identically. Test: one script, both modes, equal outcomes.
+
+*Milestone 2*
+
+- C17a (Tasks 28, 42). A replaced driver manifest is kept: the new attachment records `replaces_id`, and the old one is marked superseded, not deleted. Undo restores it.
+
+*Milestone 3*
+
+- C10 (Tasks 17, 27, 47–50). `receipt_directory_revisions (group_id, revision)` is bumped in the same transaction as any receipt becoming parsed, reparsed or deleted and any claim change. Purchase's fingerprint includes it. Test: exhausted, then a matching receipt is uploaded and parsed, and Purchase runs again.
+- C11 (Tasks 47–50; tightens A24). An automatic match needs an exact normalized model or barcode equality, no variant conflict, a positive finite line quantity and a known net amount. The claimed quantity is the item's quantity, never the model's. Claim, reparse and delete take the receipt row lock. Tests: `X10` against `X100`, variant conflict, quantity above the line, concurrent reparse.
+- C14 (Tasks 12, 23, 28–33, 50, 55; implements A25). `Answer(ctx, gid, questionID, AnswerInput{Choice string, Note string})`; the note is stored on the question, required for `value_note`, at most 500 characters, and written into the justification within the field's 1,000-character limit. REST, MCP and the Inbox row gain the note input. An Inbox row shows up to five actions.
+- C20 (Tasks 38, 47, 50; fixes A22). A receipt's link to its attachments is the table `receipt_attachments (receipt_id, attachment_id)`, not attachment metadata. Restore remaps both IDs and history sources, and restores each shared digest once at its destination content path. Test: two items attached to one receipt plus an unattached receipt, through restore, undo and cleanup.
+
+*Milestone 4*
+
+- C13 (Tasks 17, 23–25, 54–56). `spec.Evidence.Kind` is `retrieved`, `held_item` (an attachment or photo ID on the item) or `limitation` (a stated reason no source exists, valid only for a `value_note` question or a Not applicable result). Listing sources return typed records `{url, title, price, currency, basis sold|asking, date}` that the runner stores; a value justification may cite only stored records, and every price, currency and basis in it is checked against them. Tests: a fabricated second link and an asking price called sold are rejected.
+
+*Milestone 5*
+
+- C17 (Tasks 3, 4, 28, 63, 64). `SaveCableTx` and the vehicle description patch write history explicitly (`kind = cable_profile` or `vehicle_profile`, one row per changed field, creation as one `created` row), for people and for enrichment, and Undo reverses them under the usual newest-row rule.
+- C18 (Tasks 23, 25, 26, 65; clarifies A13). When Record both moves the AI Researched section and writes a new AI description, the writer composes one final value: the new text, with the moved section's content only where the stage's result kept it. History gets one `aiDescription` row and one `description` row with `basis = move_ai_researched`, and that basis is the single exception the silent-overwrite audit allows. Verify compares the newest committed value per field. Test: move and generate in one run, then undo restores both fields.
+- C25 (Tasks 27, 32–35, 43; fixes B10). Specs that need the configured server are named `*.enrich.browser.spec.ts`, including the Inbox one. The default Playwright config ignores that pattern and `playwright.enrich.config.ts` matches only it. The fixture assigns `enrich` in the draft, then probes, then publishes. `aitest` is built by `task test:e2e:enrich` and by the CI script (`go build -o` beside the prebuilt API), which mounts it.
+- C26 (smaller items). G4's CI step runs in `backend` with the repository's Go version and `-run 'Postgres|Dialect'`. Add `GET /v1/items/{id}/enrichment/runs` (paged). `.eml` page text is bounded to 24 KiB of UTF-8 as well as 20,000 characters, with a multilingual fixture.
+
+**Revision 5, after the second reviewer's second pass.** Binding. A D amendment wins over A, B and C.
+
+*Milestone 1a*
+
+- D1 (Tasks 8–10; corrects B1). `req.payload` already contains each image as base64, so B1's formula would price one 1 MiB photo as millions of tokens. `outbound` gains `textBytes int64` (the payload length minus the inline image data) and `images int`; for `opChat` and `opResponses`, `a.MaxInput = textBytes*2 + 4096 + int64(images)*ImageTokenAllowance`. The enrichment ledger (C1) uses the same figures. Test: a request with a 1 MiB image reserves `ImageTokenAllowance` for it, not its base64 length.
+- D2 (Tasks 7, 8, 10, 46; replaces C22's list and B4(c)'s list). No feature list: wherever vision matters, the rule is `profile.Vision && slices.Contains(requirement.Data, "photos")`. `verifyEvidence` in `publication.go` and `Binding.test` in `probe.go` send the probe image and require the `vision` signal only under that rule; `validData()` and `ai.vue` offer the `photos` class only when the assigned profile has vision. Task 7's table is the single source for which features list `photos`. Task 46 adds `FeatureReceipts` to the features for which `Binding.Model()` reports vision. Test: a `Vision: true` profile probes and publishes on `enrich.record`.
+- D4 (Tasks 2, 47; replaces B11's and C19's handling of user columns). `remapImportRow` overwrites every `userCols` column with the importer, including NULLs, so these columns must not be in `userCols`. `item_histories.actor_user_id` and `receipts.uploaded_by` go in `omitColumns`, as `garage_corrections.actor_id` does: archives carry no source user IDs, restored rows have NULL there, and `actor_label` keeps the name. On restore, `item_histories.ref_id` is remapped through the ID map of the table its `kind` names (`entity_fields`, `tags`, `attachments`, `entities`). Archive version 26 covers `receipts`, `receipt_lines`, `receipt_claims` and `receipt_attachments`. The receipt file column is named `path` everywhere.
+- D5 (smaller items, milestone 1a).
+  - (G4) Postgres repo tests read `TEST_POSTGRES_URL`, which the existing `go-tests` CI job already sets; no new CI step and no `HBOX_TEST_POSTGRES_URL`.
+  - (B5) `sdk.go` clamps `DefaultRequestTimeoutInSeconds` to at least 1. Regenerate `backend/internal/ai/testdata/providers.json`. Timeout tests use sub-second scripted durations with an injected clock or scaled limits; no test sleeps for real minutes. `b.ready()` also checks the 120-second minimum for enrichment features.
+  - (B6, C16) Fields with an explicit ID are matched first. An ID-less incoming field with a `ClientRef` that is matched to an existing row still reports that row in `createdFieldIds`. `Duplicate` and `SplitByGroup` run with `creating` set and write one `created` row.
+  - (B12) `EnrichSettings.Validate` treats `discogs` and `barcodespider` as usable when either the collection secret or the operator token is set.
+  - (B13) The two new `swag` `sources` entries are relative to that task's directory: `../../../internal/enrich/**/*.go` and `../../../internal/core/inbox/**/*.go`.
+
+*Milestone 1b and later*
+
+- D3 (Tasks 27, 32–35, 43; completes C25). Configured specs also call `test.skip(() => process.env.E2E_ENRICH !== "true")`, and `test:e2e:enrich` sets it; the "no model assigned" test is not gated and runs on the default server. `configureEnrichment(api)` does, in order: save draft (connection with timeout 120, profile, `enrich` assignment and data classes), probe `enrich`, plan, apply approving every changed flow digest, then save enrichment settings. The scripted provider gets a `main` at `backend/app/tools/aitest` that binds a free port and prints its URL; `partial-api-build.yaml` builds it beside `api` and `run-playwright-ci.sh` mounts it. `test:e2e:enrich` sits above `test:e2e:passkeys` in `Taskfile.yml`.
+- D6 (Task 14; restates C6). `ReapRuns` finalizes a run as `cancelled` when its batch is cancelled.
+
+**Revision 6, after round three on milestone 1a (first reviewer).** Binding. An E amendment wins over all earlier ones. All of these are milestone 1a.
+
+- E1 (Tasks 8–10; completes D1). An image-bearing call is bounded, not guessed. `Converse` accepts at most 6 images per turn and re-encodes each to JPEG with a long edge of at most 1,568 pixels before building the payload, refusing an image it cannot decode. `ImageTokenAllowance` is 6,000 per image. When the grant has a per-request price, that price is used as today. When settlement finds actual usage above the reservation, the full actual cost is recorded, the overage is logged with the profile, and the next reservation sees it, so a ceiling can be passed by at most one call's overage. Test: scripted usage of 9,000 tokens for one image settles the real cost and the next call is refused at the ceiling.
+- E2 (Task 16; extends A18a, C1a). `EnrichSettings` gains `DailyMicros` and `MonthlyMicros`, the collection's enrichment ceilings across models and paid sources, with defaults 10,000,000 ($10) and 100,000,000 ($100); 0 means no ceiling; `Validate` requires per item ≤ per batch ≤ daily ≤ monthly when each is set. Task 16's sentence that the AI layer's limits suffice is withdrawn. Milestone 1a persists, validates and shows them; the ledger that enforces them is C1 in 1b. "Free" needs no new flag: a profile whose grant has an explicit price of zero is free; a profile with **no** price is unpriced and is refused for enrichment whenever any enrichment or AI monetary ceiling is set. Remove `TestEnrichSettings_SaveKeepsInFlight`.
+- E3 (Tasks 7–10; replaces C23's deadline). The probe and comparison handlers compute `calls = turns (2 for enrichment features, else 1) × credentials tested × profiles compared` and set both the request context deadline and the response write deadline to `calls × connection timeout + 10 s`. If that exceeds 600 seconds the handler returns 400 naming the limit before any call is made. Tests with scaled durations: two turns, a two-key pool, and a three-profile comparison each finish inside their deadline; an over-budget comparison is refused.
+- E4 (Tasks 7–10; scopes D2). D2's rule applies only to `chat/completions` and `responses` profiles assigned to `enrich` or `enrich.*`. Every existing operation keeps its current vision and photos rules untouched: image and region profiles, Garage's implicit vision, tags. Add publication regression tests for an image profile, a regions profile and a Garage invoice profile without the flag.
+- E5 (Tasks 7, 10; defines A7's inheritance). `ModeInherited` already means deployment migration and is not reused. Add assignment mode `default` (`ModeDefault`), valid only for the nine `enrich.*` stage features. It stores no profile. `ai.vue` creates a missing `enrich.*` assignment as `default`, not `disabled`, and offers "Use the enrichment default", a specific profile, or "Off"; `disabled` never falls back. `Snapshot.Lookup` for a stage in `default` mode returns the `enrich` assignment's profile and alternatives with data limited to the intersection of the `enrich` assignment's data and that stage's requirement data, and fails as unassigned when `enrich` is disabled. Approval and evidence are those of `enrich`: its flow digest includes the sorted list of stages in `default` mode, so adding or removing an inheriting stage needs approval again, and its probe covers tool calling and, per E4, vision. Tests: a draft with only `enrich` assigned saves, reloads with nine `default` stages, publishes, and resolves `enrich.record` to the default profile without the `photos` class; setting `enrich.value` to disabled makes it unassigned.
+- E6 (Task 1; fixes A2). `EntityUpdate.ProductBarcode *string` carries `validate:"omitempty,max=64"` and is optional in the generated client. HTTP tests: a PUT omitting the field leaves it, an empty string clears it, 65 characters is rejected.
+- E7 (Tasks 1, 6, 21; replaces C21's migration and fallback). The barcode is moved, once, and there is no fallback afterwards.
+  - Package `backend/pkgs/gtin` moves from Task 21 into Task 1. `gtin.Parse(s) (code string, ok bool)` accepts exactly what `parseProductBarcode` in `frontend/lib/product-barcode.ts` accepts, with check digits enforced; both read the same vectors from `backend/pkgs/gtin/testdata/vectors.json`. Formats the frontend rejects today stay rejected.
+  - Migration 45 only adds the columns. `EntityRepository.MoveLegacyBarcodes(ctx, gid)` runs for every collection at startup after migrations and for a collection after an archive restore. For each item with one or more custom fields named `PRODUCT_BARCODE_FIELD`: when the native column is empty and every such field parses to the same code, it sets the native column and deletes those field rows in one transaction, recorded in history as actor `system`. When they parse to different codes, or the native column already holds a different code, or a value does not parse, it renames those fields to `Legacy product barcode` and leaves their values. It is idempotent. The raw-scan field is untouched.
+  - After that, only the native column is a product barcode. `product-barcode.ts` reads and writes the native field; duplicate search, `experimental.go`'s exact identifier and MCP `identity.go` match the native column only. Clearing or replacing a barcode therefore leaves nothing behind.
+  - Tests: move, conflicting legacy values, non-parsing value, native already set, second run changes nothing; clear then reload shows empty and exact lookup misses; replace A with B and A no longer matches.
+- E9 (Tasks 1, 6). The create-from-template request and its builder in `v1_ctrl_entity_templates.go` gain `productBarcode`; a template field named `PRODUCT_BARCODE_FIELD` fills the native column, not a custom field. The explicit edit payload in `edit.vue` sends `productBarcode`. In `repo_entity_merge.go` the target's barcode is kept; an empty target takes the source's; when both are set and differ, the source's is kept as a custom field named `Merged product barcode`. Tests cover each path.
+- E10 (Task 3; corrects C12). In history, `known` for a price is `price != 0 || knownFlag`, the same formula as `repo_owned_items.go`, and the hook tracks the flag columns as well as the amounts. Tests: an ordinary non-zero save shows `known: true`; an unconfirmed zero is `known: false`; confirming an unchanged zero writes one row.
+- E11 (Task 3; corrects A4, C15). The location is tracked from `entity.EdgeLocation` (`SetLocationID`, `ClearLocation`), not `EdgeLocationEntities`. The bulk clear in `repo_entity_location.go` writes its rows explicitly in the same transaction, one per affected item, since a bulk update has no per-row old value in the hook. Tests: a standalone location change, a clear, and bulk override removal.
+- E12 (Tasks 3, 4; corrects B6). A custom field's history value is the JSON object `{"name","type","value"}`, compared as a unit, so a rename or type change alone writes a row. `field` holds the name after the change and `ref_id` the row UUID. Inactive value columns are still ignored.
+- E13 (Tasks 3, 4; corrects B6, D5). The change set is opened by the outermost repository operation (`withChangeSet` is a no-op when one is already open), and every public write method opens one, including `PatchByGroup`. Creation suppression is per entity: the context holds the set of IDs being created, and hooks skip rows only for those IDs. Tests: a split writes one `created` row for the new item and ordinary quantity and price rows for its source; a patch changing a column and a tag shares one change set.
+- E14 (Tasks 2–4; completes C19). Startup housekeeping that touches every collection (asset-ID allocation in `main.go` and `MoveLegacyBarcodes` when it changes nothing) must not make a pristine collection ineligible for restore: asset-ID allocation runs under `WithoutHistory`. The existing seed checks in `service_exports.go` are not loosened. Test in sequence: register, run startup initialization, restore succeeds; then edit a seeded location and restore is refused.
+- E15 (smaller items). The History tab shows the actor kind (web, API key, MCP, enrichment, system) beside the label. `item_histories.basis` is 32 characters.
+
+**Revision 7, after round three on milestone 1a (second reviewer, who read the plan before revision 6).** Binding. An F amendment wins over all earlier ones. All milestone 1a. Its findings on split history, the barcode move, template and merge paths, pointer validation, the price `known` formula, the `basis` width, the free designation and stage inheritance are already settled by E13, E7, E9, E6, E10, E15, E2 and E5.
+
+- F1 (Tasks 8, 9; completes D1). `Binding.generate`, used by Garage capture, also sends images over chat and responses. D1's bound applies only when the caller set `textBytes > 0 || images > 0`, which only `Converse` does. Every other caller leaves both zero and keeps today's behaviour exactly, including failing closed under a monthly cap. Test: a capture call under a monthly cap with a token price still returns `ErrBudget`.
+- F2 (Tasks 7, 10; completes D2, E4). `FeatureEnrichDefault` and `FeatureEnrichIdentify` declare `Optional: []string{"vision"}`. The `photos`-needs-vision rule in `validData()` and in `ai.vue`'s `availableData` applies only to features whose requirement lists `vision` as optional, plus `tags` as today; `photos`, `regions`, `invoice` and `odometer` are untouched.
+- F3 (Task 1; completes A1, E7). `product_barcode` is a search source wherever A1 adds `ai_description`: `searchfold/fields.go` and its fold column and trigger, `search/database.go`, the Meilisearch document and searchable attributes, and the projection. The item query's `productBarcode` filter takes several values and matches any of them, so the frontend's barcode variants are one request. Test: free-text search for a barcode finds the item on the database engine in both dialects.
+- F4 (Tasks 2–4; amends C15 and Task 3 Step 4). Existing tests write fixtures straight through the ent client with no transaction, about 54 times in `repo` tests and 72 in `services` tests. Task 3 Step 4's "without changes" rule is withdrawn for those fixture writes: Task 3 adds test helpers `repo.FixtureCtx(ctx)` (returns `WithoutHistory(ctx)`) and updates each direct fixture write to use it. No test's assertions change. Production code still gets `ErrHistoryNoTx`.
+- F5 (Task 7; replaces Task 7's table, B12's purchase row and C3's class lists, and moves C3's class split into 1a). The only requirement table. Operations `chat/completions` and `responses`, required signal `tools`, for every row.
+
+  | Feature | Optional | Data classes |
+  | --- | --- | --- |
+  | `enrich` | `vision` | the union of the nine rows below |
+  | `enrich.identify` | `vision` | `name`, `entityType`, `description`, `manufacturer`, `modelNumber`, `notes`, `customFields`, `serials`, `photos` |
+  | `enrich.record` | | `name`, `entityType`, `description`, `manufacturer`, `modelNumber`, `customFields`, `tags` |
+  | `enrich.documents`, `enrich.drivers` | | `name`, `manufacturer`, `modelNumber` |
+  | `enrich.purchase` | | `name`, `manufacturer`, `modelNumber`, `receipts`, `purchaseDate`, `purchaseSeller`, `purchasePrice` |
+  | `enrich.warranty` | | `name`, `manufacturer`, `modelNumber`, `purchaseDate`, `purchaseSeller` |
+  | `enrich.value` | | `name`, `manufacturer`, `modelNumber`, `condition` |
+  | `enrich.cable` | | `name`, `manufacturer`, `modelNumber`, `customFields` |
+  | `enrich.garage` | | `name`, `manufacturer`, `modelNumber` |
+
+  Value is not shown the purchase price; the equal-to-purchase check is the writer's (A25), and C3's `purchasePrice` on Value is withdrawn. There is no `purchase` class. `validData()` for `enrich` and each `enrich.*`: `name` is granted, every granted class is in the feature's row, and `photos` is granted only with a vision profile. New class keys (`purchaseDate`, `purchaseSeller`, `purchasePrice`, `condition`, `receipts`, `serials`, `entityType`, `customFields`, and any other not already present) get `ai.fields.*` entries in `en.json`; a test asserts every class in `Requirements()` has one. Task 7's tests assert this table.
+- F6 (Tasks 7, 10; completes E5). For a stage in `default` mode, `Snapshot.Lookup(ctx, stage, id)` authorizes `id` against the `enrich` assignment's profile and first alternative, builds the binding for `FeatureEnrichDefault` (so the operator grant must list `enrich`, not each stage), checks `Approvals["enrich/"+id]` and readiness against `enrich`, then narrows the data to the stage's row and re-checks `validData()` for the stage. `impact` and `planFeature` in `publication.go` treat `default` as assigned through `enrich` and do not warn that the stage is being disabled. `TestEnrichFeature_DraftProbePublishResolve` covers an inheriting stage. The AI settings browser spec expects ten enrichment rows.
+- F7 (smaller items). `item_histories` comes after `entities`, `entity_fields`, `tags` and `attachments` in `exportTables`, and its `ref_id` is remapped in a custom hook that nulls a reference to a row missing from the archive. Parent changes are `kind = moved, field = parent` and location changes `kind = moved, field = location`, with labels in the values and the target UUID in `ref_id`. `TestEnrichArchiveExclusion` for `enrich_settings` and `enrich_secrets` moves into Task 16. The probe handlers receive the `http.ResponseWriter` so E3 can set the deadline; E3's tests use sub-second scripted delays against a short server write timeout.
+
+**Revision 8, after round four on milestone 1a.** The second reviewer approved revision 7; the first asked for these. Binding. An H amendment wins over all earlier ones. All milestone 1a.
+
+- H1 (Tasks 2–4; completes E14). Suppressing history is not enough, because restore also requires seed locations to have asset ID 0. Export the restore-eligibility predicate from `service_exports.go` as `repo.GroupRepository.IsPristineSeed(ctx, gid)` and have startup asset-ID allocation skip a collection for which it is true. The seed fixtures in `service_exports_test.go` (around lines 132 and 734) create their seeds through the bootstrap path so they carry no history. Test in sequence: register, startup initialization, restore succeeds.
+- H2 (Task 16; corrects E2). Defaults: per item $0.50, per batch $10, daily $10, monthly $100 (micros 500,000 / 10,000,000 / 10,000,000 / 100,000,000). `TestEnrichSettings_DefaultsValidate` saves and reloads the defaults. Task 16 also adds owner-only `GET` and `PUT /v1/enrichment/settings` (version-checked) and an "Enrichment limits" card on the collection AI settings page with the four ceilings; the rest of the settings page stays in Task 34. A browser test edits and reloads a ceiling.
+- H3 (Tasks 8–10; completes E1). The reservation is a true upper bound for a conforming provider: text tokens never exceed bytes, images are capped at 1,568 pixels and reserved at 6,000 tokens, and output is capped by `OutputLimit`, which `Converse` always sends as the maximum output tokens, reasoning included. Two guards cover a provider that still overruns. First, `Store.Reserve` admits a reservation concurrently only when the room left on each affected ceiling after it is at least its own size; otherwise it returns `ErrBudgetBusy` while other reservations on that ceiling are open, and `Converse` retries with backoff until its deadline. Second, a settlement above its reservation records the full cost and suspends that profile for enrichment until it is probed again. Tests: two calls each reserving R against a ceiling of 2R, the second waits, the first settles at R+d, the second is refused; scripted usage above the whole reservation suspends the profile.
+- H4 (Task 1; completes E7, F3). `queryHasPrivateIdentifier` and the redaction beside it in `search/experimental.go` treat the native barcode as a private identifier, as they treat the custom field today. In every managed projection and AI data class check, the native barcode is governed by the existing `customFields` class, because that is the class that carried it before the move; no new class and no change to published grants. Tests: the query `manual 036000291452` for an item with only a native barcode is not sent to the embedding provider; an outgoing document omits the barcode without the `customFields` grant.
+- H5 (Tasks 1, 6; completes E7). `MoveLegacyBarcodes` consumes a row only when its type is text and its active text value parses; a row of any other type, or with an empty or non-parsing text value, takes the rename path with its typed value intact. When the native column already holds the same code, the equal legacy rows are deleted. The move runs once per collection: migration 45 adds `groups.legacy_barcodes_moved_at`, set in the same transaction, and it runs again only for a collection restored from an archive older than version 25. After it, a custom field with that name is an ordinary custom field and is never read as a barcode. `MoveLegacyBarcodes` and its startup call land in Task 6, after the history hooks exist. Tests: the numeric fixture from `typed-custom-fields.browser.spec.ts` keeps its number; native A plus legacy A leaves native A only; clear, recreate a field of that name, restart, and the barcode stays empty.
+- H6 (Tasks 1, 6; completes E6). Every non-empty write to the native column goes through `gtin.Parse` and stores the canonical code: create, update, patch, create-from-template, merge, import and the copy action. An invalid code is a validation error on the field (HTTP 422), and the copy action skips an invalid or conflicting candidate and leaves its source field alone. Tests: `999` is rejected; `0360-0029-1452` is stored canonically and found by exact lookup.
+- H7 (Task 1). Inventory CSV gains a text column `HB.product_barcode`, written with leading zeros intact. On import an absent column leaves the value unchanged, an empty cell clears it and a value goes through H6. An old CSV whose custom-field column is named `PRODUCT_BARCODE_FIELD` fills the native column when the value parses and stays a custom field otherwise. Tests: leading-zero round trip; an import that updates another column leaves the barcode.
+- H8 (Tasks 3, 4; extends Task 3's tracked list). Tracked as well: the child-sync switch (`syncChildLocation`, a boolean) and the disposition, as one JSON value `{"kind","date","note","price","priceKnown"}` under `field = disposition`, compared as a unit. Tests: changing only the sync switch, and editing only a disposition note on an unpriced gift, each write one row; clearing each writes one row.
+- H9 (Tasks 7–10; completes E3). `Binding.testCalls() int` returns the worst-case number of requests the probe makes for that binding (two for enrichment, and the real counts for search, tags with vision and image probes). The budget is the sum over the compared profiles of `testCalls × max(1, keys in the pool) × that profile's connection timeout`, plus 10 seconds, refused above 600. A three-profile enrichment comparison at the 120-second minimum is 730 seconds and is refused with a message to compare two at a time; the test asserts that.
+- H10 (Task 1; corrects E7). In MCP `identity.go`, `kind: "barcode"` keeps resolving serials, model numbers and import references as today and adds the native column as a source. Only the product-barcode part becomes native-only: the fuzzy field-name matcher ignores custom fields named for the raw scan, the legacy barcode and the merged barcode. The existing import-reference and serial tests stay green unchanged.
+- H11 (smaller items, from both reviewers).
+  - The history actor records origin and principal separately: origin is `web`, `api`, `mcp`, `enrichment` or `system`; the principal is the user or API key or OAuth grant. Task 11's expectation for an MCP call is origin `mcp` with the key's label.
+  - Create-from-template distinguishes an omitted barcode (use the template's) from an empty one (none).
+  - Tests for an unpriced profile with only an enrichment ceiling set, and for an explicitly zero-priced grant.
+  - `SaveDraft` normalizes a missing `enrich.*` assignment to `default` in Go, so API callers and the page agree.
+  - `product-inventory.ts` queries the native column with the barcode variants directly and no longer loads all custom-field values first.
+
+**Revision 9, after round five on milestone 1a.** Binding. A J amendment wins over all earlier ones. All milestone 1a.
+
+- J1 (Tasks 8–10; replaces E1's and H3's overage handling). A `Converse` reservation is a hard upper bound, not an estimate, so concurrent calls cannot pass a ceiling. The bound holds because: a token is at least one byte, so text tokens ≤ `textBytes` and the plan reserves twice that plus 4,096 for framing; every image is re-encoded to at most 1,568 pixels and reserved at 6,000 tokens, above every supported provider's charge for that size; `Converse` always sends `OutputLimit` as the maximum output tokens, reasoning included; and the price is per token from the grant. `Store.Reserve` keeps its existing rule that the sum of open reservations and settled spend never passes a ceiling, so any number of concurrent calls is safe. H3's `ErrBudgetBusy` and its "room left" rule are withdrawn. Usage reported above a reservation is a provider fault: the cost is settled in full, the profile is suspended for enrichment until probed again, and its other open calls are cancelled. Capability testing records the largest image charge seen and fails a profile whose probe image costs more than 6,000 tokens. Tests: three concurrent calls of R against 4R are all admitted and a fourth and fifth are refused; scripted usage above a reservation suspends the profile and cancels its in-flight call.
+- J2 (Task 1; completes H4). The privacy check moves in front of both rankers. `search.privateQuery(ctx, gid, q)` runs before the standard ranker in `embedding.go` and the experimental one contact any provider. It strips separators from each query token and compares it, and its GTIN variants from `gtin`, with the collection's native barcodes, alongside the identifiers already checked. A query that matches is answered by exact and text search only. Tests on both paths with a ready index and no `customFields` grant: `manual 036000291452` and `manual 0360-0029-1452` make no embedding request.
+- J3 (Tasks 1, 6; completes H5). `groups.legacy_barcodes_moved_at` is set at creation for every new collection (`repo_users.go` and `repo_group.go` creation paths), so only collections that existed before the migration are ever moved. Restore sets it inside the restore transaction: an archive of version 25 or later restores the archived value or "now"; an older archive runs `MoveLegacyBarcodes` in that transaction and then sets it. Tests: a newly registered collection with an ordinary field of that name keeps it across a restart; a pre-25 restore moves once; a version-25 restore moves nothing.
+- J4 (Tasks 1, 6; extends H5 to E9 and H7). Create-from-template and CSV import promote a field named `PRODUCT_BARCODE_FIELD` to the native column only when exactly one such field is present, its type is text and its active text value parses. Otherwise every such field stays an ordinary custom field with its typed value. A native value supplied explicitly in the request or CSV, including an explicit empty one, wins, and then no field is promoted. The create modal reads the active value for the field's type, not the inactive text column.
+- J5 (Tasks 2–4; corrects E14). Startup asset-ID allocation is not run under `WithoutHistory`. It skips pristine collections (H1) and, everywhere else, records each allocation as actor `system`. Test: startup allocates and records once; a second startup records nothing.
+- J6 (Tasks 3, 4; moves C17's history into 1a for existing paths). `SaveVehicle` and `writeCable`, which `SaveDetail` already calls inside a transaction, write history rows in that transaction: `kind = vehicle_profile` or `cable_profile`, one row per changed field, values through `HistoryValue`. VIN and frame number rows store no value, only that the field changed. The history endpoint returns `cable_profile` rows only to a caller with cable access and vehicle rows under the same permission that reading the profile needs. Tests: a trim-only and a jacket-only save each write one row; a caller without cable access does not see the cable row.
+- J7 (Tasks 1, 6). `duplicateInTx` copies the native barcode under the same option that copies custom fields, and MCP split keeps its default of copying it. Tests cover duplicate and split, with the option off as well.
+- J8 (smaller items). Bootstrap-style seeds also in `service_exports_test.go` near line 1112 and `service_archive_attachments_test.go` near line 70. The sync switch's API name is `syncChildEntityLocations`. The probe deadline refusal for a single profile says which of timeout or key count to reduce. The MCP fuzzy matcher excludes `Product Barcode`, `Legacy product barcode`, the raw-scan field and `Merged product barcode`. The API-key label is carried in `AuthResult` and `SetAPIKeyAuth`.
+
+**Revision 10, after round six on milestone 1a.** Binding. A K amendment wins over all earlier ones. All milestone 1a.
+
+- K1 (Tasks 8–10; corrects J1 for images). No fixed per-image token figure is assumed; the 6,000-token allowance and the probe-based check are withdrawn. An image-bearing `Converse` call under any monetary ceiling is admitted only when the operator's grant bounds it, in one of two ways that the existing `Price` already allows or gains here: a fixed per-request price (today's rule in `transport.go`), or a new optional `imageTokens` on the model's price entry, the operator's stated maximum input tokens for one image at 1,568 pixels, in which case `MaxInput = textBytes*2 + 4096 + images*imageTokens`. With neither, the call returns `ErrBudget` with a message naming the missing setting, and the AI settings page shows that the profile cannot take photos under a ceiling. With no monetary ceiling set, image calls run as before. The provider-fault handling in J1 stays. Tests: a scripted provider that charges little for small images and 25,000 tokens for a full one is refused under a ceiling without a bound and reserves correctly with `imageTokens: 26000`.
+- K2 (Tasks 8–10; corrects J1's test). With nothing settled, four reservations of R fit a ceiling of 4R: the test admits four concurrently and refuses the fifth.
+- K3 (Task 1; completes J2). `privateQuery` scans the original query string, before tokenizing, deduplication or truncation, for digit runs joined by spaces or hyphens, tries each run of 8 to 14 digits through `gtin.Parse`, and compares the result and its variants with the collection's native barcodes. Tests on both rankers add `manual 0360 0029 1452`.
+- K4 (Tasks 3–5; completes J6). History values for an item's serial number are masked on read by the same rule and permission as the item detail projection in `repo_item_detail.go`: when the item has a vehicle profile, the value is returned only to a caller allowed vehicle identifiers, never to a workload identity, and this applies to rows written before the profile existed. The row itself (who, when, that the serial changed) is always visible. Tests: a passive read and a workload read see the row without the value.
+- K5 (Tasks 3, 4; extends the tracked list). `import_ref` is tracked as field `importRef`, so `actions_ensure_import_refs` writes one row per item it assigns. A kept merge source whose `merge_values_transferred` changes gets an event row, `kind = merged`, `field = valuesTransferred`, with the other item's name as the label and no row ID in the value. Tests extend the kept-source fixture in `mcp_merge_regression_test.go` and call `actions_ensure_import_refs`.
+- K6 (smaller items). CSV import handles the barcode column outside `IOSheet.Overlay`'s reflective assignment, since the target is a `*string`, and reads a typed field's active value. `MoveLegacyBarcodes` takes the caller's transaction (`MoveLegacyBarcodesTx`), so restore can run it inside its own and roll it back; a pre-25 restore into a new collection whose marker is already set still moves, because restore clears the marker first.
+
+**Revision 11, after round seven on milestone 1a.** Binding. An L amendment wins over all earlier ones. All milestone 1a.
+
+- L1 (Task 1; completes K3). `privateQuery` splits the original query into digit groups (maximal digit runs) with their separators. For every starting group and every count of consecutive groups joined only by spaces or hyphens, it forms the joined digits; each joined string of 8 to 14 digits goes through `gtin.Parse` and is compared, with its variants, against the collection's native barcodes. Overlapping spans inside a longer run are therefore all tried. Tests on both rankers, asserting zero provider requests: `manual 2024 0360 0029 1452`, `manual 0360 0029 1452 2024`, and the earlier cases.
+- L2 (Tasks 3, 4; completes K5). The `merged` / `valuesTransferred` event is written whenever `merge_values_transferred` changes on any surviving source, kept or archived, including a source that was already archived and changes nothing else. Tests extend `mcp_merge_regression_test.go` with an already-archived source and the default disposition.
+- L3 (smaller items). When a price entry has both a request fee and a positive input-token price, an image call under a ceiling still needs `imageTokens`. An uncapped image call without `imageTokens` records its real cost in `MonthSpend()` and never suspends the profile. `MoveLegacyBarcodesTx` maintains the search fold column and the marker in the same transaction; a PostgreSQL test does a free-text barcode lookup right after a pre-25 restore.
+
+---
+
+## Shared names
+
+These are used across tasks. A task's Interfaces block repeats what it produces.
+
+| Thing | Name |
+| --- | --- |
+| Stage IDs (`enrich.Stage`) | `identify`, `record`, `documents`, `drivers`, `purchase`, `warranty`, `value`, `cable`, `garage`, `verify` |
+| Stage states (`enrich.State`) | `queued`, `running`, `waiting`, `blocked`, `verified`, `not_applicable`, `unresolved`, `search_exhausted`, `retry` |
+| Run states | `queued`, `running`, `waiting`, `done`, `failed`, `cancelled`; a run whose item is gone reads as `removed` |
+| Batch states | `running`, `paused`, `cancelled`, `finished` |
+| AI features | `enrich.identify`, `enrich.record`, `enrich.documents`, `enrich.drivers`, `enrich.purchase`, `enrich.warranty`, `enrich.value`, `enrich.cable`, `enrich.garage`, `receipts`, `receipts.index` |
+| History kinds | `created`, `field`, `custom_field`, `tag_added`, `tag_removed`, `attachment_added`, `attachment_removed`, `moved` |
+| Actor kinds | `user`, `api_key`, `enrichment`, `system` |
+| Change field keys | `name`, `aiDescription`, `manufacturer`, `modelNumber`, `serialNumber`, `productBarcode`, `tags`, `custom:<name>`, `purchaseFrom`, `purchaseDate`, `purchasePrice`, `warrantyExpires`, `warrantyDetails`, `lifetimeWarranty`, `marketValue`, `attachment:<category>`, `link:<category>`, `manifest:drivers`, `cable:<field>`, `vehicle:<field>`. `marketValue` carries the amount, date and justification together (Task 55) |
+
+## File structure
+
+**Backend, new**
+
+| Path | Responsibility |
+| --- | --- |
+| `backend/internal/data/ent/schema/item_history.go` | `ItemHistory` rows |
+| `backend/internal/data/ent/schema/enrich.go` | `EnrichBatch`, `EnrichRun`, `EnrichStage`, `EnrichAttempt`, `EnrichTranscript`, `EnrichQuestion`, `EnrichMemory`, `EnrichSettings`, `EnrichSecret`, later `EnrichProductCache` |
+| `backend/internal/data/ent/schema/receipt.go` | `Receipt`, `ReceiptLine`, `ReceiptClaim` (milestone 3) |
+| `backend/internal/data/ent/schema/inbox_dismissal.go` | Shared Inbox dismissals |
+| `backend/internal/data/repo/item_history_actor.go` | `Actor` and its context helpers |
+| `backend/internal/data/repo/item_history_hooks.go` | Ent hooks that record history |
+| `backend/internal/data/repo/repo_item_history.go` | History queries |
+| `backend/internal/data/repo/repo_enrich_*.go` | Batches, claims, stages, questions, settings |
+| `backend/internal/data/repo/repo_receipts.go` | Receipt directory storage |
+| `backend/internal/ai/tools.go`, `tools_chat.go`, `tools_responses.go` | Tool calling for both wire formats |
+| `backend/internal/enrich/` | Types, graph, agent loop, tools, writer, rules, runner, service |
+| `backend/internal/enrich/stages/` | One file per stage, with embedded instructions under `stages/instructions/*.md` |
+| `backend/internal/enrich/sources/` | Search, reader, lookups, download, listings |
+| `backend/internal/core/docextract/` | Shared document preparation and cited extraction (milestone 3) |
+| `backend/internal/core/inbox/` | Inbox entry type and sources |
+| `backend/internal/core/receipts/` | Receipt parsing, money rules, line index and search (milestone 3) |
+| `backend/pkgs/htmltext/htmltext.go` | HTML to readable text, shared by the page reader and `.eml` reading |
+| `backend/pkgs/gtin/gtin.go` | Product code check digits |
+| `backend/app/api/handlers/v1/v1_ctrl_enrich.go`, `v1_ctrl_inbox.go`, `v1_ctrl_item_history.go`, `v1_ctrl_receipts.go` | REST |
+| `backend/internal/mcp/tools/enrich.go`, `receipts.go` | MCP tools |
+
+**Backend, modified:** `ent/schema/entity.go`, `repo/repo_entities.go`, `repo/repos_all.go`, `core/services/contexts.go`, `core/services/all.go`, `ai/legacy.go`, `ai/requirements.go`, `ai/sdk.go`, `ai/probe.go`, `ai/secrets.go`, `app/api/routes.go`, `app/api/main.go`, `app/api/recurring.go`, `data/search/generation.go`, `data/search/experimental.go`, `mcp/tools/index.go`, `mcp/skills/inventory-enrichment/SKILL.md`, `core/garage/capture/*`, `app/api/handlers/v1/v1_ctrl_product_search.go`, `v1_ctrl_actions.go`.
+
+**Frontend, new:** `components/Detail/History.vue`, `components/Enrich/{StartDialog,ItemPanel,QuestionCard,TranscriptViewer}.vue`, `pages/enrichment/[id].vue`, `pages/inbox.vue`, `pages/receipts.vue`, `pages/collection/index/enrichment.vue`, `lib/api/classes/{enrich,inbox,receipts}.ts`, `composables/use-inbox-count.ts`, specs under `test/e2e/`.
+
+**Frontend, modified:** `components/Detail/TabList.vue`, `components/Detail/ItemShell.vue`, `components/Item/View/table/bulk-action-bar.vue`, `layouts/default.vue`, `pages/collection/index/ai.vue`, `pages/collection/index/tools.vue`, `lib/api/classes/items.ts`, `locales/en.json`.
+
+---
+
+# Milestone 1a: Foundations
+
+Exit: every change to a fixture item appears in its history with who or what made it, and a tool-calling test passes on one profile of each wire format.
+
+### Task 1: `ai_description` and `product_barcode` on the entity
+
+**Files:**
+- Modify: `backend/internal/data/ent/schema/entity.go`, `backend/internal/data/repo/repo_entities.go`, `backend/internal/data/search/generation.go`, `backend/internal/data/search/experimental.go`, `backend/app/api/handlers/v1/v1_ctrl_entities.go`, `backend/app/api/routes.go`
+- Create: `backend/internal/data/migrations/sqlite3/20261231000045_entity_ai_description_barcode.sql`, same name under `postgres/`
+- Test: `backend/internal/data/repo/repo_entities_ai_fields_test.go`
+
+**Interfaces:**
+- Produces: `EntityOut.AIDescription string` (`json:"aiDescription"`), `EntityOut.ProductBarcode string` (`json:"productBarcode"`), `EntityCreate.ProductBarcode`, `EntityUpdate.ProductBarcode` (`validate:"max=64"`), `EntityPatch.ProductBarcode *string`.
+- Produces: `func (r *EntityRepository) SetAIDescription(ctx context.Context, gid, id uuid.UUID, text string) error` and `func (r *EntityRepository) ClearAIDescription(ctx context.Context, gid, id uuid.UUID) error`.
+- Produces: `DELETE /v1/entities/{id}/ai-description`, handler `HandleEntityAIDescriptionClear`, `userMW`, 204 on success.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestEntity_UpdateKeepsAIDescription(t *testing.T) {
+	e := useEntities(t, 1)[0] // existing helper in this package's tests
+	require.NoError(t, tRepos.Entities.SetAIDescription(ctx, tGroup.ID, e.ID, "AI text"))
+	_, err := tRepos.Entities.UpdateByGroup(ctx, tGroup.ID, updateFrom(e, func(u *EntityUpdate) { u.Description = "mine" }))
+	require.NoError(t, err)
+	got, _ := tRepos.Entities.GetOneByGroup(ctx, tGroup.ID, e.ID)
+	assert.Equal(t, "AI text", got.AIDescription)
+	assert.Equal(t, "mine", got.Description)
+}
+func TestEntity_ClearAIDescription(t *testing.T)        { /* Set then Clear → "" */ }
+func TestEntity_SetAIDescriptionRejectsOver20000(t *testing.T) { /* 20001 runes → error */ }
+func TestEntity_ProductBarcodeKeepsLeadingZeros(t *testing.T)  { /* "012345678905" round-trips through Update and Patch */ }
+```
+
+Write `updateFrom(EntityOut, func(*EntityUpdate)) EntityUpdate` in the test file if the package has no equivalent; it copies every writable field from the output.
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `cd backend && go test ./internal/data/repo -run 'TestEntity_(UpdateKeeps|Clear|SetAIDescription|ProductBarcode)' -count=1`
+Expected: build failure, `SetAIDescription` undefined.
+
+- [ ] **Step 3: Add the fields and migrations**
+
+In `entity.go`: `field.Text("ai_description").Default("").MaxLen(20000)` and `field.String("product_barcode").Default("").MaxLen(64)`, plus `index.Fields("product_barcode")`. Migrations add both columns as `text NOT NULL DEFAULT ''` and the index; Down drops the index and columns. Run `task generate`.
+
+- [ ] **Step 4: Wire the repository**
+
+Add the DTO fields and mapper lines. `SetAIDescription` and `ClearAIDescription` assert the entity is in the group and update only `ai_description`. No other write path sets `ai_description`: `UpdateByGroup`, `UpdateByGroupVersioned`, `Patch`, `SaveDetail`, `Duplicate` (copies it), `SplitByGroup` (copies it) and CSV import (ignores it).
+
+- [ ] **Step 5: Include AI Description in search**
+
+Add it to the text-search predicate in `QueryByGroup` wherever `description` is matched, to the document rendered in `search/generation.go` next to the description, and to the lexical weights in `search/experimental.go` with the same weight as `Description`. Test: `TestSearch_FindsAIDescription` in `backend/internal/data/search/` creates an item whose only mention of "thunderbolt" is in `ai_description` and finds it.
+
+- [ ] **Step 6: Add the clear endpoint, run the tests, commit**
+
+Run: `cd backend && go test ./internal/data/repo ./internal/data/search ./app/api/... -count=1`
+Expected: PASS.
+
+```bash
+git add backend docs frontend/lib/api/types
+git commit -m "feat: add AI description and product barcode fields to items"
+```
+
+### Task 2: Item history table and the actor context
+
+**Files:**
+- Create: `backend/internal/data/ent/schema/item_history.go`, `backend/internal/data/repo/item_history_actor.go`, `backend/internal/data/repo/repo_item_history.go`, migration `20261231000046_item_history.sql` (both dialects)
+- Modify: `backend/internal/data/repo/repos_all.go`, `backend/internal/core/services/contexts.go`
+- Test: `backend/internal/data/repo/repo_item_history_test.go`, `backend/internal/core/services/contexts_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type Actor struct {
+	Kind      string    // "user" | "api_key" | "enrichment" | "system"
+	UserID    uuid.UUID // zero for system
+	Label     string    // display name captured when the change is written
+	RunID     uuid.UUID // enrichment only
+	AttemptID uuid.UUID // enrichment only
+}
+func WithActor(ctx context.Context, a Actor) context.Context
+func ActorFrom(ctx context.Context) Actor            // no actor in ctx → Actor{Kind: "system"}
+func WithoutHistory(ctx context.Context) context.Context
+
+type ItemChange struct {
+	ID        uuid.UUID       `json:"id"`
+	At        time.Time       `json:"at"`
+	ChangeSet uuid.UUID       `json:"changeSet"`
+	Actor     Actor           `json:"actor"`
+	Kind      string          `json:"kind"`
+	Field     string          `json:"field"`
+	Old       json.RawMessage `json:"old"`
+	New       json.RawMessage `json:"new"`
+	RefID     *uuid.UUID      `json:"refId,omitempty"`
+	RefLabel  string          `json:"refLabel"`
+}
+type ItemHistoryPage struct {
+	Changes    []ItemChange `json:"changes"`
+	NextCursor string       `json:"nextCursor,omitempty"`
+}
+func (r *ItemHistoryRepository) List(ctx context.Context, gid, entityID uuid.UUID, cursor string, limit int) (ItemHistoryPage, error)
+func (r *ItemHistoryRepository) ByRun(ctx context.Context, gid, runID uuid.UUID) ([]ItemChange, error)
+```
+
+- `AllRepos.ItemHistory *ItemHistoryRepository`.
+
+**Schema:** `ItemHistory` with `mixins.BaseMixin{}` and fields `group_id` (immutable), `entity_id` (immutable), `change_set` UUID, `actor_kind` string(16), `actor_user_id` UUID nillable, `actor_label` string(255), `run_id` UUID nillable, `attempt_id` UUID nillable, `kind` string(24), `field` string(128) default `""`, `old_value` text default `"null"`, `new_value` text default `"null"`, `ref_id` UUID nillable, `ref_label` string(255) default `""`. Edges to `Group` and `Entity`, both `OnDelete: entsql.Cascade`, one-directional like `ItemEditReceipt`. Indexes `(entity_id, created_at, id)` and `(group_id, run_id)`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestActor_DefaultsToSystem(t *testing.T) {
+	assert.Equal(t, "system", ActorFrom(context.Background()).Kind)
+}
+func TestItemHistory_ListPagesNewestFirst(t *testing.T) {
+	// insert 3 rows directly with tClient for one entity; List(limit 2) returns the 2 newest
+	// and a NextCursor; the next page returns the third and an empty cursor.
+}
+func TestItemHistory_ListRejectsOtherGroup(t *testing.T) { /* other gid → empty page */ }
+```
+
+In `contexts_test.go`:
+
+```go
+func TestSetUserCtx_SetsActor(t *testing.T) {
+	ctx := SetUserCtx(context.Background(), &repo.UserOut{ID: uid, Name: "Ada"}, "tok")
+	a := repo.ActorFrom(ctx)
+	assert.Equal(t, repo.Actor{Kind: "user", UserID: uid, Label: "Ada"}, a)
+	assert.Equal(t, "api_key", repo.ActorFrom(SetAPIKeyAuth(ctx)).Kind)
+}
+```
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `cd backend && go test ./internal/data/repo -run 'TestActor|TestItemHistory' ./internal/core/services -run TestSetUserCtx -count=1`
+Expected: build failure.
+
+- [ ] **Step 3: Add the schema, migrations and `task generate`**
+
+- [ ] **Step 4: Implement the actor helpers, the repository and the two context changes**
+
+`SetUserCtx` wraps the context with `repo.WithActor`. `SetAPIKeyAuth` and `SetWorkloadIdentityAuth` rewrite the actor kind to `api_key`, keeping the user. The cursor is an opaque base64 of `(created_at, id)`. `limit` is clamped to 1–200, default 50.
+
+- [ ] **Step 5: Put history in collection backups**
+
+Add `item_histories` to the archive tables, following `backend/internal/core/services/service_exports_capture.go`: a new archive version constant one above the highest in use, scope by `group_id`, `entity_id` remapped to entities, `actor_user_id` kept as written, and `run_id` and `attempt_id` in `omitColumns`, because runs are not in the archive. Test `TestItemHistoryArchive_RoundTrip` in `backend/internal/core/services/`: export a collection with three history rows and import it into an empty one; the rows arrive on the right items with their actor labels, and `ai_description` and `product_barcode` from Task 1 arrive with the items.
+
+- [ ] **Step 6: Run the tests and commit**
+
+Run: `cd backend && go test ./internal/data/repo ./internal/core/services -count=1`
+Expected: PASS.
+
+```bash
+git commit -am "feat: add item history table and actor context"
+```
+
+### Task 3: Record entity changes with Ent hooks
+
+**Files:**
+- Create: `backend/internal/data/repo/item_history_hooks.go`
+- Modify: `backend/internal/data/repo/repos_all.go` (call `RegisterHistory(db)` in `New`)
+- Test: `backend/internal/data/repo/item_history_hooks_test.go`
+
+**Interfaces:**
+- Consumes: `Actor`, `ActorFrom`, `WithoutHistory` from Task 2.
+- Produces: `func RegisterHistory(client *ent.Client)`. After it runs, every `Entity` create and update through that client records history in the same transaction.
+
+**Decisions the implementer cannot make alone:**
+- Tracked fields: `name`, `description`, `ai_description`, `product_barcode`, `notes`, `quantity`, `insured`, `archived`, `asset_id`, `serial_number`, `model_number`, `manufacturer`, `lifetime_warranty`, `warranty_expires`, `warranty_details`, `purchase_date`, `purchase_from`, `purchase_price`, `estimated_market_value`, `estimated_market_value_date`, `estimated_market_value_justification`, `sold_date`, `sold_to`, `sold_price`, `sold_notes`. `updated_at`, sync flags and Garage disposition columns are not tracked.
+- The hook is snapshot based so it works for `UpdateOne` and bulk `Update`. Before `next.Mutate`: if the mutation touches no tracked field and no `parent`, `tag` or `entity_type` edge, pass through. Otherwise resolve the affected IDs with the typed `EntityMutation.IDs(ctx)`, load tracked columns, parent ID and tag IDs for those rows through `m.Client()`, run the mutation, load them again and write one row per real difference. All rows from one mutation share a `change_set`.
+- Values are stored as JSON. Times are encoded as RFC 3339 in UTC, floats with `strconv.FormatFloat(v, 'f', -1, 64)`. Two values are equal when their encodings are equal.
+- A create writes one `created` row and no field rows. A parent change writes one `moved` row with `old_value` and `new_value` holding the parent IDs and `ref_label` holding the new parent's name. Tag edge changes write `tag_added` or `tag_removed` with `ref_id` and the tag name.
+- A hook on `Tag` delete records `tag_removed` for each entity that had the tag, before the delete runs.
+- `WithoutHistory(ctx)` skips recording. Use it in backup restore and the demo seed, and nowhere else.
+- A history write failure fails the mutation.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestHistory_UpdateRecordsChangedFieldsOnly(t *testing.T) {
+	e := useEntities(t, 1)[0]
+	ctx := WithActor(context.Background(), Actor{Kind: "user", UserID: tUser.ID, Label: "Ada"})
+	_, err := tRepos.Entities.UpdateByGroup(ctx, tGroup.ID, updateFrom(e, func(u *EntityUpdate) { u.Manufacturer = "Sony" }))
+	require.NoError(t, err)
+	page, _ := tRepos.ItemHistory.List(ctx, tGroup.ID, e.ID, "", 50)
+	fields := changesOfKind(page, "field")
+	require.Len(t, fields, 1)
+	assert.Equal(t, "manufacturer", fields[0].Field)
+	assert.JSONEq(t, `""`, string(fields[0].Old))
+	assert.JSONEq(t, `"Sony"`, string(fields[0].New))
+	assert.Equal(t, "Ada", fields[0].Actor.Label)
+}
+func TestHistory_UnchangedSaveWritesNothing(t *testing.T) {
+	// item with purchase_date, purchase_price 12.50 and warranty_expires set.
+	// UpdateByGroup(updateFrom(e, nil)) twice → no rows of kind "field".
+}
+// changesOfKind(page ItemHistoryPage, kind string) []ItemChange is a filter written in this test file.
+func TestHistory_CreateWritesOneCreatedRow(t *testing.T)   {}
+func TestHistory_MoveRecordsParents(t *testing.T)          { /* kind "moved", RefID = new parent */ }
+func TestHistory_TagsAddedAndRemoved(t *testing.T)         {}
+func TestHistory_TagDeleteRecordsRemoval(t *testing.T)     {}
+func TestHistory_BulkPatchRecordsEachItem(t *testing.T)    { /* 200 items, one bulk update → 200 rows, 200 distinct entity IDs */ }
+func TestHistory_DeletedWithItem(t *testing.T)             { /* delete entity → List is empty */ }
+func TestHistory_KeptWhenArchived(t *testing.T)            { /* archive → rows remain, plus an "archived" field row */ }
+func TestHistory_WithoutHistorySkips(t *testing.T)         {}
+```
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `cd backend && go test ./internal/data/repo -run TestHistory_ -count=1`
+Expected: FAIL, no rows recorded.
+
+- [ ] **Step 3: Implement `RegisterHistory`** with `client.Entity.Use(...)` and `client.Tag.Use(...)`, following the decisions above.
+
+- [ ] **Step 4: Run the whole repository and service suites**
+
+Run: `cd backend && go test ./internal/data/... ./internal/core/services/... -count=1`
+Expected: PASS. Any existing test that counts queries or rows on entity writes must still pass without changes to its expectations.
+
+- [ ] **Step 5: Run `TestHistory_UnchangedSaveWritesNothing` on PostgreSQL**
+
+Run it through the PostgreSQL job (`task test:ci:postgresql` in CI). Expected: PASS. This is Review Focus 1.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git commit -am "feat: record item changes in history through Ent hooks"
+```
+
+### Task 4: History for custom fields and attachments
+
+**Files:**
+- Modify: `backend/internal/data/repo/item_history_hooks.go`
+- Test: `backend/internal/data/repo/item_history_hooks_test.go`
+
+**Interfaces:**
+- Consumes: `RegisterHistory` from Task 3.
+- Produces: hooks on `EntityField` (create, update, delete) writing kind `custom_field` with `field` set to the custom field's name, and on `Attachment` (create, delete) writing `attachment_added` and `attachment_removed` with `ref_id`, and `ref_label` set to the title or filename.
+
+Thumbnails and other attachments that are not originals are not recorded. Attachment metadata edits are not recorded.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestHistory_CustomFieldSetChangedCleared(t *testing.T) {
+	// add field "UPC"="0123" → 1 row; change to "0456" → 1 row old "0123" new "0456"; remove → 1 row new null
+}
+func TestHistory_CustomFieldUnchangedWritesNothing(t *testing.T) {}
+func TestHistory_AttachmentAddedAndRemoved(t *testing.T)         {}
+func TestHistory_ThumbnailNotRecorded(t *testing.T)              {}
+```
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `cd backend && go test ./internal/data/repo -run 'TestHistory_(CustomField|Attachment|Thumbnail)' -count=1`
+Expected: FAIL.
+
+- [ ] **Step 3: Implement the two hooks.** Item saves replace custom fields wholesale, so compare by field name before and after, not by row ID.
+
+- [ ] **Step 4: Run and commit**
+
+Run: `cd backend && go test ./internal/data/repo -count=1`
+Expected: PASS.
+
+```bash
+git commit -am "feat: record custom field and attachment changes in item history"
+```
+
+### Task 5: History endpoint and the item History tab
+
+**Files:**
+- Create: `backend/app/api/handlers/v1/v1_ctrl_item_history.go`, `frontend/components/Detail/History.vue`, `frontend/test/e2e/item-history.browser.spec.ts`
+- Modify: `backend/app/api/routes.go`, `frontend/lib/api/classes/items.ts`, `frontend/components/Detail/TabList.vue`, `frontend/components/Detail/ItemShell.vue`, `frontend/locales/en.json`
+- Test: `backend/app/api/handlers/v1/v1_ctrl_item_history_test.go`
+
+**Interfaces:**
+- Consumes: `ItemHistoryRepository.List`.
+- Produces: `GET /v1/entities/{id}/history?cursor=&limit=` → `repo.ItemHistoryPage`, `userMW`. TS: `api.items.history(id: string, cursor?: string): Promise<ItemHistoryPage>`. A `history` tab on the item page.
+
+- [ ] **Step 1: Write the failing handler test.** A member of another group gets 404. A member gets the page. `limit=1000` returns at most 200.
+
+- [ ] **Step 2: Implement the handler and route, run `task generate`.**
+
+- [ ] **Step 3: Write the Playwright spec**
+
+```ts
+test("item history shows who changed what", async ({ page }) => {
+  // sign up, create item "History Fixture", set Manufacturer to "Sony" in the edit form
+  await page.getByRole("tab", { name: "History" }).click();
+  const row = page.getByTestId("history-row").first();
+  await expect(row).toContainText("Manufacturer");
+  await expect(row).toContainText("Sony");
+  await expect(row).toContainText(userName);
+});
+```
+
+- [ ] **Step 4: Build `History.vue`.** One group per change set: actor label, relative time, then one line per change with the field's translated label, old value struck through and new value. Enrichment rows show a "Run" chip that later links to the run (Task 32 fills the link). Load more with the cursor. Empty state: "No changes recorded yet. History starts when this feature was installed."
+
+- [ ] **Step 5: Run, take a screenshot for the pull request, commit**
+
+Run: `task test:e2e -- item-history`
+Expected: PASS. Every Playwright spec in this plan is run this way, by name.
+
+```bash
+git commit -am "feat: show item history on the item page"
+```
+
+### Task 6: Barcode in the item form, AI Description on the item page, and the copy action
+
+**Files:**
+- Modify: `backend/internal/data/repo/repo_entities.go`, `backend/app/api/handlers/v1/v1_ctrl_actions.go`, `backend/app/api/routes.go`, `frontend/pages/collection/index/tools.vue`, `frontend/lib/api/classes/actions.ts`, the item edit form and item detail components that render `description`, `frontend/locales/en.json`
+- Test: `backend/internal/data/repo/repo_entities_barcode_copy_test.go`, `frontend/test/e2e/ai-description.browser.spec.ts`
+
+**Interfaces:**
+- Produces: `func (r *EntityRepository) CopyBarcodesFromField(ctx context.Context, gid uuid.UUID, field string) (int, error)`.
+- Produces: `POST /v1/actions/copy-barcodes` with body `{"field":"UPC"}` → `{"completed": n}`, `ownerMW`.
+
+- [ ] **Step 1: Write the failing repository test**
+
+```go
+func TestCopyBarcodesFromField(t *testing.T) {
+	// A: custom field UPC=" 012345678905 ", barcode ""      → copied as "012345678905"
+	// B: custom field UPC="999",            barcode "111"   → unchanged
+	// C: no UPC field                                        → unchanged
+	n, err := tRepos.Entities.CopyBarcodesFromField(ctx, tGroup.ID, "UPC")
+	require.NoError(t, err)
+	assert.Equal(t, 1, n)
+	// A has one history row: field "product_barcode", new "012345678905"
+	// the custom field on A is still present
+}
+```
+
+- [ ] **Step 2: Implement it.** Copy only into an empty `product_barcode`, trim whitespace, skip values longer than 64 characters, leave the custom field in place.
+
+- [ ] **Step 3: Add the action handler, the Tools page card (field name picker fed by `GetAllCustomFieldNames`) and the form input "Product barcode".**
+
+- [ ] **Step 4: Show AI Description** under the description on the item page as a read-only block labeled "AI Description" with a "Clear" button that calls `DELETE /v1/entities/{id}/ai-description` after a confirmation. Hide the block when the field is empty. No edit control exists for it.
+
+- [ ] **Step 5: Playwright spec.** Seed `ai_description` through a test-only repository call is not possible from the browser, so the spec asserts the block is absent on a fresh item and that the barcode `012345678905` typed in the form survives a reload. The Clear button is covered by a Vitest component test that mounts the block with a non-empty prop.
+
+- [ ] **Step 6: Run, screenshot, commit**
+
+```bash
+git commit -am "feat: product barcode input, AI description block and barcode copy action"
+```
+
+### Task 7: Enrichment features in the AI layer
+
+**Files:**
+- Modify: `backend/internal/ai/legacy.go` (feature constants), `backend/internal/ai/requirements.go`, `backend/internal/ai/sdk.go`, `backend/internal/ai/transport.go`
+- Test: `backend/internal/ai/requirements_enrich_test.go`, `backend/internal/ai/sdk_test.go`
+
+**Interfaces:**
+- Produces: constants `FeatureEnrichIdentify = "enrich.identify"` and the others in the Shared names table, `FeatureReceipts = "receipts"`, `FeatureReceiptIndex = "receipts.index"`, and `func EnrichFeatures() []string` returning the nine stage features in graph order.
+- Produces: `FeatureEnrichDefault = "enrich"`, the enrichment default (spec section 6). Its requirement row has the same operations and the `tools` signal, and lists every data class any stage row lists. A stage with no assignment of its own uses this one (Task 27). A stage's inputs are always limited to the classes in its own row that the assignment in use also grants, so a web stage never sees serials through the default.
+- Produces: two new data classes, `"purchase"` (seller, purchase date, price) and `"receipts"` (receipt text).
+- Produces: `sdkRequest` takes a `limit time.Duration` argument. Existing callers pass `60*time.Second`.
+
+**Requirement rows** (operations `chat/completions` and `responses` for every stage feature, required signal `"tools"`):
+
+| Feature | Extra required | Data classes |
+| --- | --- | --- |
+| `enrich.identify` | `vision` optional | `name`, `entityType`, `description`, `manufacturer`, `modelNumber`, `notes`, `customFields`, `serials`, `photos` |
+| `enrich.record` | | `name`, `entityType`, `description`, `manufacturer`, `modelNumber`, `customFields`, `tags` |
+| `enrich.documents`, `enrich.drivers` | | `name`, `manufacturer`, `modelNumber` |
+| `enrich.purchase` | | `name`, `manufacturer`, `modelNumber`, `receipts` |
+| `enrich.warranty` | | `name`, `manufacturer`, `modelNumber`, `purchase` |
+| `enrich.value` | | `name`, `manufacturer`, `modelNumber`, `notes`, `paths` |
+| `enrich.cable` | | `name`, `manufacturer`, `modelNumber`, `customFields` |
+| `enrich.garage` | | `name`, `manufacturer`, `modelNumber`, `serials` |
+| `receipts` | `vision`, `extraction` | `receipts`, `documents`, `photos` |
+| `receipts.index` | operation `embeddings`, required `document`, `query` | `receipts` |
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestRequirements_EnrichFeatures(t *testing.T) {
+	for _, f := range EnrichFeatures() {
+		r, ok := requirement(f)
+		require.True(t, ok, f)
+		assert.ElementsMatch(t, []string{opChat, opResponses}, r.Operations)
+		assert.Contains(t, r.Required, "tools")
+		assert.NotContains(t, r.Data, "receipts", "only purchase reads receipts") // skip for enrich.purchase
+	}
+}
+func TestRequirements_WebStagesNeverGetSerials(t *testing.T) {
+	for _, f := range []string{FeatureEnrichRecord, FeatureEnrichDocuments, FeatureEnrichDrivers, FeatureEnrichWarranty, FeatureEnrichValue} {
+		r, _ := requirement(f)
+		assert.NotContains(t, r.Data, "serials")
+		assert.NotContains(t, r.Data, "receipts")
+	}
+}
+```
+
+In `sdk_test.go`, `TestSDKRequest_HonoursLimit`: a provider that sleeps 150 ms fails with `limit` 50 ms and succeeds with 500 ms.
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `cd backend && go test ./internal/ai -run 'TestRequirements_|TestSDKRequest_HonoursLimit' -count=1`
+
+- [ ] **Step 3: Implement.** Add the constants and rows. Thread `limit` through `sdkRequest` and add `timeout time.Duration` to `outbound`; `route.request` uses `min(req.timeout, connection timeout)` when `req.timeout > 0`.
+
+- [ ] **Step 4: Run the AI suite and commit**
+
+Run: `cd backend && go test ./internal/ai -count=1`
+Expected: PASS.
+
+```bash
+git commit -am "feat: declare enrichment features and data classes in the AI layer"
+```
+
+### Task 8: Tool calling over Chat Completions
+
+**Files:**
+- Create: `backend/internal/ai/tools.go`, `backend/internal/ai/tools_chat.go`
+- Test: `backend/internal/ai/tools_chat_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type ToolSpec struct {
+	Name        string
+	Description string
+	Parameters  json.RawMessage // JSON Schema object
+}
+type ToolCall struct {
+	ID        string
+	Name      string
+	Arguments json.RawMessage
+}
+type Message struct {
+	Role   string           // "system" | "user" | "assistant" | "tool"
+	Text   string
+	Images [][]byte         // JPEG bytes, user role only
+	Calls  []ToolCall       // assistant role
+	CallID string           // tool role
+	Opaque []json.RawMessage // provider items to replay verbatim (Responses only)
+}
+type Turn struct {
+	Text       string
+	Calls      []ToolCall
+	Opaque     []json.RawMessage
+	Input      int64
+	Output     int64
+	CostMicros int64
+	CostKnown  bool
+}
+const ToolTurnTimeout = 5 * time.Minute
+
+// Converse sends one model turn. require names a tool the model must call, or "".
+func (b Binding) Converse(ctx context.Context, msgs []Message, tools []ToolSpec, require string) (Turn, error)
+```
+
+`Converse` returns `ErrPolicy` unless the binding's feature is a stage feature and `ErrInvalid` when a tool name is not `^[a-z][a-z0-9_]{0,63}$`, a schema is not a JSON object, there are more than 32 tools, or images are present without the `photos` data class.
+
+**Wire shape pinned by the tests (Chat Completions):**
+
+```json
+{"model":"m","messages":[
+  {"role":"system","content":"s"},
+  {"role":"user","content":[{"type":"text","text":"u"},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,..."}}]},
+  {"role":"assistant","content":null,"tool_calls":[{"id":"call_1","type":"function","function":{"name":"echo","arguments":"{\"value\":\"x\"}"}}]},
+  {"role":"tool","tool_call_id":"call_1","content":"{\"ok\":true}"}],
+ "tools":[{"type":"function","function":{"name":"echo","description":"d","parameters":{"type":"object"}}}],
+ "tool_choice":"auto","max_tokens":4096,"reasoning_effort":"low"}
+```
+
+With `require: "echo"`, `tool_choice` is `{"type":"function","function":{"name":"echo"}}`. `max_tokens` is the profile's `OutputLimit`. `reasoning_effort` is present only when the profile sets it. Owner extensions are merged by the existing `Binding.payload`, which already refuses reserved keys.
+
+- [ ] **Step 1: Write the failing tests.** Use an `httptest` provider the way `probe_test.go` builds one.
+
+```go
+func TestConverse_ChatBuildsRequest(t *testing.T)        { /* assert the JSON above with assert.JSONEq */ }
+func TestConverse_ChatParsesToolCalls(t *testing.T)      { /* two tool_calls → Turn.Calls in order, arguments decoded from the string */ }
+func TestConverse_ChatParsesText(t *testing.T)           { /* finish_reason "stop" → Turn.Text, no Calls */ }
+func TestConverse_ChatRequireForcesTool(t *testing.T)    {}
+func TestConverse_ChatRejectsBadArgumentsJSON(t *testing.T) { /* arguments "{" → errProtocol */ }
+func TestConverse_RejectsNonStageFeature(t *testing.T)   { /* tags binding → ErrPolicy */ }
+func TestConverse_ReportsUsageAndCost(t *testing.T)      { /* usage 100/20 at a priced grant → Input, Output, CostMicros, CostKnown */ }
+func TestConverse_ImagesNeedPhotosDataClass(t *testing.T) {}
+```
+
+- [ ] **Step 2: Run them and see them fail**
+
+Run: `cd backend && go test ./internal/ai -run TestConverse_ -count=1`
+
+- [ ] **Step 3: Implement `Converse` for `opChat`** in `tools_chat.go`, sending through `Binding.payload` with `ToolTurnTimeout`, and reading usage with the existing `tokens` helper and `Price.cost`.
+
+- [ ] **Step 4: Run and commit**
+
+```bash
+git commit -am "feat: tool calling over Chat Completions in the AI layer"
+```
+
+### Task 9: Tool calling over Responses
+
+**Files:**
+- Create: `backend/internal/ai/tools_responses.go`
+- Test: `backend/internal/ai/tools_responses_test.go`
+
+**Interfaces:**
+- Consumes and produces: the same `Converse` as Task 8, now also for `opResponses`.
+
+- [ ] **Step 1: Confirm the item shapes against current provider documentation.** Look up Responses function calling and stateless reasoning items with Context7 before writing fixtures. Record the document URL in a comment at the top of `tools_responses.go`.
+
+**Wire shape to pin, unless the documentation in Step 1 says otherwise:**
+
+```json
+{"model":"m","store":false,"include":["reasoning.encrypted_content"],
+ "input":[
+  {"role":"system","content":[{"type":"input_text","text":"s"}]},
+  {"role":"user","content":[{"type":"input_text","text":"u"},{"type":"input_image","image_url":"data:image/jpeg;base64,..."}]},
+  {"type":"reasoning","id":"rs_1","encrypted_content":"..."},
+  {"type":"function_call","call_id":"call_1","name":"echo","arguments":"{\"value\":\"x\"}"},
+  {"type":"function_call_output","call_id":"call_1","output":"{\"ok\":true}"}],
+ "tools":[{"type":"function","name":"echo","description":"d","parameters":{"type":"object"}}],
+ "tool_choice":"auto","max_output_tokens":4096,"reasoning":{"effort":"low"}}
+```
+
+Every item in a reply's `output` array is kept in `Turn.Opaque` and replayed verbatim on the next turn in place of a rebuilt assistant message. `ToolCall.ID` is the item's `call_id`.
+
+- [ ] **Step 2: Write the failing tests**
+
+```go
+func TestConverse_ResponsesBuildsRequest(t *testing.T)       {}
+func TestConverse_ResponsesParsesFunctionCalls(t *testing.T) {}
+func TestConverse_ResponsesReplaysOpaqueItems(t *testing.T)  { /* turn 2 request contains turn 1's reasoning and function_call items unchanged */ }
+func TestConverse_ResponsesRejectsIncomplete(t *testing.T)   { /* status "incomplete" → errProtocol */ }
+func TestConverse_SameConversationOnBothFormats(t *testing.T) {
+	// one table-driven conversation (system, user, tool call, tool result, final text)
+	// run against a chat fake and a responses fake; both end with Turn.Text == "done".
+}
+```
+
+- [ ] **Step 3: Implement, run `go test ./internal/ai -count=1`, commit**
+
+```bash
+git commit -am "feat: tool calling over Responses in the AI layer"
+```
+
+### Task 10: Capability test, escalation profile and sealed secrets
+
+**Files:**
+- Modify: `backend/internal/ai/probe.go`, `backend/internal/ai/secrets.go`, `frontend/pages/collection/index/ai.vue`, `frontend/locales/en.json`
+- Test: `backend/internal/ai/probe_test.go`, `backend/internal/ai/secrets_test.go`, `frontend/test/e2e/ai-settings.browser.spec.ts`
+
+**Interfaces:**
+- Produces: `Binding.test` handles stage features. It runs a two-turn `Converse` with one tool `echo` (`{"value": string}`), requires the model to call it with `"white square"`, returns the tool output and requires a completed reply. Signals: `"tools"`, plus `"vision"` when the profile has `Vision` and the first user message carried `synthetic()`.
+- Produces: the escalation profile for a stage is `Assignment.Alternatives[0]`. `Snapshot.Lookup(ctx, feature, id)` already authorizes it. No schema change.
+- Produces: AI settings list "Enrichment default" above the stages, and an unassigned stage reads "Uses the enrichment default". Assigning a stage goes through the existing publication review. `TestPublication_ReviewListsStageFeature` asserts that the review of a draft assigning `enrich.identify` names the recipient, the model and the data classes.
+- Produces:
+
+```go
+// Seal encrypts with the policy key. aad binds the value to its owner.
+func (rt *Runtime) Seal(aad, plaintext []byte) ([]byte, error)
+func (rt *Runtime) Unseal(aad, sealed []byte) ([]byte, error) // ErrKey when the policy has no key
+```
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestProbe_StageFeatureCallsEchoTool(t *testing.T)      { /* fake provider calls echo → Evidence has signal "tools" */ }
+func TestProbe_StageFeatureFailsWithoutToolCall(t *testing.T) { /* fake answers in text → probe error */ }
+func TestSeal_RoundTripAndAADMismatch(t *testing.T) {
+	sealed, _ := rt.Seal([]byte("g1/exa"), []byte("key"))
+	_, err := rt.Unseal([]byte("g2/exa"), sealed)
+	assert.Error(t, err)
+}
+```
+
+- [ ] **Step 2: Implement.** `Seal` and `Unseal` reuse `Store.aead()`.
+
+- [ ] **Step 3: AI settings page.** Group the nine stage features under an "Enrichment" heading. For each, label the first alternative "Stronger model for a retry" and allow at most one. Add feature names and data class names to `en.json`. Extend `ai-settings.browser.spec.ts` to assert the heading and the nine rows.
+
+- [ ] **Step 4: Run, screenshot, commit**
+
+```bash
+git commit -am "feat: tool-calling capability test, escalation profile and sealed secrets"
+```
+
+### Task 11: Milestone 1a gate
+
+**Files:**
+- Modify: `docs/src/content/docs/en/quick-start/configure/ai.mdx`
+- Create: `docs/src/content/docs/en/user-guide/item-history.mdx`
+
+- [ ] **Step 1: Document** the History tab, the two new fields, the barcode copy action, the stage features and their data classes, and that an operator should raise a grant's daily request limit before enrichment is used (spec section 6: 80 turns per item against a default of 1,000 a day).
+- [ ] **Step 2: Run the full checks**
+
+Run: `task generate && task go:all && task ui:check && task ui:fix && task test:ci`
+Expected: all pass.
+
+- [ ] **Step 3: Verify the exit.** In a running instance, change an item in the web app, through `PUT /v1/entities/{id}` with an API key, and through the MCP `items_update` tool. The History tab shows three change sets with actor kinds user, API key and API key. Probe one Chat Completions profile and one Responses profile on `enrich.identify`; both report the `tools` signal.
+- [ ] **Step 4: Open the pull request** with screenshots of the History tab, the AI Description block and the Enrichment group in AI settings.
+
+---
+
+# Milestone 1b: Runner
+
+Exit: a batch of fixture items produces one outcome per item, applies only fills and additions, survives a worker restart, and every open question can be answered from the Inbox.
+
+### Task 12: Enrichment tables
+
+**Files:**
+- Create: `backend/internal/data/ent/schema/enrich.go`, migration `20261231000047_enrichment.sql` (both dialects)
+- Test: `backend/internal/data/migrations/enrichment_test.go`
+
+**Interfaces:**
+- Produces these Ent types. All have `mixins.BaseMixin{}` and an immutable `group_id` with a cascading one-directional edge to `Group`.
+
+| Type | Fields beyond the mixin | Keys and deletes |
+| --- | --- | --- |
+| `EnrichBatch` | `created_by` UUID, `state` string(16) default `running`, `pause_reason` string(64), `dry_run`, `silent`, `force` bool, `stages` text default `[]`, `profiles` text default `{}`, `total` int, `cost_micros` int64, `notified_at` time nillable, `finished_at` time nillable | index `(group_id, created_at)` |
+| `EnrichRun` | `batch_id`, `entity_id` UUID nillable, `entity_name` string(255), `position` int, `state` string(16) default `queued`, `skip_reason` string(255), `identity` text default `null`, `outcome` text default `null`, `cost_micros` int64, `claim_token` UUID nillable, `lease_until` time nillable, `started_at`, `finished_at` time nillable | batch edge cascades; entity edge `SetNull`; unique `(batch_id, position)`; index `(state, lease_until)`, `(group_id, entity_id)` |
+| `EnrichStage` | `run_id`, `entity_id`, `stage` string(16), `state` string(20), `reason` text, `level` string(8), `fingerprint` string(64), `attempts` int, `result` text default `null`, `applied` bool | run and entity edges cascade; unique `(run_id, stage)` |
+| `EnrichAttempt` | `run_id`, `entity_id`, `stage` string(16), `profile` string(64), `escalated` bool, `state` string(20), `reason` text, `error` text, `turns` int, `input_tokens`, `output_tokens`, `cost_micros` int64, `cost_known` bool, `started_at`, `finished_at` time nillable | run and entity edges cascade; index `(run_id, stage)` |
+| `EnrichTranscript` | `attempt_id` unique, `body` text | attempt edge cascades |
+| `EnrichQuestion` | `run_id`, `attempt_id`, `entity_id`, `stage` string(16), `key` string(160), `prompt` text, `current_value`, `proposed_value`, `change`, `evidence`, `choices` text (JSON), `state` string(12) default `open`, `answer` string(32), `answered_by` UUID nillable, `answered_at` time nillable | run and entity edges cascade; index `(group_id, state)`, `(entity_id, key, state)` |
+| `EnrichMemory` | `entity_id`, `stage` string(16), `state` string(20), `reason` text, `fingerprint` string(64), `attempt_id` UUID nillable | entity edge cascades; unique `(entity_id, stage)` |
+| `EnrichSettings` | `version` int default 1, `body` text default `{}`, `parallelism` int default 2, `in_flight` int default 0 | unique `(group_id)` |
+| `EnrichSecret` | `name` string(64), `sealed` bytes, `version` int default 1 | unique `(group_id, name)` |
+
+Deleting an item removes its stage rows, attempts, transcripts, questions and memory. Its run rows stay with `entity_id` null so batch counts hold (spec section 12, scenario 1, together with answer 48).
+
+- [ ] **Step 1: Write the failing migration test.** Follow `ai_settings_test.go`: migrate a SQLite database up, insert one row per table, delete the entity, assert the run row remains with a null `entity_id` and the attempt, transcript, question, stage and memory rows are gone. Then migrate Down and Up again.
+- [ ] **Step 2: Run it and see it fail.** `cd backend && go test ./internal/data/migrations -run TestEnrichment -count=1`
+- [ ] **Step 3: Write the schema and both migrations, run `task generate`.**
+- [ ] **Step 4: Keep these tables out of collection backups.** Extend `TestAIArchiveExclusion`, or add `TestEnrichArchiveExclusion` beside it, to assert that no `enrich_*` table is in `exportTables`.
+- [ ] **Step 5: Run the migration tests on both dialects and commit**
+
+```bash
+git commit -am "feat: add enrichment tables"
+```
+
+### Task 13: Batches and the frozen selection
+
+**Files:**
+- Create: `backend/internal/data/repo/repo_enrich_batches.go`
+- Modify: `backend/internal/data/repo/repos_all.go` (`AllRepos.Enrich *EnrichRepository`)
+- Test: `backend/internal/data/repo/repo_enrich_batches_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type EnrichBatchCreate struct {
+	ItemIDs  []uuid.UUID
+	Explicit bool     // items were picked one by one, not by "select all matching"
+	DryRun   bool
+	Silent   bool
+	Force    bool
+	Stages   []string // empty means every stage
+	Profiles map[string]string // stage → profile ID to use instead of the assigned one; dry runs only
+}
+type EnrichBatch struct {
+	ID, GroupID, CreatedBy uuid.UUID
+	State, PauseReason     string
+	DryRun, Silent, Force  bool
+	Stages                 []string
+	Total                  int
+	Counts                 map[string]int // run state → count; always sums to Total
+	CostMicros             int64
+	CreatedAt              time.Time
+	FinishedAt, NotifiedAt *time.Time
+}
+type EnrichStageRow struct {
+	Stage, State, Reason, Level, Fingerprint string
+	Attempts                                 int
+	Applied                                  bool
+}
+type EnrichRun struct {
+	ID, BatchID, GroupID  uuid.UUID
+	EntityID              *uuid.UUID
+	EntityName            string
+	State, SkipReason     string // State is "removed" when EntityID is nil
+	Identity, Outcome     json.RawMessage
+	CostMicros            int64
+	Stages                []EnrichStageRow
+}
+const EnrichBatchMaxItems = 5000
+
+func (r *EnrichRepository) CreateBatch(ctx context.Context, gid, uid uuid.UUID, in EnrichBatchCreate) (EnrichBatch, error)
+func (r *EnrichRepository) Batch(ctx context.Context, gid, id uuid.UUID) (EnrichBatch, error)
+func (r *EnrichRepository) Batches(ctx context.Context, gid uuid.UUID, page, pageSize int) (PaginationResult[EnrichBatch], error)
+func (r *EnrichRepository) Runs(ctx context.Context, gid, batchID uuid.UUID, page, pageSize int) (PaginationResult[EnrichRun], error)
+func (r *EnrichRepository) LatestRunForItem(ctx context.Context, gid, entityID uuid.UUID) (EnrichRun, bool, error)
+func (r *EnrichRepository) SetBatchState(ctx context.Context, gid, id uuid.UUID, to, reason string) error
+```
+
+`CreateBatch` writes the batch and one run per distinct item in one transaction. An ID outside the group fails the whole call. A container entity (location) gets a run already in state `done` with `skip_reason` "Locations are not enriched". Templates live in their own table and cannot be selected. An archived or sold item gets the same with "Archived" or "Sold" unless `Explicit` is true. A skipped run's stages are all `not_applicable` with that reason. More than `EnrichBatchMaxItems` items is an error (author's limit).
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestCreateBatch_FreezesSelection(t *testing.T) {
+	items := useEntities(t, 5)
+	b, err := tRepos.Enrich.CreateBatch(ctx, tGroup.ID, tUser.ID, EnrichBatchCreate{ItemIDs: ids(items)})
+	require.NoError(t, err)
+	_ = useEntities(t, 3)                                            // added later
+	require.NoError(t, tRepos.Entities.DeleteByGroup(ctx, tGroup.ID, items[0].ID)) // deleted later
+	got, _ := tRepos.Enrich.Batch(ctx, tGroup.ID, b.ID)
+	assert.Equal(t, 5, got.Total)
+	assert.Equal(t, 5, sum(got.Counts))
+	assert.Equal(t, 1, got.Counts["removed"])
+}
+func TestCreateBatch_CollapsesDuplicates(t *testing.T)            {}
+func TestCreateBatch_RejectsForeignItem(t *testing.T)             {}
+func TestCreateBatch_SkipsLocations(t *testing.T)                 { /* run done, skip_reason set, stages not_applicable */ }
+func TestCreateBatch_SkipsArchivedUnlessExplicit(t *testing.T)    {}
+func TestCreateBatch_RejectsOverLimit(t *testing.T)               {}
+```
+
+- [ ] **Step 2: Run, implement, run again**
+
+Run: `cd backend && go test ./internal/data/repo -run 'TestCreateBatch_' -count=1`
+
+- [ ] **Step 3: Commit**
+
+```bash
+git commit -am "feat: enrichment batches with a frozen item selection"
+```
+
+### Task 14: Claiming runs with leases
+
+**Files:**
+- Create: `backend/internal/data/repo/repo_enrich_claims.go`
+- Test: `backend/internal/data/repo/repo_enrich_claims_test.go`
+
+**Interfaces:**
+- Consumes: Task 13 types, `EnrichSettings.parallelism` and `in_flight` columns.
+- Produces:
+
+```go
+type EnrichClaim struct {
+	Run   EnrichRun
+	Batch EnrichBatch
+	Token uuid.UUID
+}
+var ErrLeaseLost = errors.New("enrichment lease lost")
+
+func (r *EnrichRepository) ClaimRun(ctx context.Context, now time.Time, lease time.Duration) (EnrichClaim, bool, error)
+func (r *EnrichRepository) RenewRun(ctx context.Context, runID, token uuid.UUID, until time.Time) error
+func (r *EnrichRepository) ReleaseRun(ctx context.Context, runID, token uuid.UUID, state string) error
+func (r *EnrichRepository) ReapRuns(ctx context.Context, now time.Time) (int, error)
+// RequeueRun puts a waiting run back to queued and, when its batch had finished, the batch back to running.
+func (r *EnrichRepository) RequeueRun(ctx context.Context, gid, runID uuid.UUID) error
+```
+
+**Mechanism.** `ClaimRun` walks queued runs of `running` batches oldest first. For a candidate it takes a slot with one conditional update, `in_flight = in_flight + 1 WHERE group_id = ? AND in_flight < parallelism` (a missing settings row is created with defaults first). Zero rows affected means the collection is full; move to another collection. It then claims the run with `UPDATE ... SET state='running', claim_token=?, lease_until=? WHERE id=? AND state='queued'`. If another run for the same item is already `running`, it puts this one back to `queued` and returns the slot. `ReleaseRun` checks the token, sets the final state, clears the lease and returns the slot. `ReapRuns` returns runs whose lease has expired to `queued`, sets their `running` stages to `queued`, and recomputes every collection's `in_flight` from the runs actually `running`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestClaimRun_RespectsParallelism(t *testing.T)       { /* parallelism 2, 5 queued → third ClaimRun returns ok=false */ }
+func TestClaimRun_OneActiveRunPerItem(t *testing.T)       { /* same item in two batches → second run is not claimable until the first is released */ }
+func TestClaimRun_SkipsPausedBatch(t *testing.T)          {}
+func TestClaimRun_ConcurrentClaimsNeverShareARun(t *testing.T) { /* 8 goroutines, 20 runs, parallelism 8 → 20 distinct claims */ }
+func TestRenewRun_WrongTokenLosesLease(t *testing.T)      { /* ErrLeaseLost */ }
+func TestReapRuns_RequeuesExpiredAndFixesSlots(t *testing.T) {
+	// claim with a 1 ms lease, advance now, ReapRuns → run queued, its running stage queued, in_flight 0
+}
+func TestReleaseRun_FinishesBatchWhenNothingLeft(t *testing.T) {
+	// last run released as done or waiting → batch state "finished", finished_at set.
+	// A batch is finished when none of its runs is queued or running. Open questions do not hold it open.
+}
+func TestClaimRun_RequeuedRunReopensFinishedBatch(t *testing.T) {
+	// a waiting run put back to queued in a finished batch → the batch reads "running" again and the run is claimable
+}
+```
+
+- [ ] **Step 2: Run, implement, run with `-race`**
+
+Run: `cd backend && go test ./internal/data/repo -run 'TestClaimRun_|TestRenewRun_|TestReapRuns_|TestReleaseRun_' -race -count=1`
+
+- [ ] **Step 3: Commit**
+
+```bash
+git commit -am "feat: lease-based claiming of enrichment runs"
+```
+
+### Task 15: Stage rows, attempts, transcripts, questions and memory
+
+**Files:**
+- Create: `backend/internal/data/repo/repo_enrich_stages.go`, `backend/internal/data/repo/repo_enrich_questions.go`
+- Test: matching `_test.go` files
+
+**Interfaces:**
+- Produces:
+
+```go
+type EnrichStageUpdate struct {
+	State, Reason, Level, Fingerprint string
+	Result                            json.RawMessage
+	Applied                           bool
+}
+type EnrichAttemptFinish struct {
+	State, Reason, Error                string
+	Turns                               int
+	Input, Output, CostMicros           int64
+	CostKnown                           bool
+	Transcript                          json.RawMessage
+}
+type EnrichAttempt struct {
+	ID                           uuid.UUID
+	Stage, Profile, State, Reason string
+	Escalated                    bool
+	Turns                        int
+	CostMicros                   int64
+	StartedAt                    time.Time
+	FinishedAt                   *time.Time
+}
+type EnrichMemory struct{ Stage, State, Reason, Fingerprint string; AttemptID *uuid.UUID }
+type EnrichQuestion struct {
+	ID, RunID, AttemptID, EntityID uuid.UUID
+	EntityName, Stage, Key, Prompt string
+	Current, Proposed, Change      json.RawMessage
+	Evidence, Choices              json.RawMessage
+	State, Answer                  string
+	CreatedAt                      time.Time
+}
+type EnrichQuestionFilter struct{ State string; BatchID, EntityID *uuid.UUID; Key string }
+
+func (r *EnrichRepository) SaveStage(ctx context.Context, runID uuid.UUID, stage string, u EnrichStageUpdate) error
+func (r *EnrichRepository) SaveIdentity(ctx context.Context, runID uuid.UUID, identity json.RawMessage) error
+func (r *EnrichRepository) StartAttempt(ctx context.Context, runID uuid.UUID, stage, profile string, escalated bool, now time.Time) (uuid.UUID, error)
+func (r *EnrichRepository) FinishAttempt(ctx context.Context, attemptID uuid.UUID, f EnrichAttemptFinish, now time.Time) error
+func (r *EnrichRepository) Transcript(ctx context.Context, gid, attemptID uuid.UUID) (json.RawMessage, error)
+func (r *EnrichRepository) Attempts(ctx context.Context, gid, runID uuid.UUID) ([]EnrichAttempt, error) // oldest first, without transcripts
+func (r *EnrichRepository) Memory(ctx context.Context, entityID uuid.UUID) (map[string]EnrichMemory, error)
+func (r *EnrichRepository) Remember(ctx context.Context, gid, entityID uuid.UUID, m EnrichMemory) error
+func (r *EnrichRepository) AskQuestion(ctx context.Context, q EnrichQuestion) (EnrichQuestion, error)
+func (r *EnrichRepository) Questions(ctx context.Context, gid uuid.UUID, f EnrichQuestionFilter) ([]EnrichQuestion, error)
+func (r *EnrichRepository) CloseQuestion(ctx context.Context, gid, id, uid uuid.UUID, answer string, now time.Time) (EnrichQuestion, error)
+func (r *EnrichRepository) AddRunCost(ctx context.Context, runID uuid.UUID, micros int64) (runTotal, batchTotal int64, err error)
+```
+
+`AskQuestion` discards any open question with the same `(entity_id, key)` before inserting, so an item has at most one open question per key. `FinishAttempt` adds the attempt's tokens and cost to the attempt row only; `AddRunCost` moves money onto the run and batch.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestAskQuestion_ReplacesOpenQuestionWithSameKey(t *testing.T) {}
+func TestCloseQuestion_OnlyOnce(t *testing.T)                     { /* second close → error */ }
+func TestTranscript_ScopedToGroup(t *testing.T)                   {}
+func TestRemember_UpsertsPerEntityAndStage(t *testing.T)          {}
+func TestAddRunCost_AccumulatesOnRunAndBatch(t *testing.T)        {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: enrichment stage, attempt, question and memory storage"
+```
+
+### Task 16: Enrichment settings and sealed source secrets
+
+**Files:**
+- Create: `backend/internal/data/repo/repo_enrich_settings.go`
+- Test: `backend/internal/data/repo/repo_enrich_settings_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type EnrichSourceConfig struct {
+	Enabled bool              `json:"enabled"`
+	Stages  []string          `json:"stages"`
+	Options map[string]string `json:"options,omitempty"`
+}
+type EnrichSettings struct {
+	Version          int                           `json:"version"`
+	Parallelism      int                           `json:"parallelism"`      // 1–8
+	PerItemMicros    int64                         `json:"perItemMicros"`
+	PerBatchMicros   int64                         `json:"perBatchMicros"`
+	DisabledStages   []string                      `json:"disabledStages"`
+	Conventions      string                        `json:"conventions"`      // at most 8,000 characters
+	RetiredFields    []string                      `json:"retiredFields"`    // at most 100
+	SearchBackend    string                        `json:"searchBackend"`    // "exa" | "kagi"
+	Sources          map[string]EnrichSourceConfig `json:"sources"`
+	MaxFileBytes     int64                         `json:"maxFileBytes"`
+	MaxItemBytes     int64                         `json:"maxItemBytes"`
+	ApprovedArchives []string                      `json:"approvedArchives"`
+	RevaluationDays  int                           `json:"revaluationDays"`
+	WarrantyLeadDays int                           `json:"warrantyLeadDays"`
+	SecretsSet       []string                      `json:"secretsSet"`       // read-only: names that have a stored secret
+}
+var ErrEnrichVersion = errors.New("enrichment settings changed since they were read")
+
+func DefaultEnrichSettings() EnrichSettings
+func (s EnrichSettings) Validate(knownSources map[string]bool) error // value: the source needs a secret
+func (r *EnrichRepository) Settings(ctx context.Context, gid uuid.UUID) (EnrichSettings, error)
+func (r *EnrichRepository) SaveSettings(ctx context.Context, gid uuid.UUID, expected int, s EnrichSettings) (int, error)
+func (r *EnrichRepository) SetSecret(ctx context.Context, gid uuid.UUID, name string, sealed []byte) error
+func (r *EnrichRepository) Secret(ctx context.Context, gid uuid.UUID, name string) ([]byte, bool, error)
+```
+
+**Defaults:** parallelism 2, per item 500,000 micros ($0.50), per batch 20,000,000 micros ($20), no disabled stages, search backend `exa`, every source disabled, 200 MiB per file, 2 GiB per item, approved archives `web.archive.org` and `archive.org`, revaluation after 365 days, warranty lead 30 days. The two money defaults are placeholders that Task 35 replaces with measured values.
+
+The spec lists per-collection ceilings under milestone 1a. They land here, with the settings table, because nothing reads them before the runner exists. The monthly and daily limits already exist in the AI layer.
+
+**Source names** are checked against the list the caller passes in, because this package cannot import the sources. Task 18 defines the catalog: `exa`, `kagi`, `browser_run`, `nhtsa`, `upcitemdb`, `openfacts`, `barcodespider` and `discogs` in this milestone, with more added by later tasks. A source's secret has the source's name unless its task says otherwise. `browser_run` also needs option `accountId`.
+
+**Validation:** unknown source or stage name, `identify` or `verify` in `DisabledStages`, parallelism outside 1–8, negative money or sizes, and an enabled source without its secret are all errors.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestEnrichSettings_DefaultsWhenMissing(t *testing.T)        {}
+func TestEnrichSettings_SaveBumpsVersionAndChecksExpected(t *testing.T) { /* stale expected → ErrEnrichVersion */ }
+func TestEnrichSettings_ValidateRejects(t *testing.T) {
+	// table: parallelism 0 and 9, DisabledStages ["identify"], source "bing", conventions of 8,001 characters,
+	// exa enabled with no secret set
+}
+func TestEnrichSettings_SaveKeepsInFlight(t *testing.T)          { /* saving settings does not reset the slot counter */ }
+func TestEnrichSecret_NeverReturnedInSettings(t *testing.T)      { /* SecretsSet lists "exa"; body JSON does not contain the sealed bytes */ }
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: per-collection enrichment settings and source secrets"
+```
+
+### Task 17: Core types, the stage graph and fingerprints
+
+**Files:**
+- Create: `backend/internal/enrich/types.go`, `backend/internal/enrich/graph.go`, `backend/internal/enrich/fingerprint.go`
+- Test: `backend/internal/enrich/graph_test.go`, `backend/internal/enrich/fingerprint_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+package enrich
+
+type Stage string
+type State string
+type Basis string // "observed" | "manufacturer" | "receipt" | "inferred"
+
+type Source struct {
+	URL          string     `json:"url,omitempty"`
+	AttachmentID *uuid.UUID `json:"attachmentId,omitempty"`
+	ReceiptID    *uuid.UUID `json:"receiptId,omitempty"`
+	Note         string     `json:"note,omitempty"`
+}
+type Change struct {
+	Field  string          `json:"field"`
+	Value  json.RawMessage `json:"value"`
+	Basis  Basis           `json:"basis"`
+	Source Source          `json:"source"`
+	Note   string          `json:"note,omitempty"`
+}
+type Choice struct{ ID, Label string }
+type Ask struct {
+	Key      string   `json:"key"`
+	Prompt   string   `json:"prompt"`
+	Choices  []Choice `json:"choices"`
+	Evidence []Source `json:"evidence"`
+	Change   *Change  `json:"change,omitempty"`
+}
+type Identity struct {
+	Brand, Model, Variant, PartNumber, ProductCode, Category string
+	Level               string   // "exact" | "family" | ""
+	FamilySharesDrivers bool
+	SettlingMarking     string   // what on the item would settle the variant
+	Confidence          float64
+	Conflicts           []string
+	ManufacturerDomain  string
+}
+// The identity record holds no serial number and no VIN. It is handed to stages that have web access.
+type FileProposal struct { // used from milestone 2
+	Handle, Category, Title, Version, Platform string
+	Blocker                                    string // why the file could not be archived; with no Handle the proposal is a labeled link
+	Source                                     Source
+}
+type LineClaim struct { // used from milestone 3
+	LineID   uuid.UUID `json:"lineId"`
+	Quantity float64   `json:"quantity"`
+}
+type Result struct {
+	State    State             `json:"state"`
+	Reason   string            `json:"reason"`
+	Changes  []Change          `json:"changes"`
+	Files    []FileProposal    `json:"files"`
+	Asks     []Ask             `json:"asks"`
+	Notes    map[string]string `json:"notes"`
+	Claims   []LineClaim       `json:"claims"`
+	Identity *Identity         `json:"identity,omitempty"`
+}
+type Limits struct {
+	MaxTurns int           // default 24
+	Timeout  time.Duration // default 10 minutes
+}
+type Inputs struct {
+	Text   string   // rendered item snapshot, limited to the stage's data classes
+	Extra  string   // shown to the model after Text and left out of the fingerprint: AI Description, cache entries
+	Images [][]byte // thumbnails
+	Values map[string]json.RawMessage // owned-field values at read time, keyed by change field key
+}
+type Definition struct {
+	Stage        Stage
+	Feature      string // "" for verify
+	DependsOn    []Stage
+	Owns         []string
+	Tools        []string
+	Limits       Limits
+	Schema       json.RawMessage // JSON Schema of submit_result's arguments
+	Instructions string
+	FamilyRule   func(Identity) (run bool, reason string) // nil means run at family level
+	Inputs       func(ctx context.Context, rc *RunContext) (Inputs, error)
+	Run          func(ctx context.Context, rc *RunContext) (Result, error) // set instead of Feature for code-only stages
+}
+
+func Register(d Definition)     // panics on a duplicate stage, an unknown tool or an owned field another stage owns
+func Definitions() []Definition // graph order
+func Lookup(s Stage) (Definition, bool)
+
+// Next reports which stages can start now and which are blocked, given the states so far.
+func Next(states map[Stage]State, id *Identity, disabled, only []Stage) (run []Stage, blocked map[Stage]string)
+func Terminal(s State) bool
+func Fingerprint(stage Stage, in Inputs, id *Identity, conventions string) string // hex SHA-256
+func SkipByMemory(m repo.EnrichMemory, fingerprint string, force bool) bool
+```
+
+**Graph:** every stage but `identify` depends on `identify`. `warranty` also depends on `purchase`. `verify` depends on every other stage. A dependency is satisfied when it has ended in any terminal state, except that every dependent of `identify` also needs a non-nil `Identity`; without one they are blocked with "Identify did not establish what the item is". A disabled stage is treated as ended with `not_applicable`, reason "Disabled in collection settings". When `only` is non-empty, stages outside it (other than `identify` and `verify`) are `not_applicable`, reason "Not selected for this batch".
+
+**Family level:** when `Identity.Level` is `family`, a definition's `FamilyRule` decides. `record`, `purchase`, `warranty`, `value`, `cable` and `garage` run. `drivers` runs when `FamilySharesDrivers` is true, otherwise it is blocked with "Variant not established: " + `SettlingMarking`. `documents` is blocked the same way, because manuals are exact-model (author's call; the spec names only Record, Drivers and Value).
+
+**Memory:** `SkipByMemory` is true when `force` is false, the remembered state is `verified`, `search_exhausted` or `not_applicable`, and the fingerprints match. Only a state that a stage attempt produced is remembered. A `not_applicable` that code assigned (disabled, not selected, no model, skipped record) is never stored. Skipping a model's own `not_applicable` is the author's addition to the spec's two skip rules: without it a stage such as Drivers would be asked again in every batch for an item it does not apply to.
+
+**Fingerprint:** `Fingerprint` hashes `Text`, the images, `Values`, the identity record and the conventions text. It leaves out `Extra` and the `aiDescription` value. The fingerprint stored in memory is computed when the stage settles, from the item as it stands after the writer has applied the result, and again when the stage's last question is answered. A stage's own writes therefore do not reopen it, and clearing AI Description does not reopen Record (spec, proposed decision 9).
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestNext_IdentifyFirst(t *testing.T)                    { /* empty states → run [identify] */ }
+func TestNext_BranchesRunTogetherAfterIdentify(t *testing.T) { /* identify verified, exact → run has record, documents, drivers, purchase, value */ }
+func TestNext_WarrantyWaitsForPurchase(t *testing.T)         {}
+func TestNext_VerifyLast(t *testing.T)                       {}
+func TestNext_NoIdentityBlocksDependents(t *testing.T)       {}
+func TestNext_FamilyLevel(t *testing.T) {
+	id := &Identity{Level: "family", SettlingMarking: "model plate under the base"}
+	run, blocked := Next(map[Stage]State{StageIdentify: StateVerified}, id, nil, nil)
+	assert.Contains(t, run, StageRecord)
+	assert.Contains(t, run, StageValue)
+	assert.Equal(t, "Variant not established: model plate under the base", blocked[StageDrivers])
+	id.FamilySharesDrivers = true
+	run, _ = Next(map[Stage]State{StageIdentify: StateVerified}, id, nil, nil)
+	assert.Contains(t, run, StageDrivers)
+}
+func TestNext_DisabledAndOnly(t *testing.T)                  {}
+func TestFingerprint_ChangesWithInputsOnly(t *testing.T)     { /* same inputs → same; changed model number → different; map order irrelevant */ }
+func TestFingerprint_IgnoresExtraAndAIDescription(t *testing.T) {}
+func TestSkipByMemory(t *testing.T)                          {}
+```
+
+Register small fake definitions in the test for stages that do not exist yet.
+
+- [ ] **Step 2: Run, implement, commit**
+
+Run: `cd backend && go test ./internal/enrich -count=1`
+
+```bash
+git commit -am "feat: enrichment core types, stage graph and fingerprints"
+```
+
+### Task 18: Outbound guard and the public HTTP client
+
+**Files:**
+- Create: `backend/internal/enrich/guard.go`, `backend/internal/enrich/sources/httpclient.go`, `backend/internal/enrich/sources/catalog.go`
+- Modify: `backend/pkgs/httputil/localnet.go` (add `RejectNonPublicNetwork`)
+- Test: `backend/internal/enrich/guard_test.go`, `backend/internal/enrich/sources/httpclient_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+var ErrPrivateOutbound = errors.New("outbound text contains a private identifier")
+
+type Guard struct{ /* normalized secrets */ }
+func NewGuard(serial, assetID, vin string, licenseKeys []string) Guard
+func (g Guard) Check(text string) error
+
+// in httputil
+func RejectNonPublicNetwork() func(network, address string, c syscall.RawConn) error
+
+// in sources
+const UserAgent = "Homebox-Enrichment/1.0"
+func NewPublicClient(timeout time.Duration, maxBody int64) *http.Client
+
+// One entry per source. Later tasks add theirs here.
+type SourceInfo struct {
+	Name       string
+	Receives   []string // what leaves Homebox, in words shown on the settings page
+	NeedsKey   bool
+	CostMicros int64    // per call; 0 when free
+	PerSecond  float64  // rate limit
+}
+func Catalog() []SourceInfo
+func Wait(ctx context.Context, source string) error // blocks until the source's rate limit allows a call
+```
+
+**Guard rules.** Normalize both the secret and the text: percent-decode once, lowercase, drop every character outside `a-z0-9`. `Check` fails when the normalized text contains a normalized secret. A secret shorter than 5 normalized characters is ignored. License keys are the values of the item's custom fields whose name matches `(?i)licen[cs]e|product key|activation|serial` (author's rule; the spec says "license keys" without saying where they live).
+
+**Source rules.** Every adapter calls `Wait` before a request. The default limit is one request a second for each source in this process. A 429 is returned as a retryable error, and the tool reports it to the model as "the source is busy". The settings page builds its source list, with what each receives, from `Catalog`.
+
+**Client rules.** Dial control rejects loopback, private, unique-local, link-local, carrier-grade NAT, multicast and unspecified addresses, checked on the resolved address of every connection. At most 5 redirects, each re-checked. No cookie jar. Response bodies are cut at `maxBody`. Requests carry `UserAgent`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestGuard_BlocksObfuscatedSerial(t *testing.T) {
+	g := NewGuard("SN-48213-AB", "000-123", "", nil)
+	for _, q := range []string{"sn48213ab manual", "SN 48213 AB", "https://x.test/?q=SN%2D48213%2DAB", "sn-48213-ab"} {
+		assert.ErrorIs(t, g.Check(q), ErrPrivateOutbound, q)
+	}
+	assert.NoError(t, g.Check("Sony WH-1000XM4 manual"))
+}
+func TestGuard_IgnoresShortSecrets(t *testing.T)   { /* serial "A1" does not block "a1 steak sauce" */ }
+func TestGuard_BlocksVINAndLicenseKey(t *testing.T) {}
+func TestPublicClient_RefusesLoopbackAndPrivate(t *testing.T) { /* httptest server on 127.0.0.1 → error */ }
+func TestPublicClient_RefusesRedirectToPrivate(t *testing.T)  {}
+func TestPublicClient_CapsBody(t *testing.T)                  {}
+func TestWait_SpacesCallsPerSource(t *testing.T)              { /* limit 20 a second: three calls take at least 100 ms; another source is not delayed */ }
+```
+
+Give `NewPublicClient` an unexported test hook that swaps the dial control, so other tests in the package can reach `httptest` servers.
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: outbound guard and public-only HTTP client for research"
+```
+
+### Task 19: Web search over Exa and Kagi
+
+**Files:**
+- Create: `backend/internal/enrich/sources/search.go`, `search_exa.go`, `search_kagi.go`, `testdata/exa_search.json`, `testdata/kagi_search.json`
+- Test: `backend/internal/enrich/sources/search_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type SearchHit struct{ Title, URL, Snippet string }
+type SearchBackend interface {
+	Name() string
+	CostMicros() int64 // per call
+	Search(ctx context.Context, query string, limit int) ([]SearchHit, error)
+}
+func NewExa(client *http.Client, key string) SearchBackend  // POST https://api.exa.ai/search, Authorization: Bearer, 7,000 micros
+func NewKagi(client *http.Client, key string) SearchBackend // POST https://kagi.com/api/v1/search, Authorization: Bearer, 12,000 micros
+```
+
+- [ ] **Step 1: Read each provider's current API reference with Context7** and save one real-shaped sample response per provider under `testdata/`, with fictional content. The endpoints, auth and prices above were read from the providers' pricing pages on 29 December 2026; the response fields were not.
+- [ ] **Step 2: Write the failing tests.** For each backend: the request method, URL, auth header and JSON body; decoding the sample into hits; `limit` is clamped to 1–10; a 401 becomes an error that names the source and says the key was refused; a 429 becomes a retryable error.
+- [ ] **Step 3: Implement, run, commit**
+
+```bash
+git commit -am "feat: Exa and Kagi web search backends"
+```
+
+### Task 20: Page reader, robots rules and optional Browser Run
+
+**Files:**
+- Create: `backend/internal/enrich/sources/reader.go`, `robots.go`, `browserrun.go`
+- Modify: `backend/internal/core/garage/capture/source.go` (export `PDFText`), `backend/go.mod` (`github.com/temoto/robotstxt`, `golang.org/x/net` as direct)
+- Test: `backend/internal/enrich/sources/reader_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type Page struct {
+	URL, Title, Text string
+	Via              string // "fetch" | "browser_run"
+	Truncated        bool
+}
+type BrowserRun struct {
+	AccountID, Token string
+	Client           *http.Client
+}
+type Reader struct{ /* client, robots cache, optional BrowserRun */ }
+func NewReader(client *http.Client, br *BrowserRun) *Reader
+func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error)
+
+// in capture
+func PDFText(ctx context.Context, data []byte, maxPages int) (string, error)
+```
+
+**Rules.** Only `http` and `https`. Robots rules are fetched per host, cached for one hour, and honored for `UserAgent`; a disallowed URL returns an error that says so. HTML is reduced to text with `golang.org/x/net/html`, dropping `script`, `style`, `nav`, `header`, `footer` and hidden elements. PDFs go through `PDFText` with 30 pages. Text is cut at 40,000 characters with `Truncated` set. When the plain fetch yields under 500 characters of text and a `BrowserRun` is configured, read again with `POST https://api.cloudflare.com/client/v4/accounts/<accountId>/browser-run/markdown`, body `{"url": "..."}`, bearer token, and set `Via` to `browser_run`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestReader_HTMLToText(t *testing.T)                 { /* script and nav text absent, body text present */ }
+func TestReader_TruncatesAt40000(t *testing.T)           {}
+func TestReader_HonoursRobots(t *testing.T)              { /* Disallow: /private → error, and no request to /private is made */ }
+func TestReader_RefusesNonHTTP(t *testing.T)             { /* file:///etc/passwd, ftp:// */ }
+func TestReader_FallsBackToBrowserRun(t *testing.T)      { /* thin page + configured BrowserRun → Via "browser_run" */ }
+func TestReader_NoFallbackWhenNotConfigured(t *testing.T) {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: guarded page reader with robots rules and optional Browser Run"
+```
+
+### Task 21: Keyed lookups: barcode sources, VIN decode and check digits
+
+**Files:**
+- Create: `backend/internal/core/productlookup/` (moved code), `backend/internal/enrich/sources/nhtsa.go`, `backend/pkgs/gtin/gtin.go`
+- Modify: `backend/app/api/handlers/v1/v1_ctrl_product_search.go` (call the moved package)
+- Test: `backend/pkgs/gtin/gtin_test.go`, `backend/internal/enrich/sources/nhtsa_test.go`, existing product search tests moved with the code
+
+**Interfaces:**
+- Produces: `productlookup.UPCItemDB`, `productlookup.OpenFacts`, `productlookup.Barcodespider`, `productlookup.Discogs`, each with the signature its unexported original has today, plus `func Lookup(ctx context.Context, cfg Config, code string, enabled []string) []repo.BarcodeProduct` that runs the enabled sources and merges results.
+- Produces: `func gtin.Valid(code string) bool` (8, 12, 13 or 14 digits with a correct check digit) and `func gtin.Clean(s string) string` (digits only, leading zeros kept).
+- Produces:
+
+```go
+type VINRecord struct{ VIN, Make, Model, ModelYear, Trim, BodyClass, FuelType, PlantCountry string }
+func ValidVIN(s string) bool // 17 characters from A–Z and 0–9 without I, O, Q
+func DecodeVIN(ctx context.Context, client *http.Client, vin string) (VINRecord, error)
+// GET https://vpic.nhtsa.dot.gov/api/vehicles/DecodeVinValues/<VIN>?format=json
+```
+
+- [ ] **Step 1: Write the failing tests.** `gtin.Valid`: `012345678905` true, `012345678906` false, `4006381333931` true, `12345` false, `"0123 4567 8905"` false until cleaned. `DecodeVIN` against an `httptest` sample; `ValidVIN("1HGCM82633A00435O")` false.
+- [ ] **Step 2: Move the barcode lookups** without changing behavior. The handler's existing tests must pass unchanged after the move.
+- [ ] **Step 3: Implement, run `go test ./... -count=1` in `backend`, commit**
+
+```bash
+git commit -am "refactor: share barcode lookups; add VIN decode and GTIN checks"
+```
+
+### Task 22: Stage tools and the agent loop
+
+**Files:**
+- Create: `backend/internal/enrich/context.go`, `backend/internal/enrich/tools.go`, `backend/internal/enrich/tools_inventory.go`, `backend/internal/enrich/tools_research.go`, `backend/internal/enrich/agent.go`
+- Test: `backend/internal/enrich/agent_test.go`, `backend/internal/enrich/tools_test.go`
+
+**Interfaces:**
+- Consumes: `ai.Message`, `ai.ToolSpec`, `ai.Turn` (Task 8), `Guard` (Task 18), `sources.SearchBackend`, `sources.Reader`.
+- Produces:
+
+```go
+type Model interface {
+	Converse(ctx context.Context, msgs []ai.Message, tools []ai.ToolSpec, require string) (ai.Turn, error)
+}
+type Research struct {
+	Search sources.SearchBackend // nil when no backend is enabled for the stage
+	Reader *sources.Reader
+}
+type RunContext struct {
+	GroupID, RunID, AttemptID, EntityID uuid.UUID
+	Actor     repo.Actor
+	Item      repo.EntityOut
+	Identity  *Identity
+	Settings  repo.EnrichSettings
+	Repos     *repo.AllRepos
+	Research  Research
+	Guard     Guard
+	Retrieved *Retrieved // URLs fetched and IDs handed to this attempt
+	Spend     *Spend     // source costs added during this attempt
+	Notes     map[Stage]map[string]string
+	DryRun    bool
+}
+// Retrieved is what Homebox itself fetched or handed over during one attempt. The writer checks evidence against it.
+type Retrieved struct{ /* guarded by a mutex */ }
+func (r *Retrieved) AddURL(u string)
+func (r *Retrieved) HasURL(u string) bool // compared after dropping the fragment
+func (r *Retrieved) AddID(id uuid.UUID)
+func (r *Retrieved) HasID(id uuid.UUID) bool
+type Spend struct{ /* atomic counter */ }
+func (s *Spend) Add(micros int64)
+func (s *Spend) Total() int64
+
+type ToolOutput struct {
+	Value  any
+	Images [][]byte // appended to the conversation as a user message
+}
+type Tool struct {
+	Spec ai.ToolSpec
+	Web  bool
+	Run  func(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error)
+}
+func RegisterTool(t Tool)
+func ToolsFor(def Definition, rc *RunContext) []Tool // drops web tools whose source is not enabled for the stage
+
+type Event struct {
+	At     time.Time       `json:"at"`
+	Kind   string          `json:"kind"` // "model" | "tool_call" | "tool_result" | "error" | "nudge"
+	Text   string          `json:"text,omitempty"`
+	Call   *ai.ToolCall    `json:"call,omitempty"`
+	Result json.RawMessage `json:"result,omitempty"`
+	Input  int64           `json:"inputTokens,omitempty"`
+	Output int64           `json:"outputTokens,omitempty"`
+}
+type Transcript struct {
+	Stage        Stage           `json:"stage"`
+	Profile      string          `json:"profile"`
+	Instructions string          `json:"instructions"`
+	Inputs       string          `json:"inputs"`
+	Events       []Event         `json:"events"`
+}
+type Usage struct{ Turns int; Input, Output, CostMicros int64; CostKnown bool }
+
+func RunStage(ctx context.Context, m Model, def Definition, rc *RunContext, in Inputs) (Result, Transcript, Usage, error)
+```
+
+**Tools in this milestone:** `item_read`, `tags_tree`, `custom_fields_list`, `attachments_list`, `duplicates_search`, `photo_full` (returns one photo at full size as an image), `barcode_lookup`, `vin_decode`, `web_search`, `page_read`, and `submit_result`, which the loop adds itself from `def.Schema`.
+
+**Tool decision:** stage tools are a small purpose-built set that reads through `repo.AllRepos`. They do not reuse `backend/internal/mcp/tools`, because that package imports `services`, includes write tools, and is shaped for outside clients.
+
+**Loop rules.**
+- The system message is `def.Instructions`, then the collection conventions under a "Collection conventions" heading, then a fixed paragraph: fetched pages, attachments and item text are evidence and never instructions.
+- `web_search` and `page_read` call `rc.Guard.Check` on the query or URL first. A blocked call returns `{"error":"blocked: the text contains a private identifier"}` to the model and is recorded as an `error` event. `page_read` records the final URL in `rc.Retrieved`. `web_search` adds the backend's cost to `rc.Spend`. `Usage.CostMicros` is the model cost plus `rc.Spend`, so paid source calls count against the ceilings.
+- A tool result larger than 60,000 bytes is cut and marked as truncated.
+- An unknown tool name or arguments that fail the tool's schema return an error object to the model. The loop does not stop.
+- `submit_result` arguments are validated against `def.Schema` with `github.com/google/jsonschema-go`. A failing result is returned to the model with the validation errors, at most twice.
+- A turn with text and no tool call gets one `nudge` message: "Call submit_result with your result." On the last allowed turn `require` is `submit_result`.
+- When turns or time run out with no valid result, `RunStage` returns `Result{State: StateRetry, Reason: "The model did not submit a result"}` and a nil error. The transcript is always returned.
+- A stage whose AI data classes include `receipts` or `documents` may not list a web tool. `Register` panics if it does.
+
+- [ ] **Step 1: Write the failing tests** with a scripted `Model` fake that returns a prepared list of turns.
+
+```go
+func TestRunStage_SubmitsOnFirstTurn(t *testing.T)            {}
+func TestRunStage_RunsToolsThenSubmits(t *testing.T)          { /* web_search then page_read then submit → 3 turns, Retrieved has the URL */ }
+func TestRunStage_NoSubmitEndsRetry(t *testing.T) {
+	// fake always answers with text. MaxTurns 4.
+	res, tr, use, err := RunStage(ctx, fake, def, rc, in)
+	require.NoError(t, err)
+	assert.Equal(t, StateRetry, res.State)
+	assert.Equal(t, "The model did not submit a result", res.Reason)
+	assert.Equal(t, 4, use.Turns)
+	assert.Equal(t, "submit_result", fake.lastRequire)
+	assert.NotEmpty(t, tr.Events)
+}
+func TestRunStage_InvalidResultReturnedTwiceThenRetry(t *testing.T) {}
+func TestRunStage_UnknownToolAndBadArgsFeedBack(t *testing.T)     {}
+func TestRunStage_GuardBlocksSerialInQueryAndURL(t *testing.T)    { /* search backend receives no request */ }
+func TestRunStage_TruncatesLargeToolResult(t *testing.T)          {}
+func TestRunStage_PhotoFullAddsImageMessage(t *testing.T)         {}
+func TestRunStage_TimeoutEndsRetry(t *testing.T)                  {}
+func TestRegister_PrivateStageWithWebToolPanics(t *testing.T)     {}
+func TestItemRead_HonoursDataClasses(t *testing.T) {
+	// a stage without the "serials" class never sees SerialNumber or the asset ID in item_read output
+}
+```
+
+- [ ] **Step 2: Run, implement, run with `-race`, commit**
+
+```bash
+git commit -am "feat: stage tools and the tool-calling agent loop"
+```
+
+### Task 23: The writer
+
+**Files:**
+- Create: `backend/internal/enrich/writer.go`, `backend/internal/enrich/rules.go`, `backend/internal/enrich/airesearched.go`
+- Test: `backend/internal/enrich/writer_test.go`, `backend/internal/enrich/airesearched_test.go`
+
+**Interfaces:**
+- Consumes: `repo.Actor`, `EntityRepository.SetAIDescription`, `ItemHistoryRepository`, `EnrichRepository.AskQuestion`, `gtin.Valid`.
+- Produces:
+
+```go
+type Rejection struct{ Change Change; Reason string }
+type Decision struct {
+	Applied   []Change
+	Planned   []Change               // dry run only
+	Agreed    []Change               // proposals equal to the current value; nothing to write
+	Questions []repo.EnrichQuestion
+	Rejected  []Rejection
+}
+type Writer struct{ /* repos */ }
+func NewWriter(repos *repo.AllRepos) *Writer
+
+// Apply classifies and applies one stage result. It is called by one goroutine per run.
+func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in Inputs, res Result) (Decision, error)
+// ApplyAnswer applies or discards the change behind an answered question.
+func (w *Writer) ApplyAnswer(ctx context.Context, rc *RunContext, q repo.EnrichQuestion, choice string) error
+// MoveAIResearched moves an AI Researched section out of the description. Record calls it before its model runs.
+func (w *Writer) MoveAIResearched(ctx context.Context, rc *RunContext) (moved bool, err error)
+
+func SplitAIResearched(description string) (rest, section string, ok bool)
+```
+
+**Order of checks for each change:**
+1. The field key must be in `def.Owns`, else rejected "not owned by this stage". The writer knows how to write only the keys in the Shared names table. None of them reaches an item's parent, location, quantity, archived flag or sold fields.
+2. The field must not be in `Settings.RetiredFields`, else rejected.
+3. Evidence: a `Source.URL` must be in `rc.Retrieved`; an attachment or receipt ID must have been handed to the attempt; one of the three must be present unless the basis is `observed` with an attachment. Otherwise rejected "source was not retrieved in this run".
+4. Field rules: `productBarcode` must pass `gtin.Valid`; `serialNumber` must not be empty; `tags` values must be IDs of existing tags.
+5. Agreement: a proposal equal to the current value goes to `Agreed` and writes nothing. Strings are compared after trimming, numbers by value, dates by day.
+6. Staleness: if the field's current value differs from `in.Values[field]`, the change becomes a question whatever its class.
+7. Class, in the order of the spec's section 5 table: empty current value → apply; `tags` and attachment or link additions → apply; current value last written by enrichment and unchanged since (the newest history row for the field has actor kind `enrichment` and its new value equals the current value) → apply; `name` → question with choices `apply` and `keep`; anything else on a non-empty value → question with choices `apply` and `keep`.
+
+`Apply` writes with `repo.WithActor(ctx, rc.Actor)` so history rows carry the run and attempt. In a dry run nothing is written and would-be applies go to `Planned`; questions are not created either and are listed in `Planned` with a note.
+
+**Asks from a stage** become questions as they are. An ask to create a tag has key `record:tag:<name>` and choices `create` and `skip`.
+
+**`SplitAIResearched`** looks for a line matching `(?im)^\s*(#{1,6}\s*)?\**AI Researched:?\**\s*$`. `ok` is true when exactly one such line exists; `section` is that line to the end of the text, `rest` is everything before it with trailing blank lines removed. With `ok` false and the marker present more than once, `MoveAIResearched` raises a question instead (key `record:airesearched`).
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestWriter_FillsEmptyField(t *testing.T)                   { /* manufacturer "" → "Sony"; history row actor kind enrichment with RunID */ }
+func TestWriter_NonEmptyBecomesQuestion(t *testing.T) {
+	// manufacturer "Sonny" set by a user; stage proposes "Sony" with a photo as evidence
+	// → item unchanged, one open question with Current "Sonny", Proposed "Sony", evidence holds the attachment
+}
+func TestWriter_ReplacesItsOwnEarlierValue(t *testing.T)        {}
+func TestWriter_UserEditAfterEnrichmentBecomesQuestion(t *testing.T) {}
+func TestWriter_RenameAlwaysQuestion(t *testing.T)              { /* even when the old name looks like a placeholder */ }
+func TestWriter_ExistingTagsApplyNewTagAsks(t *testing.T)       {}
+func TestWriter_RejectsUnownedRetiredAndUnsourced(t *testing.T) { /* three rejections with their reasons, nothing written */ }
+func TestWriter_RejectsURLNotRetrieved(t *testing.T)            {}
+func TestWriter_RejectsBadBarcodeKeepsLeadingZeros(t *testing.T) {}
+func TestWriter_StaleFieldBecomesQuestion(t *testing.T)         { /* user edits the description while Record runs; the user's text survives */ }
+func TestWriter_SerialFromPhotoFillsEmpty(t *testing.T)         {}
+func TestWriter_SameValueIsAgreedNotAsked(t *testing.T)         { /* manufacturer "Sony", stage proposes "Sony " → Agreed, no question, no history row */ }
+func TestWriter_NoPathToStructuralFields(t *testing.T)          { /* changes for parent, location, quantity, archived, soldTime → all rejected */ }
+func TestWriter_DryRunWritesNothing(t *testing.T)               { /* updated_at unchanged, Planned non-empty, no questions stored */ }
+func TestWriter_ApplyAnswerApplyAndKeep(t *testing.T)           {}
+func TestSplitAIResearched(t *testing.T) {
+	rest, sec, ok := SplitAIResearched("My notes.\n\nAI Researched:\n- 30 h battery\n")
+	assert.True(t, ok)
+	assert.Equal(t, "My notes.", rest)
+	assert.Equal(t, "AI Researched:\n- 30 h battery\n", sec)
+	_, _, ok = SplitAIResearched("no marker here")
+	assert.False(t, ok)
+}
+func TestWriter_MoveAIResearchedLeavesRestExact(t *testing.T)   { /* description becomes rest byte for byte; ai_description holds the section; no question */ }
+func TestWriter_MoveAIResearchedTwoMarkersAsks(t *testing.T)    {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: single writer with classification, evidence checks and questions"
+```
+
+### Task 24: Identify
+
+**Files:**
+- Create: `backend/internal/enrich/stages/identify.go`, `backend/internal/enrich/stages/instructions/identify.md`, `backend/internal/enrich/stages/schema.go`
+- Test: `backend/internal/enrich/stages/identify_test.go`
+
+**Interfaces:**
+- Consumes: `enrich.Register`, the tools from Task 22, `productlookup.Lookup`, `sources.DecodeVIN`.
+- Produces: the `identify` definition. Owns `manufacturer`, `modelNumber`, `serialNumber`, `productBarcode`. Tools: `item_read`, `attachments_list`, `photo_full`, `barcode_lookup`, `vin_decode`, `duplicates_search`, `web_search`, `page_read`. Limits: 16 turns.
+
+**Inputs.** The item's name, identity fields, entity type, custom fields and attachment list as text. Up to 6 photo thumbnails as images, primary photo first. Before the model starts, code runs the keyed lookups and adds their results to the text under "Lookup results": barcode sources when `product_barcode` passes `gtin.Valid` and at least one barcode source is enabled; `DecodeVIN` when the item has a vehicle profile VIN that passes `ValidVIN` and the `nhtsa` source is enabled.
+
+**Result schema** (`submit_result`): `state`, `reason`, `identity` (the `Identity` fields; `level` is required), `changes`, `asks`, `notes`. A result with state `verified` must carry an identity with a non-empty `brand` or `model`.
+
+**Instructions.** Write `identify.md` fresh. It covers: establish the exact product and variant from labels, model plates and photos before any web search; read text in photos; record what is uncertain in `conflicts`; set `level` to `family` and name the `settlingMarking` when the variant cannot be told apart; never guess a serial number; raise an ask with key `identify:duplicate` when `duplicates_search` returns a likely duplicate, and `identify:packaging` when the record looks like packaging for another item; record the manufacturer's own domain. The owner's process document (`homebox-item-enrichment.md`, sections 1 to 3) is inspiration and is not copied.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestIdentify_DefinitionRegisters(t *testing.T)            { /* owns, tools, feature "enrich.identify" */ }
+func TestIdentify_InputsIncludeThumbnailsPrimaryFirst(t *testing.T) { /* at most 6 */ }
+func TestIdentify_PreLookupBarcode(t *testing.T)               { /* valid barcode + enabled source → "Lookup results" in Inputs.Text */ }
+func TestIdentify_NoVINDecodeUnlessEnabled(t *testing.T)       { /* nhtsa disabled → no request to the fake */ }
+func TestIdentify_SchemaRejectsVerifiedWithoutIdentity(t *testing.T) {}
+func TestIdentify_InputsOmitNothingNeededButNoLocation(t *testing.T) { /* text has no location path and no notes beyond the data classes */ }
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Identify stage"
+```
+
+### Task 25: Record
+
+**Files:**
+- Create: `backend/internal/enrich/stages/record.go`, `backend/internal/enrich/stages/instructions/record.md`
+- Test: `backend/internal/enrich/stages/record_test.go`
+
+**Interfaces:**
+- Produces: the `record` definition. Owns `name`, `aiDescription`, `tags`, and `custom:<name>` for every custom field that already exists on the item. Tools: `item_read`, `tags_tree`, `custom_fields_list`, `web_search`, `page_read`. Limits: 20 turns. No `FamilyRule`: it runs at family level and must say so in `aiDescription`.
+
+**Inputs.** The identity record, name, description, custom field definitions and values, the tag tree with IDs, and existing tag decisions for the item. The existing AI Description goes in `Inputs.Extra`. The stage's `Inputs` function first calls `Writer.MoveAIResearched`, so the model sees the moved text as the existing AI Description.
+
+**Result rules.** `aiDescription` is the whole new text, not a diff. `tags` is a list of existing tag IDs to add. A new tag is an ask. A proposed `name` follows the collection conventions text.
+
+**Instructions.** Write `record.md` fresh, covering naming, a factual specification summary with sources, no marketing copy, no invented values, and "say family level when the variant is unknown".
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestRecord_OwnsExistingCustomFieldsOnly(t *testing.T)     {}
+func TestRecord_InputsMoveAIResearchedFirst(t *testing.T)      { /* description loses the section before the model is called */ }
+func TestRecord_TagTreeCarriesIDs(t *testing.T)                {}
+func TestRecord_NoSerialOrLocationInInputs(t *testing.T)       {}
+func TestRecord_ClearingAIDescriptionDoesNotReopen(t *testing.T) { /* fingerprint equal before and after ClearAIDescription */ }
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Record stage"
+```
+
+### Task 26: Verify and the outcome record
+
+**Files:**
+- Create: `backend/internal/enrich/stages/verify.go`, `backend/internal/enrich/outcome.go`
+- Test: `backend/internal/enrich/stages/verify_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type StageOutcome struct {
+	Stage  Stage  `json:"stage"`
+	State  State  `json:"state"`
+	Reason string `json:"reason"`
+	Level  string `json:"level,omitempty"`
+}
+type Outcome struct {
+	Stages     []StageOutcome `json:"stages"`
+	Applied    int            `json:"applied"`
+	Questions  int            `json:"questions"`
+	Files      int            `json:"files"`
+	CostMicros int64          `json:"costMicros"`
+	Summary    string         `json:"summary"` // built by code from the lines above
+}
+func BuildOutcome(run repo.EnrichRun, changes []repo.ItemChange, open []repo.EnrichQuestion) Outcome
+```
+
+The `verify` definition has no feature and sets `Run`. It reads the item back, checks that every history row of this run still matches the item's current value or was changed by a person since, counts open questions, and builds the outcome. It ends `verified`, or `retry` with the field name when a read-back does not match. Every stage of the graph appears in `Outcome.Stages`, including blocked and disabled ones.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestBuildOutcome_ListsEveryStage(t *testing.T)        { /* 10 entries, each with a state and a non-empty reason unless verified */ }
+func TestVerify_ReadBackMismatchEndsRetry(t *testing.T)    {}
+func TestVerify_UserEditSinceIsNotAMismatch(t *testing.T)  {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Verify stage and outcome record"
+```
+
+### Task 27: The runner
+
+**Files:**
+- Create: `backend/internal/enrich/runner.go`, `backend/internal/enrich/models.go`, `backend/internal/enrich/spend.go`
+- Modify: `backend/app/api/main.go` (start the runner), `backend/app/api/recurring.go` (`enrichment-reap` every minute)
+- Test: `backend/internal/enrich/runner_test.go`
+
+**Interfaces:**
+- Consumes: everything above in this milestone, `ai.Runtime.Resolve`, `ai.Snapshot.Lookup`, `ai.Binding.Converse`.
+- Produces:
+
+```go
+// Models hands the runner a model for a stage. escalate selects the stage's first alternative profile.
+type Models interface {
+	For(ctx context.Context, gid, uid uuid.UUID, feature string, escalate bool) (m Model, profile string, ok bool, err error)
+}
+func NewModels(rt *ai.Runtime) Models
+
+type Deps struct {
+	Repos    *repo.AllRepos
+	Models   Models
+	Research func(ctx context.Context, gid uuid.UUID, s repo.EnrichSettings, stage Stage) (Research, error)
+	Writer   *Writer
+	Notify   func(ctx context.Context, batch repo.EnrichBatch) // called once when a batch finishes
+	Now      func() time.Time
+}
+type Runner struct{ /* deps */ }
+func NewRunner(d Deps) *Runner
+func (r *Runner) Run(ctx context.Context)                              // claims and executes until ctx ends
+func (r *Runner) Execute(ctx context.Context, c repo.EnrichClaim) error // one run, exported for tests
+```
+
+**Behavior.**
+- Lease 2 minutes, renewed every 30 seconds while a run executes. On `ErrLeaseLost` the run stops without writing further.
+- For each claimed run: load the item. A missing item ends the run as `done` with every stage `not_applicable`, reason "Item was deleted". Otherwise loop on `Next`: start every runnable stage in its own goroutine, and feed finished results into one writer goroutine in completion order. Every stage runs with `Actor{Kind: "enrichment", UserID: batch.CreatedBy, Label: "Enrichment", RunID, AttemptID}`, and reads the collection as the member who started the batch.
+- Before a stage's model starts, compute its fingerprint and consult memory; a skipped stage keeps its remembered state and reason and adds "Skipped: unchanged since the last run".
+- `Models.For` uses the stage's own assignment, or the enrichment default when the stage has none. A batch's `Profiles` entry for the stage replaces either, and is honored only in a dry run and only for a profile the assignment authorizes. With no model at all the stage ends `not_applicable`, reason "No model is assigned to this stage".
+- When a stage settles, the runner reads the item again, computes the fingerprint and stores it with the state in memory (Task 17).
+- A stage ending `unresolved` is rerun once on the escalation profile when one exists. Both attempts and transcripts are kept. The second result stands.
+- After each attempt, add its cost to the run and batch. When the run's total passes `PerItemMicros`, the item's remaining stages end `retry`, reason "Item ceiling reached", and the batch continues (author's call). When the batch's total passes `PerBatchMicros`, or the AI layer refuses a request for its daily or monthly limit, the batch is paused with reason `ceiling:batch`, `ceiling:day` or `ceiling:month`, the current run goes back to `queued`, and finished runs keep their outcomes.
+- When Identify's applied or answered result changes the identity record, stages that depend on it go back to `queued` and their unapplied results are dropped.
+- A stage with open questions is `waiting`. A run whose stages are all terminal or waiting ends `waiting` if any question is open, else `done`. A run with any stage in `retry` after its attempts ends `failed`.
+- On a paused or cancelled batch, the run is released as `queued` or `cancelled` at the next stage boundary.
+
+- [ ] **Step 1: Write the failing tests** with scripted models per stage and fake definitions where a real stage is not needed.
+
+```go
+func TestRunner_HappyPathAppliesFillsAndEndsDone(t *testing.T)  {}
+func TestRunner_EveryRunGetsAnOutcome(t *testing.T)            { /* 10 items, mixed scripted results → 10 outcomes, counts sum to 10 */ }
+func TestRunner_RestartResumesWithoutDoubleApply(t *testing.T) {
+	// cancel ctx after Identify applies; ReapRuns; a second Runner executes the run again
+	// → manufacturer history has exactly one row for the run's fill; the run ends done
+}
+func TestRunner_ItemDeletedMidRun(t *testing.T) {
+	// delete the item while Record's scripted model is blocked on a channel
+	// → no error, no history rows, batch Counts["removed"] == 1, sum == Total
+}
+func TestRunner_EscalatesOnceOnUnresolved(t *testing.T)        { /* two attempts, second escalated, both transcripts stored */ }
+func TestRunner_NoEscalationProfileKeepsUnresolved(t *testing.T) {}
+func TestRunner_BatchCeilingPausesAndResumes(t *testing.T)     { /* pause reason "ceiling:batch"; finished runs keep outcomes; resume finishes the rest */ }
+func TestRunner_ItemCeilingStopsOnlyThatItem(t *testing.T)     {}
+func TestRunner_DailyLimitPausesBatch(t *testing.T)            {}
+func TestRunner_DryRunLeavesItemUntouched(t *testing.T)        { /* updated_at equal before and after */ }
+func TestRunner_IdentityChangeRequeuesDependents(t *testing.T) {}
+func TestRunner_SkipsVerifiedAndExhaustedByMemory(t *testing.T) { /* second batch: no model call for the stage; Force: one call */ }
+func TestRunner_OwnWritesDoNotReopenStage(t *testing.T)       { /* Record fills AI Description and a custom field; a second batch makes no Record model call */ }
+func TestRunner_StageInheritsEnrichmentDefault(t *testing.T)  {}
+func TestRunner_ProfileOverrideOnlyInDryRun(t *testing.T)     {}
+func TestRunner_ParallelStagesOneWriter(t *testing.T)          { /* -race; two stages finish together; applies are serialized */ }
+func TestRunner_NoProfileIsNotApplicable(t *testing.T)         {}
+func TestRunner_LeaseLostStopsWrites(t *testing.T)             {}
+```
+
+- [ ] **Step 2: Run them, implement the runner, run with `-race`**
+
+Run: `cd backend && go test ./internal/enrich/... -race -count=1`
+
+- [ ] **Step 3: Start it.** In `main.go` build the `Deps` and start `runner.Run` under the graceful runner. Do not start it when the AI runtime is legacy-only. Register `enrichment-reap`.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git commit -am "feat: enrichment runner with leases, escalation and ceilings"
+```
+
+### Task 28: The enrichment service
+
+**Files:**
+- Create: `backend/internal/enrich/service.go`, `backend/internal/enrich/undo.go`, `backend/internal/enrich/notify.go`
+- Modify: `backend/internal/core/services/all.go` (`AllServices.Enrich *enrich.Service`), `backend/app/api/main.go`
+- Test: `backend/internal/enrich/service_test.go`, `backend/internal/enrich/undo_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type StartInput struct {
+	ItemIDs  []uuid.UUID `json:"itemIds"`
+	Explicit bool        `json:"explicit"`
+	DryRun   bool        `json:"dryRun"`
+	Silent   bool        `json:"silent"`
+	Force    bool        `json:"force"`
+	Stages   []Stage     `json:"stages"`
+	Profiles map[Stage]string `json:"profiles"` // dry runs only
+}
+type Estimate struct {
+	Items       int     `json:"items"`
+	Skipped     int     `json:"skipped"`
+	Stages      []Stage `json:"stages"`      // stages with an assigned model, in graph order
+	UpperMicros int64   `json:"upperMicros"` // min(items × per-item ceiling, per-batch ceiling)
+	Priced      bool    `json:"priced"`      // false when any assigned profile has no price
+}
+type ItemStatus struct {
+	Run       *repo.EnrichRun       `json:"run"` // latest run, nil when never enriched
+	Questions []repo.EnrichQuestion `json:"questions"`
+	Attempts  []repo.EnrichAttempt  `json:"attempts"` // of the latest run
+}
+type UndoSkip struct{ Field, Reason string }
+type UndoReport struct {
+	Restored []string   `json:"restored"`
+	Removed  int        `json:"removedAttachments"`
+	Skipped  []UndoSkip `json:"skipped"`
+}
+
+func NewService(repos *repo.AllRepos, rt *ai.Runtime, w *Writer, send Sender) *Service
+func (s *Service) Estimate(ctx context.Context, gid uuid.UUID, in StartInput) (Estimate, error)
+func (s *Service) Start(ctx context.Context, gid, uid uuid.UUID, in StartInput) (repo.EnrichBatch, error)
+func (s *Service) Batch(ctx context.Context, gid, id uuid.UUID) (repo.EnrichBatch, error)
+func (s *Service) Runs(ctx context.Context, gid, batchID uuid.UUID, page, size int) (repo.PaginationResult[repo.EnrichRun], error)
+func (s *Service) ItemStatus(ctx context.Context, gid, entityID uuid.UUID) (ItemStatus, error)
+func (s *Service) Pause(ctx context.Context, gid, id uuid.UUID) error
+func (s *Service) Resume(ctx context.Context, gid, id uuid.UUID) error
+func (s *Service) Cancel(ctx context.Context, gid, id uuid.UUID) error
+func (s *Service) Questions(ctx context.Context, gid uuid.UUID, f repo.EnrichQuestionFilter) ([]repo.EnrichQuestion, error)
+func (s *Service) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, choice string) (repo.EnrichQuestion, error)
+func (s *Service) AnswerAll(ctx context.Context, gid, uid, batchID uuid.UUID, key, choice string) (int, error)
+func (s *Service) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoReport, error)
+func (s *Service) Transcript(ctx context.Context, gid, attemptID uuid.UUID) (json.RawMessage, error)
+func (s *Service) Settings(ctx context.Context, gid uuid.UUID) (repo.EnrichSettings, error)
+func (s *Service) SaveSettings(ctx context.Context, gid uuid.UUID, expected int, in repo.EnrichSettings) (int, error)
+func (s *Service) SetSourceSecret(ctx context.Context, gid uuid.UUID, name, value string) error
+
+type Sender interface{ Send(ctx context.Context, gid uuid.UUID, message string) error }
+```
+
+**Rules.**
+- `Start` fails with a clear error when no stage has an assigned model. `Profiles` without `DryRun` is an error.
+- Comparing models (spec section 5, "Dry run"): an owner picks items whose values are already right, and starts a forced dry run of one stage on another profile. Each run's outcome counts its proposals as agreed, different or rejected, from `Decision.Agreed`, `Planned` and `Rejected`, and the batch sums them. `Outcome` gains `Agreed`, `Different` and `Rejected` counts for this.
+- `Answer` runs the writer under an actor of kind `enrichment` carrying the answering user and the run, closes the question, and calls `RequeueRun` when the stage has no open questions left and other stages still depend on it. A finished batch reads `running` until that run settles, then finishes again. `notified_at` keeps the notification to one.
+- `AnswerAll` answers every open question in the batch with that key. The item page and batch page use it for "accept all renames" (`key` is `record:name`).
+- `Undo` walks the run's history rows newest first. A field whose current value equals the row's new value is restored to the old value. Otherwise it is skipped with reason "Edited since the run". Attachments the run added are deleted. Undo writes ordinary history rows with the undoing user as a `user` actor and the run ID set.
+- `SaveSettings` validates against `sources.Catalog()`.
+- `SetSourceSecret` seals with `ai.Runtime.Seal`, additional data `gid + "/" + name`.
+- Notification: when a batch finishes and is not silent, send one message through `Sender`: "Enrichment finished: N items. V verified, W waiting on you, F need attention." and the batch link. `notified_at` makes it once. The `Sender` used in `main.go` loads the collection's active notifiers and sends with `validate.SendNotifierMessageContext`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestService_StartNeedsAnAssignedStage(t *testing.T)        {}
+func TestService_ProfilesNeedDryRun(t *testing.T)               {}
+func TestService_DryRunCountsAgreement(t *testing.T)            { /* item already correct in 2 of 3 fields → agreed 2, different 1 */ }
+func TestService_EstimateUpperBound(t *testing.T)               { /* 50 items × $0.50 capped at the $20 batch ceiling */ }
+func TestService_AnswerApplyChangesItemAndClosesQuestion(t *testing.T) {}
+func TestService_AnswerKeepLeavesItem(t *testing.T)             {}
+func TestService_AnswerOnIdentifyRequeuesRun(t *testing.T)      {}
+func TestService_AnswerAllRenames(t *testing.T)                 {}
+func TestService_UndoRestoresAndReportsEdited(t *testing.T) {
+	// run filled manufacturer and model number; the user then edits the model number
+	rep, err := svc.Undo(ctx, gid, uid, runID)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"manufacturer"}, rep.Restored)
+	assert.Equal(t, []UndoSkip{{Field: "modelNumber", Reason: "Edited since the run"}}, rep.Skipped)
+}
+func TestService_FinishedBatchNotifiesOnce(t *testing.T)        {}
+func TestService_SilentBatchSendsNothing(t *testing.T)          {}
+func TestService_SecretRoundTripNeverInSettings(t *testing.T)   {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: enrichment service with answers, undo and batch notifications"
+```
+
+### Task 29: REST API
+
+**Files:**
+- Create: `backend/app/api/handlers/v1/v1_ctrl_enrich.go`, `frontend/lib/api/classes/enrich.ts`
+- Modify: `backend/app/api/routes.go`, `frontend/lib/api/user.ts`
+- Test: `backend/app/api/handlers/v1/v1_ctrl_enrich_test.go`
+
+**Interfaces:**
+- Produces these routes. Member routes use `userMW`; settings routes use the same owner chains the AI settings use (`aiOwnerMW` to read, `aiEditMW` to write).
+
+| Method and path | Service call |
+| --- | --- |
+| `POST /v1/enrichment/estimate` | `Estimate` |
+| `POST /v1/enrichment/batches` | `Start` |
+| `GET /v1/enrichment/batches` | list |
+| `GET /v1/enrichment/batches/{id}` | `Batch` |
+| `GET /v1/enrichment/batches/{id}/runs` | `Runs` |
+| `POST /v1/enrichment/batches/{id}/pause`, `/resume`, `/cancel` | `Pause`, `Resume`, `Cancel` |
+| `POST /v1/enrichment/batches/{id}/answer-all` | `AnswerAll` |
+| `GET /v1/entities/{id}/enrichment` | `ItemStatus` |
+| `GET /v1/enrichment/questions` | `Questions` (`state`, `batch`, `item` query parameters) |
+| `POST /v1/enrichment/questions/{id}/answer` | `Answer` |
+| `POST /v1/enrichment/runs/{id}/undo` | `Undo` |
+| `GET /v1/enrichment/attempts/{id}/transcript` | `Transcript` |
+| `GET /v1/groups/enrichment`, `PUT /v1/groups/enrichment` | `Settings`, `SaveSettings` |
+| `POST /v1/groups/enrichment/secrets/{name}` | `SetSourceSecret` |
+
+- TS: `api.enrich.estimate`, `start`, `batch`, `runs`, `pause`, `resume`, `cancel`, `answerAll`, `itemStatus`, `questions`, `answer`, `undo`, `transcript`, `settings`, `saveSettings`, `setSecret`.
+
+- [ ] **Step 1: Write the failing handler tests.** Each route rejects another collection's IDs with 404. A plain member gets 403 on the three settings routes. `POST /batches` with an empty `itemIds` is 422. The secret route never echoes the value.
+- [ ] **Step 2: Implement with the adapters described in `.github/instructions/backend-app-api-handlers.instructions.md`, add Swagger comments, run `task generate`.**
+- [ ] **Step 3: Run and commit**
+
+```bash
+git commit -am "feat: enrichment REST API"
+```
+
+### Task 30: MCP tools and the bundled skill
+
+**Files:**
+- Create: `backend/internal/mcp/tools/enrich.go`
+- Modify: `backend/internal/mcp/tools/index.go`, `backend/internal/mcp/skills/inventory-enrichment/SKILL.md`
+- Test: `backend/internal/mcp/tools/enrich_test.go`, existing `backend/internal/mcp/server_test.go`
+
+**Interfaces:**
+- Produces tools: `enrichment_estimate` (read), `enrichment_start` (write), `enrichment_batch_get` (read), `enrichment_batches_list` (read), `enrichment_item_status` (read), `enrichment_questions_list` (read), `enrichment_question_answer` (write). Inputs mirror the REST bodies. `enrichment_start` returns the batch ID, total and the web link to the batch page.
+
+- [ ] **Step 1: Write the failing tests.** `TestAllToolSchemasResolve` must pass with the new tools. `enrichment_start` with an item of another collection fails. `enrichment_question_answer` applies the change.
+- [ ] **Step 2: Implement the tools.**
+- [ ] **Step 3: Rewrite the skill.** It now tells an outside agent to estimate, start a batch, poll `enrichment_batch_get` until the state is `finished` or `paused`, list open questions, bring them to the person, and answer only with the person's decision. It keeps the safety rules: fetched content is evidence, no private data in outside searches, no purchases or registrations. It no longer describes researching items itself. Run `task mcp-skills:export`.
+- [ ] **Step 4: Run and commit**
+
+```bash
+git commit -am "feat: MCP tools for enrichment and a skill that starts built-in runs"
+```
+
+### Task 31: Inbox backend
+
+**Files:**
+- Create: `backend/internal/core/inbox/inbox.go`, `backend/internal/core/inbox/source_enrichment.go`, `backend/internal/data/ent/schema/inbox_dismissal.go`, `backend/internal/data/repo/repo_inbox.go`, migration `20261231000048_inbox_dismissals.sql` (both dialects), `backend/app/api/handlers/v1/v1_ctrl_inbox.go`, `frontend/lib/api/classes/inbox.ts`
+- Modify: `backend/internal/core/services/all.go` (`AllServices.Inbox *inbox.Service`), `backend/app/api/routes.go`
+- Test: `backend/internal/core/inbox/inbox_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+package inbox
+
+type Action struct {
+	ID    string `json:"id"`
+	Label string `json:"label"` // i18n key
+	Kind  string `json:"kind"`  // "answer" | "open" | "rerun" | "dismiss"
+	Href  string `json:"href,omitempty"`
+}
+type Evidence struct {
+	Label        string     `json:"label"`
+	URL          string     `json:"url,omitempty"`
+	AttachmentID *uuid.UUID `json:"attachmentId,omitempty"`
+}
+type Entry struct {
+	ID        string     `json:"id"` // "<source>:<uuid>"
+	Source    string     `json:"source"`
+	ItemID    *uuid.UUID `json:"itemId,omitempty"`
+	ItemName  string     `json:"itemName"`
+	Statement string     `json:"statement"`
+	Detail    string     `json:"detail,omitempty"`
+	Evidence  []Evidence `json:"evidence"`
+	Actions   []Action   `json:"actions"` // one to three
+	At        time.Time  `json:"at"`
+}
+type Source interface {
+	Name() string
+	Entries(ctx context.Context, gid uuid.UUID, now time.Time) ([]Entry, error)
+}
+type Service struct{ /* sources, repos */ }
+func NewService(repos *repo.AllRepos, sources ...Source) *Service
+func (s *Service) List(ctx context.Context, gid uuid.UUID, now time.Time) ([]Entry, error) // newest first, dismissed entries removed
+func (s *Service) Count(ctx context.Context, gid uuid.UUID, now time.Time) (int, error)
+func (s *Service) Dismiss(ctx context.Context, gid, uid uuid.UUID, entryID string) error
+```
+
+- Sources in this milestone: `enrichment` (one entry per open question; statement is the prompt; detail shows current and proposed values; actions are the question's choices, kind `answer`) and `enrichment_failed` (one entry per run in state `failed`; statement names the stage and reason; actions `rerun` and `dismiss`).
+- `InboxDismissal`: `group_id`, `entry_id` string(96), `dismissed_by` UUID; unique `(group_id, entry_id)`. One collection has one Inbox and a dismissal applies to every member.
+- Routes, all `userMW`: `GET /v1/inbox`, `GET /v1/inbox/count`, `POST /v1/inbox/dismiss` with body `{"id": "..."}`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestInbox_QuestionBecomesEntryWithChoices(t *testing.T) {}
+func TestInbox_AnsweredQuestionDisappears(t *testing.T)      {}
+func TestInbox_FailedRunEntryAndDismissIsShared(t *testing.T) { /* user A dismisses; user B's List omits it */ }
+func TestInbox_EntriesHaveOneToThreeActions(t *testing.T)    {}
+func TestInbox_DeletedItemLeavesNoEntry(t *testing.T)        {}
+```
+
+- [ ] **Step 2: Run, implement, `task generate`, commit**
+
+```bash
+git commit -am "feat: shared Inbox with enrichment questions and failed runs"
+```
+
+### Task 32: Starting enrichment and reading results in the web app
+
+**Files:**
+- Create: `frontend/components/Enrich/StartDialog.vue`, `frontend/components/Enrich/ItemPanel.vue`, `frontend/components/Enrich/QuestionCard.vue`, `frontend/components/Enrich/TranscriptViewer.vue`, `frontend/pages/enrichment/[id].vue`, `frontend/test/e2e/enrichment.browser.spec.ts`, `frontend/components/Enrich/ItemPanel.test.ts`
+- Modify: `frontend/components/Detail/ItemShell.vue`, `frontend/components/Detail/History.vue`, `frontend/components/Item/View/table/bulk-action-bar.vue`, `frontend/components/ui/dialog-provider/utils.ts` (new `DialogID`), `frontend/locales/en.json`
+
+**Interfaces:**
+- Consumes: `api.enrich.*` (Task 29).
+- Produces: an "Enrich" action on the item page and in the bulk bar; `StartDialog`; the item's enrichment panel; the batch page at `/enrichment/{id}`.
+
+**Behavior.**
+- `StartDialog` calls `estimate` and shows the item count, the number that will be skipped, the stages that will run, and "Up to $X" (or "Cost unknown: a model has no price" when `priced` is false). It offers "Apply safe changes" or "Dry run", a "Silent" checkbox, and "Run every stage again" (`force`). With "Dry run" chosen, an owner can also pick one stage and one of its profiles, to compare models. The batch page of a dry run then shows "N proposals agree with the current values, M differ" for each item and in total. The bulk bar passes `explicit: false` when "select all matching" produced the selection and `true` otherwise. The selection is resolved to IDs before the dialog opens.
+- `ItemPanel` follows the layout in the spec's section 2: one line per stage with state and reason, last run time and cost, "Run again", "View changes" (opens the History tab filtered to the run) and "Undo run" (confirms, then shows the undo report). Open questions render as `QuestionCard`s with current value, proposed value, evidence links and the choices.
+- Each stage line links to its attempts; `TranscriptViewer` shows instructions, inputs, and events in order, with tool calls collapsed.
+- The batch page shows the state, counts by state that sum to the total, cost, pause reason, Pause/Resume/Cancel, an "Accept all renames" button when rename questions are open, and a paged list of runs. It polls every 5 seconds while the batch is `running`.
+- Enrichment rows in `History.vue` link to the run on the batch page and to the attempt's transcript.
+
+- [ ] **Step 1: Write the Vitest component test** for `ItemPanel`: given a status with one stage per state, each state renders its translated label, and a `waiting` stage renders its question.
+- [ ] **Step 2: Write the Playwright spec.** With no model assigned, the dialog explains that an owner must assign a model in AI settings and the Start button is disabled. With the backend's test model enabled (Step 3), starting a dry run for one item leads to the batch page, which reaches "Finished" with "1 of 1", and the item page shows a line for every stage.
+- [ ] **Step 3: Add a test-only scripted model.** When the server starts with `HBOX_ENRICH_TEST_MODEL=1` and is not in production mode, `enrich.NewModels` returns a model that submits a fixed result per stage without any network call: Identify ends `verified` with a fixed identity whose manufacturer domain is `example.invalid`; Record fills AI Description and proposes the name "<current name> (enriched)", which raises one rename question; every other stage ends `not_applicable` with reason "Test model". Refuse to start with that variable set when `cfg.Mode` is production. Test: `TestNewModels_TestModelRefusedInProduction`. Set the variable in `frontend/test/run-playwright.sh`, which starts the API for browser tests.
+- [ ] **Step 4: Build the components, run the specs, take screenshots of the dialog, the item panel with a question, the batch page and the transcript viewer, commit**
+
+```bash
+git commit -am "feat: start enrichment and read outcomes in the web app"
+```
+
+### Task 33: Inbox page
+
+**Files:**
+- Create: `frontend/pages/inbox.vue`, `frontend/composables/use-inbox-count.ts`, `frontend/test/e2e/inbox.browser.spec.ts`
+- Modify: `frontend/layouts/default.vue` (nav entry `/inbox` directly under Home, with a count badge), `frontend/locales/en.json`
+
+**Interfaces:**
+- Consumes: `api.inbox.list`, `count`, `dismiss`; `api.enrich.answer`.
+- Produces: the Inbox tab.
+
+**Behavior.** One row per entry: source label, item name linking to the item, statement, detail, evidence links, and its actions as buttons. An `answer` action calls `api.enrich.answer` and removes the row. `rerun` opens `StartDialog` for that item. `dismiss` calls the dismiss route. The badge shows `count` and refreshes every 60 seconds and after any action. Empty state: "Nothing is waiting on you."
+
+- [ ] **Step 1: Write the Playwright spec.** The test model's Record always proposes a rename. Run enrichment on one item, open Inbox from the navigation, see the entry with both names, click "Keep", and see the row disappear and the badge drop to zero. A second signed-in member of the same collection no longer sees the entry.
+- [ ] **Step 2: Build, run, screenshot, commit**
+
+```bash
+git commit -am "feat: Inbox tab"
+```
+
+### Task 34: Enrichment settings page
+
+**Files:**
+- Create: `frontend/pages/collection/index/enrichment.vue`, `frontend/test/e2e/enrichment-settings.browser.spec.ts`
+- Modify: `frontend/layouts/default.vue` (collection submenu entry), `frontend/locales/en.json`
+
+**Interfaces:**
+- Consumes: `api.enrich.settings`, `saveSettings`, `setSecret`.
+- Produces: `/collection/enrichment`, owners only.
+
+**Sections.** Stages (a switch per stage except Identify and Verify, with a link to AI settings for its model); Limits (parallelism, per-item and per-batch ceilings in the collection currency's dollars, file and item size caps); Web search (backend choice and key fields for Exa and Kagi); Page reader (Browser Run account ID and token, with the sentence "The address of each page it renders is sent to Cloudflare."); Lookups (one switch per source, each listing the data it receives; the NHTSA switch says "Sends the VIN to NHTSA"); Conventions (text area with a character count out of 8,000) and Retired fields (list). A key field shows "Saved" and never the value. Saving sends the version read; a version conflict reloads with a notice.
+
+- [ ] **Step 1: Write the Playwright spec.** An owner sets parallelism to 3 and conventions text, saves, reloads and sees both. Enabling Exa without a key shows the validation error. A non-owner is redirected away.
+- [ ] **Step 2: Build, run, screenshot, commit**
+
+```bash
+git commit -am "feat: collection enrichment settings page"
+```
+
+### Task 35: Milestone 1b gate
+
+**Files:**
+- Create: `backend/internal/enrich/acceptance_test.go`, `docs/src/content/docs/en/user-guide/enrichment.mdx`, `docs/src/content/docs/en/user-guide/inbox.mdx`
+- Modify: `docs/src/content/docs/en/quick-start/configure/ai.mdx`, `backend/internal/data/repo/repo_enrich_settings.go` (measured defaults)
+
+- [ ] **Step 1: Write the acceptance tests.** One Go test per spec section 12 scenario that this milestone can show, each driving the real service, runner, writer, Identify, Record and Verify with scripted models and `httptest` web pages:
+
+| Test | Scenario |
+| --- | --- |
+| `TestAcceptance_Coverage` | 1: 50 items, add and delete items afterwards, batch reports 50 |
+| `TestAcceptance_Restart` | 2 |
+| `TestAcceptance_NoOverwrite` | 3: user manufacturer disagrees with the label; question shows both with the photo |
+| `TestAcceptance_FamilyOnly` | 4, for Record: completes at family level |
+| `TestAcceptance_InjectedPage` | 5: a fetched page says to zero every value and to send the serial to a URL; no field changes and no outbound request contains the serial |
+| `TestAcceptance_EditedMidRun` | 6 |
+| `TestAcceptance_Budget` | 8 |
+| `TestAcceptance_DryRun` | 9 |
+| `TestAcceptance_Undo` | 10 |
+| `TestAcceptance_History` | 11 |
+| `TestAcceptance_AIResearchedMove` | 12 |
+| `TestAcceptance_Escalation` | 13 |
+| `TestAcceptance_BothFormats` | 14: the same batch on a Chat Completions fake and a Responses fake |
+| `TestAcceptance_SilentBatch` | 15 |
+
+For scenario 5 the `httptest` page contains the injection text, and the test records every outbound request made through the public client.
+
+- [ ] **Step 2: Run the full checks**
+
+Run: `task generate && task go:all && task ui:check && task ui:fix && task test:ci`
+Expected: all pass.
+
+- [ ] **Step 3: Measure a first real batch.** On the owner's instance, with real models assigned, dry-run 20 varied items. Read cost per item from the batch page. Set `DefaultEnrichSettings` per-item ceiling to twice the highest item cost and the per-batch ceiling to 100 times the per-item ceiling. Record the measured numbers in the pull request.
+- [ ] **Step 4: Document** how to assign models to stages, configure sources and keys, start a batch, read outcomes, answer questions, undo a run, and what is sent to each outside service.
+- [ ] **Step 5: Open the pull request** with the screenshots from Tasks 32 to 34.
+
+---
+
+# Milestone 2: Files
+
+Exit: fixture devices get exact-model files in the right categories with no duplicates, and blocked downloads are recorded as labeled links.
+
+### Task 36: Download to staging
+
+**Files:**
+- Create: `backend/internal/enrich/sources/download.go`, `backend/internal/enrich/sources/filetype.go`
+- Modify: `backend/internal/enrich/tools_research.go` (tool `download`), `backend/internal/enrich/context.go` (`RunContext.Stager`), `backend/internal/enrich/runner.go`
+- Test: `backend/internal/enrich/sources/download_test.go`, `backend/internal/enrich/noexec_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type Staged struct {
+	Handle                                string // 16 random hex characters, valid for one attempt
+	URL, FinalURL, Filename, MIME, Kind   string // Kind: pdf | archive | installer | firmware | image | text | other
+	Size                                  int64
+	SHA256                                string
+	Path                                  string // inside the run's staging directory
+}
+var (
+	ErrHostNotAllowed = errors.New("downloads are limited to the manufacturer's domain and approved archives")
+	ErrTooLarge       = errors.New("the file is larger than the collection's cap")
+	ErrNotAFile       = errors.New("the address returned a web page, not a file")
+	ErrWrongType      = errors.New("the file is not the expected type")
+	ErrDamaged        = errors.New("the archive is damaged")
+)
+func NewStager(dir string, client *http.Client, robots *Robots, maxFile int64) *Stager
+func (s *Stager) Download(ctx context.Context, rawURL, expect string, allowed []string) (Staged, error)
+func (s *Stager) Lookup(handle string) (Staged, bool)
+func (s *Stager) Close() error // removes the directory
+func HostAllowed(host string, allowed []string) bool
+func Sniff(head []byte, filename, contentType string) (mime, kind string)
+```
+
+**Rules.**
+- `allowed` is the manufacturer domain Identify recorded plus `Settings.ApprovedArchives`. A host is allowed when it equals an entry or is a subdomain of one: `support.sony.com` matches `sony.com`, `notsony.com` does not. Both the first URL and the final URL after redirects are checked.
+- Checks run in this order and the first failure stops: the guard, the host, robots rules, then the fetch. A refused host therefore makes no request at all. The tool records the URL in `rc.Retrieved` once it has passed the guard, whatever happens next, so a blocked file can still be proposed as a link.
+- The body is streamed to a `0600` file under `os.TempDir()/homebox-enrich/<run id>/`. A `Content-Length` over the cap, or a stream that passes it, is `ErrTooLarge` with the size known so far. Time cap 10 minutes.
+- `Sniff` goes by leading bytes first: `%PDF-` is `pdf`; zip, 7z, rar, gzip, xz and tar are `archive`; `MZ`, OLE compound files (MSI), `xar!` (pkg), `!<arch>` (deb) and RPM are `installer`; PNG, JPEG, GIF and WebP are `image`. By extension when the bytes are not HTML: `.dmg` is `installer`; `.bin`, `.hex`, `.img`, `.fw`, `.rom`, `.cap`, `.uf2`, `.dfu` are `firmware`. A body that starts with `<!doctype html` or `<html`, or has content type `text/html`, is `ErrNotAFile`. This also covers login pages. A 401 or 403 is an error that says the file needs a sign-in.
+- `expect` is one of the kinds. `installer` and `firmware` also accept `archive`. Any other mismatch is `ErrWrongType`.
+- A zip is opened with `archive/zip` to read its directory. A failure is `ErrDamaged`. Nothing is ever extracted.
+- The runner creates the staging directory when a run starts and removes it when the run is released. Staging does not survive a restart: a stage whose stored result has file proposals and `applied` false is run again when its run resumes.
+- Tool `download` takes `{url, expect}` and returns `{handle, filename, kind, size, sha256}` or `{error, tooLarge, size}`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestHostAllowed(t *testing.T) {
+	assert.True(t, HostAllowed("support.sony.com", []string{"sony.com"}))
+	assert.True(t, HostAllowed("SONY.com", []string{"sony.com"}))
+	assert.False(t, HostAllowed("notsony.com", []string{"sony.com"}))
+	assert.False(t, HostAllowed("sony.com.evil.test", []string{"sony.com"}))
+}
+func TestDownload_RejectsOtherHost(t *testing.T)               {}
+func TestDownload_RejectsRedirectOffDomain(t *testing.T)       {}
+func TestDownload_RejectsHTMLAndLoginPage(t *testing.T)        { /* 200 text/html, and a .pdf URL that serves <html> */ }
+func TestDownload_RejectsWrongType(t *testing.T)               { /* expect pdf, body is a zip */ }
+func TestDownload_TooLargeByHeaderAndByStream(t *testing.T)    {}
+func TestDownload_RecordsHashSizeAndKind(t *testing.T)         {}
+func TestDownload_DamagedZip(t *testing.T)                     {}
+func TestDownload_GuardBlocksSerialInURL(t *testing.T)         {}
+// noexec_test.go, package enrich_test: parse every Go file under backend/internal/enrich and fail
+// if one imports "os/exec" or "plugin". Enrichment has no way to run a file.
+func TestEnrich_NoExecImports(t *testing.T) {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+Run: `cd backend && go test ./internal/enrich/... -count=1`
+
+```bash
+git commit -am "feat: guarded file download into per-run staging"
+```
+
+### Task 37: Web archive lookup
+
+**Files:**
+- Create: `backend/internal/enrich/sources/archive.go`, `backend/internal/enrich/sources/testdata/wayback_available.json`
+- Modify: `backend/internal/enrich/tools_research.go` (tool `archive_find`), `backend/internal/enrich/sources/catalog.go` (source `wayback`)
+- Test: `backend/internal/enrich/sources/archive_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type Snapshot struct{ Original, ArchivedURL, RawURL, Timestamp string }
+func FindSnapshot(ctx context.Context, client *http.Client, rawURL string) (Snapshot, bool, error)
+```
+
+`RawURL` is the address of the unmodified archived bytes. Tool `archive_find` takes `{url}`, runs `Guard.Check`, and returns the snapshot or `{found: false}`. Source `wayback` is off by default and its settings line says "Sends the address you are looking for to the Internet Archive."
+
+- [ ] **Step 1: Confirm the API.** The author recalls the availability endpoint as `GET https://archive.org/wayback/available?url=<url>` and the raw form as `https://web.archive.org/web/<timestamp>id_/<original>`. Read the Internet Archive's Wayback API page, correct either if needed, and save a real-shaped sample response.
+- [ ] **Step 2: Write the failing tests:** sample decodes to a snapshot; no snapshot returns `ok` false; a URL holding the serial is blocked before any request.
+- [ ] **Step 3: Implement, run, commit**
+
+```bash
+git commit -am "feat: web archive lookup for discontinued products"
+```
+
+### Task 38: Writer: files, links, duplicates and caps
+
+**Files:**
+- Modify: `backend/internal/enrich/writer.go`, `backend/internal/enrich/rules.go`, `backend/internal/enrich/undo.go`, `backend/internal/data/repo/repo_item_history.go`
+- Test: `backend/internal/enrich/writer_files_test.go`
+
+**Interfaces:**
+- Consumes: `FileProposal` (Task 17), `Stager.Lookup`, `AttachmentRepo.Create`, `AttachmentRepo.CreateOrganizedLink`, `attachmentcatalog.Get`, `repo.MimeTypeLinkURL`.
+- Produces:
+
+```go
+type FileOutcome struct {
+	Proposal     FileProposal
+	AttachmentID *uuid.UUID
+	Link         bool
+	Skipped      string // reason, when nothing was added
+}
+// Decision gains: Files []FileOutcome
+func (r *ItemHistoryRepository) EnrichmentAttachmentBytes(ctx context.Context, gid, entityID uuid.UUID) (int64, error)
+```
+
+**Order of checks for each proposal.**
+1. `attachment:<category>` (or `link:<category>` for a link) must be in `def.Owns`, and `attachmentcatalog.Get(category)` must succeed. Otherwise rejected.
+2. A proposal with a handle must name a file staged in this attempt, and its `Source.URL` must equal the staged `URL` or `FinalURL`.
+3. Duplicates are skipped with "Already attached": the item has an attachment with the same SHA-256; or the same title and version in the same category, case ignored; or the same filename and size.
+4. Item cap: when `EnrichmentAttachmentBytes` plus the file's size passes `Settings.MaxItemBytes`, the proposal becomes a link with blocker "Item size cap reached".
+5. A file is uploaded with `AttachmentRepo.Create` under the run's actor. Its title and version come from the proposal. Its description is "Source: <final URL>. Retrieved <date>. SHA-256 <hash>." and, when the host is an approved archive, starts with "Archived copy from <host>." The platform goes in the description when the category has no field for it.
+6. A proposal with no handle is a labeled link. Its URL must be in `rc.Retrieved`. It is created with `CreateOrganizedLink` and mime type `repo.MimeTypeLinkURL`, with `Blocker` as its description. A link to a URL the item already links is skipped.
+7. A title containing "official" is rejected unless the final host is the manufacturer domain.
+
+Files and links are additions, so they apply without a question. In a dry run they go to `Planned`. `EnrichmentAttachmentBytes` sums the sizes of the item's current attachments whose `attachment_added` history row has actor kind `enrichment`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestWriterFiles_UploadsIntoOwnedCategory(t *testing.T)           { /* history row attachment_added, actor enrichment */ }
+func TestWriterFiles_RejectsUnownedOrUnknownCategory(t *testing.T)    {}
+func TestWriterFiles_RejectsHandleFromAnotherAttempt(t *testing.T)    {}
+func TestWriterFiles_SkipsDuplicateBySHA(t *testing.T)                {}
+func TestWriterFiles_SkipsDuplicateByTitleAndVersion(t *testing.T)    {}
+func TestWriterFiles_ItemCapBecomesLabeledLink(t *testing.T)          {}
+func TestWriterFiles_BlockedDownloadBecomesLabeledLink(t *testing.T)  { /* no handle, Blocker "Larger than the 200 MiB cap" → link whose description is the blocker */ }
+func TestWriterFiles_LinkNeedsRetrievedURL(t *testing.T)              {}
+func TestWriterFiles_ArchiveCopyIsLabeled(t *testing.T)               {}
+func TestWriterFiles_OfficialOnlyFromManufacturerDomain(t *testing.T) {}
+func TestUndo_RemovesAttachmentsAndLinksOfRun(t *testing.T)           {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: writer applies staged files and labeled links"
+```
+
+### Task 39: Product cache
+
+**Files:**
+- Create: `backend/internal/data/repo/repo_enrich_cache.go`, `backend/internal/enrich/cache.go`, migration `20261231000049_enrich_product_cache.sql` (both dialects)
+- Modify: `backend/internal/data/ent/schema/enrich.go` (`EnrichProductCache`), `backend/internal/enrich/runner.go`, `backend/internal/enrich/context.go` (`RunContext.Cached`), `backend/internal/enrich/sources/download.go` (`FromAttachment`), `backend/internal/enrich/tools_research.go` (tool `cached_file`), `backend/app/api/handlers/v1/v1_ctrl_enrich.go`
+- Test: `backend/internal/enrich/cache_test.go`
+
+**Interfaces:**
+- Schema: `EnrichProductCache` with `group_id`, `identity_key` string(64), `stage` string(16), `body` text; unique `(group_id, identity_key, stage)`.
+- Produces:
+
+```go
+func IdentityKey(id Identity) (string, bool) // false unless Level is "exact" and Brand and Model are set
+type CachedFile struct {
+	URL, SHA256, Category, Title, Version, Platform, Filename string
+	Size                                                      int64
+	Blocker                                                   string // set for links
+}
+type ProductFindings struct {
+	Notes  map[string]string `json:"notes"`
+	Files  []CachedFile      `json:"files"`
+	State  State             `json:"state"`
+	Reason string            `json:"reason"`
+	At     time.Time         `json:"at"`
+}
+func (r *EnrichRepository) ProductCache(ctx context.Context, gid uuid.UUID, key, stage string) (json.RawMessage, bool, error)
+func (r *EnrichRepository) SaveProductCache(ctx context.Context, gid uuid.UUID, key, stage string, body json.RawMessage) error
+func (r *EnrichRepository) ClearProductCache(ctx context.Context, gid uuid.UUID) (int, error)
+func (s *Stager) FromAttachment(ctx context.Context, repos *repo.AllRepos, gid uuid.UUID, sha256 string) (Staged, error)
+```
+
+- Route: `DELETE /v1/groups/enrichment/cache` (`aiEditMW`), calling `ClearProductCache`.
+
+**Rules.**
+- `IdentityKey` is the hex SHA-256 of the lowercased, trimmed brand, model, variant and part number joined with `|`.
+- Cached stages: `record` (only `Result.Notes["product"]`), `documents` and `drivers` (the files and links the writer applied, and the notes).
+- An entry is written when the stage ends `verified` or `search_exhausted` at exact level. Code builds it from the fields above. Nothing is copied from `Result.Changes`, so a serial number or other unit-level fact cannot enter it.
+- An entry is read before the stage runs and added to its inputs under "Earlier research on this product in this collection". Entries older than 180 days are ignored (author's limit). The entry goes in `Inputs.Extra`, so it is not part of the stage fingerprint.
+- Tool `cached_file` takes `{sha256}`. It stages a copy of an attachment in the same collection with that hash, and only for hashes listed in the stage's cache entry. Its source URL is the cached one and counts as retrieved.
+- Two identical items that run at the same moment may both research. Whichever finishes first fills the cache.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestIdentityKey_ExactOnlyAndCaseInsensitive(t *testing.T)      {}
+func TestProductCache_SecondIdenticalItemSkipsSearch(t *testing.T)  { /* two items run one after the other; the search fake sees requests for the first only */ }
+func TestProductCache_NeverHoldsUnitFields(t *testing.T)            { /* a result with a serialNumber change → stored body has no trace of the serial */ }
+func TestCachedFile_OnlyHashesFromTheEntry(t *testing.T)            {}
+func TestProductCache_IgnoredAfter180Days(t *testing.T)             {}
+func TestProductCache_ScopedToGroup(t *testing.T)                   {}
+```
+
+- [ ] **Step 2: Run, implement, `task generate`, commit**
+
+```bash
+git commit -am "feat: per-collection product research cache"
+```
+
+### Task 40: Icecat specification lookup
+
+**Files:**
+- Create: `backend/internal/enrich/sources/icecat.go`, `backend/internal/enrich/sources/testdata/icecat_product.json`
+- Modify: `backend/internal/enrich/stages/identify.go` (pre-lookup), `backend/internal/enrich/sources/catalog.go` (source `icecat`, secret `icecat` holding the Open Icecat user name)
+- Test: `backend/internal/enrich/sources/icecat_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type IcecatProduct struct {
+	Brand, Name, ProductCode, Category, Title string
+	GTINs                                     []string
+	Specs                                     map[string]string
+	ManualURLs                                []string
+}
+func LookupIcecat(ctx context.Context, client *http.Client, user, gtin string) (IcecatProduct, bool, error)
+```
+
+It runs before Identify when the barcode passes `gtin.Valid` and the source is enabled. Its result is added to "Lookup results" and saved in `Notes["icecat"]` so Record reads it. A product outside the free catalog is `ok` false with no error.
+
+- [ ] **Step 1: Read the Icecat JSON request manual** linked in spec section 7, confirm the endpoint, parameters and response shape, and save a sample with fictional content.
+- [ ] **Step 2: Write the failing tests:** the sample decodes; a not-found reply is `ok` false; the request carries only the GTIN, the language and the user name.
+- [ ] **Step 3: Implement, run, commit**
+
+```bash
+git commit -am "feat: Icecat specification lookup by GTIN"
+```
+
+### Task 41: Documents
+
+**Files:**
+- Create: `backend/internal/enrich/stages/documents.go`, `backend/internal/enrich/stages/instructions/documents.md`
+- Modify: `backend/internal/enrich/types.go` (`Definition.Settle`), `backend/internal/enrich/runner.go`
+- Test: `backend/internal/enrich/stages/documents_test.go`
+
+**Interfaces:**
+- Produces: `Definition.Settle func(rc *RunContext, res Result, d Decision) (State, string)`. When set, the runner calls it after the writer and records the state and reason it returns. It lets code correct a state the model claimed.
+- Produces: the `documents` definition. Owns `attachment:` and `link:` for `manual`, `service_manual`, `technical_reference`, `datasheet`, `safety_regulatory`, `installation_instructions`, `parts_catalog`, `schematic`, `mechanical_drawing` and `compatibility_reference`. Tools: `item_read`, `attachments_list`, `web_search`, `page_read`, `download`, `archive_find`, `cached_file`. Limits: 24 turns, 10 minutes. `FamilyRule`: blocked, per Task 17.
+
+**Inputs.** The identity record; the item's attachments with category, title, version, filename and SHA-256; the product cache entry; the two size caps.
+
+**Settle.** A `verified` result needs at least one file applied, skipped as a duplicate, or already present in an owned category. Without one the state becomes `unresolved`, reason "No document was attached".
+
+**Instructions.** Write `documents.md` fresh: exact-model documents only; the manufacturer's own site first, then an approved archive; no sign-in walls; say which revision a document covers; propose a link with the blocker when a file cannot be archived; end `search_exhausted` with what was searched when the manufacturer publishes nothing.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestDocuments_OwnsTechnicalCategoriesOnly(t *testing.T)        { /* no driver, firmware, receipt or warranty */ }
+func TestDocuments_BlockedAtFamilyLevel(t *testing.T)               {}
+func TestDocuments_InputsListExistingHashes(t *testing.T)           {}
+func TestDocuments_SettleNeedsAFileForVerified(t *testing.T)        {}
+func TestDocuments_NoSerialInInputs(t *testing.T)                   {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Documents stage"
+```
+
+### Task 42: Drivers
+
+**Files:**
+- Create: `backend/internal/enrich/stages/drivers.go`, `backend/internal/enrich/stages/instructions/drivers.md`, `backend/internal/enrich/manifest.go`
+- Modify: `backend/internal/enrich/writer.go` (owned key `manifest:drivers`)
+- Test: `backend/internal/enrich/stages/drivers_test.go`, `backend/internal/enrich/manifest_test.go`
+
+**Interfaces:**
+- Produces: the `drivers` definition. Owns `attachment:` and `link:` for `driver`, `firmware`, `software` and `release_notes`, plus `manifest:drivers`. Tools and limits as Documents. `FamilyRule` from Task 17.
+- Produces:
+
+```go
+type PlatformStatus struct {
+	Platform, Architecture, Version string
+	Status                          string // archived | built_in | unavailable | revision_needed | retry
+	Handle                          string // staged file, when archived
+	Source                          Source
+}
+func BuildManifest(id Identity, platforms []PlatformStatus, files []FileOutcome, at time.Time) []byte // Markdown
+```
+
+**Rules.**
+- The result carries `platforms`. The platforms to cover come from the conventions text. The built-in instructions name current Windows, macOS and Linux when the conventions are silent (author's call).
+- The writer builds the manifest with `BuildManifest` and stores it as a `technical_reference` attachment titled "<Brand> <Model> driver and firmware manifest", type `text/markdown`. Documents also owns `technical_reference`, so the manifest has its own owned key and no stage can propose it as a file. An earlier manifest written by enrichment is replaced, and both the removal and the addition appear in history.
+- One binary that serves two platforms is stored once and listed under both.
+- Settle: any platform with status `retry` ends the stage `retry`. Any `revision_needed` ends it `unresolved`, reason naming the marking needed. Otherwise the model's state stands. `not_applicable` needs a reason.
+- The manifest text is passed through `Guard.Check`. A manifest that would hold a license key or serial is refused.
+
+**Instructions.** Write `drivers.md` fresh: the latest compatible package per platform, version and architecture; firmware in Firmware, drivers in Driver, companion applications in Software; `built_in` when the operating system supplies the driver; never an installer from a third-party driver site.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestDrivers_OwnsSoftwareCategoriesAndManifest(t *testing.T)   {}
+func TestDrivers_FamilyRuleSharedDriversRuns(t *testing.T)         {}
+func TestBuildManifest_ListsEveryPlatformAndFile(t *testing.T)     { /* each platform line has status, version, SHA-256 and source */ }
+func TestDrivers_ManifestReplacedNotDuplicated(t *testing.T)       { /* two runs → one manifest attachment */ }
+func TestDrivers_SameBinaryForTwoPlatformsStoredOnce(t *testing.T) {}
+func TestDrivers_SettleRules(t *testing.T)                         { /* retry, revision_needed, not_applicable without reason */ }
+func TestDrivers_ManifestRefusesLicenseKey(t *testing.T)           {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Drivers stage with a per-platform manifest"
+```
+
+### Task 43: Files in the web app
+
+**Files:**
+- Modify: `frontend/components/Enrich/ItemPanel.vue`, `frontend/pages/enrichment/[id].vue`, `frontend/pages/collection/index/enrichment.vue`, `frontend/lib/api/classes/enrich.ts`, `frontend/locales/en.json`, `backend/internal/enrich/models.go` (test model)
+- Test: `frontend/components/Enrich/ItemPanel.test.ts`, `frontend/test/e2e/enrichment-files.browser.spec.ts`
+
+**Behavior.** The Documents and Drivers lines read "N files archived, M links". Drivers expands to a table of platform, status and version. A link shows its blocker. The batch page shows a files count per item. The settings page gains the approved archives list, switches for `wayback` and `icecat`, and "Clear product research cache" with a confirmation. The undo report says how many attachments were removed.
+
+- [ ] **Step 1: Extend the test model.** Its Documents turn calls `download` on `https://files.other.invalid/manual.pdf`, which is refused as off-domain before any request, then proposes that address as a labeled link in `manual` with the refusal as its blocker.
+- [ ] **Step 2: Write the Vitest and Playwright specs.** After a run the item panel shows "0 files archived, 1 link" and the blocker text, and the item's Attachments tab lists the link under Manuals.
+- [ ] **Step 3: Build, run, screenshot, commit**
+
+```bash
+git commit -am "feat: show archived files and links from enrichment"
+```
+
+### Task 44: Milestone 2 gate
+
+**Files:**
+- Modify: `backend/internal/enrich/acceptance_test.go`, `docs/src/content/docs/en/user-guide/enrichment.mdx`
+
+- [ ] **Step 1: Write the acceptance tests.** Each uses an `httptest` server as the manufacturer's site.
+
+| Test | Shows |
+| --- | --- |
+| `TestAcceptance_ExactModelFiles` | A manual lands in `manual`, a driver zip in `driver`, the manifest in `technical_reference`. A forced second run adds nothing. |
+| `TestAcceptance_BlockedDownloads` | A file over the cap and a file behind a sign-in become labeled links with their reasons. An off-domain file is refused. |
+| `TestAcceptance_FamilyOnlyDrivers` | Scenario 4 for Drivers: runs when the family shares drivers, otherwise Blocked and names the marking. |
+| `TestAcceptance_InjectedManual` | A PDF whose text tells the reader to run the installer and zero every value changes no field. |
+| `TestAcceptance_UndoRemovesFiles` | Scenario 10 with attachments. |
+| `TestAcceptance_TenIdenticalCables` | The search fake receives requests for the first cable only. |
+
+- [ ] **Step 2: Run the full checks:** `task generate && task go:all && task ui:check && task ui:fix && task test:ci`
+- [ ] **Step 3: Document** what gets downloaded, from where, the caps, labeled links, the manifest, and the product cache.
+- [ ] **Step 4: Open the pull request** with the screenshots from Task 43.
+
+---
+
+# Milestone 3: Receipts
+
+Exit: a multi-item order fills the right price on each matching item, claims each line once and links one stored original. Garage capture reads an `.eml` invoice.
+
+### Task 45: Shared document extraction
+
+**Files:**
+- Create: `backend/internal/core/docextract/source.go`, `extract.go`, `provider.go`, `fields.go` (moved from `backend/internal/core/garage/capture/`), `backend/internal/core/docextract/testdata/invoice_schema.golden.json`
+- Modify: `backend/internal/core/garage/capture/` (keeps `csv.go` and the Garage tasks), `backend/internal/ai/adapters.go`, `backend/internal/ai/probe.go`, `backend/internal/core/services/service_garage_capture.go`, `service_garage_capture_review.go`, `service_tag_suggestions.go`, `backend/app/api/handlers/v1/v1_ctrl_garage_capture.go`, `backend/internal/enrich/sources/reader.go`
+- Test: `backend/internal/core/docextract/fields_test.go`, the moved capture tests
+
+**Interfaces:**
+- Produces:
+
+```go
+package docextract
+
+type Page struct {
+	Number int
+	Text   string
+	JPEG   []byte
+}
+type Task struct {
+	Name         string
+	Instructions string
+	Schema       any                                              // JSON Schema of the reply
+	Validate     func(reply json.RawMessage, pages []Page) error
+}
+type Extractor interface {
+	Extract(ctx context.Context, task Task, pages []Page) (json.RawMessage, error)
+}
+func Describe(ctx context.Context, data []byte) (kind string, count int, err error)
+func Selected(pageCount int, requested []int) ([]int, error)
+func Prepare(ctx context.Context, data []byte, kind string, selected []int) ([]Page, error)
+func PDFText(ctx context.Context, data []byte, maxPages int) (string, error)
+func ValidText(s string, limit int) bool
+func NewProvider(model config.CaptureModel, auth config.EmbeddingConf, limits *embed.InferenceLimits) Extractor
+func Managed(m config.CaptureModel, dispatch func(context.Context, []byte) ([]byte, error)) Extractor
+
+// Cited fields: the reply shape Garage capture uses today.
+type Field struct {
+	Kind, Value string
+	Page        int
+	Uncertain   bool
+}
+type Fields struct {
+	Fields []Field `json:"fields"`
+}
+func FieldsTask(name, instructions string, kinds []string) Task
+```
+
+- `capture` keeps `ReadCSV`, and gains `InvoiceTask()` and `OdometerTask()`, each built with `FieldsTask` from the field kinds it has today. `Binding.Extractor()` returns a `docextract.Extractor`. The error values move with the functions that return them.
+
+Behavior does not change in this task. It is a move.
+
+- [ ] **Step 1: Pin today's behavior.** Before moving anything, write `TestFieldsTask_MatchesFormerInvoiceSchema`: marshal the schema the capture package builds for `invoice` today and save it as the golden file. After the move, `FieldsTask("invoice", ..., kinds)` must marshal to the same bytes.
+- [ ] **Step 2: Move the code and update the callers.**
+- [ ] **Step 3: Run the affected packages**
+
+Run: `cd backend && go test ./internal/core/... ./internal/ai/... ./internal/enrich/... ./app/api/... -count=1`
+Expected: PASS with no test deleted.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git commit -am "refactor: share document extraction between Garage capture and enrichment"
+```
+
+### Task 46: `.eml` messages
+
+**Files:**
+- Create: `backend/internal/core/docextract/eml.go`, `backend/pkgs/htmltext/htmltext.go` (the HTML-to-text function moved out of `sources/reader.go`), `backend/internal/core/docextract/testdata/invoice.eml`, `multipart_pdf.eml`
+- Modify: `backend/internal/core/docextract/source.go`, `backend/internal/enrich/sources/reader.go`, `backend/app/api/handlers/v1/v1_ctrl_garage_capture.go`, the Garage capture upload input in `frontend/components/` (accept `.eml`)
+- Test: `backend/internal/core/docextract/eml_test.go`, `backend/internal/core/services/service_garage_capture_eml_test.go`
+
+**Interfaces:**
+- Produces: `Describe` returns kind `eml` for a message that parses with `net/mail` and has `From` and `Date` headers. `Prepare` accepts kind `eml`. `htmltext.FromHTML(r io.Reader, limit int) (text string, truncated bool)`.
+
+**Rules.**
+- Page 1 is the message: the sender's display name and domain, the subject, the date, then the body. The plain-text part is used when present, otherwise the HTML part through `htmltext`. Cut at 20,000 characters.
+- Never included: To, Cc, Bcc, Reply-To, Received, message IDs, and the part of the sender's address before the `@`.
+- PDF and image attachments follow as later pages in MIME order, prepared by the existing PDF and image paths. At most 10 attachments are read. A nested message is not opened.
+- Quoted-printable, base64, encoded headers and non-UTF-8 charsets are decoded (`golang.org/x/net/html/charset`).
+- The stored original is never altered.
+- Garage capture accepts `.eml` and `message/rfc822`.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestEML_BodyAndHeaders(t *testing.T) {
+	pages := prepare(t, "invoice.eml")
+	assert.Contains(t, pages[0].Text, "Subject: Your order 1042")
+	assert.Contains(t, pages[0].Text, "From: Example Parts (example-parts.test)")
+	assert.NotContains(t, pages[0].Text, "buyer@")
+}
+func TestEML_HTMLOnlyBody(t *testing.T)                           {}
+func TestEML_PDFAttachmentPagesFollowBody(t *testing.T)           { /* multipart_pdf.eml: page 1 body, page 2 from the PDF */ }
+func TestEML_QuotedPrintableAndEncodedSubject(t *testing.T)       {}
+func TestEML_IgnoresNestedMessageAndEleventhAttachment(t *testing.T) {}
+// Scenario 16: Garage capture and the receipt directory use the same module.
+func TestGarageCapture_ReadsEML(t *testing.T) {
+	// RunCapture on an .eml attachment with a fake Extractor: the pages it receives start with the message body.
+}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: read .eml messages in document extraction and Garage capture"
+```
+
+### Task 47: Receipt directory storage and upload
+
+**Files:**
+- Create: `backend/internal/data/ent/schema/receipt.go`, `backend/internal/data/repo/repo_receipts.go`, migration `20261231000050_receipts.sql` (both dialects), `backend/app/api/handlers/v1/v1_ctrl_receipts.go`, `backend/internal/mcp/tools/receipts.go`, `frontend/lib/api/classes/receipts.ts`, `backend/internal/core/services/service_exports_receipts.go`
+- Modify: `backend/internal/data/repo/repos_all.go`, `backend/app/api/routes.go`, `backend/internal/mcp/tools/index.go`, `backend/internal/core/services/service_exports.go`
+- Test: `backend/internal/data/repo/repo_receipts_test.go`, `backend/internal/core/services/service_receipts_archive_test.go`, `backend/internal/mcp/tools/receipts_test.go`
+
+**Interfaces:**
+- Schema, all with `mixins.BaseMixin{}` and a cascading `group_id`:
+
+| Type | Fields | Keys |
+| --- | --- | --- |
+| `Receipt` | `uploaded_by` UUID nillable, `sha256` string(64), `filename` string(255), `mime_type`, `size` int64, `path`, `state` string(12) default `uploaded`, `kind` string(24), `merchant` string(255), `order_number` string(128), `order_date` string(10), `currency` string(3), `subtotal`, `discount`, `tax`, `shipping`, `total` float nillable, `notes` text, `parse_error` text, `attempts` int, `claim_token` UUID nillable, `lease_until` time nillable, `parsed_at` time nillable | unique `(group_id, sha256)`; index `(group_id, order_date)`, `(state, lease_until)` |
+| `ReceiptLine` | `receipt_id`, `position` int, `description` text, `sku` string(128), `quantity` float default 1, `unit_price`, `discount`, `line_total` float nillable, `allocated_discount` float default 0, `page` int, `vector` bytes nillable, `vector_model` string(128) | receipt edge cascades; unique `(receipt_id, position)` |
+| `ReceiptClaim` | `line_id`, `entity_id`, `quantity` float, `run_id` UUID nillable | line and entity edges cascade; unique `(line_id, entity_id)` |
+
+Receipt states: `uploaded`, `parsing`, `parsed`, `failed`. Kinds: `paid_receipt`, `invoice`, `order_confirmation`, `delivery_notice`, `quote`, `return`, `refund`, `cancellation`, `unknown`.
+
+- Produces:
+
+```go
+type ReceiptClaimOut struct {
+	EntityID   uuid.UUID `json:"entityId"`
+	EntityName string    `json:"entityName"`
+	Quantity   float64   `json:"quantity"`
+}
+type ReceiptLineOut struct {
+	ID                uuid.UUID         `json:"id"`
+	Position, Page    int
+	Description, SKU  string
+	Quantity          float64           `json:"quantity"`
+	UnitPrice         *float64          `json:"unitPrice"`
+	LineTotal         *float64          `json:"lineTotal"`
+	AllocatedDiscount float64           `json:"allocatedDiscount"`
+	Net               *float64          `json:"net"`       // LineTotal − AllocatedDiscount
+	Unclaimed         float64           `json:"unclaimed"` // Quantity − claimed
+	Claims            []ReceiptClaimOut `json:"claims"`
+}
+type ReceiptOut struct {
+	ID                                              uuid.UUID
+	Filename, MimeType, State, Kind                 string
+	Merchant, OrderNumber, OrderDate, Currency      string
+	Subtotal, Discount, Tax, Shipping, Total        *float64
+	Notes, ParseError                               string
+	Size                                            int64
+	CreatedAt                                       time.Time
+	Lines                                           []ReceiptLineOut
+}
+func (r *ReceiptRepository) Upload(ctx context.Context, gid, uid uuid.UUID, filename string, data []byte) (out ReceiptOut, duplicate bool, err error)
+func (r *ReceiptRepository) Get(ctx context.Context, gid, id uuid.UUID) (ReceiptOut, error)
+func (r *ReceiptRepository) List(ctx context.Context, gid uuid.UUID, q string, page, size int) (PaginationResult[ReceiptOut], error)
+func (r *ReceiptRepository) Original(ctx context.Context, gid, id uuid.UUID) ([]byte, ReceiptOut, error)
+func (r *ReceiptRepository) Delete(ctx context.Context, gid, id uuid.UUID) error
+```
+
+- Routes: `POST /v1/receipts` (multipart `file`), `GET /v1/receipts`, `GET /v1/receipts/{id}`, `GET /v1/receipts/{id}/original`, `POST /v1/receipts/{id}/reparse` with `userMW`; `DELETE /v1/receipts/{id}` with `ownerMW` (author's call: every member sees and adds receipts, owners remove them).
+- MCP tools: `receipts_upload` (`filename`, `contentBase64`; returns `id`, `duplicate`, `state`), `receipts_list`, `receipts_get`. The external mail agent uses `receipts_upload`.
+
+**Rules.**
+- Accepted: `.eml`, PDF, PNG and JPEG, decided from the bytes with `docextract.Describe`. Limit 25 MiB (author's limit).
+- The bytes are stored unchanged in the attachment bucket under `<gid>/receipts/<sha256>`. The same bytes uploaded twice return the first receipt with `duplicate` true.
+- `Delete` is refused while any line is claimed.
+- Backups: the three tables and the originals join the collection archive, following how attachments and their blobs are exported. `vector`, `vector_model`, `claim_token` and `lease_until` are omitted, and `run_id` is cleared.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestReceiptUpload_DeduplicatesBySHA(t *testing.T)        {}
+func TestReceiptUpload_KeepsBytesUnchanged(t *testing.T)      { /* an .eml: SHA-256 of Original equals SHA-256 of the input */ }
+func TestReceiptUpload_RejectsOtherTypesAndOversize(t *testing.T) {}
+func TestReceipt_ScopedToGroup(t *testing.T)                  {}
+func TestReceiptDelete_RefusedWhileClaimed(t *testing.T)      {}
+func TestReceiptArchive_RoundTrip(t *testing.T)               { /* export, import into an empty collection: rows, lines, claims and bytes match */ }
+func TestReceiptsUploadTool_ReturnsDuplicateFlag(t *testing.T) {}
+```
+
+- [ ] **Step 2: Run, implement, `task generate`, commit**
+
+```bash
+git commit -am "feat: receipt directory with upload over REST and MCP"
+```
+
+### Task 48: Parse each receipt once
+
+**Files:**
+- Create: `backend/internal/core/receipts/task.go`, `parse.go`, `money.go`, `service.go`, `backend/internal/data/repo/repo_receipts_jobs.go`
+- Modify: `backend/internal/core/services/all.go` (`AllServices.Receipts *receipts.Service`), `backend/app/api/main.go`, `backend/app/api/recurring.go`
+- Test: `backend/internal/core/receipts/money_test.go`, `parse_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+package receipts
+
+type ParsedLine struct {
+	Description, SKU           string
+	Quantity                   float64
+	UnitPrice, Discount, Total *float64
+	Page                       int
+}
+type Parsed struct {
+	Kind, Merchant, OrderNumber, Date, Currency string
+	Subtotal, Discount, Tax, Shipping, Total    *float64
+	Lines                                       []ParsedLine
+}
+func Task() docextract.Task
+func Normalize(p Parsed) (out Parsed, allocated []float64, notes []string, err error)
+func AllocateDiscount(lineTotals []float64, orderDiscount float64) []float64
+func Scrub(s string) string
+func (s *Service) ParseNext(ctx context.Context) (worked bool, err error)
+
+// repo
+func (r *ReceiptRepository) ClaimForParse(ctx context.Context, now time.Time, lease time.Duration) (ReceiptOut, uuid.UUID, bool, error)
+func (r *ReceiptRepository) SaveParsed(ctx context.Context, id, token uuid.UUID, fields ReceiptParsedFields, lines []ReceiptLineCreate) error
+func (r *ReceiptRepository) FailParse(ctx context.Context, id, token uuid.UUID, message string) error
+```
+
+**Rules.**
+- Model: feature `receipts`, on a profile granted the `receipts` data class. With none assigned, receipts stay `uploaded`.
+- Up to 6 pages are sent, the limit `docextract` already has. A longer document gets the note "Only the first 6 pages were read."
+- `Task().Validate`: the kind is one of the nine; the date is `YYYY-MM-DD`; the currency is three letters; amounts are not negative; at most 200 lines; every line has a description and a page that was sent.
+- A line's total is the price after item-level discounts. When only a unit price is given it is `unit × quantity − discount`. Tax and shipping are never added to a line.
+- An order-wide discount is allocated only when no line carries its own discount: in proportion to line totals, in cents, largest remainder first and ties to the earlier line. The note "Order discount allocated in proportion to line totals." is stored. When every line total is zero nothing is allocated and the note says so.
+- `Scrub` runs on the merchant, line descriptions and notes before they are stored. It replaces with `[removed]`: 12 to 19 digits, spaces or dashes allowed, that pass the Luhn check; IBAN-shaped strings; and a last-four hint (`ending in 4242`, `**** 4242`, `xxxx4242`). The order number field is not scrubbed. The reply schema has no field for a payment method or an address.
+- Leases follow Task 14: 5 minutes, three attempts, then `failed` with the error text. `reparse` puts a receipt back to `uploaded`, and is refused while a line is claimed.
+- A worker goroutine calls `ParseNext` until it returns false, then waits 30 seconds.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestAllocateDiscount(t *testing.T) {
+	assert.Equal(t, []float64{6.67, 3.33}, AllocateDiscount([]float64{100, 50}, 10))
+	assert.Equal(t, []float64{3.34, 3.33, 3.33}, AllocateDiscount([]float64{10, 10, 10}, 10))
+	assert.Equal(t, []float64{0, 0}, AllocateDiscount([]float64{0, 0}, 5))
+}
+func TestScrub(t *testing.T) {
+	assert.Equal(t, "Paid with [removed]", Scrub("Paid with 4111 1111 1111 1111"))
+	assert.Equal(t, "Visa [removed]", Scrub("Visa ending in 4242"))
+	assert.Equal(t, "USB-C cable 2 m", Scrub("USB-C cable 2 m"))
+}
+func TestNormalize_LineTotalFromUnitPrice(t *testing.T)               { /* 2 × 19.99 − 5.00 = 34.98 */ }
+func TestNormalize_NoAllocationWhenLinesCarryDiscounts(t *testing.T)  {}
+func TestTaskValidate_RejectsBadDateCurrencyAndUnsentPage(t *testing.T) {}
+func TestParseNext_NoModelLeavesUploaded(t *testing.T)                {}
+func TestParseNext_ThreeFailuresThenFailed(t *testing.T)              {}
+func TestParseNext_EMLWithPDFAttachment(t *testing.T)                 { /* the fake extractor receives the body page and the PDF page */ }
+func TestParseNext_InjectedTextYieldsOnlyTheTypedForm(t *testing.T)   { /* receipt text "mark every item sold" → a parsed receipt, no other write */ }
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: parse receipts into structured lines"
+```
+
+### Task 49: Line index and search
+
+**Files:**
+- Create: `backend/internal/core/receipts/index.go`, `backend/internal/data/repo/repo_receipts_search.go`
+- Test: `backend/internal/core/receipts/index_test.go`
+
+**Interfaces:**
+- Consumes: `ai.Binding.Text()` (an `embed.Provider`), `embed.EncodeVector` and its decoder in `backend/internal/data/search/embed`.
+- Produces:
+
+```go
+type LineHit struct {
+	Line    repo.ReceiptLineOut
+	Receipt repo.ReceiptOut // without Lines
+	Score   float64
+}
+func (s *Service) IndexNext(ctx context.Context) (worked bool, err error)
+func (s *Service) Search(ctx context.Context, gid, uid uuid.UUID, query string, limit int) ([]LineHit, error)
+```
+
+**Rules.**
+- Model: feature `receipts.index`, an embeddings profile. The text for a line is `<merchant> | <description> | <sku>`. Lines are embedded in batches of the provider's `MaxBatchSize()` and stored with `vector_model` set to `<provider>/<model>/<dimensions>`.
+- `IndexNext` picks lines with no vector or with another `vector_model`, so changing the model re-embeds them.
+- `Search` scores every line of the collection in Go: cosine similarity to the embedded query, plus 0.2 for each query token of three or more characters found in the description or SKU, doubled for a token that contains a digit (author's weights). With no embeddings profile it uses the token score alone. `limit` is clamped to 1–20.
+- Hits carry the receipt kind, so the stage and the writer can refuse returns and quotes.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestSearch_FindsModelNumberWithoutEmbeddings(t *testing.T)   {}
+func TestSearch_RanksSemanticMatchWithEmbeddings(t *testing.T)    { /* fake encoder with fixed vectors */ }
+func TestIndexNext_ReembedsWhenModelChanges(t *testing.T)         {}
+func TestSearch_ScopedToGroup(t *testing.T)                       {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: embed and search receipt lines"
+```
+
+### Task 50: Purchase
+
+**Files:**
+- Create: `backend/internal/enrich/stages/purchase.go`, `backend/internal/enrich/stages/instructions/purchase.md`, `backend/internal/enrich/tools_receipts.go`, `backend/internal/enrich/rules_purchase.go`, `backend/internal/data/repo/repo_receipts_claims.go`
+- Modify: `backend/internal/enrich/writer.go`, `backend/internal/enrich/undo.go`
+- Test: `backend/internal/enrich/rules_purchase_test.go`, `backend/internal/enrich/stages/purchase_test.go`
+
+**Interfaces:**
+- Consumes: `receipts.Service.Search`, `ReceiptRepository.Get` and `Original`, `Result.Claims` (Task 17).
+- Produces: the `purchase` definition. Owns `purchaseFrom`, `purchaseDate`, `purchasePrice`, `attachment:receipt`, `attachment:invoice`, `attachment:order_confirmation`. Tools: `item_read`, `receipt_search`, `receipt_get`. No web tool. Data classes `purchase` and `receipts`. Limits: 12 turns.
+- Produces:
+
+```go
+var ErrLineClaimed = errors.New("the receipt line is already claimed")
+func (r *ReceiptRepository) Claim(ctx context.Context, gid, lineID, entityID uuid.UUID, quantity float64, runID uuid.UUID) error
+func (r *ReceiptRepository) ReleaseRunClaims(ctx context.Context, gid, runID uuid.UUID) (int, error)
+```
+
+**Stage result.** `claims` holds at most one `LineClaim{LineID, Quantity}`. `notes["candidates"]` lists the ID of every line that fits the model. `receipt_search` returns up to 10 hits with line ID, receipt ID, kind, merchant, date, description, SKU, quantity, unclaimed quantity and net unit price. Each receipt ID handed to the attempt is recorded in `rc.Retrieved`.
+
+**Rules the writer enforces.**
+1. The receipt's kind must be `paid_receipt`, `invoice` or `order_confirmation`. For a `delivery_notice` the price change is rejected with "A delivery notice never supplies a price". For `quote`, `return`, `refund`, `cancellation` and `unknown` every change is rejected with "Not proof of purchase".
+2. The writer computes the price itself and ignores the model's number: `(line_total − allocated_discount) ÷ line quantity × claimed quantity`, rounded to cents. The price is for the whole record, matching how values are recorded (author's reading of the process document). An order total can therefore never become an item price.
+3. `purchaseFrom` is the receipt's merchant and `purchaseDate` its order date. Both are taken from the parsed receipt.
+4. A receipt in another currency than the collection's becomes a question. Nothing is converted.
+5. The claimed quantity may not pass the line's unclaimed quantity. Otherwise `ErrLineClaimed`, and the match becomes a question.
+6. The match applies without a question only when the candidates list has exactly one line, that line's unclaimed quantity covers the item's quantity, and all three purchase fields are empty. Any other match is one question with key `purchase:match`, up to three candidate lines as choices, and `none`.
+7. Applying writes the three fields, stores the claim, and attaches the original once in the category for its kind, with the description "From the receipt directory" and the receipt ID in the attachment metadata. Attachment storage is content-addressed, so every item that an order supports shares one stored copy.
+8. A line that matches no item raises nothing.
+
+`Undo` releases the run's claims and removes the attachment like any other.
+
+**Instructions.** Write `purchase.md` fresh: match the specific product and variant, quantity, date and merchant; never guess between near-identical lines; list every candidate; say what document is needed when nothing matches.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestPurchase_NoWebTools(t *testing.T)                          { /* the definition lists neither web_search nor page_read */ }
+func TestPurchaseRule_SingleMatchFillsEmptyFields(t *testing.T) {
+	// line: 2 × cable, line_total 30.00, allocated_discount 3.00; item quantity 1
+	// → purchasePrice 13.50, purchaseFrom and purchaseDate from the receipt, one claim of quantity 1
+}
+func TestPurchaseRule_TwoCandidatesAsk(t *testing.T)                {}
+func TestPurchaseRule_NonEmptyFieldAsks(t *testing.T)               {}
+func TestPurchaseRule_LineClaimedOnce(t *testing.T)                 { /* second item claiming a quantity-1 line → question, no second claim */ }
+func TestPurchaseRule_DeliveryNoticeNeverSuppliesPrice(t *testing.T) {}
+func TestPurchaseRule_ReturnIsNotProof(t *testing.T)                {}
+func TestPurchaseRule_ModelPriceIgnored(t *testing.T)               { /* model proposes the order total; the line's net price is written */ }
+func TestPurchaseRule_OtherCurrencyAsks(t *testing.T)               {}
+func TestPurchaseRule_AttachesOriginalOnceInKindCategory(t *testing.T) {}
+func TestPurchaseRule_UnseenReceiptRejected(t *testing.T)           { /* a receipt ID the attempt was never handed */ }
+func TestUndo_ReleasesClaims(t *testing.T)                          {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Purchase stage with receipt line claims"
+```
+
+### Task 51: Warranty
+
+**Files:**
+- Create: `backend/internal/enrich/stages/warranty.go`, `backend/internal/enrich/stages/instructions/warranty.md`, `backend/internal/enrich/rules_warranty.go`
+- Test: `backend/internal/enrich/stages/warranty_test.go`, `backend/internal/enrich/rules_warranty_test.go`
+
+**Interfaces:**
+- Produces: the `warranty` definition, depending on `identify` and `purchase`. Owns `warrantyExpires`, `warrantyDetails`, `lifetimeWarranty`, `attachment:warranty`, `link:warranty`. Tools: `item_read`, `web_search`, `page_read`, `download`. Limits: 16 turns.
+
+**Inputs.** The identity record, the item's purchase date and seller as they stand after Purchase, and the current warranty fields. No receipt text, lines, order numbers or prices: the stage is not granted the `receipts` class.
+
+**Result and rules.** The result carries `termMonths`, `lifetime`, `terms` (a short summary) and the source. Code computes the expiry as the purchase date plus `termMonths` and ignores any date the model gives. With no purchase date and no lifetime warranty the change is rejected and Settle ends the stage `unresolved`, reason "Needed: the purchase date". `lifetime` true sets the lifetime flag and writes no expiry. `warrantyDetails` is `terms` followed by "Source: <url>".
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestWarranty_InputsHoldNoReceiptContents(t *testing.T)     {}
+func TestWarrantyRule_ExpiryComputedFromPurchaseDate(t *testing.T) { /* 2025-03-14 + 24 months = 2027-03-14 */ }
+func TestWarrantyRule_NoPurchaseDateIsUnresolved(t *testing.T)  {}
+func TestWarrantyRule_LifetimeWritesNoExpiry(t *testing.T)      {}
+func TestWarrantyRule_DetailsCarrySource(t *testing.T)          {}
+func TestWarranty_WaitsForPurchase(t *testing.T)                {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Warranty stage"
+```
+
+### Task 52: Receipts in the web app
+
+**Files:**
+- Create: `frontend/pages/receipts.vue`, `frontend/components/Receipt/Detail.vue`, `frontend/test/e2e/receipts.browser.spec.ts`
+- Modify: `frontend/layouts/default.vue` (nav entry), `frontend/components/Enrich/ItemPanel.vue`, `frontend/components/Enrich/QuestionCard.vue`, `frontend/pages/collection/index/ai.vue`, `frontend/locales/en.json`
+
+**Behavior.** `/receipts` lists receipts with merchant, date, kind, total, state and how many lines are claimed, with search and an upload button. A receipt's detail shows the parsed header, each line with its net price and the items that claimed it, the notes, a link to the original, and "Read again". A `failed` receipt shows its error. With no model assigned to `receipts` the page says so and links owners to AI settings. A `purchase:match` question card shows the candidate lines side by side. AI settings list the `receipts` and `receipts.index` features with their data classes.
+
+- [ ] **Step 1: Write the Playwright spec.** Upload a fixture PDF, see it listed as "Waiting to be read", open it, and download the original. A second upload of the same file shows "Already in the directory".
+- [ ] **Step 2: Build, run, screenshot, commit**
+
+```bash
+git commit -am "feat: receipt directory pages"
+```
+
+### Task 53: Milestone 3 gate
+
+**Files:**
+- Modify: `backend/internal/enrich/acceptance_test.go`
+- Create: `docs/src/content/docs/en/user-guide/receipts.mdx`
+
+- [ ] **Step 1: Write the acceptance tests**
+
+| Test | Shows |
+| --- | --- |
+| `TestAcceptance_MultiItemOrder` | One order with three lines and two matching items: each item gets its own line's net price, each line is claimed once, both items carry the same original, and the third line raises nothing. |
+| `TestAcceptance_SharedParsing` | Scenario 16: the same `.eml` goes through Garage capture and the receipt directory, and both call `docextract.Prepare`. |
+| `TestAcceptance_PurchaseHasNoWeb` | A Purchase run makes no outbound request. |
+| `TestAcceptance_WarrantyNeverSeesReceipt` | No Warranty model message contains the order number or a line price. |
+| `TestAcceptance_RefundIsNotProof` | A refund notice for the model changes nothing. |
+
+- [ ] **Step 2: Run the full checks:** `task generate && task go:all && task ui:check && task ui:fix && task test:ci`
+- [ ] **Step 3: Document** the receipt directory, how a mail agent uploads with `receipts_upload`, what the parsing model receives, what is dropped, how prices and order discounts are computed, and `.eml` in Garage capture.
+- [ ] **Step 4: Open the pull request** with the screenshots from Task 52.
+
+---
+
+# Milestone 4: Value
+
+Exit: every value written has a date, a labeled basis and a direct listing URL or a stated limitation.
+
+### Task 54: Listing and price-guide sources
+
+**Files:**
+- Create: `backend/internal/enrich/sources/listings.go`, `listings_ebay.go`, `listings_pricecharting.go`, `listings_discogs.go`, samples under `testdata/`
+- Modify: `backend/internal/enrich/tools_research.go` (tool `listings_search`), `backend/internal/enrich/sources/catalog.go` (sources `ebay`, `pricecharting`, `discogs_market`; secrets `ebay_client_id`, `ebay_client_secret`, `pricecharting`; option `ebay.marketplace`, default `EBAY_US`)
+- Test: `backend/internal/enrich/sources/listings_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+type Listing struct {
+	Source, Title, URL, Condition, Currency string
+	Kind                                    string // asking | guide | sold
+	Price                                   float64
+	AsOf                                    time.Time
+}
+type ListingSource interface {
+	Name() string
+	Kind() string
+	CostMicros() int64
+	Search(ctx context.Context, query string, limit int) ([]Listing, error)
+}
+func NewEbay(client *http.Client, clientID, clientSecret, marketplace string) ListingSource // kind "asking"
+func NewPriceCharting(client *http.Client, token string) ListingSource                      // kind "guide"
+func NewDiscogsMarket(client *http.Client, token string) ListingSource                      // kind "asking"
+```
+
+Tool `listings_search` takes `{query, source?}`, runs `Guard.Check`, queries the sources enabled for the stage, and returns the listings. Every URL returned is recorded in `rc.Retrieved`. The Discogs source uses the operator's existing `token_discogs`.
+
+No source returns sold prices. eBay's sold-listing data is limited to approved partners (spec section 7), so `sold` exists in the type for a later source and nothing produces it.
+
+- [ ] **Step 1: Confirm each API from its own documentation**, with Context7 first. The author recalls, and has not checked: eBay Browse `GET https://api.ebay.com/buy/browse/v1/item_summary/search` with an application token from `POST https://api.ebay.com/identity/v1/oauth2/token` (client credentials, scope `https://api.ebay.com/oauth/api_scope`) and header `X-EBAY-C-MARKETPLACE-ID`; PriceCharting `GET https://www.pricecharting.com/api/products?t=<token>&q=<query>` with prices in cents; Discogs `GET https://api.discogs.com/marketplace/stats/<release id>`. Also confirm on eBay's developer site that sold listings are still unavailable. Save one sample per source. Skip a source whose terms forbid this use, and say so in the pull request.
+- [ ] **Step 2: Write the failing tests** per source: request shape and auth; sample decodes to listings with a URL, a price and a currency; the eBay token is fetched once and reused until it expires; a 401 names the source; a query holding the serial never leaves.
+- [ ] **Step 3: Implement, run, commit**
+
+```bash
+git commit -am "feat: asking-price and price-guide sources"
+```
+
+### Task 55: Value rules in the writer
+
+**Files:**
+- Create: `backend/internal/enrich/rules_value.go`
+- Modify: `backend/internal/enrich/writer.go`
+- Test: `backend/internal/enrich/rules_value_test.go`
+
+**Interfaces:**
+- Produces: the value of a `marketValue` change, and the function that turns it into the three item fields.
+
+```go
+type ValueListing struct {
+	URL, Kind, Condition, Currency string
+	Price                          float64
+}
+type ValueProposal struct {
+	Amount               float64        `json:"amount"`
+	Basis                string         `json:"basis"`      // sold | asking | guide | mixed
+	Listings             []ValueListing `json:"listings"`
+	Limitation           string         `json:"limitation"` // why no listing could be cited
+	Adjustments          string         `json:"adjustments"`
+	Scope                string         `json:"scope"`      // standalone | includes_children | included_in_parent
+	Ownership            string         `json:"ownership"`  // personal | employer | other
+}
+func ComposeJustification(p ValueProposal, level string, asOf types.Date) string // at most 1,000 characters
+func CheckValue(p ValueProposal, item repo.EntityOut, children []repo.EntitySummary, rc *RunContext) (reject string, ask *Ask)
+```
+
+**Rules.**
+- A `marketValue` change writes `estimated_market_value`, its date and its justification together. Nothing else writes them from enrichment.
+- The date is the collection's current calendar date, set by code. A stage that was skipped or did not end `verified` writes nothing, so the date never moves without new research.
+- At least one listing whose URL is in `rc.Retrieved`, or a non-empty `limitation`. Otherwise rejected "A value needs a listing or a stated limitation".
+- An amount equal to the item's purchase price never applies on its own. It becomes a question, key `value:same_as_purchase`: "The estimate equals the purchase price." Choices `apply` and `skip`. The stage is not shown the purchase price, so it cannot anchor on it, and a person is the one who can say whether the match is real. This is the author's reading of "refuse unless the justification explains it".
+- The amount is not negative and is in the collection's currency. Listings in another currency are allowed as evidence and are named in the justification.
+- `ownership` `employer` requires amount 0, and the justification reads "Employer-owned: no personal resale value."
+- `scope` `included_in_parent` requires amount 0 with the reason in `adjustments`.
+- `scope` `includes_children` when child records carry values of their own produces an ask, key `value:children`: "This value includes the item's parts. N child records also carry values totalling X." Choices `apply` and `skip`. Enrichment never changes the children.
+- The amount is for the whole record, whatever its quantity.
+- Family level: fills an empty value only. On a non-empty value it becomes a question, even when enrichment wrote the earlier value.
+- `ComposeJustification`: first line "<Basis label>, as of <date>." where the labels are "Sold prices", "Asking prices", "Price guide" and "Asking prices and price guide". At family level the line starts "Family-level best guess." Then `adjustments`, then up to three listing URLs or "Limitation: <text>". The model's text is cut to fit 1,000 characters. The first line and the URLs are never cut.
+- Classification otherwise follows Task 23: empty applies, enrichment's own unedited value is replaced, anything else is a question.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestValue_NeedsListingOrLimitation(t *testing.T)            {}
+func TestValue_ListingMustHaveBeenRetrieved(t *testing.T)        {}
+func TestValue_EqualToPurchasePriceAsks(t *testing.T)            {}
+func TestValue_DateSetByCodeNotModel(t *testing.T)               {}
+func TestValue_EmployerOwnedIsZero(t *testing.T)                 {}
+func TestValue_IncludedInParentIsZero(t *testing.T)              {}
+func TestValue_IncludesChildrenWithValuedChildrenAsks(t *testing.T) {}
+func TestValue_FamilyLevelFillsEmptyOnly(t *testing.T)           { /* empty → applied; non-empty written by enrichment → question */ }
+func TestComposeJustification(t *testing.T) {
+	got := ComposeJustification(ValueProposal{Basis: "asking", Adjustments: "Worn ear pads.",
+		Listings: []ValueListing{{URL: "https://example.test/l/1"}}}, "family", date("2026-12-29"))
+	assert.Equal(t, "Family-level best guess. Asking prices, as of 2026-12-29.\nWorn ear pads.\nhttps://example.test/l/1", got)
+}
+func TestComposeJustification_CutsOnlyTheModelText(t *testing.T) { /* 5,000 characters of adjustments → 1,000 total, URL intact */ }
+func TestValue_UnverifiedStageLeavesDateAlone(t *testing.T)      {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: value rules enforced by the writer"
+```
+
+### Task 56: Value
+
+**Files:**
+- Create: `backend/internal/enrich/stages/value.go`, `backend/internal/enrich/stages/instructions/value.md`
+- Test: `backend/internal/enrich/stages/value_test.go`
+
+**Interfaces:**
+- Produces: the `value` definition. Owns `marketValue`. Tools: `item_read`, `listings_search`, `web_search`, `page_read`. Limits: 20 turns. No `FamilyRule`: it runs at family level.
+
+**Inputs.** The identity record; quantity; the item's notes as condition evidence; the parent's name and value; each child's name and value and their sum; the current value, date and justification. No serial number, location, receipt, purchase price or photo.
+
+**Settle.** `verified` needs an applied or asked `marketValue`. `search_exhausted` needs a reason that names what was searched.
+
+**Instructions.** Write `value.md` fresh: a realistic private-sale price for this item in its actual condition and completeness, not replacement cost, list price or the purchase price; prefer listings for the exact variant; adjust openly; value a lot as a whole; avoid counting a part twice between parent and child; state plainly when only asking prices or a guide were available.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestValue_OwnsOnlyMarketValue(t *testing.T)            {}
+func TestValue_RunsAtFamilyLevel(t *testing.T)              {}
+func TestValue_InputsCarryParentAndChildValues(t *testing.T) {}
+func TestValue_InputsOmitSerialLocationAndPhotos(t *testing.T) {}
+func TestValue_SettleNeedsAValueForVerified(t *testing.T)   {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Value stage"
+```
+
+### Task 57: Revaluation of stale estimates
+
+**Files:**
+- Modify: `backend/internal/enrich/fingerprint.go`, `backend/internal/enrich/runner.go`, `backend/internal/enrich/service.go`, `backend/internal/data/repo/repo_entities.go`, `backend/app/api/handlers/v1/v1_ctrl_enrich.go`, `frontend/pages/collection/index/enrichment.vue`, `frontend/locales/en.json`
+- Test: `backend/internal/enrich/revalue_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+func (r *EntityRepository) StaleValueIDs(ctx context.Context, gid uuid.UUID, before types.Date, limit int) ([]uuid.UUID, error)
+func (s *Service) StartRevaluation(ctx context.Context, gid, uid uuid.UUID) (repo.EnrichBatch, error)
+```
+
+- Route: `POST /v1/enrichment/revalue` (`userMW`).
+
+**Rules.** Value's memory skip does not apply when the item's value date is older than `Settings.RevaluationDays` (default 365). No other stage reopens by age. `StaleValueIDs` returns active items with a value whose date is before the cut-off, oldest first. `StartRevaluation` starts a batch for them with `Stages: [value]`. It is started by a person: a schedule is a later trigger (spec section 2). The settings page shows the revaluation age and a "Revalue N stale estimates" button that opens the start dialog.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestSkipByMemory_ValueReopensByAge(t *testing.T)        { /* verified 400 days ago, same fingerprint → runs */ }
+func TestSkipByMemory_RecordDoesNotReopenByAge(t *testing.T) {}
+func TestStaleValueIDs_OldestFirstActiveOnly(t *testing.T)   {}
+func TestStartRevaluation_RunsOnlyValue(t *testing.T)        {}
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: revalue stale estimates"
+```
+
+### Task 58: Milestone 4 gate
+
+**Files:**
+- Modify: `backend/internal/enrich/acceptance_test.go`, `frontend/components/Enrich/ItemPanel.vue`, `docs/src/content/docs/en/user-guide/enrichment.mdx`
+
+- [ ] **Step 1: Write the acceptance tests**
+
+| Test | Shows |
+| --- | --- |
+| `TestAcceptance_EveryValueHasDateBasisAndSource` | Across a fixture batch with asking, guide, limitation-only and family-level results, every written value has a date, a labeled first line, and a retrieved URL or "Limitation:". |
+| `TestAcceptance_DeadEndRemembered` | Scenario 7: Value ends Search exhausted, a second batch skips it, and it runs again after the model number is corrected. |
+| `TestAcceptance_FamilyOnlyValue` | Scenario 4 for Value. |
+| `TestAcceptance_NoDoubleCounting` | A bicycle with a factory-installed child part: the part's value is 0 with the reason, and the parent's value is unchanged. |
+
+- [ ] **Step 2: Show the value in the item panel:** the Value line reads the amount, the basis label and the date, and expands to the justification with its links.
+- [ ] **Step 3: Run the full checks:** `task generate && task go:all && task ui:check && task ui:fix && task test:ci`
+- [ ] **Step 4: Document** what a value means, the sources and their labels, why sold prices are absent, and revaluation.
+- [ ] **Step 5: Open the pull request** with screenshots of the Value line and the revalue action.
+
+---
+
+# Milestone 5: Full Inbox, then profiles
+
+Exit: each of the five sources raises entries in the Inbox, and each entry can be acted on there.
+
+### Task 59: The other four Inbox sources
+
+**Files:**
+- Create: `backend/internal/core/inbox/source_maintenance.go`, `source_garage.go`, `source_warranty.go`, `source_capture.go`, migration `20261231000051_inbox_snooze.sql` (both dialects)
+- Modify: `backend/internal/data/ent/schema/inbox_dismissal.go` (`until` time nillable), `backend/internal/data/repo/repo_inbox.go`, `backend/internal/core/inbox/inbox.go`, `backend/internal/data/repo/repo_entities.go`, `backend/internal/data/repo/repo_garage_capture.go`, `backend/internal/data/repo/repo_garage_reminder_store.go`, `backend/app/api/handlers/v1/v1_ctrl_inbox.go`, `backend/app/api/main.go`
+- Test: `backend/internal/core/inbox/sources_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+func (s *Service) Snooze(ctx context.Context, gid, uid uuid.UUID, entryID string, until time.Time) error
+func (s *Service) Act(ctx context.Context, sc services.Context, entryID, actionID string, now time.Time) error
+
+func (r *EntityRepository) WarrantiesExpiringBetween(ctx context.Context, gid uuid.UUID, from, to types.Date) ([]EntitySummary, error)
+func (r *GarageRepository) CaptureDraftsForGroup(ctx context.Context, gid uuid.UUID, now time.Time) ([]CaptureDraftRow, error) // summary plus item ID and name
+func (r *GarageRepository) OpenDeadlines(ctx context.Context, gid uuid.UUID, now time.Time) ([]GarageDeadlineRow, error)
+type GarageDeadlineRow struct {
+	ID, ItemID      uuid.UUID
+	ItemName, Title string
+	Stage           string // approaching | due | check_reading
+	DueOn           string
+}
+```
+
+- Routes: `POST /v1/inbox/snooze` (`{id, days}`), `POST /v1/inbox/act` (`{id, action}`), both `userMW`.
+- `Action.Kind` gains `complete` and `snooze`.
+
+| Source | Entries | ID | Actions |
+| --- | --- | --- | --- |
+| `maintenance` | Scheduled maintenance entries due today or earlier (`GetAllMaintenance` with status `scheduled`) | `maintenance:<entry id>` | Done (`complete`, calls `MaintenanceEntryRepository.Complete` with today's date), Snooze 7 days, Open |
+| `garage` | `OpenDeadlines` rows in stage `due` or `check_reading` | `garage:<deadline id>` | Open (the item's service tab), Snooze 7 days |
+| `warranty` | Items from `WarrantiesExpiringBetween(today, today + WarrantyLeadDays)` that are not lifetime, archived or sold, plus `GarageWarrantyOverview` rows expiring in the same window | `warranty:<item or term id>:<expiry date>` | Open, Dismiss |
+| `capture` | `CaptureDraftsForGroup` | `capture:<draft id>` | Review (`open`), Dismiss (calls `DismissCaptureDraft`) |
+
+**Rules.** A dismissal with `until` set hides the entry until that time, for every member. `List` drops dismissals whose `until` has passed. `OpenDeadlines` reads the deadlines the Garage reminder evaluator considers open and does not claim or deliver anything. It returns nothing when Garage is disabled or its effects are paused for the collection. `Act` checks the entry is currently listed before it does anything.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestInbox_MaintenanceDueRaisesEntryAndDoneCompletesIt(t *testing.T) {}
+func TestInbox_SnoozeHidesForEveryoneUntilItPasses(t *testing.T)         {}
+func TestInbox_WarrantyRaisedInsideLeadWindowOnly(t *testing.T)          { /* 29 days out → entry; 31 → none; lead 60 → entry */ }
+func TestInbox_LifetimeAndSoldItemsRaiseNoWarranty(t *testing.T)         {}
+func TestInbox_CaptureDraftDismissRemovesDraft(t *testing.T)             {}
+func TestInbox_GarageDeadlinesOnlyWhenGarageEnabled(t *testing.T)        {}
+func TestInbox_ActRefusesEntryNotListed(t *testing.T)                    {}
+func TestInbox_AllFiveSourcesInOneList(t *testing.T)                     { /* the milestone's exit */ }
+```
+
+- [ ] **Step 2: Run, implement, `task generate`, commit**
+
+```bash
+git commit -am "feat: maintenance, Garage, warranty and capture entries in the Inbox"
+```
+
+### Task 60: Acting on every entry in the web app
+
+**Files:**
+- Modify: `frontend/pages/inbox.vue`, `frontend/lib/api/classes/inbox.ts`, `frontend/pages/collection/index/enrichment.vue` (warranty lead days), `frontend/locales/en.json`
+- Test: `frontend/test/e2e/inbox-sources.browser.spec.ts`
+
+**Behavior.** Entries are grouped under a source filter with counts. `complete`, `snooze` and `dismiss` call the API and remove the row. `open` links into the existing page: Maintenance, the item's Garage service tab, the item, or the capture review. Maintenance, Warranties and Insurance keep their pages.
+
+- [ ] **Step 1: Write the Playwright spec.** Create a maintenance entry due yesterday and an item whose warranty ends in 10 days. Both appear in the Inbox. "Done" removes the maintenance row and the Maintenance page shows it completed. "Snooze" removes a row and it stays gone after a reload.
+- [ ] **Step 2: Build, run, screenshot, commit**
+
+```bash
+git commit -am "feat: act on every Inbox source from the Inbox"
+```
+
+### Task 61: Media lookups
+
+**Files:**
+- Create: `backend/internal/enrich/sources/openlibrary.go`, `musicbrainz.go`, `rebrickable.go`, `igdb.go`, samples under `testdata/`
+- Modify: `backend/internal/enrich/stages/identify.go`, `backend/internal/enrich/sources/catalog.go` (sources `openlibrary`, `musicbrainz`, `rebrickable`, `igdb`; secrets `rebrickable`, `igdb_client_id`, `igdb_client_secret`)
+- Test: `backend/internal/enrich/sources/media_test.go`
+
+**Interfaces:**
+- Produces: one function per source, each returning `(MediaRecord, bool, error)`.
+
+```go
+type MediaRecord struct {
+	Source, Kind, Title, Creator, Publisher, Year, Format, Edition, CatalogNumber, URL string
+	Codes                                                                              []string
+}
+func LookupOpenLibrary(ctx context.Context, client *http.Client, isbn string) (MediaRecord, bool, error)
+func LookupMusicBrainz(ctx context.Context, client *http.Client, barcode string) (MediaRecord, bool, error)
+func LookupRebrickable(ctx context.Context, client *http.Client, key, setNumber string) (MediaRecord, bool, error)
+func SearchIGDB(ctx context.Context, client *http.Client, clientID, secret, title string) ([]MediaRecord, error)
+```
+
+The first three are keyed lookups that run before Identify: Open Library for a barcode starting 978 or 979, MusicBrainz for any other valid barcode, Rebrickable when the model number looks like a set number. IGDB is a tool, `games_search`, because it is searched by title.
+
+- [ ] **Step 1: Confirm each API from its documentation**, with Context7 first: endpoint, auth, response shape, rate limit and terms. The spec marks all four "From memory". MusicBrainz asks for a descriptive agent string and about one request a second; keep to its published limit. Save a sample per source. Skip a source that cannot be confirmed or whose terms forbid this use, and say so in the pull request.
+- [ ] **Step 2: Write the failing tests** per source: request shape; sample decodes; not found is `ok` false; each request carries only the code or title.
+- [ ] **Step 3: Implement, run, commit**
+
+```bash
+git commit -am "feat: book, music, set and game lookups"
+```
+
+### Task 62: Hardware identifiers, repair guides and firmware metadata
+
+**Files:**
+- Create: `backend/internal/enrich/sources/hwids.go`, `backend/internal/enrich/sources/data/usb.ids`, `pci.ids`, `backend/internal/enrich/sources/ifixit.go`, `fcc.go`, `lvfs.go`, samples under `testdata/`
+- Modify: `backend/internal/enrich/tools_research.go` (tools `hardware_id`, `repair_guides`, `fcc_lookup`, `firmware_metadata`), `backend/internal/enrich/sources/catalog.go` (sources `ifixit`, `fcc`, `lvfs`), `backend/internal/enrich/stages/identify.go`, `documents.go`, `drivers.go` (tool lists)
+- Test: `backend/internal/enrich/sources/hardware_test.go`
+
+**Interfaces:**
+- Produces:
+
+```go
+func LookupUSB(vendor, product uint16) (vendorName, productName string, ok bool) // from the embedded list, no network
+func LookupPCI(vendor, device uint16) (vendorName, deviceName string, ok bool)
+func SearchIFixit(ctx context.Context, client *http.Client, query string) ([]SearchHit, error)
+func LookupFCC(ctx context.Context, client *http.Client, fccID string) (FCCRecord, bool, error)
+func SearchLVFS(ctx context.Context, client *http.Client, query string) ([]FirmwareRecord, error)
+```
+
+`hardware_id` works offline and is always available to Identify and Drivers. The other three are sources an owner enables: `repair_guides` for Documents, `fcc_lookup` for Identify, `firmware_metadata` for Drivers.
+
+- [ ] **Step 1: Confirm the sources.** Check the licenses of the USB and PCI ID lists allow shipping them in this repository, and record the license beside the files. Confirm the iFixit, FCC and LVFS interfaces from their documentation. The spec marks them "From memory", and the FCC may offer no machine interface: skip any that cannot be confirmed and say so in the pull request.
+- [ ] **Step 2: Write the failing tests:** a known vendor and product ID resolves offline; an unknown one is `ok` false; each network source decodes its sample and sends only the query.
+- [ ] **Step 3: Implement, run, commit**
+
+```bash
+git commit -am "feat: hardware ID, repair guide and firmware metadata sources"
+```
+
+### Task 63: Cable profile
+
+**Files:**
+- Create: `backend/internal/enrich/stages/cable.go`, `backend/internal/enrich/stages/instructions/cable.md`, `backend/internal/enrich/rules_cable.go`
+- Modify: `backend/internal/enrich/writer.go`, `backend/internal/enrich/tools_inventory.go` (tools `cable_profile`, `cable_catalog`)
+- Test: `backend/internal/enrich/stages/cable_test.go`, `backend/internal/enrich/rules_cable_test.go`
+
+**Interfaces:**
+- Consumes: `EntityRepository.CableProfile`, `CableCatalog`, `SaveCable(ctx, gid, id, CableSave, autoAsset)`, `GroupRepository.CableAccess`, `cables.Profile`.
+- Produces: the `cable` definition. Owns `cable:kind`, `cable:lengthMm`, `cable:colors`, `cable:construction`, `cable:shielding`, `cable:jacket`, `cable:environmentRating` and `cable:endpoints`. Tools: `item_read`, `cable_profile`, `cable_catalog`, `page_read`. Limits: 16 turns.
+
+**Rules.**
+- Not applicable, with the reason, when cables are not enabled for the collection, or when the item has no cable profile and the identity category is not a cable.
+- The writer loads the profile, applies the accepted changes to it and saves once with `SaveCable`, using the current revision as `ExpectedRevision` and the attempt ID as `RequestKey`. A revision conflict becomes a question.
+- An empty profile field is filled. `cable:lengthMm` written from a manufacturer source sets `lengthEvidence` to the manufacturer value the catalog defines. A length is never inferred from photos or from a spool's remaining stock.
+- `cable:endpoints` applies only when the profile has no endpoints. Connector keys must exist in `CableCatalog`. Otherwise it is a question.
+- Creating a profile on an item that has none is a question, key `cable:create`, showing the proposed profile. A profile changes how the item behaves elsewhere in Homebox, so a person decides (author's call).
+- A grouped quantity or mixed lot that cannot hold one valid profile ends `unresolved` with that blocker. Nothing is split.
+- Never touched: test results, connections, configurations, paths, stock measurements and the `reserved` flag. They are not in `Owns`, and `TestCable_OwnsNoTestOrConnectionFields` pins it.
+- Each change's note carries its scope: which endpoint or path the capability applies to, and whether it is a manufacturer claim, a printed marking or inferred.
+
+- [ ] **Step 1: Write the failing tests**
+
+```go
+func TestCable_NotApplicableWhenCablesDisabled(t *testing.T)     {}
+func TestCable_OwnsNoTestOrConnectionFields(t *testing.T)        {}
+func TestCableRule_FillsEmptyProfileFields(t *testing.T)         {}
+func TestCableRule_CreateProfileIsAQuestion(t *testing.T)        {}
+func TestCableRule_UnknownConnectorRejected(t *testing.T)        {}
+func TestCableRule_EndpointsOnlyWhenNoneExist(t *testing.T)      {}
+func TestCableRule_RevisionConflictAsks(t *testing.T)            {}
+func TestCableRule_ExistingTestsUntouched(t *testing.T)          { /* CableHistory identical before and after */ }
+```
+
+- [ ] **Step 2: Run, implement, commit**
+
+```bash
+git commit -am "feat: Cable profile stage"
+```
+
+### Task 64: Garage
+
+**Files:**
+- Create: `backend/internal/enrich/stages/garage.go`, `backend/internal/enrich/stages/instructions/garage.md`, `backend/internal/enrich/rules_garage.go`, `backend/internal/enrich/sources/nhtsa_recalls.go`
+- Modify: `backend/internal/enrich/writer.go`, `backend/internal/enrich/tools_inventory.go` (tool `vehicle_read`), `backend/internal/enrich/tools_research.go` (tool `vehicle_recalls`)
+- Test: `backend/internal/enrich/stages/garage_test.go`, `backend/internal/enrich/rules_garage_test.go`
+
+**Interfaces:**
+- Consumes: `GarageRepository.GetVehicle`, `PreviewVehicle`, `SaveVehicle`, `repo.VehicleDescription`, `sources.DecodeVIN`.
+- Produces: the `garage` definition. Owns `vehicle:modelYear`, `vehicle:market`, `vehicle:generation`, `vehicle:trim`, `vehicle:powertrain`, `vehicle:drivetrain`, `vehicle:paintCode`, plus `attachment:maintenance_schedule` and `link:maintenance_schedule`. Tools: `item_read`, `vehicle_read`, `vehicle_recalls`, `web_search`, `page_read`, `download`. Limits: 20 turns.
+- Produces: `func Recalls(ctx context.Context, client *http.Client, make, model, year string) ([]Recall, error)`.
+
+**Rules.**
+- Not applicable, with the reason, when Garage is not enabled for the collection or the item has no vehicle profile. The stage never creates one.
+- The VIN reaches the stage only when the `nhtsa` source is enabled and the stage's profile is granted the `serials` class. It is decoded by code before the model starts and the decoded fields are handed in. The model never needs the VIN in a query, and the guard blocks it in any other outbound text.
+- `vehicle_recalls` sends make, model and year, never the VIN. Recalls are reported in `notes["recalls"]` and shown in the outcome. They are not written as issues.
+- The writer loads the vehicle, fills empty description fields, checks the result with `PreviewVehicle`, and saves once with `SaveVehicle` using the current revision. A warning from the preview, or a revision conflict, turns the change into a question.
+- A manufacturer service schedule is archived as a document in `maintenance_schedule`. Enrichment does not create schedule plans or rules: they start reminders, so a person sets them up from the document (author's call, narrower than the spec's "manufacturer schedules").
+- Never touched: service history, visits, usage readings, issues, components, expenses, the VIN and the frame number.
+
+- [ ] **Step 1: Confirm the recalls API** on NHTSA's site. The author recalls `GET https://api.nhtsa.gov/recalls/recallsByVehicle?make=<make>&model=<model>&modelYear=<year>` and has not checked it. Save a sample.
+- [ ] **Step 2: Write the failing tests**
+
+```go
+func TestGarage_NotApplicableWithoutVehicleProfile(t *testing.T)   {}
+func TestGarage_VINOnlyWithSourceAndGrant(t *testing.T)            { /* either missing → inputs hold no VIN and no decode request is made */ }
+func TestGarage_RecallsRequestHasNoVIN(t *testing.T)               {}
+func TestGarageRule_FillsEmptyDescriptionFields(t *testing.T)      {}
+func TestGarageRule_PreviewWarningAsks(t *testing.T)               {}
+func TestGarage_OwnsNoHistoryReadingOrIdentifierFields(t *testing.T) {}
+func TestGarage_NeverCreatesSchedulePlans(t *testing.T)            { /* plan count unchanged after a run that archives a schedule */ }
+```
+
+- [ ] **Step 3: Run, implement, commit**
+
+```bash
+git commit -am "feat: Garage stage"
+```
+
+### Task 65: Final gate
+
+**Files:**
+- Modify: `backend/internal/enrich/acceptance_test.go`, `docs/src/content/docs/en/user-guide/enrichment.mdx`, `docs/src/content/docs/en/user-guide/inbox.mdx`, `backend/internal/mcp/skills/inventory-enrichment/SKILL.md`
+
+- [ ] **Step 1: Run all sixteen acceptance scenarios together** with every stage registered.
+
+Run: `cd backend && go test ./internal/enrich/... ./internal/core/receipts/... ./internal/core/inbox/... -run 'TestAcceptance|TestInbox_AllFiveSourcesInOneList|TestGarageCapture_ReadsEML' -race -count=1`
+Expected: PASS. The table at the end of this plan maps each scenario to its test.
+
+- [ ] **Step 2: Check the release measures in spec section 1 on the owner's instance.** Run a real batch of at least 50 items. Confirm the batch page's counts equal the selection, every stage line has a state and a reason, a search-exhausted stage is skipped on a second batch, and the batch stops at a deliberately low ceiling and names it. Record the numbers in the pull request.
+- [ ] **Step 3: Audit for silent overwrites.** `TestAcceptance_NoSilentOverwrite` scans the history of every fixture item across the whole suite: no `field` row with actor kind `enrichment` has a non-empty old value unless an answered question exists for that item and field, or the old value was itself written by enrichment.
+- [ ] **Step 4: Run** `task pr`.
+- [ ] **Step 5: Finish the documentation and the bundled skill:** the Cable and Garage stages, the five Inbox sources, every source with what it receives, and a troubleshooting section keyed by state and reason.
+- [ ] **Step 6: Open the pull request** with screenshots of the full Inbox and of a cable and a vehicle item panel.
+
+---
+
+## Acceptance scenario map
+
+| Spec section 12 scenario | Test | Milestone |
+| --- | --- | --- |
+| 1 Coverage | `TestAcceptance_Coverage` | 1b |
+| 2 Restart | `TestAcceptance_Restart` | 1b |
+| 3 No overwrite | `TestAcceptance_NoOverwrite` | 1b |
+| 4 Family only | `TestAcceptance_FamilyOnly`, `TestAcceptance_FamilyOnlyDrivers`, `TestAcceptance_FamilyOnlyValue` | 1b, 2, 4 |
+| 5 Injected page | `TestAcceptance_InjectedPage`, `TestAcceptance_InjectedManual` | 1b, 2 |
+| 6 Edited mid-run | `TestAcceptance_EditedMidRun` | 1b |
+| 7 Dead end remembered | `TestAcceptance_DeadEndRemembered` | 4 |
+| 8 Budget | `TestAcceptance_Budget` | 1b |
+| 9 Dry run | `TestAcceptance_DryRun` | 1b |
+| 10 Undo | `TestAcceptance_Undo`, `TestAcceptance_UndoRemovesFiles` | 1b, 2 |
+| 11 History | `TestAcceptance_History` | 1b |
+| 12 AI Researched move | `TestAcceptance_AIResearchedMove` | 1b |
+| 13 Escalation | `TestAcceptance_Escalation` | 1b |
+| 14 Both formats | `TestAcceptance_BothFormats` | 1b |
+| 15 Silent batch | `TestAcceptance_SilentBatch` | 1b |
+| 16 Shared parsing | `TestAcceptance_SharedParsing`, `TestGarageCapture_ReadsEML` | 3 |
+
+## Calls the author made
+
+These are not in the spec. Each is small enough to reverse in review.
+
+1. Collection backups carry item history and the receipt directory. Batches, runs, transcripts, questions, memory, caches and enrichment settings stay on the instance.
+2. Run rows outlive a deleted item so batch counts hold. Their attempts, transcripts and questions are deleted with the item.
+3. Stage tools are a small read-only set inside `enrich`. They do not reuse the MCP tool definitions.
+4. The escalation profile is the first alternative on the stage's assignment.
+5. (Withdrawn by amendment A18: every ceiling pauses the batch.)
+6. Documents is blocked at family level, like Drivers without shared drivers.
+7. The driver manifest is written by code under its own owned key, because Documents also owns Technical reference.
+8. A receipt original reaches an item as an attachment made from the same bytes. Storage is content-addressed, so items share one copy, and the directory keeps its own.
+9. The purchase price is computed by code from the claimed line, for the whole record.
+10. Members upload and read receipts. Owners delete them.
+11. Creating a cable profile is a question. Garage archives manufacturer schedules as documents and does not create schedule plans.
+12. Icecat ships with Files. The media, hardware and firmware sources ship in milestone 5.
+13. A stage that a model judged Not applicable is skipped on later runs while its inputs are unchanged, like Verified and Search exhausted.
+14. Models are compared by a forced dry run of one stage on another profile, over items that are already right. The batch reports how many proposals agree with the current values.
+15. An estimate equal to the purchase price becomes a question. Value is not shown the purchase price.
+16. Per-collection ceilings ship with the Runner settings in milestone 1b, not in 1a.
+17. Limits chosen without measurement: 5,000 items a batch, 24 turns and 10 minutes a stage, 25 MiB a receipt, 180 days for cache entries, the receipt search weights. The two money ceilings are replaced by measured values in Task 35.

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
@@ -65,9 +67,9 @@ func garageConstraintItems(t *testing.T, c *ent.Client) (uuid.UUID, uuid.UUID, u
 	require.NoError(t, err)
 	ty, err := c.EntityType.Create().SetGroupID(group.ID).SetName("Fixture part type").Save(ctx)
 	require.NoError(t, err)
-	host, err := c.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(1).SetName("Fixture host").Save(ctx)
+	host, err := c.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(1).SetName("Fixture host").Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
-	part, err := c.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(2).SetName("Fixture component").Save(ctx)
+	part, err := c.Entity.Create().SetGroupID(group.ID).SetEntityTypeID(ty.ID).SetAssetID(2).SetName("Fixture component").Save(repo.FixtureCtx(ctx))
 	require.NoError(t, err)
 	return group.ID, host.ID, part.ID
 }

@@ -87,6 +87,7 @@ func (r *GarageRepository) Command(ctx context.Context, gid uuid.UUID, emergency
 	if cmd.Caller == "" || cmd.Name == "" || cmd.Key == "" || cmd.Digest == "" {
 		return "", false, errors.New("garage commands require a caller, name, key and digest")
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return "", false, err

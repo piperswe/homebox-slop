@@ -46,6 +46,7 @@ func LockAttachmentStorage(ctx context.Context, tx *sql.Tx, dbDialect string) er
 }
 
 func beginStorageMutation(ctx context.Context, db *ent.Client) (*ent.Tx, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := db.Tx(ctx)
 	if err != nil {
 		return nil, err
@@ -61,6 +62,7 @@ func beginStorageMutation(ctx context.Context, db *ent.Client) (*ent.Tx, error) 
 // reads a database snapshot and streams the immutable keys from that snapshot.
 // The database write locks are released before either operation starts.
 func (r *AttachmentRepo) PinExportAttachments(ctx context.Context, gid uuid.UUID, expiresAt time.Time) (func(), error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
@@ -202,6 +204,7 @@ func (r *AttachmentRepo) cleanupFile(ctx context.Context, id uuid.UUID, now time
 }
 
 func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, expires time.Time) (*ent.AttachmentCleanupJob, uuid.UUID, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, uuid.Nil, err
@@ -293,6 +296,7 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 // ScheduleFileCleanup records keys staged by a mutation whose database
 // transaction did not commit. The worker always checks for live references.
 func (r *AttachmentRepo) ScheduleFileCleanup(ctx context.Context, paths []string) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -312,6 +316,7 @@ var ErrAttachmentReferenced = errors.New("the attachment or its thumbnail is ref
 // composite operation copies any files. The transaction rolls back all probe
 // changes. The final delete also checks the same restrictive foreign keys.
 func (r *AttachmentRepo) CheckItemAttachmentsRemovable(ctx context.Context, gid, entityID uuid.UUID) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -329,6 +334,7 @@ func (r *AttachmentRepo) CheckItemAttachmentsRemovable(ctx context.Context, gid,
 // Staging keys are unique to the attempt. After expiration an abandoned
 // upload is reclaimed even if its collection or job was deleted.
 func (r *AttachmentRepo) ReserveStagedFiles(ctx context.Context, paths []string, runAfter time.Time) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err

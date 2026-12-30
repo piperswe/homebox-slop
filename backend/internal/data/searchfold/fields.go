@@ -15,7 +15,7 @@ var Tables = []struct {
 	Name    string
 	Sources []string
 }{
-	{"entities", []string{"name", "description", "serial_number", "model_number", "manufacturer", "notes", "purchase_from"}},
+	{"entities", []string{"name", "description", "serial_number", "model_number", "manufacturer", "notes", "purchase_from", "ai_description", "product_barcode"}},
 	{"tags", []string{"name"}},
 	{"entity_fields", []string{"text_value"}},
 }

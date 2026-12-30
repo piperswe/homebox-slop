@@ -20,7 +20,7 @@ func TestInventorySelectionAndPaging(t *testing.T) {
 		for i := range builders {
 			builders[i] = o.a.db.Entity.Create().SetGroupID(o.gid).SetEntityTypeID(typ).SetParentID(room).SetName("Cable").SetQuantity(1)
 		}
-		require.NoError(t, o.a.db.Entity.CreateBulk(builders...).Exec(t.Context()))
+		require.NoError(t, o.a.db.Entity.CreateBulk(builders...).Exec(repo.FixtureCtx(t.Context())))
 	}
 	var listed repo.EntityListResult
 	o.get("/entities", &listed)

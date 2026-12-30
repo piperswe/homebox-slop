@@ -157,6 +157,7 @@ func installationActionView(ctx context.Context, db *ent.Client, gid, id uuid.UU
 }
 
 func (r *GarageRepository) PreviewInstallation(ctx context.Context, gid uuid.UUID, actor string, in InstallationCommandInput, now time.Time) (InstallationActionView, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return InstallationActionView{}, err

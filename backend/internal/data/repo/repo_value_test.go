@@ -47,7 +47,7 @@ func (f valueFixture) location(name string, parent uuid.UUID) uuid.UUID {
 func (f valueFixture) item(name string, value float64) uuid.UUID {
 	f.t.Helper()
 	id := f.create(name, f.itemType, uuid.Nil, uuid.Nil)
-	require.NoError(f.t, tClient.Entity.UpdateOneID(id).SetEstimatedMarketValue(value).Exec(context.Background()))
+	require.NoError(f.t, tClient.Entity.UpdateOneID(id).SetEstimatedMarketValue(value).Exec(FixtureCtx(context.Background())))
 	return id
 }
 
@@ -76,11 +76,11 @@ func TestValueReport_ItemSelection(t *testing.T) {
 	f.create("blank", f.itemType, uuid.Nil, uuid.Nil)
 	f.item("zero", 0)
 	archived := f.item("archived", 5)
-	require.NoError(t, tClient.Entity.UpdateOneID(archived).SetArchived(true).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(archived).SetArchived(true).Exec(FixtureCtx(ctx)))
 	sold := f.item("sold", 5)
-	require.NoError(t, tClient.Entity.UpdateOneID(sold).SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(sold).SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).Exec(FixtureCtx(ctx)))
 	legacy := f.item("legacy", 5)
-	require.NoError(t, tClient.Entity.UpdateOneID(legacy).SetSoldDate(time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(legacy).SetSoldDate(time.Date(1, 1, 1, 0, 0, 0, 0, time.UTC)).Exec(FixtureCtx(ctx)))
 
 	r, items := f.report()
 	assert.Len(t, r.Items, 3)
@@ -101,7 +101,7 @@ func TestValueReport_Locations(t *testing.T) {
 	f.create("in box", f.itemType, box, uuid.Nil)
 	f.create("stored elsewhere", f.itemType, box, attic)
 	f.create("loose", f.itemType, uuid.Nil, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(attic).SetArchived(true).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(attic).SetArchived(true).Exec(FixtureCtx(ctx)))
 
 	r, items := f.report()
 	locationOf := func(name string) uuid.UUID {
@@ -128,32 +128,32 @@ func TestValueReport_SubItemTotals(t *testing.T) {
 	f, other := newValueFixture(t), newValueFixture(t)
 	parent := f.item("kit", 100)
 	connector := f.create("archived case", f.itemType, parent, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(connector).SetArchived(true).SetEstimatedMarketValue(900).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(connector).SetArchived(true).SetEstimatedMarketValue(900).Exec(FixtureCtx(ctx)))
 	part := f.create("part", f.itemType, connector, uuid.Nil)
 	require.NoError(t, tClient.Entity.UpdateOneID(part).
-		SetQuantity(3).SetEstimatedMarketValue(25).SetLocationID(f.location("shelf", uuid.Nil)).Exec(ctx))
+		SetQuantity(3).SetEstimatedMarketValue(25).SetLocationID(f.location("shelf", uuid.Nil)).Exec(FixtureCtx(ctx)))
 
 	soldOnly := f.item("sold only", 10)
 	sold := f.create("sold", f.itemType, soldOnly, uuid.Nil)
 	require.NoError(t, tClient.Entity.UpdateOneID(sold).
-		SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).SetEstimatedMarketValue(600).Exec(ctx))
+		SetSoldDate(time.Date(2025, 1, 2, 0, 0, 0, 0, time.UTC)).SetEstimatedMarketValue(600).Exec(FixtureCtx(ctx)))
 
 	unknown := f.create("unknown", f.itemType, uuid.Nil, uuid.Nil)
 	f.create("unknown child", f.itemType, unknown, uuid.Nil)
 	zero := f.create("zero", f.itemType, uuid.Nil, uuid.Nil)
 	zeroChild := f.create("zero child", f.itemType, zero, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(zeroChild).SetEstimatedMarketValue(0).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(zeroChild).SetEstimatedMarketValue(0).Exec(FixtureCtx(ctx)))
 
 	// Legacy relations bypass the write-time checks. Neither a location nor a
 	// foreign item can connect the kit to another branch.
 	nestedLocation := f.location("nested location", uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(nestedLocation).SetParentID(parent).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(nestedLocation).SetParentID(parent).Exec(FixtureCtx(ctx)))
 	locationItem := f.create("located item", f.itemType, nestedLocation, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(locationItem).SetEstimatedMarketValue(5).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(locationItem).SetEstimatedMarketValue(5).Exec(FixtureCtx(ctx)))
 	foreign := other.item("foreign", 700)
-	require.NoError(t, tClient.Entity.UpdateOneID(foreign).SetParentID(parent).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(foreign).SetParentID(parent).Exec(FixtureCtx(ctx)))
 	local := f.item("local below foreign", 2)
-	require.NoError(t, tClient.Entity.UpdateOneID(local).SetParentID(foreign).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(local).SetParentID(foreign).Exec(FixtureCtx(ctx)))
 
 	report, items := f.report()
 	require.NotNil(t, items["kit"].WithSubItems)
@@ -182,9 +182,9 @@ func TestValueReport_SubItemTotalsWithCycle(t *testing.T) {
 	first := f.item("first", 10)
 	second := f.create("second", f.itemType, first, uuid.Nil)
 	branch := f.create("branch", f.itemType, first, uuid.Nil)
-	require.NoError(t, tClient.Entity.UpdateOneID(first).SetParentID(second).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(second).SetEstimatedMarketValue(20).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(branch).SetEstimatedMarketValue(1).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(first).SetParentID(second).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(second).SetEstimatedMarketValue(20).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(branch).SetEstimatedMarketValue(1).Exec(FixtureCtx(ctx)))
 
 	_, items := f.report()
 	for _, name := range []string{"first", "second"} {
@@ -201,10 +201,10 @@ func TestValueReport_SubItemTotalsBeyondLocationDepthLimit(t *testing.T) {
 	parent := f.item("root", 1)
 	for i := range maxAncestorDepth + 1 {
 		child := f.create(fmt.Sprintf("child %d", i), f.itemType, uuid.Nil, uuid.Nil)
-		require.NoError(t, tClient.Entity.UpdateOneID(child).SetParentID(parent).Exec(ctx))
+		require.NoError(t, tClient.Entity.UpdateOneID(child).SetParentID(parent).Exec(FixtureCtx(ctx)))
 		parent = child
 	}
-	require.NoError(t, tClient.Entity.UpdateOneID(parent).SetEstimatedMarketValue(42).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(parent).SetEstimatedMarketValue(42).Exec(FixtureCtx(ctx)))
 
 	_, items := f.report()
 	require.NotNil(t, items["root"].WithSubItems)
@@ -281,8 +281,8 @@ func TestValueReport_StaleLocationOverrideFallsBack(t *testing.T) {
 	// into another collection.
 	target, err := tClient.Entity.Query().Where(entity.ID(part)).QueryLocation().Only(ctx)
 	require.NoError(t, err)
-	require.NoError(t, tClient.Entity.UpdateOneID(target.ID).SetEntityTypeID(f.itemType).Exec(ctx))
-	require.NoError(t, tClient.Entity.UpdateOneID(foreign).SetLocationID(other.location("theirs", uuid.Nil)).Exec(ctx))
+	require.NoError(t, tClient.Entity.UpdateOneID(target.ID).SetEntityTypeID(f.itemType).Exec(FixtureCtx(ctx)))
+	require.NoError(t, tClient.Entity.UpdateOneID(foreign).SetLocationID(other.location("theirs", uuid.Nil)).Exec(FixtureCtx(ctx)))
 
 	_, items := f.report()
 	for _, name := range []string{"part", "foreign"} {

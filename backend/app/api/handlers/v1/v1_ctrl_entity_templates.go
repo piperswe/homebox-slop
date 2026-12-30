@@ -104,13 +104,16 @@ func (ctrl *V1Controller) HandleEntityTemplatesDelete() errchain.HandlerFunc {
 }
 
 type EntityTemplateCreateItemRequest struct {
-	Name         string                 `json:"name"             validate:"required,min=1,max_bytes=255"`
-	Description  string                 `json:"description"      validate:"max_bytes=1000"`
-	Manufacturer string                 `json:"manufacturer"     validate:"max_bytes=255"                extensions:"x-nullable,x-omitempty"`
-	ModelNumber  string                 `json:"modelNumber"      validate:"max_bytes=255"                extensions:"x-nullable,x-omitempty"`
-	Fields       []repo.EntityFieldData `json:"fields,omitempty" validate:"dive"                         extensions:"x-nullable,x-omitempty"`
-	ParentID     uuid.UUID              `json:"parentId"         validate:"required"`
-	LocationID   uuid.UUID              `json:"locationId"       extensions:"x-nullable,x-omitempty"`
+	Name         string `json:"name"         validate:"required,min=1,max_bytes=255"`
+	Description  string `json:"description"  validate:"max_bytes=1000"`
+	Manufacturer string `json:"manufacturer" validate:"max_bytes=255"                extensions:"x-nullable,x-omitempty"`
+	ModelNumber  string `json:"modelNumber"  validate:"max_bytes=255"                extensions:"x-nullable,x-omitempty"`
+	// ProductBarcode: omitted uses the template's "Product Barcode" field when it
+	// holds one valid code; "" creates the item with no barcode.
+	ProductBarcode *string                `json:"productBarcode,omitempty" validate:"omitempty,max=64"         extensions:"x-nullable,x-omitempty"`
+	Fields         []repo.EntityFieldData `json:"fields,omitempty"         validate:"dive"                     extensions:"x-nullable,x-omitempty"`
+	ParentID       uuid.UUID              `json:"parentId"                 validate:"required"`
+	LocationID     uuid.UUID              `json:"locationId"               extensions:"x-nullable,x-omitempty"`
 	// EntityTypeID is the entity type selected by the user. When set it takes
 	// precedence; when empty the repository falls back to the group's default.
 	EntityTypeID uuid.UUID   `json:"entityTypeId"`
@@ -178,6 +181,12 @@ func (ctrl *V1Controller) HandleEntityTemplatesCreateItem() errchain.HandlerFunc
 			modelNumber = body.ModelNumber
 		}
 
+		// An omitted barcode takes the template's; an explicit one, even empty, wins.
+		barcode, fields, err := repo.PromoteBarcodeField(fields, body.ProductBarcode)
+		if err != nil {
+			return repo.EntityOut{}, err
+		}
+
 		// Create entity with all template data in a single transaction
 		return ctrl.svc.Entities.CreateFromTemplate(auth, repo.EntityCreateFromTemplate{
 			Name:             body.Name,
@@ -192,6 +201,7 @@ func (ctrl *V1Controller) HandleEntityTemplatesCreateItem() errchain.HandlerFunc
 			ModelNumber:      modelNumber,
 			LifetimeWarranty: template.DefaultLifetimeWarranty,
 			WarrantyDetails:  template.DefaultWarrantyDetails,
+			ProductBarcode:   barcode,
 			Fields:           fields,
 		})
 	}

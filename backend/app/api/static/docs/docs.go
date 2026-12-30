@@ -18,6 +18,45 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/v1/actions/copy-barcodes": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Copies the value of the named custom field into the product barcode of each item that has none. Values that are not valid product barcodes, and items whose fields of that name disagree, are skipped. The custom field is left in place.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Actions"
+                ],
+                "summary": "Copy product barcodes from a custom field",
+                "parameters": [
+                    {
+                        "description": "Custom field to copy from",
+                        "name": "options",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.CopyBarcodesOptions"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.ActionAmountResult"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/actions/create-missing-thumbnails": {
             "post": {
                 "security": [
@@ -897,6 +936,98 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/enrichment/settings": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Owners only. Returns the defaults with version 0 until settings are saved. Source keys are never returned, only their names.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Enrichment"
+                ],
+                "summary": "Get the collection's enrichment settings",
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnrichSettings"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            },
+            "put": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Owners only. Send back the version that was read; a save over a newer version is refused with 409. Ceilings are in micro-USD and 0 means no ceiling.",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Enrichment"
+                ],
+                "summary": "Save the collection's enrichment settings",
+                "parameters": [
+                    {
+                        "description": "Settings, with the version that was read",
+                        "name": "payload",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnrichSettings"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EnrichSettings"
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities": {
             "get": {
                 "security": [
@@ -992,6 +1123,16 @@ const docTemplate = `{
                         "type": "boolean",
                         "description": "only archived entities",
                         "name": "onlyArchived",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "multi",
+                        "description": "exact product barcodes; matches entities holding any of them",
+                        "name": "productBarcode",
                         "in": "query"
                     },
                     {
@@ -1520,6 +1661,34 @@ const docTemplate = `{
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/ai-description": {
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Removes the description enrichment wrote for an item. The field cannot be edited, only cleared.",
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Clear AI Description",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
                     }
                 }
             }
@@ -5582,6 +5751,58 @@ const docTemplate = `{
                         "description": "OK",
                         "schema": {
                             "$ref": "#/definitions/repo.HistoricalService"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{id}/history": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "description": "Returns one page of changes, newest first. Changes written by one operation share a changeSet. Cable profile changes are returned only to a caller with cable access. The serial number values of an item with a vehicle profile are withheld unless identifiers is true.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Get the recorded changes of an item",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Entity ID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "nextCursor of the previous page",
+                        "name": "cursor",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size, 1 to 200. Defaults to 50",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "description": "Include the serial number values of a vehicle",
+                        "name": "identifiers",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ItemHistoryPage"
                         }
                     }
                 }
@@ -18086,6 +18307,10 @@ const docTemplate = `{
         "ent.Entity": {
             "type": "object",
             "properties": {
+                "ai_description": {
+                    "description": "AiDescription holds the value of the \"ai_description\" field.",
+                    "type": "string"
+                },
                 "archived": {
                     "description": "Archived holds the value of the \"archived\" field.",
                     "type": "boolean"
@@ -18181,6 +18406,10 @@ const docTemplate = `{
                 "notify_warranty_expiration": {
                     "description": "NotifyWarrantyExpiration holds the value of the \"notify_warranty_expiration\" field.",
                     "type": "boolean"
+                },
+                "product_barcode": {
+                    "description": "ProductBarcode holds the value of the \"product_barcode\" field.",
+                    "type": "string"
                 },
                 "purchase_date": {
                     "description": "PurchaseDate holds the value of the \"purchase_date\" field.",
@@ -21807,6 +22036,38 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.Actor": {
+            "type": "object",
+            "properties": {
+                "attemptId": {
+                    "description": "enrichment only",
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "kind": {
+                    "description": "\"user\" | \"api_key\" | \"enrichment\" | \"system\"",
+                    "type": "string"
+                },
+                "label": {
+                    "description": "Label is the display name captured when the change is written: the\nuser's name, or the API key's name.",
+                    "type": "string"
+                },
+                "origin": {
+                    "description": "\"web\" | \"api\" | \"mcp\" | \"enrichment\" | \"system\"",
+                    "type": "string"
+                },
+                "runId": {
+                    "description": "enrichment only",
+                    "type": "string",
+                    "x-omitempty": true
+                },
+                "userId": {
+                    "description": "UserID is zero for system.",
+                    "type": "string",
+                    "x-omitempty": true
+                }
+            }
+        },
         "repo.AnnualOwnershipCost": {
             "type": "object",
             "properties": {
@@ -24175,6 +24436,10 @@ const docTemplate = `{
         "repo.DetailInventory": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -24314,6 +24579,10 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
                 },
                 "purchaseDate": {
                     "description": "Purchase",
@@ -24870,6 +25139,104 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.EnrichSettings": {
+            "type": "object",
+            "properties": {
+                "approvedArchives": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "conventions": {
+                    "description": "at most 8,000 characters",
+                    "type": "string"
+                },
+                "dailyMicros": {
+                    "description": "DailyMicros and MonthlyMicros cap the collection's enrichment spend\nacross models and paid sources.",
+                    "type": "integer"
+                },
+                "disabledStages": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "maxFileBytes": {
+                    "type": "integer"
+                },
+                "maxItemBytes": {
+                    "type": "integer"
+                },
+                "monthlyMicros": {
+                    "type": "integer"
+                },
+                "parallelism": {
+                    "description": "1–8",
+                    "type": "integer"
+                },
+                "perBatchMicros": {
+                    "type": "integer"
+                },
+                "perItemMicros": {
+                    "type": "integer"
+                },
+                "retiredFields": {
+                    "description": "at most 100",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "revaluationDays": {
+                    "type": "integer"
+                },
+                "searchBackend": {
+                    "description": "\"exa\" | \"kagi\"",
+                    "type": "string"
+                },
+                "secretsSet": {
+                    "description": "SecretsSet is read-only: the names that have a stored secret. The\nvalues are never part of the settings.",
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "sources": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/repo.EnrichSourceConfig"
+                    }
+                },
+                "version": {
+                    "description": "Version is the token a save must send back. 0 means never saved.",
+                    "type": "integer"
+                },
+                "warrantyLeadDays": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.EnrichSourceConfig": {
+            "type": "object",
+            "properties": {
+                "enabled": {
+                    "type": "boolean"
+                },
+                "options": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
+                },
+                "stages": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
         "repo.EntityCreate": {
             "type": "object",
             "required": [
@@ -24920,6 +25287,13 @@ const docTemplate = `{
                 "parentId": {
                     "type": "string",
                     "x-nullable": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored as its canonical digits.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "quantity": {
                     "type": "number"
@@ -25101,6 +25475,10 @@ const docTemplate = `{
         "repo.EntityOut": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -25241,6 +25619,10 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
+                },
                 "purchaseDate": {
                     "description": "Purchase",
                     "type": "string"
@@ -25342,6 +25724,13 @@ const docTemplate = `{
                 },
                 "parentId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode: omitted leaves the stored code alone and \"\" clears it.",
+                    "type": "string",
+                    "maxLength": 64,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -25989,6 +26378,13 @@ const docTemplate = `{
                 },
                 "parentId": {
                     "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode: omitted leaves the stored code alone, \"\" clears it, and\nany other value must be a valid UPC-A, EAN-13 or EAN-8 code.",
+                    "type": "string",
+                    "maxLength": 64,
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -28633,6 +29029,59 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.ItemChange": {
+            "type": "object",
+            "properties": {
+                "actor": {
+                    "$ref": "#/definitions/repo.Actor"
+                },
+                "at": {
+                    "type": "string"
+                },
+                "basis": {
+                    "type": "string"
+                },
+                "changeSet": {
+                    "type": "string"
+                },
+                "entityId": {
+                    "type": "string"
+                },
+                "field": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "imported": {
+                    "type": "boolean"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "masked": {
+                    "description": "Masked is true when a value exists and was withheld from this caller.",
+                    "type": "boolean"
+                },
+                "new": {
+                    "type": "object"
+                },
+                "old": {
+                    "description": "Old and New are JSON values. Either is null when the change had no\nvalue on that side, or when the caller may not see the value.",
+                    "type": "object"
+                },
+                "refId": {
+                    "type": "string",
+                    "x-nullable": true
+                },
+                "refLabel": {
+                    "type": "string"
+                },
+                "source": {
+                    "type": "object"
+                }
+            }
+        },
         "repo.ItemDetailContext": {
             "type": "object",
             "properties": {
@@ -28714,6 +29163,20 @@ const docTemplate = `{
                 },
                 "workUnavailable": {
                     "type": "boolean"
+                }
+            }
+        },
+        "repo.ItemHistoryPage": {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ItemChange"
+                    }
+                },
+                "nextCursor": {
+                    "type": "string"
                 }
             }
         },
@@ -34088,6 +34551,10 @@ const docTemplate = `{
         "services.AttachmentUploadResponse": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -34242,6 +34709,10 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
                 },
                 "purchaseDate": {
                     "description": "Purchase",
@@ -35230,6 +35701,18 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.CopyBarcodesOptions": {
+            "type": "object",
+            "required": [
+                "field"
+            ],
+            "properties": {
+                "field": {
+                    "type": "string",
+                    "maxLength": 255
+                }
+            }
+        },
         "v1.CreateRequest": {
             "type": "object",
             "required": [
@@ -35285,6 +35768,13 @@ const docTemplate = `{
                 "parentId": {
                     "type": "string"
                 },
+                "productBarcode": {
+                    "description": "ProductBarcode: omitted uses the template's \"Product Barcode\" field when it\nholds one valid code; \"\" creates the item with no barcode.",
+                    "type": "string",
+                    "maxLength": 64,
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "quantity": {
                     "type": "number"
                 },
@@ -35299,6 +35789,10 @@ const docTemplate = `{
         "v1.ExternalAttachmentResponse": {
             "type": "object",
             "properties": {
+                "aiDescription": {
+                    "description": "AIDescription is written only by enrichment. It can be cleared, not edited.",
+                    "type": "string"
+                },
                 "archived": {
                     "type": "boolean"
                 },
@@ -35441,6 +35935,10 @@ const docTemplate = `{
                     ],
                     "x-nullable": true,
                     "x-omitempty": true
+                },
+                "productBarcode": {
+                    "description": "ProductBarcode holds the canonical digits of the item's product code.",
+                    "type": "string"
                 },
                 "purchaseDate": {
                     "description": "Purchase",

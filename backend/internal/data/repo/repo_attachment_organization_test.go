@@ -238,7 +238,7 @@ func TestAttachmentDeduplicationRetriesUnreadableLegacyOriginal(t *testing.T) {
 	original, _, err := store.Upload(ctx, tGroup.ID, item.ID,
 		ItemCreateAttachment{Content: bytes.NewBufferString("old!")}, attachment.TypeAttachment, false, options)
 	require.NoError(t, err)
-	require.NoError(t, store.db.Attachment.UpdateOneID(original.ID).ClearSha256().Exec(ctx))
+	require.NoError(t, store.db.Attachment.UpdateOneID(original.ID).ClearSha256().Exec(FixtureCtx(ctx)))
 	bucket, err := blob.OpenBucket(ctx, store.GetConnString())
 	require.NoError(t, err)
 	require.NoError(t, bucket.Delete(ctx, store.GetFullPath(original.Path)))
@@ -339,7 +339,7 @@ func TestAttachmentReplacementIgnoresUnusableLegacyFilename(t *testing.T) {
 	row, _, err := store.Upload(ctx, tGroup.ID, item.ID, ItemCreateAttachment{Content: bytes.NewBufferString("original")},
 		attachment.TypeAttachment, false, AttachmentUploadOptions{Filename: "fixture.txt"})
 	require.NoError(t, err)
-	require.NoError(t, store.db.Attachment.UpdateOneID(row.ID).ClearFilename().SetLegacyFilename("..").Exec(ctx))
+	require.NoError(t, store.db.Attachment.UpdateOneID(row.ID).ClearFilename().SetLegacyFilename("..").Exec(FixtureCtx(ctx)))
 	details, err := store.Details(ctx, tGroup.ID, item.ID, row.ID)
 	require.NoError(t, err)
 	require.Nil(t, details.LegacyFilename)

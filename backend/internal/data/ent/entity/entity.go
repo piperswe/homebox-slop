@@ -30,6 +30,10 @@ const (
 	FieldSearchFoldNotes = "search_fold_notes"
 	// FieldSearchFoldPurchaseFrom holds the string denoting the search_fold_purchase_from field in the database.
 	FieldSearchFoldPurchaseFrom = "search_fold_purchase_from"
+	// FieldSearchFoldAiDescription holds the string denoting the search_fold_ai_description field in the database.
+	FieldSearchFoldAiDescription = "search_fold_ai_description"
+	// FieldSearchFoldProductBarcode holds the string denoting the search_fold_product_barcode field in the database.
+	FieldSearchFoldProductBarcode = "search_fold_product_barcode"
 	// FieldSearchFoldWrite holds the string denoting the search_fold_write field in the database.
 	FieldSearchFoldWrite = "search_fold_write"
 	// FieldCreatedAt holds the string denoting the created_at field in the database.
@@ -60,6 +64,10 @@ const (
 	FieldModelNumber = "model_number"
 	// FieldManufacturer holds the string denoting the manufacturer field in the database.
 	FieldManufacturer = "manufacturer"
+	// FieldProductBarcode holds the string denoting the product_barcode field in the database.
+	FieldProductBarcode = "product_barcode"
+	// FieldAiDescription holds the string denoting the ai_description field in the database.
+	FieldAiDescription = "ai_description"
 	// FieldLifetimeWarranty holds the string denoting the lifetime_warranty field in the database.
 	FieldLifetimeWarranty = "lifetime_warranty"
 	// FieldWarrantyExpires holds the string denoting the warranty_expires field in the database.
@@ -228,6 +236,8 @@ var Columns = []string{
 	FieldSearchFoldManufacturer,
 	FieldSearchFoldNotes,
 	FieldSearchFoldPurchaseFrom,
+	FieldSearchFoldAiDescription,
+	FieldSearchFoldProductBarcode,
 	FieldSearchFoldWrite,
 	FieldCreatedAt,
 	FieldUpdatedAt,
@@ -243,6 +253,8 @@ var Columns = []string{
 	FieldSerialNumber,
 	FieldModelNumber,
 	FieldManufacturer,
+	FieldProductBarcode,
+	FieldAiDescription,
 	FieldLifetimeWarranty,
 	FieldWarrantyExpires,
 	FieldWarrantyDetails,
@@ -333,6 +345,14 @@ var (
 	ModelNumberValidator func(string) error
 	// ManufacturerValidator is a validator for the "manufacturer" field. It is called by the builders before save.
 	ManufacturerValidator func(string) error
+	// DefaultProductBarcode holds the default value on creation for the "product_barcode" field.
+	DefaultProductBarcode string
+	// ProductBarcodeValidator is a validator for the "product_barcode" field. It is called by the builders before save.
+	ProductBarcodeValidator func(string) error
+	// DefaultAiDescription holds the default value on creation for the "ai_description" field.
+	DefaultAiDescription string
+	// AiDescriptionValidator is a validator for the "ai_description" field. It is called by the builders before save.
+	AiDescriptionValidator func(string) error
 	// DefaultLifetimeWarranty holds the default value on creation for the "lifetime_warranty" field.
 	DefaultLifetimeWarranty bool
 	// WarrantyDetailsValidator is a validator for the "warranty_details" field. It is called by the builders before save.
@@ -454,6 +474,16 @@ func ByModelNumber(opts ...sql.OrderTermOption) OrderOption {
 // ByManufacturer orders the results by the manufacturer field.
 func ByManufacturer(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldManufacturer, opts...).ToFunc()
+}
+
+// ByProductBarcode orders the results by the product_barcode field.
+func ByProductBarcode(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldProductBarcode, opts...).ToFunc()
+}
+
+// ByAiDescription orders the results by the ai_description field.
+func ByAiDescription(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldAiDescription, opts...).ToFunc()
 }
 
 // ByLifetimeWarranty orders the results by the lifetime_warranty field.

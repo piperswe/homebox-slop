@@ -198,7 +198,7 @@ func TestVehicleSaleKeepsIndependentFacts(t *testing.T) {
 		// A kept amount must be one that a backup can be restored with.
 		broken := car("Broken price")
 		for _, price := range []float64{-5, 1e18} {
-			require.NoError(t, f.client.Entity.UpdateOneID(broken).SetSoldPrice(price).Exec(sc))
+			require.NoError(t, f.client.Entity.UpdateOneID(broken).SetSoldPrice(price).Exec(repo.FixtureCtx(sc)))
 			report, err := g.OwnershipCosts(sc, broken, repo.OwnershipFilter{}, usageTestNow)
 			require.NoError(t, err)
 			require.True(t, report.RecordedSalePriceInvalid)
@@ -209,7 +209,7 @@ func TestVehicleSaleKeepsIndependentFacts(t *testing.T) {
 		require.ErrorIs(t, sell(broken, "2025-06-01", new(int64(100)), true), garage.ErrOwnershipCost, "a new and a kept amount contradict each other")
 		require.NoError(t, sell(broken, "2025-06-01", new(int64(100)), false))
 		cleared := car("Cleared price")
-		require.NoError(t, f.client.Entity.UpdateOneID(cleared).SetSoldPrice(-5).Exec(sc))
+		require.NoError(t, f.client.Entity.UpdateOneID(cleared).SetSoldPrice(-5).Exec(repo.FixtureCtx(sc)))
 		require.NoError(t, sell(cleared, "2025-06-01", nil, false))
 		require.Zero(t, readSale(t, f, sc, cleared).Price)
 	})
@@ -219,7 +219,7 @@ func TestKeptFractionalSaleRestores(t *testing.T) {
 	eachItemPageDatabase(t, func(t *testing.T, driver string, f garageFixture, sc Context, placeholder repo.EntityOut) {
 		require.NoError(t, f.repos.Entities.DeleteWithGarageConfirmation(sc, sc.GID, placeholder.ID, true))
 		car := dispositionVehicle(t, f, sc, "Fractional sale")
-		require.NoError(t, f.client.Entity.UpdateOneID(car.ID).SetSoldPrice(9000.125).Exec(sc))
+		require.NoError(t, f.client.Entity.UpdateOneID(car.ID).SetSoldPrice(9000.125).Exec(repo.FixtureCtx(sc)))
 		report, err := f.svc.Garage.OwnershipCosts(sc, car.ID, repo.OwnershipFilter{}, usageTestNow)
 		require.NoError(t, err)
 		_, err = f.svc.Garage.SaveDisposition(sc, car.ID, repo.DispositionInput{DispositionFields: garage.DispositionFields{Kind: garage.DispositionSale, Precision: garage.DispositionYear, Date: "2025"},

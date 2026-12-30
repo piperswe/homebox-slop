@@ -20,7 +20,7 @@ func TestMCPVersionedUpdateRollbackAndOffset(t *testing.T) {
 	id := o.create("items_create", map[string]any{"name": "Versioned item", testEnergyQuantity: 5})
 	// Simulate a legacy SQLite row persisted in local time, not UTC.
 	local := time.Date(2026, 1, 2, 3, 4, 5, 123000000, time.FixedZone("CST", -6*60*60))
-	require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetUpdatedAt(local).Exec(t.Context()))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetUpdatedAt(local).Exec(repo.FixtureCtx(t.Context())))
 	var item map[string]any
 	require.NoError(t, json.Unmarshal([]byte(o.ok("items_get", map[string]any{"id": id.String()})), &item))
 	version := item["updatedAt"]

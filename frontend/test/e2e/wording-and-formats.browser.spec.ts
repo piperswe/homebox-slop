@@ -88,7 +88,7 @@ test("every kind of item has the shared tabs first and old links open the same d
 
   const tabs = page.getByRole("tablist").first().getByRole("tab");
   await page.goto(`/item/${drill}`);
-  await expect(tabs).toHaveText([...shared, "Ownership"]);
+  await expect(tabs).toHaveText([...shared, "Ownership", "History"]);
   await page.goto(`/item/${cable}`);
   await expect(tabs).toHaveText([
     ...shared,
@@ -98,9 +98,10 @@ test("every kind of item has the shared tabs first and old links open the same d
     "Specifications",
     "Testing",
     "Compatibility",
+    "History",
   ]);
   await page.goto(`/item/${car}`);
-  await expect(tabs).toHaveText([...shared, "Issues", "Ownership", "Equipment", "Usage", "More"]);
+  await expect(tabs).toHaveText([...shared, "Issues", "Ownership", "Equipment", "Usage", "More", "History"]);
 
   for (const [id, query, name] of [
     [drill, "tab=financial", "Ownership"],

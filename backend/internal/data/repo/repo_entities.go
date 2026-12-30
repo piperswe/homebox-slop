@@ -94,16 +94,18 @@ type (
 		TagIDs                 []uuid.UUID  `json:"tagIds"`
 		ParentItemIDs          []uuid.UUID  `json:"parentItemIds"`
 		Fields                 []FieldQuery `json:"fields"`
-		Page                   int
-		PageSize               int
-		AssetID                AssetID `json:"assetId"`
-		MatchAllTags           bool    `json:"matchAllTags"` // require every selected tag (AND) instead of any (OR); ignored when NegateTags is set
-		NegateTags             bool    `json:"negateTags"`
-		OnlyWithoutPhoto       bool    `json:"onlyWithoutPhoto"`
-		OnlyWithPhoto          bool    `json:"onlyWithPhoto"`
-		IncludeArchived        bool    `json:"includeArchived"`
-		OnlyArchived           bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
-		FilterChildren         bool    `json:"filterChildren"` // when true, only return root entities (no parent)
+		// ProductBarcodes matches items whose product barcode is any of these exact values.
+		ProductBarcodes  []string `json:"productBarcode"`
+		Page             int
+		PageSize         int
+		AssetID          AssetID `json:"assetId"`
+		MatchAllTags     bool    `json:"matchAllTags"` // require every selected tag (AND) instead of any (OR); ignored when NegateTags is set
+		NegateTags       bool    `json:"negateTags"`
+		OnlyWithoutPhoto bool    `json:"onlyWithoutPhoto"`
+		OnlyWithPhoto    bool    `json:"onlyWithPhoto"`
+		IncludeArchived  bool    `json:"includeArchived"`
+		OnlyArchived     bool    `json:"onlyArchived"`   // only archived entities; overrides IncludeArchived
+		FilterChildren   bool    `json:"filterChildren"` // when true, only return root entities (no parent)
 	}
 
 	DuplicateOptions struct {
@@ -141,6 +143,8 @@ type (
 		// barcode product-search import flow (#1578).
 		ModelNumber  string `json:"modelNumber"  validate:"max=255" extensions:"x-nullable,x-omitempty"`
 		Manufacturer string `json:"manufacturer" validate:"max=255" extensions:"x-nullable,x-omitempty"`
+		// ProductBarcode is a UPC-A, EAN-13 or EAN-8 code. It is stored as its canonical digits.
+		ProductBarcode string `json:"productBarcode" validate:"max=64" extensions:"x-nullable,x-omitempty"`
 
 		// Edges
 		TagIDs []uuid.UUID       `json:"tagIds"`
@@ -159,13 +163,16 @@ type (
 		Name        string     `json:"name"        validate:"required,min=1,max=255"`
 		Description string     `json:"description" validate:"max=1000"`
 		// Identifications
-		SerialNumber    string `json:"serialNumber"`
-		ModelNumber     string `json:"modelNumber"`
-		Manufacturer    string `json:"manufacturer"`
-		WarrantyDetails string `json:"warrantyDetails"`
-		PurchaseFrom    string `json:"purchaseFrom"    validate:"max=255"`
-		SoldTo          string `json:"soldTo"          validate:"max=255"`
-		SoldNotes       string `json:"soldNotes"`
+		SerialNumber string `json:"serialNumber"`
+		ModelNumber  string `json:"modelNumber"`
+		Manufacturer string `json:"manufacturer"`
+		// ProductBarcode: omitted leaves the stored code alone, "" clears it, and
+		// any other value must be a valid UPC-A, EAN-13 or EAN-8 code.
+		ProductBarcode  *string `json:"productBarcode,omitempty" validate:"omitempty,max=64" extensions:"x-nullable,x-omitempty"`
+		WarrantyDetails string  `json:"warrantyDetails"`
+		PurchaseFrom    string  `json:"purchaseFrom"             validate:"max=255"`
+		SoldTo          string  `json:"soldTo"                   validate:"max=255"`
+		SoldNotes       string  `json:"soldNotes"`
 		// Extras
 		Notes string `json:"notes"`
 		// Edges
@@ -207,6 +214,8 @@ type (
 		TagIDs              []uuid.UUID `json:"tagIds"                        extensions:"x-nullable,x-omitempty"`
 		Archived            *bool       `json:"archived,omitempty"            extensions:"x-nullable,x-omitempty"`
 		ConfirmGarageResume bool        `json:"confirmGarageResume,omitempty" extensions:"x-nullable,x-omitempty"`
+		// ProductBarcode: omitted leaves the stored code alone and "" clears it.
+		ProductBarcode *string `json:"productBarcode,omitempty" validate:"omitempty,max=64" extensions:"x-nullable,x-omitempty"`
 	}
 
 	EntitySummary struct {
@@ -278,6 +287,10 @@ type (
 		SerialNumber string `json:"serialNumber"`
 		ModelNumber  string `json:"modelNumber"`
 		Manufacturer string `json:"manufacturer"`
+		// ProductBarcode holds the canonical digits of the item's product code.
+		ProductBarcode string `json:"productBarcode"`
+		// AIDescription is written only by enrichment. It can be cleared, not edited.
+		AIDescription string `json:"aiDescription"`
 
 		// Warranty
 		LifetimeWarranty         bool       `json:"lifetimeWarranty"`
@@ -545,9 +558,11 @@ func mapEntityOut(e *ent.Entity) EntityOut {
 		SyncChildEntityLocations: e.SyncChildEntityLocations,
 
 		// Identification
-		SerialNumber: e.SerialNumber,
-		ModelNumber:  e.ModelNumber,
-		Manufacturer: e.Manufacturer,
+		SerialNumber:   e.SerialNumber,
+		ModelNumber:    e.ModelNumber,
+		Manufacturer:   e.Manufacturer,
+		ProductBarcode: e.ProductBarcode,
+		AIDescription:  e.AiDescription,
 
 		// Purchase
 		PurchaseDate: types.DateFromDBTime(e.PurchaseDate),
@@ -1203,6 +1218,10 @@ func (r *EntityRepository) matchingEntities(ctx context.Context, gid uuid.UUID, 
 		}
 	}
 
+	if codes := lo.Filter(q.ProductBarcodes, func(code string, _ int) bool { return code != "" }); len(codes) > 0 {
+		andPredicates = append(andPredicates, entity.ProductBarcodeIn(codes...))
+	}
+
 	if len(andPredicates) > 0 {
 		qb = qb.Where(entity.And(andPredicates...))
 	}
@@ -1551,6 +1570,7 @@ func (r *EntityRepository) GetAll(ctx context.Context, gid uuid.UUID) ([]EntityO
 
 // EnsureAssetIDs allocates IDs for zero-valued items in creation order.
 func (r *EntityRepository) EnsureAssetIDs(ctx context.Context, gid uuid.UUID) (int, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -1657,6 +1677,7 @@ func (r *EntityRepository) CreateWithOptions(ctx context.Context, gid uuid.UUID,
 	if err := validateQuantity("create entity", data.Quantity); err != nil {
 		return EntityOut{}, false, err
 	}
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, false, err
@@ -1731,6 +1752,11 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 		return uuid.Nil, err
 	}
 
+	barcode, err := NormalizeProductBarcode(data.ProductBarcode)
+	if err != nil {
+		return uuid.Nil, err
+	}
+
 	parentID, locationOverride, err := resolveLocationOverride(ctx, tx.Entity, gid, uuid.Nil, data.ParentID, data.LocationID)
 	if err != nil {
 		return uuid.Nil, err
@@ -1755,6 +1781,7 @@ func insertEntity(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data EntityCre
 		SetDescription(data.Description).
 		SetModelNumber(data.ModelNumber).
 		SetManufacturer(data.Manufacturer).
+		SetProductBarcode(barcode).
 		SetGroupID(gid).
 		SetAssetID(int64(data.AssetID))
 
@@ -1812,6 +1839,7 @@ type EntityCreateFromTemplate struct {
 	Manufacturer       string
 	ModelNumber        string
 	WarrantyDetails    string
+	ProductBarcode     string
 	TagIDs             []uuid.UUID
 	Fields             []EntityFieldData
 	Quantity           float64
@@ -1869,6 +1897,7 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		data.EntityTypeID = etID
 	}
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -1903,6 +1932,12 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 	}
 	span.SetAttributes(attribute.Int64("entity.asset_id", int64(nextAssetID)))
 
+	barcode, err := NormalizeProductBarcode(data.ProductBarcode)
+	if err != nil {
+		recordSpanError(span, err)
+		return EntityOut{}, err
+	}
+
 	// Create entity with all template data
 	newEntityID := uuid.New()
 	span.SetAttributes(attribute.String("entity.id", newEntityID.String()))
@@ -1919,7 +1954,8 @@ func (r *EntityRepository) CreateFromTemplate(ctx context.Context, gid uuid.UUID
 		SetManufacturer(data.Manufacturer).
 		SetModelNumber(data.ModelNumber).
 		SetLifetimeWarranty(data.LifetimeWarranty).
-		SetWarrantyDetails(data.WarrantyDetails)
+		SetWarrantyDetails(data.WarrantyDetails).
+		SetProductBarcode(barcode)
 
 	if templateParentID != uuid.Nil {
 		entityBuilder.SetParentID(templateParentID)
@@ -2105,6 +2141,7 @@ func (r *EntityRepository) DeleteWithGarageConfirmation(ctx context.Context, gid
 	return r.DeleteWithConfirmation(ctx, gid, id, confirmed, "")
 }
 func (r *EntityRepository) DeleteWithConfirmation(ctx context.Context, gid, id uuid.UUID, confirmed bool, cableConfirmation string) error {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return err
@@ -2176,13 +2213,16 @@ func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollect
 	if err != nil {
 		return 0, err
 	}
-	if err := deleteAttachmentRows(ctx, tx, gid, files); err != nil {
+	// The items go next, and their history with them, so their attachments
+	// are not recorded as removed first.
+	if err := deleteAttachmentRows(withItemsBeingDeleted(ctx), tx, gid, files); err != nil {
 		return 0, err
 	}
 	return tx.Entity.Delete().Where(filters...).Exec(ctx)
 }
 
 func (r *EntityRepository) WipeInventory(ctx context.Context, gid uuid.UUID, wipeTags bool, wipeContainers bool, wipeMaintenance bool) (int, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -2284,6 +2324,7 @@ func (r *EntityRepository) PreviewUpdateByGroupVersioned(ctx context.Context, gi
 }
 
 func (r *EntityRepository) updateByGroup(ctx context.Context, gid uuid.UUID, data EntityUpdate, expected *time.Time, preview bool) (EntityOut, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
@@ -2392,6 +2433,15 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	if data.AssetID.Nil() {
 		data.AssetID = 0
 	}
+	var barcode *string
+	if data.ProductBarcode != nil {
+		code, err := NormalizeProductBarcode(*data.ProductBarcode)
+		if err != nil {
+			recordSpanError(span, err)
+			return err
+		}
+		barcode = &code
+	}
 	if priorPrices.AssetID != int64(data.AssetID) {
 		if err := checkCableAsset(ctx, db, gid, data.ID, int64(data.AssetID), false); err != nil {
 			return err
@@ -2454,6 +2504,9 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 		SetQuantity(data.Quantity).
 		SetAssetID(int64(data.AssetID)).
 		SetSyncChildEntityLocations(data.SyncChildEntityLocations)
+	if barcode != nil {
+		q.SetProductBarcode(*barcode)
+	}
 
 	// Most inventory inputs cannot distinguish an empty price from zero. Unless
 	// the caller says which, keep a confirmation while its price is unchanged.
@@ -2594,8 +2647,21 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 
 	createdFields := 0
 	updatedFields := 0
+	matched := matchFieldsByName(fields, data.Fields)
+	existing := make(map[uuid.UUID]*ent.EntityField, len(fields))
+	for _, row := range fields {
+		existing[row.ID] = row
+	}
 	// Update Existing Fields
-	for _, f := range data.Fields {
+	for i, f := range data.Fields {
+		if id, ok := matched[i]; ok {
+			// The caller sent no ID, but this is the row it means. Its
+			// client reference resolves to that row.
+			f.ID = id
+			if createdFieldIDs != nil && f.ClientRef != nil {
+				createdFieldIDs[f.ClientRef.String()] = id
+			}
+		}
 		if f.ID == uuid.Nil {
 			create := db.EntityField.Create().
 				SetEntityID(data.ID).
@@ -2620,6 +2686,11 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 				createdFieldIDs[f.ClientRef.String()] = saved.ID
 			}
 			createdFields++
+			continue
+		}
+
+		if row := existing[f.ID]; row != nil && fieldUnchanged(row, f) {
+			fieldIds.Remove(f.ID)
 			continue
 		}
 
@@ -2672,6 +2743,61 @@ func updateEntityByGroup(ctx context.Context, tx *ent.Tx, gid uuid.UUID, data En
 	)
 	fieldsSpan.End()
 	return nil
+}
+
+// matchFieldsByName pairs incoming custom fields that carry no ID with the
+// rows they mean, by index into incoming. Fields sent with an ID claim their
+// rows first, and a field with a client reference is always new. Of the rest, a field is paired only when it is the one incoming
+// field, and the row the one unclaimed row, with that name and type: several
+// fields may share a name, and guessing between them would move a value to
+// the wrong one.
+func matchFieldsByName(existing []*ent.EntityField, incoming []EntityFieldData) map[int]uuid.UUID {
+	type key struct{ name, kind string }
+	claimed := make(map[uuid.UUID]bool, len(incoming))
+	for _, f := range incoming {
+		if f.ID != uuid.Nil {
+			claimed[f.ID] = true
+		}
+	}
+	rows := map[key][]uuid.UUID{}
+	for _, row := range existing {
+		if !claimed[row.ID] {
+			k := key{row.Name, string(row.Type)}
+			rows[k] = append(rows[k], row.ID)
+		}
+	}
+	wanted := map[key][]int{}
+	for i, f := range incoming {
+		// A client reference marks a field the editor just added. It is a
+		// new field even when one with its name was removed in the same save.
+		if f.ID == uuid.Nil && f.ClientRef == nil {
+			k := key{f.Name, f.Type}
+			wanted[k] = append(wanted[k], i)
+		}
+	}
+	out := map[int]uuid.UUID{}
+	for k, indexes := range wanted {
+		if len(indexes) == 1 && len(rows[k]) == 1 {
+			out[indexes[0]] = rows[k][0]
+		}
+	}
+	return out
+}
+
+// fieldUnchanged reports whether saving f over row would change nothing.
+func fieldUnchanged(row *ent.EntityField, f EntityFieldData) bool {
+	if string(row.Type) != f.Type || row.Name != f.Name || row.TextValue != f.TextValue ||
+		row.NumberValue != f.NumberValue || row.BooleanValue != f.BooleanValue {
+		return false
+	}
+	switch {
+	case f.TimeValue != nil:
+		return row.TimeValue.Equal(f.TimeValue.Time)
+	case entityfield.Type(f.Type) == entityfield.TypeTime:
+		return row.TimeValue.IsZero()
+	default:
+		return true
+	}
 }
 
 // ErrOptimisticConflict is returned when an atomic updated_at precondition fails.
@@ -2844,6 +2970,7 @@ func (r *EntityRepository) Patch(ctx context.Context, gid, id uuid.UUID, data En
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -2902,6 +3029,15 @@ func patchEntityInTx(ctx context.Context, tx *ent.Tx, gid, id uuid.UUID, data En
 
 	if data.ImportRef != nil {
 		q.SetImportRef(*data.ImportRef)
+	}
+
+	if data.ProductBarcode != nil {
+		code, err := NormalizeProductBarcode(*data.ProductBarcode)
+		if err != nil {
+			recordSpanError(span, err)
+			return err
+		}
+		q.SetProductBarcode(code)
 	}
 
 	if data.Quantity != nil {
@@ -3033,6 +3169,7 @@ func (r *EntityRepository) ZeroOutTimeFields(ctx context.Context, gid uuid.UUID)
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -3133,6 +3270,7 @@ func (r *EntityRepository) SetPrimaryPhotos(ctx context.Context, gid uuid.UUID) 
 		trace.WithAttributes(attribute.String("group.id", gid.String())))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return 0, err
@@ -3179,6 +3317,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		recordSpanError(span, err)
@@ -3209,6 +3348,7 @@ func (r *EntityRepository) Duplicate(ctx context.Context, gid, id uuid.UUID, opt
 // visible atomically. The caller provides the source snapshot version and a
 // configure callback to apply the split allocation to the duplicate.
 func (r *EntityRepository) SplitByGroup(ctx context.Context, gid uuid.UUID, source EntityUpdate, expected time.Time, options DuplicateOptions, configure func(EntityOut, *EntityUpdate) error) (EntityOut, EntityOut, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, EntityOut{}, err
@@ -3335,7 +3475,12 @@ func (r *EntityRepository) duplicateInTx(ctx context.Context, tx *ent.Tx, gid, i
 		SetNotes(originalEntity.Notes).
 		SetInsured(originalEntity.Insured).
 		SetArchived(originalEntity.Archived).
+		SetAiDescription(originalEntity.AIDescription).
 		SetSyncChildEntityLocations(originalEntity.SyncChildEntityLocations)
+	// The barcode used to be a custom field, so it follows the same option.
+	if options.CopyCustomFields {
+		entityBuilder.SetProductBarcode(originalEntity.ProductBarcode)
+	}
 
 	// Skip Set on zero dates so the duplicate's nullable date columns end up
 	// NULL rather than the 0001-01-01 sentinel.
@@ -3668,6 +3813,7 @@ func (r *EntityRepository) CreateContainerWithAssetID(ctx context.Context, gid u
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err
@@ -3773,6 +3919,7 @@ func (r *EntityRepository) UpdateContainer(ctx context.Context, gid, id uuid.UUI
 		))
 	defer span.End()
 
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return EntityOut{}, err

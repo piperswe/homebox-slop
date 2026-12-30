@@ -17,6 +17,7 @@
   import TestPanel from "~/components/AI/TestPanel.vue";
   import UsagePanel from "~/components/AI/UsagePanel.vue";
   import HistoryList from "~/components/AI/HistoryList.vue";
+  import EnrichLimitsCard from "~/components/Enrich/LimitsCard.vue";
   import type {
     AiAdministration,
     AiSetup,
@@ -1340,7 +1341,9 @@
           <p v-if="jobBlocked" data-ai-job-blocked>{{ jobBlocked }}</p>
         </Card>
       </fieldset>
+      <!-- The bar floats over the foot of the page, so the room it keeps has to come last. -->
       <ActionBar
+        class="order-last"
         :state="state"
         :busy="busy"
         :error="error"
@@ -1356,6 +1359,7 @@
         @rollback="plan(true)"
       />
     </template>
+    <EnrichLimitsCard />
   </section>
 </template>
 <style scoped>

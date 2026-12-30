@@ -36,6 +36,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogcomponentobservation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/catalogobservationline"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entityfield"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entitytemplate"
@@ -88,6 +90,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/labeltemplate"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/maintenanceentry"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/metersegment"
@@ -1085,6 +1088,82 @@ func init() {
 	catalogobservationlineDescID := catalogobservationlineMixinFields0[0].Descriptor()
 	// catalogobservationline.DefaultID holds the default value on creation for the id field.
 	catalogobservationline.DefaultID = catalogobservationlineDescID.Default.(func() uuid.UUID)
+	enrichsecretMixin := schema.EnrichSecret{}.Mixin()
+	enrichsecretMixinFields0 := enrichsecretMixin[0].Fields()
+	_ = enrichsecretMixinFields0
+	enrichsecretFields := schema.EnrichSecret{}.Fields()
+	_ = enrichsecretFields
+	// enrichsecretDescCreatedAt is the schema descriptor for created_at field.
+	enrichsecretDescCreatedAt := enrichsecretMixinFields0[1].Descriptor()
+	// enrichsecret.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichsecret.DefaultCreatedAt = enrichsecretDescCreatedAt.Default.(func() time.Time)
+	// enrichsecretDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichsecretDescUpdatedAt := enrichsecretMixinFields0[2].Descriptor()
+	// enrichsecret.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichsecret.DefaultUpdatedAt = enrichsecretDescUpdatedAt.Default.(func() time.Time)
+	// enrichsecret.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichsecret.UpdateDefaultUpdatedAt = enrichsecretDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichsecretDescName is the schema descriptor for name field.
+	enrichsecretDescName := enrichsecretFields[1].Descriptor()
+	// enrichsecret.NameValidator is a validator for the "name" field. It is called by the builders before save.
+	enrichsecret.NameValidator = func() func(string) error {
+		validators := enrichsecretDescName.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(name string) error {
+			for _, fn := range fns {
+				if err := fn(name); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// enrichsecretDescSealed is the schema descriptor for sealed field.
+	enrichsecretDescSealed := enrichsecretFields[2].Descriptor()
+	// enrichsecret.SealedValidator is a validator for the "sealed" field. It is called by the builders before save.
+	enrichsecret.SealedValidator = enrichsecretDescSealed.Validators[0].(func([]byte) error)
+	// enrichsecretDescVersion is the schema descriptor for version field.
+	enrichsecretDescVersion := enrichsecretFields[3].Descriptor()
+	// enrichsecret.DefaultVersion holds the default value on creation for the version field.
+	enrichsecret.DefaultVersion = enrichsecretDescVersion.Default.(int)
+	// enrichsecretDescID is the schema descriptor for id field.
+	enrichsecretDescID := enrichsecretMixinFields0[0].Descriptor()
+	// enrichsecret.DefaultID holds the default value on creation for the id field.
+	enrichsecret.DefaultID = enrichsecretDescID.Default.(func() uuid.UUID)
+	enrichsettingsMixin := schema.EnrichSettings{}.Mixin()
+	enrichsettingsMixinFields0 := enrichsettingsMixin[0].Fields()
+	_ = enrichsettingsMixinFields0
+	enrichsettingsFields := schema.EnrichSettings{}.Fields()
+	_ = enrichsettingsFields
+	// enrichsettingsDescCreatedAt is the schema descriptor for created_at field.
+	enrichsettingsDescCreatedAt := enrichsettingsMixinFields0[1].Descriptor()
+	// enrichsettings.DefaultCreatedAt holds the default value on creation for the created_at field.
+	enrichsettings.DefaultCreatedAt = enrichsettingsDescCreatedAt.Default.(func() time.Time)
+	// enrichsettingsDescUpdatedAt is the schema descriptor for updated_at field.
+	enrichsettingsDescUpdatedAt := enrichsettingsMixinFields0[2].Descriptor()
+	// enrichsettings.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	enrichsettings.DefaultUpdatedAt = enrichsettingsDescUpdatedAt.Default.(func() time.Time)
+	// enrichsettings.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	enrichsettings.UpdateDefaultUpdatedAt = enrichsettingsDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// enrichsettingsDescVersion is the schema descriptor for version field.
+	enrichsettingsDescVersion := enrichsettingsFields[1].Descriptor()
+	// enrichsettings.DefaultVersion holds the default value on creation for the version field.
+	enrichsettings.DefaultVersion = enrichsettingsDescVersion.Default.(int)
+	// enrichsettingsDescBody is the schema descriptor for body field.
+	enrichsettingsDescBody := enrichsettingsFields[2].Descriptor()
+	// enrichsettings.DefaultBody holds the default value on creation for the body field.
+	enrichsettings.DefaultBody = enrichsettingsDescBody.Default.(string)
+	// enrichsettingsDescParallelism is the schema descriptor for parallelism field.
+	enrichsettingsDescParallelism := enrichsettingsFields[3].Descriptor()
+	// enrichsettings.DefaultParallelism holds the default value on creation for the parallelism field.
+	enrichsettings.DefaultParallelism = enrichsettingsDescParallelism.Default.(int)
+	// enrichsettingsDescID is the schema descriptor for id field.
+	enrichsettingsDescID := enrichsettingsMixinFields0[0].Descriptor()
+	// enrichsettings.DefaultID holds the default value on creation for the id field.
+	enrichsettings.DefaultID = enrichsettingsDescID.Default.(func() uuid.UUID)
 	entityMixin := schema.Entity{}.Mixin()
 	entityMixinHooks0 := entityMixin[0].Hooks()
 	entity.Hooks[0] = entityMixinHooks0[0]
@@ -1166,68 +1245,80 @@ func init() {
 	entityDescManufacturer := entityFields[9].Descriptor()
 	// entity.ManufacturerValidator is a validator for the "manufacturer" field. It is called by the builders before save.
 	entity.ManufacturerValidator = entityDescManufacturer.Validators[0].(func(string) error)
+	// entityDescProductBarcode is the schema descriptor for product_barcode field.
+	entityDescProductBarcode := entityFields[10].Descriptor()
+	// entity.DefaultProductBarcode holds the default value on creation for the product_barcode field.
+	entity.DefaultProductBarcode = entityDescProductBarcode.Default.(string)
+	// entity.ProductBarcodeValidator is a validator for the "product_barcode" field. It is called by the builders before save.
+	entity.ProductBarcodeValidator = entityDescProductBarcode.Validators[0].(func(string) error)
+	// entityDescAiDescription is the schema descriptor for ai_description field.
+	entityDescAiDescription := entityFields[11].Descriptor()
+	// entity.DefaultAiDescription holds the default value on creation for the ai_description field.
+	entity.DefaultAiDescription = entityDescAiDescription.Default.(string)
+	// entity.AiDescriptionValidator is a validator for the "ai_description" field. It is called by the builders before save.
+	entity.AiDescriptionValidator = entityDescAiDescription.Validators[0].(func(string) error)
 	// entityDescLifetimeWarranty is the schema descriptor for lifetime_warranty field.
-	entityDescLifetimeWarranty := entityFields[10].Descriptor()
+	entityDescLifetimeWarranty := entityFields[12].Descriptor()
 	// entity.DefaultLifetimeWarranty holds the default value on creation for the lifetime_warranty field.
 	entity.DefaultLifetimeWarranty = entityDescLifetimeWarranty.Default.(bool)
 	// entityDescWarrantyDetails is the schema descriptor for warranty_details field.
-	entityDescWarrantyDetails := entityFields[12].Descriptor()
+	entityDescWarrantyDetails := entityFields[14].Descriptor()
 	// entity.WarrantyDetailsValidator is a validator for the "warranty_details" field. It is called by the builders before save.
 	entity.WarrantyDetailsValidator = entityDescWarrantyDetails.Validators[0].(func(string) error)
 	// entityDescNotifyWarrantyExpiration is the schema descriptor for notify_warranty_expiration field.
-	entityDescNotifyWarrantyExpiration := entityFields[13].Descriptor()
+	entityDescNotifyWarrantyExpiration := entityFields[15].Descriptor()
 	// entity.DefaultNotifyWarrantyExpiration holds the default value on creation for the notify_warranty_expiration field.
 	entity.DefaultNotifyWarrantyExpiration = entityDescNotifyWarrantyExpiration.Default.(bool)
 	// entityDescPurchasePrice is the schema descriptor for purchase_price field.
-	entityDescPurchasePrice := entityFields[16].Descriptor()
+	entityDescPurchasePrice := entityFields[18].Descriptor()
 	// entity.DefaultPurchasePrice holds the default value on creation for the purchase_price field.
 	entity.DefaultPurchasePrice = entityDescPurchasePrice.Default.(float64)
 	// entityDescGaragePurchasePriceKnown is the schema descriptor for garage_purchase_price_known field.
-	entityDescGaragePurchasePriceKnown := entityFields[17].Descriptor()
+	entityDescGaragePurchasePriceKnown := entityFields[19].Descriptor()
 	// entity.DefaultGaragePurchasePriceKnown holds the default value on creation for the garage_purchase_price_known field.
 	entity.DefaultGaragePurchasePriceKnown = entityDescGaragePurchasePriceKnown.Default.(bool)
 	// entityDescMergeValuesTransferred is the schema descriptor for merge_values_transferred field.
-	entityDescMergeValuesTransferred := entityFields[18].Descriptor()
+	entityDescMergeValuesTransferred := entityFields[20].Descriptor()
 	// entity.DefaultMergeValuesTransferred holds the default value on creation for the merge_values_transferred field.
 	entity.DefaultMergeValuesTransferred = entityDescMergeValuesTransferred.Default.(bool)
 	// entityDescEstimatedMarketValueJustification is the schema descriptor for estimated_market_value_justification field.
-	entityDescEstimatedMarketValueJustification := entityFields[21].Descriptor()
+	entityDescEstimatedMarketValueJustification := entityFields[23].Descriptor()
 	// entity.EstimatedMarketValueJustificationValidator is a validator for the "estimated_market_value_justification" field. It is called by the builders before save.
 	entity.EstimatedMarketValueJustificationValidator = entityDescEstimatedMarketValueJustification.Validators[0].(func(string) error)
 	// entityDescSoldPrice is the schema descriptor for sold_price field.
-	entityDescSoldPrice := entityFields[24].Descriptor()
+	entityDescSoldPrice := entityFields[26].Descriptor()
 	// entity.DefaultSoldPrice holds the default value on creation for the sold_price field.
 	entity.DefaultSoldPrice = entityDescSoldPrice.Default.(float64)
 	// entityDescGarageSalePriceKnown is the schema descriptor for garage_sale_price_known field.
-	entityDescGarageSalePriceKnown := entityFields[25].Descriptor()
+	entityDescGarageSalePriceKnown := entityFields[27].Descriptor()
 	// entity.DefaultGarageSalePriceKnown holds the default value on creation for the garage_sale_price_known field.
 	entity.DefaultGarageSalePriceKnown = entityDescGarageSalePriceKnown.Default.(bool)
 	// entityDescGarageDispositionKind is the schema descriptor for garage_disposition_kind field.
-	entityDescGarageDispositionKind := entityFields[26].Descriptor()
+	entityDescGarageDispositionKind := entityFields[28].Descriptor()
 	// entity.DefaultGarageDispositionKind holds the default value on creation for the garage_disposition_kind field.
 	entity.DefaultGarageDispositionKind = entityDescGarageDispositionKind.Default.(string)
 	// entity.GarageDispositionKindValidator is a validator for the "garage_disposition_kind" field. It is called by the builders before save.
 	entity.GarageDispositionKindValidator = entityDescGarageDispositionKind.Validators[0].(func(string) error)
 	// entityDescGarageDispositionPrecision is the schema descriptor for garage_disposition_precision field.
-	entityDescGarageDispositionPrecision := entityFields[27].Descriptor()
+	entityDescGarageDispositionPrecision := entityFields[29].Descriptor()
 	// entity.DefaultGarageDispositionPrecision holds the default value on creation for the garage_disposition_precision field.
 	entity.DefaultGarageDispositionPrecision = entityDescGarageDispositionPrecision.Default.(string)
 	// entity.GarageDispositionPrecisionValidator is a validator for the "garage_disposition_precision" field. It is called by the builders before save.
 	entity.GarageDispositionPrecisionValidator = entityDescGarageDispositionPrecision.Validators[0].(func(string) error)
 	// entityDescGarageDispositionDate is the schema descriptor for garage_disposition_date field.
-	entityDescGarageDispositionDate := entityFields[28].Descriptor()
+	entityDescGarageDispositionDate := entityFields[30].Descriptor()
 	// entity.DefaultGarageDispositionDate holds the default value on creation for the garage_disposition_date field.
 	entity.DefaultGarageDispositionDate = entityDescGarageDispositionDate.Default.(string)
 	// entity.GarageDispositionDateValidator is a validator for the "garage_disposition_date" field. It is called by the builders before save.
 	entity.GarageDispositionDateValidator = entityDescGarageDispositionDate.Validators[0].(func(string) error)
 	// entityDescGarageDispositionNotes is the schema descriptor for garage_disposition_notes field.
-	entityDescGarageDispositionNotes := entityFields[29].Descriptor()
+	entityDescGarageDispositionNotes := entityFields[31].Descriptor()
 	// entity.DefaultGarageDispositionNotes holds the default value on creation for the garage_disposition_notes field.
 	entity.DefaultGarageDispositionNotes = entityDescGarageDispositionNotes.Default.(string)
 	// entity.GarageDispositionNotesValidator is a validator for the "garage_disposition_notes" field. It is called by the builders before save.
 	entity.GarageDispositionNotesValidator = entityDescGarageDispositionNotes.Validators[0].(func(string) error)
 	// entityDescSoldNotes is the schema descriptor for sold_notes field.
-	entityDescSoldNotes := entityFields[30].Descriptor()
+	entityDescSoldNotes := entityFields[32].Descriptor()
 	// entity.SoldNotesValidator is a validator for the "sold_notes" field. It is called by the builders before save.
 	entity.SoldNotesValidator = entityDescSoldNotes.Validators[0].(func(string) error)
 	// entityDescID is the schema descriptor for id field.
@@ -3842,6 +3933,10 @@ func init() {
 	groupDescGarageEffectsPaused := groupFields[7].Descriptor()
 	// group.DefaultGarageEffectsPaused holds the default value on creation for the garage_effects_paused field.
 	group.DefaultGarageEffectsPaused = groupDescGarageEffectsPaused.Default.(bool)
+	// groupDescLegacyBarcodesMovedAt is the schema descriptor for legacy_barcodes_moved_at field.
+	groupDescLegacyBarcodesMovedAt := groupFields[8].Descriptor()
+	// group.DefaultLegacyBarcodesMovedAt holds the default value on creation for the legacy_barcodes_moved_at field.
+	group.DefaultLegacyBarcodesMovedAt = groupDescLegacyBarcodesMovedAt.Default.(func() time.Time)
 	// groupDescID is the schema descriptor for id field.
 	groupDescID := groupMixinFields0[0].Descriptor()
 	// group.DefaultID holds the default value on creation for the id field.
@@ -4064,6 +4159,75 @@ func init() {
 	itemeditreceiptDescID := itemeditreceiptMixinFields0[0].Descriptor()
 	// itemeditreceipt.DefaultID holds the default value on creation for the id field.
 	itemeditreceipt.DefaultID = itemeditreceiptDescID.Default.(func() uuid.UUID)
+	itemhistoryMixin := schema.ItemHistory{}.Mixin()
+	itemhistoryMixinFields0 := itemhistoryMixin[0].Fields()
+	_ = itemhistoryMixinFields0
+	itemhistoryFields := schema.ItemHistory{}.Fields()
+	_ = itemhistoryFields
+	// itemhistoryDescCreatedAt is the schema descriptor for created_at field.
+	itemhistoryDescCreatedAt := itemhistoryMixinFields0[1].Descriptor()
+	// itemhistory.DefaultCreatedAt holds the default value on creation for the created_at field.
+	itemhistory.DefaultCreatedAt = itemhistoryDescCreatedAt.Default.(func() time.Time)
+	// itemhistoryDescUpdatedAt is the schema descriptor for updated_at field.
+	itemhistoryDescUpdatedAt := itemhistoryMixinFields0[2].Descriptor()
+	// itemhistory.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	itemhistory.DefaultUpdatedAt = itemhistoryDescUpdatedAt.Default.(func() time.Time)
+	// itemhistory.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	itemhistory.UpdateDefaultUpdatedAt = itemhistoryDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// itemhistoryDescActorKind is the schema descriptor for actor_kind field.
+	itemhistoryDescActorKind := itemhistoryFields[3].Descriptor()
+	// itemhistory.ActorKindValidator is a validator for the "actor_kind" field. It is called by the builders before save.
+	itemhistory.ActorKindValidator = itemhistoryDescActorKind.Validators[0].(func(string) error)
+	// itemhistoryDescActorOrigin is the schema descriptor for actor_origin field.
+	itemhistoryDescActorOrigin := itemhistoryFields[4].Descriptor()
+	// itemhistory.DefaultActorOrigin holds the default value on creation for the actor_origin field.
+	itemhistory.DefaultActorOrigin = itemhistoryDescActorOrigin.Default.(string)
+	// itemhistory.ActorOriginValidator is a validator for the "actor_origin" field. It is called by the builders before save.
+	itemhistory.ActorOriginValidator = itemhistoryDescActorOrigin.Validators[0].(func(string) error)
+	// itemhistoryDescActorLabel is the schema descriptor for actor_label field.
+	itemhistoryDescActorLabel := itemhistoryFields[6].Descriptor()
+	// itemhistory.DefaultActorLabel holds the default value on creation for the actor_label field.
+	itemhistory.DefaultActorLabel = itemhistoryDescActorLabel.Default.(string)
+	// itemhistory.ActorLabelValidator is a validator for the "actor_label" field. It is called by the builders before save.
+	itemhistory.ActorLabelValidator = itemhistoryDescActorLabel.Validators[0].(func(string) error)
+	// itemhistoryDescKind is the schema descriptor for kind field.
+	itemhistoryDescKind := itemhistoryFields[9].Descriptor()
+	// itemhistory.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	itemhistory.KindValidator = itemhistoryDescKind.Validators[0].(func(string) error)
+	// itemhistoryDescField is the schema descriptor for field field.
+	itemhistoryDescField := itemhistoryFields[10].Descriptor()
+	// itemhistory.DefaultField holds the default value on creation for the field field.
+	itemhistory.DefaultField = itemhistoryDescField.Default.(string)
+	// itemhistoryDescOldValue is the schema descriptor for old_value field.
+	itemhistoryDescOldValue := itemhistoryFields[11].Descriptor()
+	// itemhistory.DefaultOldValue holds the default value on creation for the old_value field.
+	itemhistory.DefaultOldValue = itemhistoryDescOldValue.Default.(string)
+	// itemhistoryDescNewValue is the schema descriptor for new_value field.
+	itemhistoryDescNewValue := itemhistoryFields[12].Descriptor()
+	// itemhistory.DefaultNewValue holds the default value on creation for the new_value field.
+	itemhistory.DefaultNewValue = itemhistoryDescNewValue.Default.(string)
+	// itemhistoryDescRefLabel is the schema descriptor for ref_label field.
+	itemhistoryDescRefLabel := itemhistoryFields[14].Descriptor()
+	// itemhistory.DefaultRefLabel holds the default value on creation for the ref_label field.
+	itemhistory.DefaultRefLabel = itemhistoryDescRefLabel.Default.(string)
+	// itemhistoryDescBasis is the schema descriptor for basis field.
+	itemhistoryDescBasis := itemhistoryFields[15].Descriptor()
+	// itemhistory.DefaultBasis holds the default value on creation for the basis field.
+	itemhistory.DefaultBasis = itemhistoryDescBasis.Default.(string)
+	// itemhistory.BasisValidator is a validator for the "basis" field. It is called by the builders before save.
+	itemhistory.BasisValidator = itemhistoryDescBasis.Validators[0].(func(string) error)
+	// itemhistoryDescSource is the schema descriptor for source field.
+	itemhistoryDescSource := itemhistoryFields[16].Descriptor()
+	// itemhistory.DefaultSource holds the default value on creation for the source field.
+	itemhistory.DefaultSource = itemhistoryDescSource.Default.(string)
+	// itemhistoryDescImported is the schema descriptor for imported field.
+	itemhistoryDescImported := itemhistoryFields[17].Descriptor()
+	// itemhistory.DefaultImported holds the default value on creation for the imported field.
+	itemhistory.DefaultImported = itemhistoryDescImported.Default.(bool)
+	// itemhistoryDescID is the schema descriptor for id field.
+	itemhistoryDescID := itemhistoryMixinFields0[0].Descriptor()
+	// itemhistory.DefaultID holds the default value on creation for the id field.
+	itemhistory.DefaultID = itemhistoryDescID.Default.(func() uuid.UUID)
 	labeltemplateMixin := schema.LabelTemplate{}.Mixin()
 	labeltemplateMixinFields0 := labeltemplateMixin[0].Fields()
 	_ = labeltemplateMixinFields0

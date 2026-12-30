@@ -74,7 +74,7 @@ func TestCableLibrarySearch(t *testing.T) {
 				physical, err := f.repos.Entities.CreateContainer(ctx, g.ID, repo.EntityCreate{Name: "Physical", Quantity: 1})
 				require.NoError(t, err)
 				lead := page.Items[0].Item.ID
-				require.NoError(t, f.client.Entity.UpdateOneID(lead).SetParentID(parent.ID).SetLocationID(physical.ID).Exec(ctx))
+				require.NoError(t, f.client.Entity.UpdateOneID(lead).SetParentID(parent.ID).SetLocationID(physical.ID).Exec(repo.FixtureCtx(ctx)))
 				q.Requirements[0].Evidence = cables.Marker
 				for _, nested := range []bool{false, true} {
 					q.Subtree = nested
@@ -83,7 +83,7 @@ func TestCableLibrarySearch(t *testing.T) {
 					q.LocationID = &physical.ID
 					require.Equal(t, 1, search().Total)
 				}
-				require.NoError(t, f.client.Entity.UpdateOneID(lead).ClearLocation().Exec(ctx))
+				require.NoError(t, f.client.Entity.UpdateOneID(lead).ClearLocation().Exec(repo.FixtureCtx(ctx)))
 				q.LocationID = &parent.ID
 				q.Subtree = false
 				require.Equal(t, 1, search().Total)
@@ -154,11 +154,11 @@ func seedCableSearch(t *testing.T, db *ent.Client, gid, kind uuid.UUID, count, p
 			evidence = append(evidence, db.CableEvidence.Create().SetID(ev).SetGroupID(gid).SetProfileID(pid).SetSourceClass("marker").SetObservedAt(now).SetOutcome("pass").SetCitation("").SetNotes(""))
 			facts = append(facts, db.CableAssertion.Create().SetGroupID(gid).SetProfileID(pid).SetEvidenceID(ev).SetPropertyKey("usb.rate").SetFamily("usb").SetVersion(1).SetStatus("supported").SetValueKind("number").SetNumberValue(int64(20000000000*(1+i%2))).SetUnit("bit/s").SetObservedAt(now).SetIsCurrent(true))
 		}
-		require.NoError(t, db.Entity.CreateBulk(items...).Exec(ctx))
+		require.NoError(t, db.Entity.CreateBulk(items...).Exec(repo.FixtureCtx(ctx)))
 		if len(leads) == 0 {
 			continue
 		}
-		require.NoError(t, db.CableProfile.CreateBulk(leads...).Exec(ctx))
+		require.NoError(t, db.CableProfile.CreateBulk(leads...).Exec(repo.FixtureCtx(ctx)))
 		require.NoError(t, db.CableEndpoint.CreateBulk(ends...).Exec(ctx))
 		require.NoError(t, db.CableEvidence.CreateBulk(evidence...).Exec(ctx))
 		require.NoError(t, db.CableAssertion.CreateBulk(facts...).Exec(ctx))

@@ -123,6 +123,30 @@ func (_u *EntityUpdate) ClearSearchFoldPurchaseFrom() *EntityUpdate {
 	return _u
 }
 
+// SetSearchFoldAiDescription sets the "search_fold_ai_description" field.
+func (_u *EntityUpdate) SetSearchFoldAiDescription(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldAiDescription(v)
+	return _u
+}
+
+// ClearSearchFoldAiDescription clears the value of the "search_fold_ai_description" field.
+func (_u *EntityUpdate) ClearSearchFoldAiDescription() *EntityUpdate {
+	_u.mutation.ClearSearchFoldAiDescription()
+	return _u
+}
+
+// SetSearchFoldProductBarcode sets the "search_fold_product_barcode" field.
+func (_u *EntityUpdate) SetSearchFoldProductBarcode(v []byte) *EntityUpdate {
+	_u.mutation.SetSearchFoldProductBarcode(v)
+	return _u
+}
+
+// ClearSearchFoldProductBarcode clears the value of the "search_fold_product_barcode" field.
+func (_u *EntityUpdate) ClearSearchFoldProductBarcode() *EntityUpdate {
+	_u.mutation.ClearSearchFoldProductBarcode()
+	return _u
+}
+
 // SetSearchFoldWrite sets the "search_fold_write" field.
 func (_u *EntityUpdate) SetSearchFoldWrite(v string) *EntityUpdate {
 	_u.mutation.SetSearchFoldWrite(v)
@@ -364,6 +388,34 @@ func (_u *EntityUpdate) SetNillableManufacturer(v *string) *EntityUpdate {
 // ClearManufacturer clears the value of the "manufacturer" field.
 func (_u *EntityUpdate) ClearManufacturer() *EntityUpdate {
 	_u.mutation.ClearManufacturer()
+	return _u
+}
+
+// SetProductBarcode sets the "product_barcode" field.
+func (_u *EntityUpdate) SetProductBarcode(v string) *EntityUpdate {
+	_u.mutation.SetProductBarcode(v)
+	return _u
+}
+
+// SetNillableProductBarcode sets the "product_barcode" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableProductBarcode(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetProductBarcode(*v)
+	}
+	return _u
+}
+
+// SetAiDescription sets the "ai_description" field.
+func (_u *EntityUpdate) SetAiDescription(v string) *EntityUpdate {
+	_u.mutation.SetAiDescription(v)
+	return _u
+}
+
+// SetNillableAiDescription sets the "ai_description" field if the given value is not nil.
+func (_u *EntityUpdate) SetNillableAiDescription(v *string) *EntityUpdate {
+	if v != nil {
+		_u.SetAiDescription(*v)
+	}
 	return _u
 }
 
@@ -1248,6 +1300,16 @@ func (_u *EntityUpdate) check() error {
 			return &ValidationError{Name: "manufacturer", err: fmt.Errorf(`ent: validator failed for field "Entity.manufacturer": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ProductBarcode(); ok {
+		if err := entity.ProductBarcodeValidator(v); err != nil {
+			return &ValidationError{Name: "product_barcode", err: fmt.Errorf(`ent: validator failed for field "Entity.product_barcode": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AiDescription(); ok {
+		if err := entity.AiDescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "ai_description", err: fmt.Errorf(`ent: validator failed for field "Entity.ai_description": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.WarrantyDetails(); ok {
 		if err := entity.WarrantyDetailsValidator(v); err != nil {
 			return &ValidationError{Name: "warranty_details", err: fmt.Errorf(`ent: validator failed for field "Entity.warranty_details": %w`, err)}
@@ -1346,6 +1408,18 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.SearchFoldPurchaseFromCleared() {
 		_spec.ClearField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes)
 	}
+	if value, ok := _u.mutation.SearchFoldAiDescription(); ok {
+		_spec.SetField(entity.FieldSearchFoldAiDescription, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldAiDescriptionCleared() {
+		_spec.ClearField(entity.FieldSearchFoldAiDescription, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldProductBarcode(); ok {
+		_spec.SetField(entity.FieldSearchFoldProductBarcode, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldProductBarcodeCleared() {
+		_spec.ClearField(entity.FieldSearchFoldProductBarcode, field.TypeBytes)
+	}
 	if value, ok := _u.mutation.SearchFoldWrite(); ok {
 		_spec.SetField(entity.FieldSearchFoldWrite, field.TypeString, value)
 	}
@@ -1414,6 +1488,12 @@ func (_u *EntityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.ManufacturerCleared() {
 		_spec.ClearField(entity.FieldManufacturer, field.TypeString)
+	}
+	if value, ok := _u.mutation.ProductBarcode(); ok {
+		_spec.SetField(entity.FieldProductBarcode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AiDescription(); ok {
+		_spec.SetField(entity.FieldAiDescription, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.LifetimeWarranty(); ok {
 		_spec.SetField(entity.FieldLifetimeWarranty, field.TypeBool, value)
@@ -2155,6 +2235,30 @@ func (_u *EntityUpdateOne) ClearSearchFoldPurchaseFrom() *EntityUpdateOne {
 	return _u
 }
 
+// SetSearchFoldAiDescription sets the "search_fold_ai_description" field.
+func (_u *EntityUpdateOne) SetSearchFoldAiDescription(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldAiDescription(v)
+	return _u
+}
+
+// ClearSearchFoldAiDescription clears the value of the "search_fold_ai_description" field.
+func (_u *EntityUpdateOne) ClearSearchFoldAiDescription() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldAiDescription()
+	return _u
+}
+
+// SetSearchFoldProductBarcode sets the "search_fold_product_barcode" field.
+func (_u *EntityUpdateOne) SetSearchFoldProductBarcode(v []byte) *EntityUpdateOne {
+	_u.mutation.SetSearchFoldProductBarcode(v)
+	return _u
+}
+
+// ClearSearchFoldProductBarcode clears the value of the "search_fold_product_barcode" field.
+func (_u *EntityUpdateOne) ClearSearchFoldProductBarcode() *EntityUpdateOne {
+	_u.mutation.ClearSearchFoldProductBarcode()
+	return _u
+}
+
 // SetSearchFoldWrite sets the "search_fold_write" field.
 func (_u *EntityUpdateOne) SetSearchFoldWrite(v string) *EntityUpdateOne {
 	_u.mutation.SetSearchFoldWrite(v)
@@ -2396,6 +2500,34 @@ func (_u *EntityUpdateOne) SetNillableManufacturer(v *string) *EntityUpdateOne {
 // ClearManufacturer clears the value of the "manufacturer" field.
 func (_u *EntityUpdateOne) ClearManufacturer() *EntityUpdateOne {
 	_u.mutation.ClearManufacturer()
+	return _u
+}
+
+// SetProductBarcode sets the "product_barcode" field.
+func (_u *EntityUpdateOne) SetProductBarcode(v string) *EntityUpdateOne {
+	_u.mutation.SetProductBarcode(v)
+	return _u
+}
+
+// SetNillableProductBarcode sets the "product_barcode" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableProductBarcode(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetProductBarcode(*v)
+	}
+	return _u
+}
+
+// SetAiDescription sets the "ai_description" field.
+func (_u *EntityUpdateOne) SetAiDescription(v string) *EntityUpdateOne {
+	_u.mutation.SetAiDescription(v)
+	return _u
+}
+
+// SetNillableAiDescription sets the "ai_description" field if the given value is not nil.
+func (_u *EntityUpdateOne) SetNillableAiDescription(v *string) *EntityUpdateOne {
+	if v != nil {
+		_u.SetAiDescription(*v)
+	}
 	return _u
 }
 
@@ -3293,6 +3425,16 @@ func (_u *EntityUpdateOne) check() error {
 			return &ValidationError{Name: "manufacturer", err: fmt.Errorf(`ent: validator failed for field "Entity.manufacturer": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.ProductBarcode(); ok {
+		if err := entity.ProductBarcodeValidator(v); err != nil {
+			return &ValidationError{Name: "product_barcode", err: fmt.Errorf(`ent: validator failed for field "Entity.product_barcode": %w`, err)}
+		}
+	}
+	if v, ok := _u.mutation.AiDescription(); ok {
+		if err := entity.AiDescriptionValidator(v); err != nil {
+			return &ValidationError{Name: "ai_description", err: fmt.Errorf(`ent: validator failed for field "Entity.ai_description": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.WarrantyDetails(); ok {
 		if err := entity.WarrantyDetailsValidator(v); err != nil {
 			return &ValidationError{Name: "warranty_details", err: fmt.Errorf(`ent: validator failed for field "Entity.warranty_details": %w`, err)}
@@ -3408,6 +3550,18 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	if _u.mutation.SearchFoldPurchaseFromCleared() {
 		_spec.ClearField(entity.FieldSearchFoldPurchaseFrom, field.TypeBytes)
 	}
+	if value, ok := _u.mutation.SearchFoldAiDescription(); ok {
+		_spec.SetField(entity.FieldSearchFoldAiDescription, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldAiDescriptionCleared() {
+		_spec.ClearField(entity.FieldSearchFoldAiDescription, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.SearchFoldProductBarcode(); ok {
+		_spec.SetField(entity.FieldSearchFoldProductBarcode, field.TypeBytes, value)
+	}
+	if _u.mutation.SearchFoldProductBarcodeCleared() {
+		_spec.ClearField(entity.FieldSearchFoldProductBarcode, field.TypeBytes)
+	}
 	if value, ok := _u.mutation.SearchFoldWrite(); ok {
 		_spec.SetField(entity.FieldSearchFoldWrite, field.TypeString, value)
 	}
@@ -3476,6 +3630,12 @@ func (_u *EntityUpdateOne) sqlSave(ctx context.Context) (_node *Entity, err erro
 	}
 	if _u.mutation.ManufacturerCleared() {
 		_spec.ClearField(entity.FieldManufacturer, field.TypeString)
+	}
+	if value, ok := _u.mutation.ProductBarcode(); ok {
+		_spec.SetField(entity.FieldProductBarcode, field.TypeString, value)
+	}
+	if value, ok := _u.mutation.AiDescription(); ok {
+		_spec.SetField(entity.FieldAiDescription, field.TypeString, value)
 	}
 	if value, ok := _u.mutation.LifetimeWarranty(); ok {
 		_spec.SetField(entity.FieldLifetimeWarranty, field.TypeBool, value)

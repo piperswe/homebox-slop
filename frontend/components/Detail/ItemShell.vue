@@ -14,6 +14,8 @@
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { isRecordId, isRefusal, recordFailure, type RecordFailure } from "~/lib/record-state";
   import VehicleOverview from "./VehicleOverview.vue";
+  import DetailHistory from "./History.vue";
+  import { AiDescriptionBlock } from "~/lib/ai-description";
   import { TabsContent, TabsRoot } from "reka-ui";
   import DetailTabList from "~/components/Detail/TabList.vue";
   import ItemPhoto from "./ItemPhoto.vue";
@@ -86,6 +88,7 @@
   import PageQRCode from "~/components/global/PageQRCode.vue";
   import LabelTemplatePrintButton from "~/components/LabelTemplate/PrintButton.vue";
   import Markdown from "~/components/global/Markdown.vue";
+  import { Separator } from "@/components/ui/separator";
   import BaseCard from "@/components/Base/Card.vue";
   import CopyText from "@/components/global/CopyText.vue";
   import DetailsSection from "~/components/global/DetailsSection/DetailsSection.vue";
@@ -1157,6 +1160,7 @@
       maintenance: "global.maintenance",
       usage: "detail_tabs.usage",
       equipment: "detail_tabs.equipment",
+      history: "detail_tabs.history",
     };
     return itemTabs(features.value).map(id => ({
       id,
@@ -1325,6 +1329,29 @@
   }
 
   const confirm = useConfirm();
+
+  async function confirmClearAIDescription() {
+    const answer = await confirm.open({
+      title: t("items.ai_description.clear_title"),
+      message: t("items.ai_description.clear_confirm"),
+      tone: "destructive",
+    });
+    return !answer.isCanceled && !!answer.data;
+  }
+
+  async function clearAIDescription() {
+    const id = item.value?.id;
+    if (!id) return false;
+    const target = pageContext.capture(id);
+    // A dropped connection rejects rather than returning an error.
+    const resp = await itemWrites.run(() => api.items.clearAIDescription(id).catch(() => null));
+    if (!resp || resp.error) {
+      toast.error(t("items.ai_description.clear_failed"));
+      return false;
+    }
+    if (target.current() && item.value?.id === id) item.value.aiDescription = "";
+    return true;
+  }
 
   async function deleteItem() {
     const id = item.value?.id;
@@ -1632,10 +1659,36 @@
           </DropdownMenu>
         </template>
       </AppPageHeader>
-      <Card v-if="item.description" class="p-3">
-        <div class="prose max-w-full p-1">
+      <Card v-if="item.description || item.aiDescription" class="p-3">
+        <div v-if="item.description" class="prose max-w-full p-1">
           <Markdown class="text-base" :source="item.description" />
         </div>
+        <AiDescriptionBlock
+          v-slot="block"
+          :text="item.aiDescription ?? ''"
+          :confirm="confirmClearAIDescription"
+          :clear="clearAIDescription"
+        >
+          <Separator v-if="item.description" />
+          <section class="p-1" data-testid="ai-description" :aria-label="$t('items.ai_description.title')">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-semibold text-muted-foreground">{{ $t("items.ai_description.title") }}</h2>
+              <Button
+                v-if="!snapshot"
+                v-write-guard
+                variant="outline"
+                size="sm"
+                :disabled="block.clearing"
+                @click="block.clear"
+              >
+                {{ $t("items.ai_description.clear") }}
+              </Button>
+            </div>
+            <div class="prose max-w-full">
+              <Markdown class="text-base" :source="block.text" />
+            </div>
+          </section>
+        </AiDescriptionBlock>
       </Card>
     </section>
 
@@ -2028,6 +2081,9 @@
         <p v-else-if="!hasNested && !itemsPending" class="rounded-lg border bg-card p-4">
           {{ $t(itemListFailed ? "items.toast.failed_load_items" : "detail_tabs.no_subitems") }}
         </p>
+      </TabsContent>
+      <TabsContent v-if="!snapshot && !hasNested && opened.has('history')" value="history">
+        <DetailHistory :item-id="itemId" :active="selectedTab === 'history'" />
       </TabsContent>
     </TabsRoot>
   </BaseContainer>

@@ -15,7 +15,6 @@ import (
 
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 
-	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/maintenance/catalog"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
@@ -258,6 +257,7 @@ func run(cfg *config.Config) error {
 			Msg("workload identity federation enabled")
 	}
 
+	moveLegacyBarcodes(app)
 	ensureAssetIDs(app)
 
 	// =========================================================================
@@ -440,22 +440,28 @@ func closeUnusedListener(listener net.Listener) {
 	}
 }
 
-// ensureAssetIDs assigns asset IDs to any entities that don't have one,
-// covering locations that were migrated from the old schema.
-func ensureAssetIDs(app *app) {
-	groups, err := app.repos.Groups.GetAllGroups(context.Background(), uuid.Nil)
+// moveLegacyBarcodes moves product barcodes out of the custom field that held
+// them before items had a barcode of their own. Each collection is moved once.
+func moveLegacyBarcodes(app *app) {
+	moved, err := app.repos.Entities.MoveLegacyBarcodesAtStartup(context.Background())
 	if err != nil {
-		log.Warn().Err(err).Msg("failed to get groups for asset ID assignment")
-		return
+		log.Warn().Err(err).Msg("failed to move legacy product barcodes")
 	}
+	for gid, n := range moved {
+		log.Info().Int("count", n).Str("group", gid.String()).Msg("moved legacy product barcodes")
+	}
+}
 
-	for _, g := range groups {
-		n, err := app.services.Entities.EnsureAssetID(context.Background(), g.ID)
-		if err != nil {
-			log.Warn().Err(err).Str("group", g.Name).Msg("failed to ensure asset IDs")
-		} else if n > 0 {
-			log.Info().Int("count", n).Str("group", g.Name).Msg("assigned asset IDs to entities")
-		}
+// ensureAssetIDs assigns asset IDs to any entities that don't have one,
+// covering locations that were migrated from the old schema. Collections that
+// still hold only their starter rows are skipped.
+func ensureAssetIDs(app *app) {
+	assigned, err := app.services.Entities.EnsureAssetIDsAtStartup(context.Background())
+	if err != nil {
+		log.Warn().Err(err).Msg("failed to ensure asset IDs")
+	}
+	for gid, n := range assigned {
+		log.Info().Int("count", n).Str("group", gid.String()).Msg("assigned asset IDs to entities")
 	}
 }
 

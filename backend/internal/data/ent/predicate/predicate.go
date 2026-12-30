@@ -99,6 +99,12 @@ type CatalogComponentObservation func(*sql.Selector)
 // CatalogObservationLine is the predicate function for catalogobservationline builders.
 type CatalogObservationLine func(*sql.Selector)
 
+// EnrichSecret is the predicate function for enrichsecret builders.
+type EnrichSecret func(*sql.Selector)
+
+// EnrichSettings is the predicate function for enrichsettings builders.
+type EnrichSettings func(*sql.Selector)
+
 // Entity is the predicate function for entity builders.
 type Entity func(*sql.Selector)
 
@@ -254,6 +260,9 @@ type InvoiceAllocation func(*sql.Selector)
 
 // ItemEditReceipt is the predicate function for itemeditreceipt builders.
 type ItemEditReceipt func(*sql.Selector)
+
+// ItemHistory is the predicate function for itemhistory builders.
+type ItemHistory func(*sql.Selector)
 
 // LabelTemplate is the predicate function for labeltemplate builders.
 type LabelTemplate func(*sql.Selector)

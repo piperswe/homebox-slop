@@ -239,6 +239,7 @@ func (r *AttachmentRepo) EditDetails(ctx context.Context, gid, entityID, id uuid
 
 //nolint:gocyclo // Keep field presence, revisions, and the photo invariant in one transaction.
 func (r *AttachmentRepo) editDetails(ctx context.Context, gid, entityID, id uuid.UUID, edit AttachmentEdit, legacy bool) (*ent.Attachment, error) {
+	ctx = withChangeSet(ctx)
 	tx, err := beginStorageMutation(ctx, r.db)
 	if err != nil {
 		return nil, err
