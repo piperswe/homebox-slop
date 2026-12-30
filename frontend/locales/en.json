@@ -123,6 +123,33 @@
       "failed": "Could not complete the enrichment request. Try again."
     }
   },
+  "inbox": {
+    "title": "Inbox",
+    "empty": "Nothing is waiting on you.",
+    "description": "Questions and failed runs are shared with everyone in this collection.",
+    "load_failed": "Could not load the inbox.",
+    "action_failed": "Could not save your response. Try again.",
+    "changed": "The proposal changed. Review the latest details before answering.",
+    "withheld": "Value withheld",
+    "evidence": "Evidence",
+    "note": "Explain your choice (required, up to 500 characters)",
+    "shared": "Dismissing this removes it for everyone in the collection.",
+    "sources": {
+      "enrichment": "Enrichment question",
+      "enrichment_failed": "Enrichment failed"
+    },
+    "actions": {
+      "apply": "Apply",
+      "keep": "Keep",
+      "create": "Add tag",
+      "skip": "Skip",
+      "yes": "Yes",
+      "no": "No",
+      "dismiss": "Dismiss",
+      "open": "Open",
+      "rerun": "Run again"
+    }
+  },
   "attachment_catalog": {
     "entity_filters": {
       "attachmentQuery": "Attachment text",
