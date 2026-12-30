@@ -388,6 +388,8 @@ test("Cable Library saves a branching converter and an endpoint-free spool", asy
       await expect(panel.getByLabel("Measurement source", { exact: true })).toHaveValue("Reel empty");
       await panel.getByText("Record measurement").click();
       await expect(panel.getByText("Remaining: 0 mm")).toBeVisible();
+      // The form folds itself up after a save.
+      await expect(panel.getByText("Record measurement")).toBeHidden();
       await panel.getByText("Measure wire stock").click();
       await fillLength(panel, "Remaining length", "10");
       await panel.getByLabel("Measurement source", { exact: true }).fill("Restocked");

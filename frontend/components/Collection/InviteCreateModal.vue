@@ -2,7 +2,7 @@
   <BaseModal :dialog-id="DialogID.CreateGroupInvite" :title="$t('collection.create_invite')" :hide-footer="true">
     <form class="flex min-w-0 flex-col gap-4" @submit.prevent="create">
       <p class="text-sm text-muted-foreground">
-        <template v-if="again">{{ $t("collection.invite_again") }} </template>{{ $t("collection.invite_once") }}
+        {{ (again ? $t("collection.invite_again") + " " : "") + $t("collection.invite_once") }}
       </p>
       <FormTextField
         v-model="form.uses"

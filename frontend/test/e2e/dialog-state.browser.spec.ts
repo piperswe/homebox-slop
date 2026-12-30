@@ -13,7 +13,6 @@ test.beforeEach(async ({ page }) => {
   await setSessionCookies(page, await response.json());
 });
 
-/** Reads the list of collections again without leaving the page: the sidebar does when it comes back. */
 test("cancelled password change never restores typed passwords", async ({ page }) => {
   await page.goto("/profile");
   const button = page.getByRole("button", { name: "Change password", exact: true });
@@ -909,8 +908,10 @@ test("template updates preserve typed custom fields and submit numeric quantity 
 });
 
 test("tag search preserves rejected text and selects only real catalog entries", async ({ page }) => {
+  // A name of its own, because the demo account keeps what an unfinished run leaves behind.
+  const fixture = `Tag chooser ${crypto.randomUUID()}`;
   const tag = await page.request.post("/api/v1/tags", {
-    data: { name: "Tag chooser fixture", description: "", color: "", icon: "" },
+    data: { name: fixture, description: "", color: "", icon: "" },
   });
   expect(tag.ok()).toBeTruthy();
   const { id } = await tag.json();
@@ -959,10 +960,11 @@ test("tag search preserves rejected text and selects only real catalog entries",
     await expect(page.getByText("Retry scoped tag", { exact: true })).toBeVisible();
     expect(calls).toEqual(["Retry scoped tag", "Retry scoped tag"]);
     expect(templatePosts).toBe(0);
-    await field.fill("Tag chooser fixture");
+    await field.fill(fixture);
     await field.press("ArrowDown");
     await field.press("Enter");
-    await expect(page.getByText("Tag chooser fixture", { exact: true })).toBeVisible();
+    // The list outside the dialog can still show the name, too.
+    await expect(page.locator("[role=dialog]").getByText(fixture, { exact: true })).toBeVisible();
   } finally {
     await page.request.delete(`/api/v1/tags/${id}`);
   }

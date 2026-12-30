@@ -581,6 +581,7 @@ test.describe("collection", () => {
     });
     await page.goto("/collection/members");
     await page.getByRole("link", { name: "Tools", exact: true }).click();
+    await expect(page.getByTestId("collection-name")).toHaveText(/Home$/); // not "Loading…"
     const name = (await page.getByTestId("collection-name").textContent())!.trim();
     const wipe = page.getByRole("button", { name: "Wipe inventory", exact: true });
     const dialog = page.getByRole("alertdialog");
