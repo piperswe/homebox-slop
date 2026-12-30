@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai/aitest"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 )
 
 // Test-only bridge to the real publication fixture for external runner tests.
@@ -62,3 +63,15 @@ func ParallelDefinitions(t *testing.T, run func(context.Context, *RunContext) (R
 		Register(Definition{Stage: stage, Run: run})
 	}
 }
+
+func PublishedRuntime(t *testing.T, scope ai.Scope) *ai.Runtime {
+	f := newWireStage(t, "responses")
+	_, err := f.db.Exec(`INSERT INTO groups(id,created_at,updated_at,name,currency) VALUES($1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,'Workshop','usd')`, scope.Group)
+	require.NoError(t, err)
+	f.scope = scope
+	f.settings.Connections[0].Prices = map[string]ai.Price{"m": {Request: new(int64(10))}}
+	f.publish(t)
+	return f.rt
+}
+
+func PostgresRunnerDB(t *testing.T) *ent.Client { return writerDB(t, true) }

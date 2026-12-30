@@ -58,6 +58,7 @@ type EnrichBatch struct {
 	Profiles                        map[string]string
 	Total                           int
 	Counts                          map[string]int
+	Agreed, Different, Rejected     int
 	CostMicros                      int64
 	UnknownCosts                    int
 	CreatedAt                       time.Time
@@ -182,16 +183,21 @@ func (r *EnrichRepository) CreateBatch(ctx context.Context, gid uuid.UUID, who E
 	return r.Batch(ctx, gid, b.ID)
 }
 
-func (r *EnrichRepository) createRun(ctx context.Context, tx *ent.Tx, b *ent.EnrichBatch, item *ent.Entity, pos int) error {
+func skipReason(explicit bool, item *ent.Entity) string {
 	reason := ""
 	switch {
 	case item.Edges.EntityType.IsLocation:
 		reason = "Locations are not enriched"
-	case !b.Explicit && !item.SoldDate.IsZero():
+	case !explicit && !item.SoldDate.IsZero():
 		reason = "Sold"
-	case !b.Explicit && item.Archived:
+	case !explicit && item.Archived:
 		reason = "Archived"
 	}
+	return reason
+}
+
+func (r *EnrichRepository) createRun(ctx context.Context, tx *ent.Tx, b *ent.EnrichBatch, item *ent.Entity, pos int) error {
+	reason := skipReason(b.Explicit, item)
 	q := tx.EnrichRun.Create().SetGroupID(b.GroupID).SetBatchID(b.ID).SetEntityID(item.ID).SetEntityName(item.Name).SetPosition(pos)
 	if reason != "" {
 		q.SetState("done").SetSkipReason(reason).SetFinishedAt(time.Now())
@@ -253,7 +259,11 @@ func (r *EnrichRepository) batchView(ctx context.Context, b *ent.EnrichBatch) (E
 	if err := json.Unmarshal([]byte(b.Scopes), &out.Initiator.Scopes); err != nil {
 		return out, err
 	}
-	rows, err := r.db.EnrichRun.Query().Where(enrichrun.GroupID(b.GroupID), enrichrun.BatchID(b.ID)).Select(enrichrun.FieldState, enrichrun.FieldEntityID).All(ctx)
+	fields := []string{enrichrun.FieldState, enrichrun.FieldEntityID}
+	if b.DryRun {
+		fields = append(fields, enrichrun.FieldOutcome)
+	}
+	rows, err := r.db.EnrichRun.Query().Where(enrichrun.GroupID(b.GroupID), enrichrun.BatchID(b.ID)).Select(fields...).All(ctx)
 	if err != nil {
 		return out, err
 	}
@@ -262,6 +272,15 @@ func (r *EnrichRepository) batchView(ctx context.Context, b *ent.EnrichBatch) (E
 			row.State = runRemoved
 		}
 		out.Counts[row.State]++
+		if b.DryRun && row.Outcome != "" {
+			var o spec.Outcome
+			if err := json.Unmarshal([]byte(row.Outcome), &o); err != nil {
+				return out, err
+			}
+			out.Agreed += o.Agreed
+			out.Different += o.Different
+			out.Rejected += o.Rejected
+		}
 	}
 	out.CostMicros, out.UnknownCosts, err = r.settledCost(ctx, out.GroupID, enrichreservation.BatchID(b.ID))
 	return out, err

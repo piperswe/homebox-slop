@@ -84,7 +84,7 @@ func checkCeilings(ctx context.Context, tx *ent.Tx, run *ent.EnrichRun, s Enrich
 		if !priced {
 			return ErrUnpriced
 		}
-		spent, err := tx.EnrichReservation.Query().Where(enrichreservation.GroupID(run.GroupID), limit.scope).Aggregate(func(*sql.Selector) string { return "COALESCE(SUM(COALESCE(settled_micros,reserved_micros)),0)" }).Int(ctx)
+		spent, err := tx.EnrichReservation.Query().Where(enrichreservation.GroupID(run.GroupID), limit.scope).Aggregate(enrichSpend).Int(ctx)
 		if err != nil {
 			return err
 		}

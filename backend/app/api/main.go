@@ -236,6 +236,7 @@ func run(cfg *config.Config) error {
 		services.WithGarageConfig(cfg.Garage),
 		services.WithDecisions(cfg.Decisions),
 		services.WithAI(managed),
+		services.WithEnrichBarcode(cfg.Barcode),
 		services.WithCaptureProviderConfig(cfg.Search.Embedding, captureLimits),
 		services.WithScheduleCatalog(maintenanceCatalog),
 		services.WithExportPlumbing(app.bus, app.db, cfg.Storage, cfg.Database.PubSubConnString, sqlDialect),
@@ -308,6 +309,7 @@ func run(cfg *config.Config) error {
 	enrich.RegisterTools()
 	stages.RegisterAll()
 	worker := enrich.NewRunner(enrich.Deps{Repos: app.repos, Runtime: managed, Barcode: cfg.Barcode})
+	runner.AddFunc("enrichment-notifications", app.services.Enrich.RunNotifications)
 	runner.AddFunc("enrichment", func(ctx context.Context) error { worker.Run(ctx); return nil })
 
 	// Add OpenTelemetry shutdown

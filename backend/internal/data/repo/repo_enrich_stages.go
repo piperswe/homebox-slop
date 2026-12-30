@@ -226,7 +226,16 @@ func (r *EnrichRepository) AppendTranscript(ctx context.Context, gid, id, token,
 
 // Transcript returns ordered events for an attempt in this collection.
 func (r *EnrichRepository) Transcript(ctx context.Context, gid, aid uuid.UUID) ([]EnrichTranscriptEvent, error) {
-	if _, err := r.db.EnrichAttempt.Query().Where(enrichattempt.GroupID(gid), enrichattempt.ID(aid)).Only(ctx); err != nil {
+	return r.VisibleTranscript(ctx, gid, aid, true)
+}
+
+// VisibleTranscript excludes cable attempts for callers without cable access.
+func (r *EnrichRepository) VisibleTranscript(ctx context.Context, gid, aid uuid.UUID, cables bool) ([]EnrichTranscriptEvent, error) {
+	q := r.db.EnrichAttempt.Query().Where(enrichattempt.GroupID(gid), enrichattempt.ID(aid))
+	if !cables {
+		q.Where(enrichattempt.StageNEQ(string(spec.StageCable)))
+	}
+	if _, err := q.Only(ctx); err != nil {
 		return nil, err
 	}
 	rows, err := r.db.EnrichTranscriptEvent.Query().

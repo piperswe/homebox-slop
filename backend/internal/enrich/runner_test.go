@@ -49,8 +49,14 @@ const recorded = `{"state":"verified","reason":"recorded","changes":[{"field":"a
 
 func setup(t *testing.T) *fixture {
 	ctx := t.Context()
-	db, err := ent.Open("sqlite3", t.TempDir()+"/runner.db?_fk=1&_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_time_format=sqlite")
-	require.NoError(t, err)
+	var db *ent.Client
+	if os.Getenv("TEST_POSTGRES_URL") != "" {
+		db = enrich.PostgresRunnerDB(t)
+	} else {
+		var err error
+		db, err = ent.Open("sqlite3", t.TempDir()+"/runner.db?_fk=1&_pragma=busy_timeout=5000&_pragma=journal_mode=WAL&_time_format=sqlite")
+		require.NoError(t, err)
+	}
 	t.Cleanup(func() { _ = db.Close() })
 	require.NoError(t, db.Schema.Create(ctx))
 	bus := eventbus.New()
@@ -314,7 +320,15 @@ func TestRunner_SkipsVerifiedAndExhaustedByMemory(t *testing.T) {
 }
 func TestRunner_OwnWritesDoNotReopenStage(t *testing.T) {
 	f := setup(t)
+	update, err := f.item().AsUpdate()
+	require.NoError(t, err)
+	update.Fields = []repo.EntityFieldData{{Name: "Tone", Type: "text"}}
+	item, err := f.r.Entities.UpdateByGroup(repo.WithActor(f.ctx, repo.Actor{Kind: repo.ActorUser, UserID: f.who.UserID}), f.gid, update)
+	require.NoError(t, err)
+	f.record = strings.Replace(recorded, `}]}`, `},{"field":"custom:Tone","ref":"`+item.Fields[0].ID.String()+`","value":"Green","basis":"inferred","source":{"kind":"held_item","field":"name"}}]}`, 1)
 	f.execute(f.start())
+	require.Equal(t, "Green", f.item().Fields[0].TextValue)
+	require.Equal(t, "A reading lamp", f.item().AIDescription)
 	require.Zero(t, row(f.execute(f.start()), "record").Attempts)
 }
 func TestRunner_ProfileOverrideOnlyInDryRun(t *testing.T) {

@@ -120,6 +120,9 @@ type StageOutcome struct {
 
 // Outcome summarizes the run without duplicating ledger amounts.
 type Outcome struct {
+	Agreed    int            `json:"agreed,omitempty"`
+	Different int            `json:"different,omitempty"`
+	Rejected  int            `json:"rejected,omitempty"`
 	Stages    []StageOutcome `json:"stages"`
 	Applied   int            `json:"applied"`
 	Questions int            `json:"questions"`
@@ -143,6 +146,11 @@ func BuildOutcome(stages []StageResult) Outcome {
 			s.Reason = string(s.State)
 		}
 		o.Stages = append(o.Stages, StageOutcome{name, s.State, s.Reason, s.Level})
+		if s.Decision.Simulated {
+			o.Agreed += len(s.Decision.Agreed)
+			o.Different += len(s.Decision.Applied) + len(s.Decision.Asked)
+			o.Rejected += len(s.Decision.Rejected)
+		}
 		o.Applied += len(s.Decision.Applied)
 		o.Questions += len(s.Decision.Asked)
 		o.Files += len(s.Decision.Files)
