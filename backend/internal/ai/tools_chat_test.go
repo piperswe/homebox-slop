@@ -448,3 +448,31 @@ func TestConverse_ReportedCostAndRouting(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 54, spent)
 }
+
+// A turn that is retried reports what every attempt cost, as the ledger does.
+func TestConverse_CostCoversEveryAttempt(t *testing.T) {
+	twice := func(g *Target, d *Settings) { g.Attempts, d.Connections[0].Attempts = 2, 2 }
+	s := &scripted{fail: 1, replies: []string{chatText("done", 10, 2)}}
+	rt, b := converseFixture(t, opChat, FeatureEnrichRecord, s, func(g *Target, d *Settings) {
+		twice(g, d)
+		g.Prices = map[string]Price{"m": {Request: testRate(100)}}
+	})
+	turn, err := b.Converse(t.Context(), []Message{{Role: roleUser, Text: "hello"}}, nil, "")
+	require.NoError(t, err)
+	require.Equal(t, 2, s.count())
+	require.True(t, turn.CostKnown)
+	require.EqualValues(t, 200, turn.CostMicros)
+	spent, err := rt.MonthSpend(t.Context(), b.scope.Group)
+	require.NoError(t, err)
+	require.EqualValues(t, 200, spent)
+
+	// A failed attempt nobody can price leaves the whole turn's cost unknown.
+	s = &scripted{fail: 1, replies: []string{strings.Replace(chatText("done", 10, 2), `"usage":{`, `"usage":{"cost":0.000027,`, 1)}}
+	_, b = converseFixture(t, opChat, FeatureEnrichRecord, s, twice)
+	b.target.Provider = providerRouter
+	turn, err = b.Converse(t.Context(), []Message{{Role: roleUser, Text: "hello"}}, nil, "")
+	require.NoError(t, err)
+	require.Equal(t, 2, s.count())
+	require.False(t, turn.CostKnown)
+	require.EqualValues(t, 27, turn.CostMicros)
+}

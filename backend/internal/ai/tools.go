@@ -216,7 +216,7 @@ func (b Binding) Converse(ctx context.Context, msgs []Message, tools []ToolSpec,
 	if err != nil {
 		return Turn{}, err
 	}
-	var paid bill
+	var paid tally
 	reply, err := b.request(ctx, outbound{operation: op, endpoint: endpoint, sdk: b.viaSDK(), payload: raw, paid: &paid, limit: 16 << 20,
 		timeout: ToolTurnTimeout, converse: true, textBytes: int64(len(raw)) - inline, images: images}, nil)
 	if err != nil {
