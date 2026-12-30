@@ -196,6 +196,8 @@ type Tx struct {
 	GroupInvitationToken *GroupInvitationTokenClient
 	// HistoricalEvent is the client for interacting with the HistoricalEvent builders.
 	HistoricalEvent *HistoricalEventClient
+	// InboxDismissal is the client for interacting with the InboxDismissal builders.
+	InboxDismissal *InboxDismissalClient
 	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
 	InvoiceAllocation *InvoiceAllocationClient
 	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
@@ -493,6 +495,7 @@ func (tx *Tx) init() {
 	tx.Group = NewGroupClient(tx.config)
 	tx.GroupInvitationToken = NewGroupInvitationTokenClient(tx.config)
 	tx.HistoricalEvent = NewHistoricalEventClient(tx.config)
+	tx.InboxDismissal = NewInboxDismissalClient(tx.config)
 	tx.InvoiceAllocation = NewInvoiceAllocationClient(tx.config)
 	tx.ItemEditReceipt = NewItemEditReceiptClient(tx.config)
 	tx.ItemHistory = NewItemHistoryClient(tx.config)

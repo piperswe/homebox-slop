@@ -282,6 +282,9 @@ type GroupInvitationToken func(*sql.Selector)
 // HistoricalEvent is the predicate function for historicalevent builders.
 type HistoricalEvent func(*sql.Selector)
 
+// InboxDismissal is the predicate function for inboxdismissal builders.
+type InboxDismissal func(*sql.Selector)
+
 // InvoiceAllocation is the predicate function for invoiceallocation builders.
 type InvoiceAllocation func(*sql.Selector)
 

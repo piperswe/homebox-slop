@@ -18,6 +18,7 @@ import (
 
 type AllServices struct {
 	Enrich            *EnrichService
+	Inbox             *InboxService
 	AI                *ai.Runtime
 	TagSuggestions    *TagSuggestions
 	User              *UserService
@@ -184,7 +185,7 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	enrichment := NewEnrichService(repos, options.ai, options.barcode, func(ctx context.Context, rawURL, message string) error {
 		return validate.SendNotifierMessageContext(ctx, rawURL, message, options.notifierConfig)
 	})
-	return &AllServices{Enrich: enrichment, AI: options.ai, TagSuggestions: tags,
+	return &AllServices{Inbox: NewInboxService(repos, enrichment), Enrich: enrichment, AI: options.ai, TagSuggestions: tags,
 		User:  userSvc,
 		Group: &GroupService{repos},
 		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,

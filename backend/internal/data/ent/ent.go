@@ -104,6 +104,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
@@ -293,6 +294,7 @@ func checkColumn(t, c string) error {
 			group.Table:                       group.ValidColumn,
 			groupinvitationtoken.Table:        groupinvitationtoken.ValidColumn,
 			historicalevent.Table:             historicalevent.ValidColumn,
+			inboxdismissal.Table:              inboxdismissal.ValidColumn,
 			invoiceallocation.Table:           invoiceallocation.ValidColumn,
 			itemeditreceipt.Table:             itemeditreceipt.ValidColumn,
 			itemhistory.Table:                 itemhistory.ValidColumn,

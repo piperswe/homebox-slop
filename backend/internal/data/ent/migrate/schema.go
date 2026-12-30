@@ -4918,6 +4918,36 @@ var (
 			},
 		},
 	}
+	// InboxDismissalsColumns holds the columns for the "inbox_dismissals" table.
+	InboxDismissalsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "dismissed_by", Type: field.TypeUUID},
+		{Name: "entry_id", Type: field.TypeString, Size: 96},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// InboxDismissalsTable holds the schema information for the "inbox_dismissals" table.
+	InboxDismissalsTable = &schema.Table{
+		Name:       "inbox_dismissals",
+		Columns:    InboxDismissalsColumns,
+		PrimaryKey: []*schema.Column{InboxDismissalsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "inbox_dismissals_groups_group",
+				Columns:    []*schema.Column{InboxDismissalsColumns[5]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "inbox_dismissals_member_entry",
+				Unique:  true,
+				Columns: []*schema.Column{InboxDismissalsColumns[5], InboxDismissalsColumns[3], InboxDismissalsColumns[4]},
+			},
+		},
+	}
 	// InvoiceAllocationsColumns holds the columns for the "invoice_allocations" table.
 	InvoiceAllocationsColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6771,6 +6801,7 @@ var (
 		GroupsTable,
 		GroupInvitationTokensTable,
 		HistoricalEventsTable,
+		InboxDismissalsTable,
 		InvoiceAllocationsTable,
 		ItemEditReceiptsTable,
 		ItemHistoriesTable,
@@ -7146,6 +7177,7 @@ func init() {
 	HistoricalEventsTable.ForeignKeys[1].RefTable = EntitiesTable
 	HistoricalEventsTable.ForeignKeys[2].RefTable = ServiceVisitsTable
 	HistoricalEventsTable.ForeignKeys[3].RefTable = GarageProvidersTable
+	InboxDismissalsTable.ForeignKeys[0].RefTable = GroupsTable
 	InvoiceAllocationsTable.ForeignKeys[0].RefTable = ServiceInvoicesTable
 	InvoiceAllocationsTable.ForeignKeys[1].RefTable = ServiceVisitsTable
 	ItemEditReceiptsTable.ForeignKeys[0].RefTable = GroupsTable

@@ -97,6 +97,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
@@ -4563,6 +4564,43 @@ func init() {
 	historicaleventDescID := historicaleventMixinFields0[0].Descriptor()
 	// historicalevent.DefaultID holds the default value on creation for the id field.
 	historicalevent.DefaultID = historicaleventDescID.Default.(func() uuid.UUID)
+	inboxdismissalMixin := schema.InboxDismissal{}.Mixin()
+	inboxdismissalMixinFields0 := inboxdismissalMixin[0].Fields()
+	_ = inboxdismissalMixinFields0
+	inboxdismissalFields := schema.InboxDismissal{}.Fields()
+	_ = inboxdismissalFields
+	// inboxdismissalDescCreatedAt is the schema descriptor for created_at field.
+	inboxdismissalDescCreatedAt := inboxdismissalMixinFields0[1].Descriptor()
+	// inboxdismissal.DefaultCreatedAt holds the default value on creation for the created_at field.
+	inboxdismissal.DefaultCreatedAt = inboxdismissalDescCreatedAt.Default.(func() time.Time)
+	// inboxdismissalDescUpdatedAt is the schema descriptor for updated_at field.
+	inboxdismissalDescUpdatedAt := inboxdismissalMixinFields0[2].Descriptor()
+	// inboxdismissal.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	inboxdismissal.DefaultUpdatedAt = inboxdismissalDescUpdatedAt.Default.(func() time.Time)
+	// inboxdismissal.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	inboxdismissal.UpdateDefaultUpdatedAt = inboxdismissalDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// inboxdismissalDescEntryID is the schema descriptor for entry_id field.
+	inboxdismissalDescEntryID := inboxdismissalFields[2].Descriptor()
+	// inboxdismissal.EntryIDValidator is a validator for the "entry_id" field. It is called by the builders before save.
+	inboxdismissal.EntryIDValidator = func() func(string) error {
+		validators := inboxdismissalDescEntryID.Validators
+		fns := [...]func(string) error{
+			validators[0].(func(string) error),
+			validators[1].(func(string) error),
+		}
+		return func(entry_id string) error {
+			for _, fn := range fns {
+				if err := fn(entry_id); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+	}()
+	// inboxdismissalDescID is the schema descriptor for id field.
+	inboxdismissalDescID := inboxdismissalMixinFields0[0].Descriptor()
+	// inboxdismissal.DefaultID holds the default value on creation for the id field.
+	inboxdismissal.DefaultID = inboxdismissalDescID.Default.(func() uuid.UUID)
 	invoiceallocationMixin := schema.InvoiceAllocation{}.Mixin()
 	invoiceallocationMixinFields0 := invoiceallocationMixin[0].Fields()
 	_ = invoiceallocationMixinFields0

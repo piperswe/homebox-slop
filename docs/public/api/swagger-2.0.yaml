@@ -4376,6 +4376,57 @@ definitions:
           type: string
         type: array
     type: object
+  inbox.Action:
+    properties:
+      href:
+        type: string
+      id:
+        type: string
+      kind:
+        description: '"answer" | "open" | "rerun" | "dismiss"'
+        type: string
+      label:
+        description: i18n key
+        type: string
+    type: object
+  inbox.Entry:
+    properties:
+      actions:
+        description: one to five
+        items:
+          $ref: '#/definitions/inbox.Action'
+        type: array
+      at:
+        type: string
+      detail:
+        type: string
+      evidence:
+        items:
+          $ref: '#/definitions/inbox.Evidence'
+        type: array
+      id:
+        description: '"<source>:<uuid>"'
+        type: string
+      itemId:
+        type: string
+      itemName:
+        type: string
+      requiresNote:
+        type: boolean
+      source:
+        type: string
+      statement:
+        type: string
+    type: object
+  inbox.Evidence:
+    properties:
+      attachmentId:
+        type: string
+      label:
+        type: string
+      url:
+        type: string
+    type: object
   labelmaker.BarcodeFormat:
     enum:
     - qr
@@ -14677,6 +14728,19 @@ definitions:
     required:
     - uses
     type: object
+  v1.InboxCount:
+    properties:
+      count:
+        type: integer
+    type: object
+  v1.InboxDismiss:
+    properties:
+      id:
+        maxLength: 96
+        type: string
+    required:
+    - id
+    type: object
   v1.LabelPreviewDimensions:
     properties:
       dpi:
@@ -23949,6 +24013,80 @@ paths:
       summary: Get Tags Statistics
       tags:
       - Statistics
+  /v1/inbox:
+    get:
+      parameters:
+      - description: Include vehicle identifiers when permitted
+        in: query
+        name: identifiers
+        type: boolean
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/inbox.Entry'
+            type: array
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: List the member's Inbox, newest first
+      tags:
+      - Inbox
+  /v1/inbox/count:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.InboxCount'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Count visible Inbox entries
+      tags:
+      - Inbox
+  /v1/inbox/dismiss:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source-qualified entry ID
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.InboxDismiss'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Dismiss an Inbox entry for this member
+      tags:
+      - Inbox
   /v1/label-templates:
     get:
       produces:

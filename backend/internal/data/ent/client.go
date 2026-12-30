@@ -108,6 +108,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/groupinvitationtoken"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/historicalevent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/inboxdismissal"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/invoiceallocation"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemeditreceipt"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/itemhistory"
@@ -336,6 +337,8 @@ type Client struct {
 	GroupInvitationToken *GroupInvitationTokenClient
 	// HistoricalEvent is the client for interacting with the HistoricalEvent builders.
 	HistoricalEvent *HistoricalEventClient
+	// InboxDismissal is the client for interacting with the InboxDismissal builders.
+	InboxDismissal *InboxDismissalClient
 	// InvoiceAllocation is the client for interacting with the InvoiceAllocation builders.
 	InvoiceAllocation *InvoiceAllocationClient
 	// ItemEditReceipt is the client for interacting with the ItemEditReceipt builders.
@@ -513,6 +516,7 @@ func (c *Client) init() {
 	c.Group = NewGroupClient(c.config)
 	c.GroupInvitationToken = NewGroupInvitationTokenClient(c.config)
 	c.HistoricalEvent = NewHistoricalEventClient(c.config)
+	c.InboxDismissal = NewInboxDismissalClient(c.config)
 	c.InvoiceAllocation = NewInvoiceAllocationClient(c.config)
 	c.ItemEditReceipt = NewItemEditReceiptClient(c.config)
 	c.ItemHistory = NewItemHistoryClient(c.config)
@@ -734,6 +738,7 @@ func (c *Client) Tx(ctx context.Context) (*Tx, error) {
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
+		InboxDismissal:              NewInboxDismissalClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
 		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
 		ItemHistory:                 NewItemHistoryClient(cfg),
@@ -882,6 +887,7 @@ func (c *Client) BeginTx(ctx context.Context, opts *sql.TxOptions) (*Tx, error) 
 		Group:                       NewGroupClient(cfg),
 		GroupInvitationToken:        NewGroupInvitationTokenClient(cfg),
 		HistoricalEvent:             NewHistoricalEventClient(cfg),
+		InboxDismissal:              NewInboxDismissalClient(cfg),
 		InvoiceAllocation:           NewInvoiceAllocationClient(cfg),
 		ItemEditReceipt:             NewItemEditReceiptClient(cfg),
 		ItemHistory:                 NewItemHistoryClient(cfg),
@@ -975,16 +981,17 @@ func (c *Client) Use(hooks ...Hook) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory, c.LabelTemplate,
-		c.MaintenanceEntry, c.MeterSegment, c.Notifier, c.PasskeyChallenge,
-		c.PasskeyCredential, c.PasswordResetTokens, c.ScheduleCatalogSource,
-		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
-		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
-		c.ScheduleRuleRevision, c.ServiceAppointment, c.ServiceAppointmentTarget,
-		c.ServiceEvidence, c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
-		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
-		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
-		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.InboxDismissal, c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
+		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
+		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
+		c.ServiceAppointmentTarget, c.ServiceEvidence, c.ServiceInvoice,
+		c.ServiceInvoiceDetail, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServicePackage, c.ServiceVisit, c.Tag, c.TemplateField,
+		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
+		c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Use(hooks...)
 	}
@@ -1020,16 +1027,17 @@ func (c *Client) Intercept(interceptors ...Interceptor) {
 		c.GarageRestorationTask, c.GarageServiceComponent, c.GarageStockMovement,
 		c.GarageValuationPoint, c.GarageWheelItem, c.GarageWheelMeasurement,
 		c.GarageWorkDocument, c.Group, c.GroupInvitationToken, c.HistoricalEvent,
-		c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory, c.LabelTemplate,
-		c.MaintenanceEntry, c.MeterSegment, c.Notifier, c.PasskeyChallenge,
-		c.PasskeyCredential, c.PasswordResetTokens, c.ScheduleCatalogSource,
-		c.ScheduleCompletion, c.ScheduleConditionReport, c.ScheduleContext,
-		c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule, c.ScheduleRuleLimit,
-		c.ScheduleRuleRevision, c.ServiceAppointment, c.ServiceAppointmentTarget,
-		c.ServiceEvidence, c.ServiceInvoice, c.ServiceInvoiceDetail, c.ServiceLine,
-		c.ServiceOperationRevision, c.ServicePackage, c.ServiceVisit, c.Tag,
-		c.TemplateField, c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User,
-		c.UserGroup, c.ValueSnapshot, c.VehicleProfile,
+		c.InboxDismissal, c.InvoiceAllocation, c.ItemEditReceipt, c.ItemHistory,
+		c.LabelTemplate, c.MaintenanceEntry, c.MeterSegment, c.Notifier,
+		c.PasskeyChallenge, c.PasskeyCredential, c.PasswordResetTokens,
+		c.ScheduleCatalogSource, c.ScheduleCompletion, c.ScheduleConditionReport,
+		c.ScheduleContext, c.ScheduleDecision, c.SchedulePlan, c.ScheduleRule,
+		c.ScheduleRuleLimit, c.ScheduleRuleRevision, c.ServiceAppointment,
+		c.ServiceAppointmentTarget, c.ServiceEvidence, c.ServiceInvoice,
+		c.ServiceInvoiceDetail, c.ServiceLine, c.ServiceOperationRevision,
+		c.ServicePackage, c.ServiceVisit, c.Tag, c.TemplateField,
+		c.UsageCorrectionLink, c.UsageMeter, c.UsageReading, c.User, c.UserGroup,
+		c.ValueSnapshot, c.VehicleProfile,
 	} {
 		n.Intercept(interceptors...)
 	}
@@ -1222,6 +1230,8 @@ func (c *Client) Mutate(ctx context.Context, m Mutation) (Value, error) {
 		return c.GroupInvitationToken.mutate(ctx, m)
 	case *HistoricalEventMutation:
 		return c.HistoricalEvent.mutate(ctx, m)
+	case *InboxDismissalMutation:
+		return c.InboxDismissal.mutate(ctx, m)
 	case *InvoiceAllocationMutation:
 		return c.InvoiceAllocation.mutate(ctx, m)
 	case *ItemEditReceiptMutation:
@@ -17859,6 +17869,155 @@ func (c *HistoricalEventClient) mutate(ctx context.Context, m *HistoricalEventMu
 	}
 }
 
+// InboxDismissalClient is a client for the InboxDismissal schema.
+type InboxDismissalClient struct {
+	config
+}
+
+// NewInboxDismissalClient returns a client for the InboxDismissal from the given config.
+func NewInboxDismissalClient(c config) *InboxDismissalClient {
+	return &InboxDismissalClient{config: c}
+}
+
+// Use adds a list of mutation hooks to the hooks stack.
+// A call to `Use(f, g, h)` equals to `inboxdismissal.Hooks(f(g(h())))`.
+func (c *InboxDismissalClient) Use(hooks ...Hook) {
+	c.hooks.InboxDismissal = append(c.hooks.InboxDismissal, hooks...)
+}
+
+// Intercept adds a list of query interceptors to the interceptors stack.
+// A call to `Intercept(f, g, h)` equals to `inboxdismissal.Intercept(f(g(h())))`.
+func (c *InboxDismissalClient) Intercept(interceptors ...Interceptor) {
+	c.inters.InboxDismissal = append(c.inters.InboxDismissal, interceptors...)
+}
+
+// Create returns a builder for creating a InboxDismissal entity.
+func (c *InboxDismissalClient) Create() *InboxDismissalCreate {
+	mutation := newInboxDismissalMutation(c.config, OpCreate)
+	return &InboxDismissalCreate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// CreateBulk returns a builder for creating a bulk of InboxDismissal entities.
+func (c *InboxDismissalClient) CreateBulk(builders ...*InboxDismissalCreate) *InboxDismissalCreateBulk {
+	return &InboxDismissalCreateBulk{config: c.config, builders: builders}
+}
+
+// MapCreateBulk creates a bulk creation builder from the given slice. For each item in the slice, the function creates
+// a builder and applies setFunc on it.
+func (c *InboxDismissalClient) MapCreateBulk(slice any, setFunc func(*InboxDismissalCreate, int)) *InboxDismissalCreateBulk {
+	rv := reflect.ValueOf(slice)
+	if rv.Kind() != reflect.Slice {
+		return &InboxDismissalCreateBulk{err: fmt.Errorf("calling to InboxDismissalClient.MapCreateBulk with wrong type %T, need slice", slice)}
+	}
+	builders := make([]*InboxDismissalCreate, rv.Len())
+	for i := 0; i < rv.Len(); i++ {
+		builders[i] = c.Create()
+		setFunc(builders[i], i)
+	}
+	return &InboxDismissalCreateBulk{config: c.config, builders: builders}
+}
+
+// Update returns an update builder for InboxDismissal.
+func (c *InboxDismissalClient) Update() *InboxDismissalUpdate {
+	mutation := newInboxDismissalMutation(c.config, OpUpdate)
+	return &InboxDismissalUpdate{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOne returns an update builder for the given entity.
+func (c *InboxDismissalClient) UpdateOne(_m *InboxDismissal) *InboxDismissalUpdateOne {
+	mutation := newInboxDismissalMutation(c.config, OpUpdateOne, withInboxDismissal(_m))
+	return &InboxDismissalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// UpdateOneID returns an update builder for the given id.
+func (c *InboxDismissalClient) UpdateOneID(id uuid.UUID) *InboxDismissalUpdateOne {
+	mutation := newInboxDismissalMutation(c.config, OpUpdateOne, withInboxDismissalID(id))
+	return &InboxDismissalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// Delete returns a delete builder for InboxDismissal.
+func (c *InboxDismissalClient) Delete() *InboxDismissalDelete {
+	mutation := newInboxDismissalMutation(c.config, OpDelete)
+	return &InboxDismissalDelete{config: c.config, hooks: c.Hooks(), mutation: mutation}
+}
+
+// DeleteOne returns a builder for deleting the given entity.
+func (c *InboxDismissalClient) DeleteOne(_m *InboxDismissal) *InboxDismissalDeleteOne {
+	return c.DeleteOneID(_m.ID)
+}
+
+// DeleteOneID returns a builder for deleting the given entity by its id.
+func (c *InboxDismissalClient) DeleteOneID(id uuid.UUID) *InboxDismissalDeleteOne {
+	builder := c.Delete().Where(inboxdismissal.ID(id))
+	builder.mutation.id = &id
+	builder.mutation.op = OpDeleteOne
+	return &InboxDismissalDeleteOne{builder}
+}
+
+// Query returns a query builder for InboxDismissal.
+func (c *InboxDismissalClient) Query() *InboxDismissalQuery {
+	return &InboxDismissalQuery{
+		config: c.config,
+		ctx:    &QueryContext{Type: TypeInboxDismissal},
+		inters: c.Interceptors(),
+	}
+}
+
+// Get returns a InboxDismissal entity by its id.
+func (c *InboxDismissalClient) Get(ctx context.Context, id uuid.UUID) (*InboxDismissal, error) {
+	return c.Query().Where(inboxdismissal.ID(id)).Only(ctx)
+}
+
+// GetX is like Get, but panics if an error occurs.
+func (c *InboxDismissalClient) GetX(ctx context.Context, id uuid.UUID) *InboxDismissal {
+	obj, err := c.Get(ctx, id)
+	if err != nil {
+		panic(err)
+	}
+	return obj
+}
+
+// QueryGroup queries the group edge of a InboxDismissal.
+func (c *InboxDismissalClient) QueryGroup(_m *InboxDismissal) *GroupQuery {
+	query := (&GroupClient{config: c.config}).Query()
+	query.path.resolve = func(context.Context) (fromV *sql.Selector, _ error) {
+		id := _m.ID
+		step := sqlgraph.NewStep(
+			sqlgraph.From(inboxdismissal.Table, inboxdismissal.FieldID, id),
+			sqlgraph.To(group.Table, group.FieldID),
+			sqlgraph.Edge(sqlgraph.M2O, false, inboxdismissal.GroupTable, inboxdismissal.GroupColumn),
+		)
+		fromV = sqlgraph.Neighbors(_m.driver.Dialect(), step)
+		return fromV, nil
+	}
+	return query
+}
+
+// Hooks returns the client hooks.
+func (c *InboxDismissalClient) Hooks() []Hook {
+	return c.hooks.InboxDismissal
+}
+
+// Interceptors returns the client interceptors.
+func (c *InboxDismissalClient) Interceptors() []Interceptor {
+	return c.inters.InboxDismissal
+}
+
+func (c *InboxDismissalClient) mutate(ctx context.Context, m *InboxDismissalMutation) (Value, error) {
+	switch m.Op() {
+	case OpCreate:
+		return (&InboxDismissalCreate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdate:
+		return (&InboxDismissalUpdate{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpUpdateOne:
+		return (&InboxDismissalUpdateOne{config: c.config, hooks: c.Hooks(), mutation: m}).Save(ctx)
+	case OpDelete, OpDeleteOne:
+		return (&InboxDismissalDelete{config: c.config, hooks: c.Hooks(), mutation: m}).Exec(ctx)
+	default:
+		return nil, fmt.Errorf("ent: unknown InboxDismissal mutation op: %q", m.Op())
+	}
+}
+
 // InvoiceAllocationClient is a client for the InvoiceAllocation schema.
 type InvoiceAllocationClient struct {
 	config
@@ -24359,7 +24518,7 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
+		InboxDismissal, InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
 		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
@@ -24394,7 +24553,7 @@ type (
 		GarageRestorationTask, GarageServiceComponent, GarageStockMovement,
 		GarageValuationPoint, GarageWheelItem, GarageWheelMeasurement,
 		GarageWorkDocument, Group, GroupInvitationToken, HistoricalEvent,
-		InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
+		InboxDismissal, InvoiceAllocation, ItemEditReceipt, ItemHistory, LabelTemplate,
 		MaintenanceEntry, MeterSegment, Notifier, PasskeyChallenge, PasskeyCredential,
 		PasswordResetTokens, ScheduleCatalogSource, ScheduleCompletion,
 		ScheduleConditionReport, ScheduleContext, ScheduleDecision, SchedulePlan,
