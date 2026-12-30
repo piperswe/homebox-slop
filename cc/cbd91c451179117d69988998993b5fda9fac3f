@@ -1,0 +1,65 @@
+frontend/components/Detail/TabList.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 52,65
+frontend/lib/label-queue.ts
+  s_1672d6d2f39feb::t_5ff1f705f571e0 59-67
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1091
+frontend/lib/label-printing.ts
+  s_1672d6d2f39feb::t_5ff1f705f571e0 17-32,92-93,95,99-104,107,116-117,126-127,129,136,147-148
+frontend/pages/label-templates/batch.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 2,4,9
+frontend/composables/use-detail-tabs.ts
+  s_1672d6d2f39feb::t_5ff1f705f571e0 3
+frontend/locales/nb-NO.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 3134,3361
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1146,1296
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1149,1299
+frontend/composables/use-queue-labels.ts
+  s_1672d6d2f39feb::t_5ff1f705f571e0 24
+frontend/pages/label-templates/index.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 116-117,123,125
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 4439,4445,4451,4453,4459,4463-4471,4478,4480,4483,4501-4510,4713,4723,4727
+frontend/pages/label-templates/print.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1-68
+frontend/components/LabelTemplate/Print/Items.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1-733
+frontend/pages/reports/label-generator.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 2,4,9
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1146,1296
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1010,1098
+frontend/components/Value/HistoryChart.vue
+  s_1672d6d2f39feb::t_45817721c03823 13,16-20,22-29,84-85,96,130-134,139
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1145,1295
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1110,1209
+frontend/components/LabelTemplate/Print/Queue.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1-389
+frontend/pages/label-templates/queue.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 2,4,9
+frontend/components/LabelTemplate/Print/AssetRange.vue
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1-286
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_5ff1f705f571e0 1146,1296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cccbd91c451179117d69988998993b5fda9fac3f",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
