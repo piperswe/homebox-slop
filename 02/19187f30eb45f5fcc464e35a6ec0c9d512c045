@@ -1,0 +1,36 @@
+frontend/components/Collection/CreateModal.vue
+  s_1672d6d2f39feb::t_95543a09469aa7 2,15,28,69,93-96,98,100-102
+frontend/components/LabelTemplate/PrintButton.vue
+  s_1672d6d2f39feb::t_95543a09469aa7 153-156,168
+frontend/components/global/DetailsSection/DetailsSection.vue
+  s_1672d6d2f39feb::t_9d361e8f329c8b 7,60
+frontend/layouts/default.vue
+  s_1672d6d2f39feb::t_b65613a752dd8f 82,89
+  s_1672d6d2f39feb::t_9d361e8f329c8b 81,88
+frontend/components/global/PageQRCode.vue
+  s_1672d6d2f39feb::t_9d361e8f329c8b 99
+frontend/components/Tag/CreateModal.vue
+  s_1672d6d2f39feb::t_9d361e8f329c8b 9,112-113
+frontend/components/BoxFinder/TargetPicker.vue
+  s_1672d6d2f39feb::t_95543a09469aa7 26-31
+frontend/components/App/QuickMenuModal.vue
+  s_1672d6d2f39feb::t_9d361e8f329c8b 68
+frontend/components/Form/IconSelector.vue
+  s_1672d6d2f39feb::t_95543a09469aa7 34,37,39,45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0219187f30eb45f5fcc464e35a6ec0c9d512c045",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
