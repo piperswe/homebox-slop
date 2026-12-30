@@ -110,6 +110,7 @@ func (s *Service) parseJob(ctx context.Context, j repo.ReceiptJob, x docextract.
 	}
 	return nil
 }
+
 // blockedParse reports whether a parse stopped before any extraction was
 // attempted: a spending limit, a quota, a policy, or a busy connection. Such a
 // stop gives the attempt back, so a receipt does not fail for waiting its turn.
