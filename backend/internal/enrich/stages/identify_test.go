@@ -62,6 +62,24 @@ func TestIdentify_DefinitionRegisters(t *testing.T) {
 	require.ElementsMatch(t, []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "vin_decode", "duplicates_search", "web_search", "page_read"}, d.Tools)
 }
 
+// A conversation that can search or read pages is not also given a tool that
+// returns other items of the collection: a hostile page could ask for them.
+func TestIdentify_NoCollectionLookupBesideWebTools(t *testing.T) {
+	names := func(rc *enrich.RunContext) []string {
+		var out []string
+		for _, tool := range enrich.ToolsFor(identifyDef(t), rc) {
+			out = append(out, tool.Spec.Name)
+		}
+		return out
+	}
+	rc := &enrich.RunContext{Model: &script{t: t}, Repos: &repo.AllRepos{Entities: &repo.EntityRepository{}}}
+	require.Contains(t, names(rc), "duplicates_search")
+	rc.Research.Search = blockedSearch{t}
+	rc.Settings.Sources = map[string]repo.EnrichSourceConfig{"fake": {Enabled: true, Stages: []string{"identify"}}}
+	require.Contains(t, names(rc), "web_search")
+	require.NotContains(t, names(rc), "duplicates_search")
+}
+
 func TestIdentify_InputsIncludeThumbnailsPrimaryFirst(t *testing.T) {
 	var rows []*ent.Attachment
 	for i := range 8 {

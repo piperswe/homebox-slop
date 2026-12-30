@@ -76,7 +76,9 @@ func available(t Tool, stage Stage, rc *RunContext) bool {
 	case "custom_fields_list":
 		return rc.Repos != nil && rc.Repos.Entities != nil && p.Allows("customFields")
 	case "duplicates_search":
-		return rc.Repos != nil && rc.Repos.Entities != nil
+		// Its results are other items of the collection. Never offer it to
+		// a conversation that can also send text to the web.
+		return rc.Repos != nil && rc.Repos.Entities != nil && !researchAvailable(searchTool, stage, rc) && !researchAvailable(pageTool, stage, rc)
 	case "attachments_list":
 		return rc.Repos != nil && rc.Repos.Attachments != nil && stage == StageIdentify && rc.PhaseOne && p.Allows("photos")
 	case photoTool:
