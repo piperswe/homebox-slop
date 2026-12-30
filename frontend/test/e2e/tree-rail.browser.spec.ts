@@ -131,4 +131,16 @@ test("the letters are large enough to tap, close again, and do not undo the jump
   // Taking the focus back leaves the list where the jump went.
   await page.waitForTimeout(500);
   await expect(target).toBeInViewport();
+
+  // On a low screen with large text it stays above the tabs at the bottom.
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "32px";
+    scrollTo(0, 0);
+  });
+  const clear = async (below: Locator) => {
+    const [button, bar] = [(await open.boundingBox())!, (await below.boundingBox())!];
+    return button.height >= 88 && button.y >= 0 && button.y + button.height <= bar.y;
+  };
+  await expect.poll(() => clear(page.locator("[data-bottom-tab-bar]"))).toBe(true);
 });

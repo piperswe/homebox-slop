@@ -40,11 +40,12 @@
           </slot>
         </DrawerTitle>
       </DrawerHeader>
-      <div class="flex justify-center">
-        <slot name="header-actions" />
-      </div>
 
+      <!-- The actions scroll with the fields: large text can put them on several lines. -->
       <div class="m-2 overflow-y-auto p-2">
+        <div v-if="$slots['header-actions']" class="mb-4 flex justify-center">
+          <slot name="header-actions" />
+        </div>
         <slot />
       </div>
     </DrawerContent>

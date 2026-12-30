@@ -171,6 +171,35 @@ test("retrying a failed grant save keeps the selected consent scopes", async ({ 
   ]);
 });
 
+test.describe("with a finger", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test("a tap at the edge of a scope selects that scope, not the next one", async ({ page, request }) => {
+    await signedIn(page, request);
+    const initial = meta("Touch fixture");
+    const scopes = ["read", "write", "delete"].map(name => ({
+      name: `inventory:${name}`,
+      description: `Allows ${name}`,
+    }));
+    await page.route("**/mcp/oauth/request?*", route =>
+      route.fulfill({ json: { ...initial, scopes: [], availableScopes: scopes } })
+    );
+    await page.goto("/?oauth_request=touch-fixture");
+    const boxes = scopes.map(scope => page.getByTestId(`oauth-scope-checkbox-${scope.name}`));
+    const first = page.locator("label").filter({ has: boxes[0]! });
+    const second = page.locator("label").filter({ has: boxes[1]! });
+    await first.scrollIntoViewIfNeeded();
+    const above = (await first.boundingBox())!;
+    await page.touchscreen.tap(above.x + 6, above.y + above.height - 2);
+    await expect(boxes[0]!).toBeChecked();
+    await expect(boxes[1]!).not.toBeChecked();
+    const below = (await second.boundingBox())!;
+    await page.touchscreen.tap(below.x + 6, below.y + below.height - 2);
+    await expect(boxes[1]!).toBeChecked();
+    await expect(boxes[2]!).not.toBeChecked();
+  });
+});
+
 test("a stale approval redirect cannot navigate away from a newer request", async ({ page, request }) => {
   await signedIn(page, request);
   await page.route("**/mcp/oauth/request?*", route =>

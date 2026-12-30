@@ -1,6 +1,6 @@
 <template>
   <AlertDialog :open="isRevealed">
-    <AlertDialogContent @escape-key-down.prevent="cancel(false)">
+    <AlertDialogContent @escape-key-down.prevent="cancel(false)" @close-auto-focus="returnFocus">
       <AlertDialogHeader class="min-w-0">
         <AlertDialogTitle>{{ options.title }}</AlertDialogTitle>
         <AlertDialogDescription>{{ options.message }}</AlertDialogDescription>
@@ -64,6 +64,25 @@
     await nextTick();
     (safeButton.value?.$el as HTMLElement | undefined)?.focus();
   });
+
+  // A question asked from a menu outlives the entry that asked it, so the focus goes back to the
+  // button of that menu.
+  let menuButton: HTMLElement | null = null;
+  watch(
+    isRevealed,
+    open => {
+      // The next of several questions keeps the button of the first.
+      if (!open || document.activeElement?.closest('[role="alertdialog"]')) return;
+      const menu = document.activeElement?.closest('[role="menu"]');
+      menuButton = document.getElementById(menu?.getAttribute("aria-labelledby") ?? "");
+    },
+    { flush: "sync" }
+  );
+  function returnFocus(event: Event) {
+    if (!menuButton?.isConnected) return;
+    event.preventDefault();
+    menuButton.focus();
+  }
 
   watch(isRevealed, register, { immediate: true });
   onBeforeUnmount(() => register(false));

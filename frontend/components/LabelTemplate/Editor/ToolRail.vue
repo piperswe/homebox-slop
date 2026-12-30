@@ -157,7 +157,9 @@
                       {{ format.name }}
                       <span v-if="format.is2D" class="ml-1 text-xs text-muted-foreground">(2D)</span>
                     </DropdownMenuSubTrigger>
-                    <DropdownMenuSubContent class="max-h-80">
+                    <DropdownMenuSubContent
+                      class="max-h-[min(20rem,var(--reka-dropdown-menu-content-available-height))]"
+                    >
                       <template v-if="compatibleEntitySources(format).length > 0">
                         <DropdownMenuLabel class="text-xs text-muted-foreground">
                           {{ $t("components.label_template.editor.properties.entity_fields") }}

@@ -119,39 +119,38 @@
           @image-decoded="image.decoded = true"
         />
       </div>
-      <a
-        :class="buttonVariants({ variant: 'outline', size: 'icon' })"
-        :href="image.originalSrc"
-        :download="image.filename || image.title"
-        class="absolute right-[84px] top-1"
-        :aria-label="$t('global.download')"
-      >
-        <MdiDownload aria-hidden="true" />
-      </a>
-      <Button
-        v-if="!readOnly"
-        v-write-guard
-        variant="destructive-outline"
-        size="icon"
-        class="absolute right-11 top-1"
-        :aria-label="$t('global.delete')"
-        :disabled="deletionPending"
-        @click="deleteAttachment"
-      >
-        <MdiDelete aria-hidden="true" />
-      </Button>
-      <Button
-        variant="outline"
-        size="icon"
-        class="absolute right-1 top-1"
-        :aria-label="$t('global.close')"
-        @click="
-          closeDialog(DialogID.ItemImage);
-          image.originalSrc = '';
-        "
-      >
-        <MdiClose />
-      </Button>
+      <div class="absolute right-1 top-1 flex gap-1">
+        <a
+          :class="buttonVariants({ variant: 'outline', size: 'icon' })"
+          :href="image.originalSrc"
+          :download="image.filename || image.title"
+          :aria-label="$t('global.download')"
+        >
+          <MdiDownload aria-hidden="true" />
+        </a>
+        <Button
+          v-if="!readOnly"
+          v-write-guard
+          variant="destructive-outline"
+          size="icon"
+          :aria-label="$t('global.delete')"
+          :disabled="deletionPending"
+          @click="deleteAttachment"
+        >
+          <MdiDelete aria-hidden="true" />
+        </Button>
+        <Button
+          variant="outline"
+          size="icon"
+          :aria-label="$t('global.close')"
+          @click="
+            closeDialog(DialogID.ItemImage);
+            image.originalSrc = '';
+          "
+        >
+          <MdiClose />
+        </Button>
+      </div>
     </DialogContent>
   </Dialog>
 </template>

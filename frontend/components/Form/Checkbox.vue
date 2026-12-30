@@ -5,7 +5,7 @@
       {{ label }}
     </Label>
   </div>
-  <div v-else class="sm:grid sm:grid-cols-4 sm:items-start sm:gap-4">
+  <div v-else class="sm:grid sm:grid-cols-4 sm:items-center sm:gap-4">
     <Label :for="id" class="flex w-full cursor-pointer px-1 py-2">
       {{ label }}
     </Label>

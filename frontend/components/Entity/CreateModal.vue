@@ -23,10 +23,10 @@
           />
 
           <!-- Locations have no product barcode. -->
-          <ButtonGroup v-if="!selectedEntityType?.isLocation">
+          <template v-if="!selectedEntityType?.isLocation">
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button variant="outline" :disabled="loading" size="sm" data-pos="start" @click="openQrScannerPage()">
+                <Button variant="outline" :disabled="loading" size="sm" @click="openQrScannerPage()">
                   <MdiBarcodeScan aria-hidden="true" />
                   {{ $t("components.entity.create_modal.scan_barcode") }}
                 </Button>
@@ -39,7 +39,7 @@
             </Tooltip>
             <Tooltip>
               <TooltipTrigger as-child>
-                <Button variant="outline" :disabled="loading" size="sm" data-pos="end" @click="openBarcodeDialog()">
+                <Button variant="outline" :disabled="loading" size="sm" @click="openBarcodeDialog()">
                   <MdiBarcode aria-hidden="true" />
                   {{ $t("components.entity.create_modal.enter_barcode") }}
                 </Button>
@@ -50,7 +50,7 @@
                 </p>
               </TooltipContent>
             </Tooltip>
-          </ButtonGroup>
+          </template>
         </TooltipProvider>
       </div>
     </template>

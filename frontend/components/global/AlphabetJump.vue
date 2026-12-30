@@ -2,6 +2,7 @@
   import { ALPHABET } from "~/lib/alphabet";
   import MdiClose from "~icons/mdi/close";
   import { Button } from "@/components/ui/button";
+  import { useConnectivity } from "~~/composables/use-connectivity";
   import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
   /**
@@ -20,23 +21,32 @@
   const open = ref(false);
   const trigger = ref<InstanceType<typeof Button> | null>(null);
 
-  // Half way up the screen, but not over the controls above the list. The bar for
-  // selected items leaves no room for it on a short screen.
-  const HEIGHT = 44;
+  // Half way up the screen, but not over the controls above the list or the bars at the
+  // bottom. The bar for selected items leaves no room for it on a short screen.
   const top = ref("50%");
   const covered = ref(false);
   function place() {
     const start = (props.list?.querySelector("[data-list-row]") ?? props.list)?.getBoundingClientRect().top ?? 0;
-    const y = Math.max((innerHeight - HEIGHT) / 2, Math.min(start + 8, innerHeight - 3 * HEIGHT));
+    // 44 px, and more with larger text.
+    const height = (trigger.value?.$el as HTMLElement | undefined)?.offsetHeight || 44;
+    const edges = [...document.querySelectorAll("[data-bottom-tab-bar], [data-offline-banner]")]
+      .map(element => element.getBoundingClientRect())
+      .filter(box => box.height > 0)
+      .map(box => box.top);
+    const lowest = Math.min(innerHeight, ...edges) - height - 8;
+    const y = Math.max(0, Math.min(Math.max((innerHeight - height) / 2, start + 8), lowest));
     const bar = props.list?.querySelector("[data-bulk-bar]");
     top.value = `${Math.round(y)}px`;
-    covered.value = !!bar && y + HEIGHT > bar.getBoundingClientRect().top;
+    covered.value = !!bar && y + height > bar.getBoundingClientRect().top;
   }
   onMounted(place);
   useEventListener("scroll", place, { passive: true });
   useEventListener("resize", place, { passive: true });
   // Loading rows and opening the bar both change its size.
   useResizeObserver(() => props.list, place);
+  useResizeObserver(() => trigger.value?.$el as HTMLElement | undefined, place);
+  const { readOnly } = useConnectivity();
+  watch(readOnly, place, { flush: "post" });
 
   function choose(letter: string) {
     open.value = false;

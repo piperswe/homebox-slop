@@ -4,6 +4,11 @@ import { setSessionCookies } from "./session";
 test.use({ serviceWorkers: "block" });
 test.describe.configure({ timeout: 180_000 });
 
+const PIXEL = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64"
+);
+
 // A collection of its own. Sign-up is rate limited per address, so wait a turn.
 async function registerAndLogin(page: Page) {
   const email = `controls-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
@@ -159,10 +164,7 @@ test("the primary button moves on with the steps of a dialog or page", async ({ 
   await photo.setInputFiles({
     name: "photo.png",
     mimeType: "image/png",
-    buffer: Buffer.from(
-      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
-      "base64"
-    ),
+    buffer: PIXEL,
   });
   await expect.poll(() => primaries(page)).toEqual(["Save item"]);
 });
@@ -212,6 +214,8 @@ test("delete looks the same everywhere: red text, then solid red in the confirma
     const dialog = page.getByRole("alertdialog");
     const final = dialog.getByRole("button", { name: /^(Delete|Confirm)/ });
     await expect.poll(() => colours(final), path).toEqual({ text: "on red", fill: "red" });
+    // The menu entry that asked is gone by the time that somebody has read the question.
+    await expect(page.locator('[role="menu"]')).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(main.getByRole("button", { name: "More actions", exact: true })).toBeFocused();
@@ -512,6 +516,48 @@ test.describe("on a phone", () => {
     await reach(page.getByRole("menu"), remove);
     await remove.tap();
     await expect(page.getByRole("alertdialog")).toBeVisible();
+  });
+
+  test("large text does not put one control over another", async ({ page }) => {
+    await registerAndLogin(page);
+    const { item } = await fixture(page);
+    const attached = await page.request.post(`/api/v1/entities/${item}/attachments`, {
+      multipart: { file: { name: "photo.png", mimeType: "image/png", buffer: PIXEL }, type: "photo", primary: "true" },
+    });
+    expect(attached.ok()).toBe(true);
+    await page.setViewportSize({ width: 320, height: 568 });
+    const enlarge = () => page.evaluate(() => (document.documentElement.style.fontSize = "32px"));
+
+    await page.goto(`/item/${item}`);
+    await page.getByTestId("item-photo").getByRole("button").first().tap();
+    const photo = page.getByRole("dialog");
+    await expect(photo).toBeVisible();
+    await enlarge();
+    const controls = [
+      photo.getByRole("link", { name: "Download", exact: true }).last(),
+      photo.getByRole("button", { name: "Delete", exact: true }),
+      photo.getByRole("button", { name: "Close", exact: true }),
+    ];
+    await expect
+      .poll(async () => {
+        const boxes = await Promise.all(controls.map(async control => (await control.boundingBox())!));
+        return boxes.slice(1).every((box, i) => box.x >= boxes[i]!.x + boxes[i]!.width);
+      })
+      .toBe(true);
+
+    await page.goto("/search");
+    await page.getByRole("navigation", { name: "Quick navigation" }).getByRole("button", { name: "Add" }).tap();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).tap();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toBeVisible();
+    await enlarge();
+    for (const name of ["Scan", "Enter barcode"]) {
+      const button = drawer.getByRole("button", { name, exact: true });
+      await button.scrollIntoViewIfNeeded();
+      await expect.poll(async () => (await button.boundingBox())!.x, name).toBeGreaterThanOrEqual(0);
+      const { x, width } = (await button.boundingBox())!;
+      expect(x + width, name).toBeLessThanOrEqual(320);
+    }
   });
 
   test("a tab added later does not push the focused one out of view", async ({ page }) => {

@@ -265,7 +265,7 @@
             ]"
           />
         </label>
-        <label class="flex min-h-9 items-center gap-2 text-sm">
+        <label class="flex min-h-9 items-center gap-2 text-sm coarse:min-h-11">
           <Checkbox v-model="showStations" />
           {{ $t("garage.energy.show_stations") }}
         </label>

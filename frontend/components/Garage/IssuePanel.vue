@@ -410,7 +410,7 @@
   <div class="space-y-4">
     <div class="flex flex-wrap items-center gap-2">
       <p v-if="data" class="mr-auto font-medium">{{ $t("garage.issues.open_count", data.openCount) }}</p>
-      <label class="flex min-h-9 items-center gap-2 text-sm">
+      <label class="flex min-h-9 items-center gap-2 text-sm coarse:min-h-11">
         <Checkbox
           :model-value="openOnly"
           :disabled="busy"
@@ -744,7 +744,7 @@
         <label class="grid gap-1 text-sm"
           >{{ $t("garage.issues.due_date") }} <Input v-model="followup.dueDate" type="date" required
         /></label>
-        <label v-if="followupId" class="flex min-h-9 items-center gap-2 text-sm"
+        <label v-if="followupId" class="flex min-h-9 items-center gap-2 text-sm coarse:min-h-11"
           ><Checkbox v-model="followup.closed" /> {{ $t("garage.issues.close_followup") }}</label
         >
       </div>
