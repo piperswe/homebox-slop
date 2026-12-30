@@ -1,0 +1,35 @@
+backend/internal/ai/probe.go
+  s_a9e6c2f4bee196::t_12902a8e3e2b6f 97-105,109,116,154,216,395,483
+backend/internal/ai/probe_enrich_test.go
+  s_a9e6c2f4bee196::t_0e8015a3d51869 112-133,154,156,158-172,328,330-331,333-334,336-337,349,393-397
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_a9e6c2f4bee196::t_1d52e3079ab5d6 50,52
+frontend/components/AI/TestPanel.vue
+  s_a9e6c2f4bee196::t_934e46ec07c091 8,27,34,46,56,68,71,73,103,110
+frontend/lib/ai-settings.test.ts
+  s_a9e6c2f4bee196::t_8c64d23baeafbb 10,433-440
+frontend/lib/ai-settings.ts
+  s_a9e6c2f4bee196::t_d47f6cbf0b3a63 20-23
+frontend/locales/en.json
+  s_a9e6c2f4bee196::t_67863bdaa17545 6810,6870
+frontend/pages/collection/index/ai.vue
+  s_a9e6c2f4bee196::t_f477588d4e8909 39,41,568,678,693,901,1240
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_a9e6c2f4bee196::t_642514a2aa4e79 310-318
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7bfa98fa57e5dfc2c65b694e9d32fe7107bbe9e8",
+  "prompts": {},
+  "sessions": {
+    "s_a9e6c2f4bee196": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c80c-0b5b-7652-b455-efac0c33e2c8",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
