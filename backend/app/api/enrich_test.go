@@ -29,7 +29,7 @@ func publishEnrichModel(t *testing.T, o *mcpOwner) {
 	ctx := t.Context()
 	files, err := migrations.Migrations(config.DriverSqlite3)
 	require.NoError(t, err)
-	for _, name := range []string{"20261231000042_ai_settings.sql", "20261231000045_household_ai.sql", "20261231000046_ai_cost_source.sql"} {
+	for _, name := range []string{"20261231000042_ai_settings.sql", "20261231000045_household_ai.sql", "20261231000046_ai_cost_source.sql", "20261231000054_ai_settlements.sql"} {
 		raw, err := fs.ReadFile(files, "sqlite3/"+name)
 		require.NoError(t, err)
 		up, _, _ := strings.Cut(string(raw), "-- +goose Down")

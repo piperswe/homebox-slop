@@ -7,6 +7,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -18,6 +19,16 @@ type Store struct {
 	db      *sql.DB
 	options Options
 	now     func() time.Time
+
+	// Costs of answered requests that are not recorded yet, by collection.
+	// This is the one thing a process knows that the database does not.
+	mu          sync.Mutex
+	debts       map[uuid.UUID]*debt
+	reconciling bool
+	// gateWait and retry replace how long work waits for them and the pause
+	// between rounds of recording them. Tests set both.
+	gateWait time.Duration
+	retry    func(round int) time.Duration
 }
 
 // NewStore requires the migrated application database.

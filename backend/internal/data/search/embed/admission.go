@@ -437,3 +437,10 @@ func (l *InferenceLimits) ManagedAttempt(ctx context.Context, endpoint, key, mod
 func ManagedFailure(response *http.Response, body []byte, cause error) error {
 	return inferenceHTTPError(response, cause, dailyQuotaReached(body), response.StatusCode == http.StatusTooManyRequests)
 }
+
+// HaltsIndexing reports an error after which an index run must stop without
+// trying its remaining inputs, and must not be started again automatically.
+func HaltsIndexing(err error) bool {
+	var halt interface{ HaltIndexing() bool }
+	return errors.As(err, &halt) && halt.HaltIndexing()
+}

@@ -10,9 +10,20 @@ import (
 )
 
 // RunIndexJobs runs a bounded number of jobs while consuming their results
-// serially. A consumer that returns false stops new work and drains started
-// jobs. The caller's context controls cancellation of work already in flight.
+// serially. A consumer that returns false stops new work and discards the
+// results of started jobs. The caller's context controls cancellation of work already in flight.
 func RunIndexJobs[T any](ctx context.Context, concurrency, count int, work func(int) T, consume func(T) bool) {
+	runIndexJobs(ctx, concurrency, count, work, consume, false)
+}
+
+// DrainIndexJobs is RunIndexJobs for work that is paid for: after the
+// consumer stops new work, it still receives the results of jobs that had
+// already started, so a finished one is kept and a later error is seen.
+func DrainIndexJobs[T any](ctx context.Context, concurrency, count int, work func(int) T, consume func(T) bool) {
+	runIndexJobs(ctx, concurrency, count, work, consume, true)
+}
+
+func runIndexJobs[T any](ctx context.Context, concurrency, count int, work func(int) T, consume func(T) bool, drain bool) {
 	if count == 0 {
 		return
 	}
@@ -56,7 +67,10 @@ func RunIndexJobs[T any](ctx context.Context, concurrency, count int, work func(
 	}()
 	stopped := false
 	for result := range results {
-		if !stopped && !consume(result) {
+		if stopped && !drain {
+			continue
+		}
+		if !consume(result) && !stopped {
 			stopped = true
 			stop()
 		}
