@@ -1,0 +1,68 @@
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_69661ca4c9e63a 755-756
+frontend/components/Item/CableFinder.vue
+  s_1672d6d2f39feb::t_69661ca4c9e63a 116-135,160
+frontend/components/Item/CableTests.vue
+  s_1672d6d2f39feb::t_0ff81b147f2542 403-406
+  s_1672d6d2f39feb::t_69661ca4c9e63a 16
+frontend/components/Item/CablePanel.vue
+  s_1672d6d2f39feb::t_0ff81b147f2542 6,128-132
+  s_1672d6d2f39feb::t_69661ca4c9e63a 99-100,120-127,133-135,331
+frontend/test/e2e/cables.browser.spec.ts
+  s_1672d6d2f39feb::t_b1d1a90e02be20 318,387-389,394
+  s_1672d6d2f39feb::t_bed01bb17d4a32 149-160,168-169,172-223,225-259,384-386,390-393,395-432,545,558,563,577-606
+  s_1672d6d2f39feb::t_055379da6464f3 161-167,224
+frontend/stores/tags.ts
+  s_1672d6d2f39feb::t_0ff81b147f2542 11-19,67
+  s_1672d6d2f39feb::t_69661ca4c9e63a 2,63-66
+frontend/lib/cable-evidence.test.ts
+  s_1672d6d2f39feb::t_bed01bb17d4a32 3,12,19-21,24-31,46
+frontend/lib/cable-search.ts
+  s_1672d6d2f39feb::t_69661ca4c9e63a 31-45
+frontend/components/Item/WireStock.vue
+  s_1672d6d2f39feb::t_69661ca4c9e63a 144,170-171,176,187,190
+  s_1672d6d2f39feb::t_0ff81b147f2542 191
+frontend/pages/item/[id]/index/edit.vue
+  s_1672d6d2f39feb::t_69661ca4c9e63a 487
+frontend/stores/stale.test.ts
+  s_1672d6d2f39feb::t_bed01bb17d4a32 276-297
+frontend/pages/cables.vue
+  s_1672d6d2f39feb::t_69661ca4c9e63a 19,67-68,116-117,195,207,213,225,229-230,235,239-246,248-252,256-264,276,284,301-305
+  s_1672d6d2f39feb::t_381ca4e1dfdf54 255
+  s_1672d6d2f39feb::t_b1d1a90e02be20 80-82,232-233,309-310,354,356
+  s_1672d6d2f39feb::t_0ff81b147f2542 247,253-254
+frontend/stores/entityTypes.ts
+  s_1672d6d2f39feb::t_69661ca4c9e63a 69-71
+frontend/components/Detail/CableFacts.vue
+  s_1672d6d2f39feb::t_0ff81b147f2542 6,61
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_69661ca4c9e63a 2291
+frontend/test/e2e/first-load.browser.spec.ts
+  s_1672d6d2f39feb::t_bed01bb17d4a32 59-77,122-147
+  s_1672d6d2f39feb::t_7687dc77dc2ba6 148
+frontend/test/e2e/templates.browser.spec.ts
+  s_1672d6d2f39feb::t_b1d1a90e02be20 150
+  s_1672d6d2f39feb::t_75e7d0d0685dfd 152
+  s_1672d6d2f39feb::t_bed01bb17d4a32 128,133-149,151
+frontend/lib/cable-evidence.ts
+  s_1672d6d2f39feb::t_69661ca4c9e63a 1,3-7,12-13,16,23-27,35
+  s_1672d6d2f39feb::t_0ff81b147f2542 9
+frontend/components/Item/CableEvidence.vue
+  s_1672d6d2f39feb::t_69661ca4c9e63a 73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eb1c0bc9f49253957e8a55d6fbd72cd1cebfb53c",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": null
+    }
+  }
+}
