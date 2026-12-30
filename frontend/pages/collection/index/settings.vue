@@ -67,7 +67,7 @@
     };
   }
 
-  function hydrate(saved: Group, submitted = draft()) {
+  function hydrate(saved: Group, submitted = draft(), choices = zoneChoices) {
     group.value = saved;
     const enabled = saved.garage?.enabled ?? false;
     const zone = saved.garage?.timeZone ?? "";
@@ -76,7 +76,7 @@
     if (currencyCode.value === submitted.currency) currencyCode.value = saved.currency;
     if (cablesEnabled.value === submitted.cables) cablesEnabled.value = saved.cablesEnabled ?? false;
     if (garageEnabled.value === submitted.garage) garageEnabled.value = enabled;
-    if (garageTimeZone.value === submitted.zone) garageTimeZone.value = zoneBaseline;
+    if (garageTimeZone.value === submitted.zone && zoneChoices === choices) garageTimeZone.value = zoneBaseline;
     if (garageRemindersPaused.value === submitted.reminders)
       garageRemindersPaused.value = saved.garage?.remindersPaused ?? true;
     if (contactMessage.value === submitted.message) contactMessage.value = saved.contactMessage;
@@ -211,7 +211,7 @@
         return;
       }
 
-      hydrate(res.data, submitted);
+      hydrate(res.data, submitted, choices);
       // One made while this was saved is for the next time.
       zoneChoices -= choices;
       setCurrency(res.data.currency);

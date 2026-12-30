@@ -409,7 +409,7 @@ test.describe("collection", () => {
     await expect(picker).toHaveText("Server time zone");
     expect(await save()).not.toHaveProperty("timeZone");
     // Also when it is chosen while something else is being saved.
-    const answer = Promise.withResolvers<void>();
+    let answer = Promise.withResolvers<void>();
     await page.route("**/api/v1/groups", async route => {
       if (route.request().method() !== "PUT") return route.fallback();
       const response = await route.fetch();
@@ -427,6 +427,25 @@ test.describe("collection", () => {
     expect((await save()).timeZone).toBe("");
     // Once is enough.
     expect(await save()).not.toHaveProperty("timeZone", "");
+
+    // The answer with the old zone does not take the place of a choice that was made after the click.
+    await account.call("put", "/groups", {
+      name,
+      currency,
+      garage: { enabled: false, timeZone: "UTC", remindersPaused: true },
+    });
+    await page.reload();
+    await page.getByRole("checkbox", { name: "Turn on Garage for this collection" }).check();
+    answer = Promise.withResolvers<void>();
+    const turnedOn = page.waitForRequest(call => call.method() === "PUT" && call.url().endsWith("/api/v1/groups"));
+    await button.click();
+    await turnedOn;
+    await picker.click();
+    await page.getByRole("option", { name: "Server time zone" }).click();
+    answer.resolve();
+    await expect(button).toBeEnabled();
+    await expect(picker).toHaveText("Server time zone");
+    expect((await save()).timeZone).toBe("");
   });
 
   test("the tools work on the collection on screen, and leave out what it cannot use", async ({ page, request }) => {
