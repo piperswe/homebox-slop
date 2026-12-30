@@ -11,6 +11,7 @@ import (
 func RegisterAll() {
 	enrich.Register(identify())
 	enrich.Register(record())
+	enrich.Register(verify())
 }
 
 const fieldKey = "field"

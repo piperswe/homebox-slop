@@ -99,3 +99,8 @@ func (w *EnrichWrite) RestoreMarketValue(raw json.RawMessage) error {
 	w.dirty = true
 	return u.Exec(w.ctx)
 }
+
+// OpenQuestionCount counts live questions under the same run lock as Verify.
+func (w *EnrichWrite) OpenQuestionCount() (int, error) {
+	return w.tx.EnrichQuestion.Query().Where(enrichquestion.RunID(w.run.ID), enrichquestion.State("open")).Count(w.ctx)
+}
