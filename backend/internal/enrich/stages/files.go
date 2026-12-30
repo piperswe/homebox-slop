@@ -66,7 +66,7 @@ func fileDefinition(stage spec.Stage, feature, instructions string, cats []strin
 		in.Values["files:"+string(stage)] = private
 		policy := encode(schema{"existing": public, "trustedDomains": rc.Settings.TrustedDomains, "approvedArchives": rc.Settings.ApprovedArchives, "maxFileBytes": rc.Settings.MaxFileBytes, "maxItemBytes": rc.Settings.MaxItemBytes})
 		if rc.Guard.Check(string(policy)) == nil {
-			in.Extra += "\nFiles and download policy: " + string(policy)
+			rc.PublicFiles(policy)
 		}
 		return in, nil
 	}

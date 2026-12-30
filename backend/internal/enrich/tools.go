@@ -46,7 +46,6 @@ func RegisterTools() {
 		{Spec: toolSpec(searchTool, "Search for public product information.", "query"), Web: true, Run: webSearch},
 		{Spec: toolSpec(pageTool, "Read a public page.", "url"), Web: true, Run: pageRead},
 		{Spec: toolSpec(barcodeTool, "Look up a product barcode.", "barcode"), Web: true, Run: barcodeLookup},
-		{Spec: toolSpec(vinTool, "Decode the vehicle already on this item.", ""), Web: true, Run: vinDecode},
 	} {
 		RegisterTool(tool)
 	}
@@ -121,7 +120,7 @@ func available(t Tool, def Definition, rc *RunContext) bool {
 
 func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 	req := stageRequirement(stage)
-	if rc.PhaseOne || slices.Contains(req.Data, "receipts") || slices.Contains(req.Data, "documents") {
+	if rc.Mode == ModePrivate || rc.PhaseOne || slices.Contains(req.Data, "receipts") || slices.Contains(req.Data, "documents") {
 		return false
 	}
 	switch name {

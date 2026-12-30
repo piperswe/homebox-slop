@@ -44,7 +44,7 @@ func enrichRequirements() []Requirement {
 	identity := []string{"name", maker, model}
 	with := func(extra ...string) []string { return append(slices.Clone(identity), extra...) }
 	stages := map[string][]string{
-		FeatureEnrichIdentify:  {"name", "entityType", "description", maker, model, "notes", "customFields", "serials", FeaturePhotos},
+		FeatureEnrichIdentify:  {"name", "entityType", maker, model, "customFields", "serials", FeaturePhotos},
 		FeatureEnrichRecord:    {"name", "entityType", "description", maker, model, "customFields", "tags"},
 		FeatureEnrichDocuments: identity,
 		FeatureEnrichDrivers:   identity,
@@ -309,18 +309,24 @@ func (p Options) validateAssignment(gid uuid.UUID, s Settings, feature string, a
 	return nil
 }
 
-// effectiveGrants removes only the retired Warranty classes. Never mutate
-// stored data, which is part of the original approval digest.
+// effectiveGrants leaves stored approval digests intact while retiring grants.
 func effectiveGrants(feature string, data []string) []string {
-	if feature != FeatureEnrichWarranty {
-		return data
-	}
-	return slices.DeleteFunc(slices.Clone(data), func(class string) bool { return class == "purchaseDate" || class == "purchaseSeller" })
+	return slices.DeleteFunc(slices.Clone(data), func(class string) bool {
+		switch feature {
+		case FeatureEnrichWarranty:
+			return class == "purchaseDate" || class == "purchaseSeller"
+		case FeatureEnrichIdentify:
+			return class == "description" || class == "notes"
+		case FeatureEnrichDefault:
+			return class == "notes"
+		}
+		return false
+	})
 }
 
-func (s Settings) pruneWarranty() {
-	if a, ok := s.Assignments[FeatureEnrichWarranty]; ok {
-		a.Data = effectiveGrants(FeatureEnrichWarranty, a.Data)
-		s.Assignments[FeatureEnrichWarranty] = a
+func (s Settings) pruneRetiredGrants() {
+	for f, a := range s.Assignments {
+		a.Data = effectiveGrants(f, a.Data)
+		s.Assignments[f] = a
 	}
 }

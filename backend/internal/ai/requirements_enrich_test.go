@@ -30,7 +30,7 @@ const (
 
 // The single requirement table for enrichment (plan amendment F5).
 var enrichRows = map[string][]string{
-	FeatureEnrichIdentify:  {"name", "entityType", classSummary, maker, modelClass, "notes", "customFields", classSerials, FeaturePhotos},
+	FeatureEnrichIdentify:  {"name", "entityType", maker, modelClass, "customFields", classSerials, FeaturePhotos},
 	FeatureEnrichRecord:    {"name", "entityType", classSummary, maker, modelClass, "customFields", "tags"},
 	FeatureEnrichDocuments: {"name", maker, modelClass},
 	FeatureEnrichDrivers:   {"name", maker, modelClass},

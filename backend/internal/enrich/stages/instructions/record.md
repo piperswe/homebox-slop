@@ -1,3 +1,4 @@
+Stage: record.decision
 Use the established identity, current item and reputable sources to improve the item record. Follow collection conventions for names and units. Suggest a clear rename as a name change for member review. Give the whole new aiDescription, a concise factual specification summary with sources, without sales language or unsupported details. At family level say “Family level” and distinguish shared facts from unknown variant specifications. Keep the owner's description intact. The writer handles any AI Researched section separately.
 
 Add existing tags by UUID in a tags array, considering current tags and the tag hierarchy. Suggest a missing tag with a new_tag ask, subject and evidence. Only fill existing custom fields. Use custom:<name> and the exact row UUID in ref, preserving the field's type. Never invent a value.

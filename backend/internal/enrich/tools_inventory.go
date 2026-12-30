@@ -11,6 +11,9 @@ import (
 )
 
 func itemRead(_ context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
+	if rc.Mode == ModePublic {
+		return ToolOutput{Value: PublicView(rc).Values}, nil
+	}
 	// The runner projected the evaluated snapshot. Never read a newer, unprojected item.
 	// Only the photo phase, which has no network tools, may see the serial
 	// and the member's notes.

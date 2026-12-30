@@ -31,7 +31,13 @@ func webSearch(ctx context.Context, rc *RunContext, args json.RawMessage) (out T
 
 func pageRead(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error) {
 	page, err := readPage(ctx, rc, args)
-	return ToolOutput{Value: page}, err
+	if err != nil {
+		return ToolOutput{}, err
+	}
+	return ToolOutput{Value: struct {
+		sources.Page
+		Handle string `json:"handle"`
+	}{page, rc.Retrieved.PageHandle(page.URL)}}, nil
 }
 
 func readPage(ctx context.Context, rc *RunContext, args json.RawMessage) (sources.Page, error) {
@@ -189,7 +195,7 @@ func barcodeLookup(ctx context.Context, rc *RunContext, args json.RawMessage) (T
 		}
 		for _, p := range products {
 			row := map[string]string{"source": name}
-			for field, value := range map[string]string{"name": p.Item.Name, brandField: p.Manufacturer, modelField: p.ModelNumber, "productBarcode": p.Barcode} {
+			for field, value := range map[string]string{"name": p.Item.Name, brandField: p.Manufacturer, modelField: p.ModelNumber, barcode: p.Barcode} {
 				if value != "" && rc.Guard.Check(value) == nil {
 					row[field] = value
 					rc.Retrieved.AddLookup(name, field)
@@ -217,22 +223,4 @@ func (r *Research) BindVIN(client *sources.Client, vin string) {
 
 func vinAccess(rc *RunContext) sources.VINAccess {
 	return sources.VINAccess{Enabled: enabled(rc, StageIdentify, "nhtsa"), Serials: rc.Model != nil && rc.Model.Allows(serialClass), Identifiers: rc.Caller.IdentifierAccess && rc.Caller.CredentialKind != "workload"}
-}
-
-func vinDecode(ctx context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
-	access := vinAccess(rc)
-	if !access.Enabled || !access.Serials || !access.Identifiers {
-		return ToolOutput{}, ErrPrivateOutbound
-	}
-	record, err := rc.Research.decodeVIN(ctx, access)
-	if err != nil {
-		return ToolOutput{}, err
-	}
-	if record.Make != "" {
-		rc.Retrieved.AddLookup("nhtsa", brandField)
-	}
-	if record.Model != "" {
-		rc.Retrieved.AddLookup("nhtsa", modelField)
-	}
-	return ToolOutput{Value: record}, nil
 }

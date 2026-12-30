@@ -2,6 +2,7 @@ package enrich
 
 import (
 	"context"
+	"encoding/json"
 	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
@@ -43,6 +44,12 @@ func (r *Runner) prepareValue(ctx context.Context, rc *RunContext, item repo.Ent
 			}
 		}
 		in.Values["relatedItems"] = writerJSON(names)
+	}
+	rc.publicData = map[string]json.RawMessage{}
+	for _, key := range []string{"currency", "decimals", "quantity", "relatedItems"} {
+		if v, ok := in.Values[key]; ok {
+			rc.publicData[key] = v
+		}
 	}
 	in.Text = string(writerJSON(in.Values))
 	return nil

@@ -16,7 +16,8 @@
         "Output": 32
       }
     ],
-    "record": [
+    "record.research": [{"Tool":"submit_result","Arguments":"{\"facts\":[]}","Input":40,"Output":10}],
+    "record.decision": [
       {
         "Tool": "submit_result",
         "Arguments": "{\"state\": \"verified\", \"reason\": \"Suggested a clearer name\", \"changes\": [{\"field\": \"aiDescription\", \"value\": \"Fictum workshop equipment.\", \"basis\": \"inferred\", \"source\": {\"kind\": \"held_item\", \"field\": \"name\"}}, {\"field\": \"name\", \"value\": \"{{itemName}} (enriched)\", \"basis\": \"inferred\", \"source\": {\"kind\": \"held_item\", \"field\": \"name\"}}]}",

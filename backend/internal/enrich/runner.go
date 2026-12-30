@@ -414,6 +414,9 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 		}
 	}
 	e.in, err = e.def.Inputs(ctx, rc)
+	if e.def.Stage == StageIdentify || e.def.Stage == StageRecord {
+		e.in.PrivateDigest = rc.researchDigest(e.def.Stage, vin)
+	}
 	if err == nil && e.def.Stage == StagePurchase && rc.Model != nil && rc.Model.Allows(receiptClass) {
 		var currency string
 		e.in.ReceiptRevision, currency, err = rc.Repos.Receipts.ReceiptContext(ctx, rc.GroupID)
@@ -476,6 +479,7 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 		prev.closeStager()
 		mem, err := r.prepare(ctx, c, e, settings, id)
 		e.rc.carryDownloads(prev)
+		e.rc.carryVIN(prev)
 		if err != nil {
 			return e.failure(ctx, err)
 		}

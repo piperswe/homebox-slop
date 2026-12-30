@@ -49,3 +49,11 @@ func TestVariants_SharedVectors(t *testing.T) {
 		assert.Equal(t, tc.Variants, Variants(tc.Code))
 	}
 }
+
+func TestValidLabel(t *testing.T) {
+	for code, want := range map[string]bool{"10012345678902": true, "10012345678903": false, "036000291452": true, "0360 00291452": false, "1234": false} {
+		if ValidLabel(code) != want {
+			t.Errorf("unexpected label validity for %s", code)
+		}
+	}
+}

@@ -77,6 +77,8 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
+	Facts []ResearchFact `json:"facts,omitempty"`
+
 	Value        *ValueProposal        `json:"value,omitempty"`
 	Warranty     *WarrantyProposal     `json:"warranty,omitempty"`
 	Candidates   []uuid.UUID           `json:"candidates,omitempty"`
@@ -138,6 +140,13 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
+	Mode       ConversationMode
+	publicData map[string]json.RawMessage
+	vinKey     string
+	decodedVIN *sources.VINRecord
+	lookups    []lookupFact
+	photoCode  string
+
 	value       ValueSnapshot
 	researchDay types.Date
 	warranty    warrantyInputs

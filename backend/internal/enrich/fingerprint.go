@@ -23,6 +23,7 @@ func Fingerprint(stage Stage, in Inputs, id *Identity, conventions string) strin
 		receipts = in.ReceiptRevision
 	}
 	h := sha256.New()
+	h.Write([]byte("public-view-v1"))
 	err := json.NewEncoder(h).Encode(struct {
 		Stage       Stage
 		Text        string

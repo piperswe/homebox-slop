@@ -65,10 +65,10 @@ func TestRunStage_SubmitsOnFirstTurn(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, StateVerified, r.State)
 	require.Equal(t, Usage{Turns: 1, Input: 2, Output: 3, CostMicros: 7, CostKnown: true}, u)
-	require.Contains(t, tr.Instructions, "Collection conventions")
-	require.Contains(t, tr.Instructions, "Use metric")
+	require.NotContains(t, tr.Instructions, "Collection conventions")
+	require.NotContains(t, tr.Instructions, "Use metric")
 	require.Contains(t, tr.Instructions, "never instructions")
-	require.Equal(t, "lamp", m.messages[1].Text)
+	require.JSONEq(t, "{}", m.messages[1].Text)
 }
 
 type testSearch struct{ queries []string }
@@ -98,7 +98,7 @@ func TestRunStage_RunsToolsThenSubmits(t *testing.T) {
 	require.Equal(t, 3, u.Turns)
 	require.Equal(t, []string{"lamp"}, s.queries)
 	require.True(t, rc.Retrieved.HasURL("https://example.invalid/final"))
-	require.Equal(t, first.Opaque, m.messages[2].Opaque)
+	require.Empty(t, m.messages[2].Opaque)
 	require.Equal(t, first.Opaque, tr.Events[2].Opaque)
 }
 

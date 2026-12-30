@@ -127,7 +127,7 @@ func (g *filesScenario) respond(_ int, b []byte) aitest.Step {
 	switch stage {
 	case identifyStage:
 		return resultStep(productAnswer)
-	case string(enrich.StageRecord):
+	case decisionScript:
 		return resultStep(foundFiles)
 	case docsStage, driversStage:
 		m := issuedHandle.FindSubmatch(b)
@@ -228,7 +228,7 @@ func TestAcceptance_FamilyOnlyDrivers(t *testing.T) {
 func TestAcceptance_UndoRemovesFiles(t *testing.T) {
 	g := filesAcceptance(t, "Manual")
 	g.enableDrivers()
-	g.scripts[string(enrich.StageRecord)] = []aitest.Step{resultStep(recorded)}
+	g.scripts[decisionScript] = []aitest.Step{resultStep(recorded)}
 	r := g.verified(g.start())
 	g.originals()
 	require.NoError(t, g.r.Entities.SetAIDescription(g.member(), g.gid, g.id, "Member edit"))
@@ -270,7 +270,7 @@ func TestAcceptance_TenIdenticalCables(t *testing.T) {
 		for j := n; j < g.provider.Count(); j++ {
 			stages = append(stages, aitest.Stage(g.provider.Body(j)))
 		}
-		require.ElementsMatch(t, []string{identifyStage, string(enrich.StageRecord)}, stages)
+		require.ElementsMatch(t, []string{identifyStage, decisionScript}, stages)
 		for _, cat := range []string{"manual", "driver"} {
 			require.Equal(t, first[cat].SHA256, files[cat].SHA256)
 			require.Equal(t, first[cat].Path, files[cat].Path)

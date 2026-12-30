@@ -82,3 +82,15 @@ func Variants(code string) []string {
 	}
 	return []string{code}
 }
+
+// ValidLabel accepts only unformatted GTINs, including 14-digit carton labels.
+// Item entry continues to accept only the retail formats supported by Parse.
+func ValidLabel(s string) bool {
+	switch len(s) {
+	case 8, 12, 13, 14:
+		digits, ok := Digits(s)
+		return ok && digits == s && validCheckDigit(s)
+	default:
+		return false
+	}
+}

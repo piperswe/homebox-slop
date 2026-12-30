@@ -101,7 +101,7 @@ func (s *Store) state(ctx context.Context, q reader, gid uuid.UUID) (State, erro
 			break
 		}
 	}
-	st.Draft.pruneWarranty()
+	st.Draft.pruneRetiredGrants()
 	st.Active, err = revision(ctx, q, gid, st.ActiveRevision)
 	return st, err
 }
@@ -202,7 +202,7 @@ func (s *Store) SaveDraft(ctx context.Context, scope Scope, expected int64, draf
 		}
 	}
 	draft.Assignments = assignments
-	draft.pruneWarranty()
+	draft.pruneRetiredGrants()
 	return s.edit(ctx, scope, expected, "draft", []string{"connections", "profiles", "assignments", "limits"}, func(tx *sql.Tx, st *State) error {
 		if err := s.options.validateConnections(scope.Group, draft, st.Draft); err != nil {
 			return err

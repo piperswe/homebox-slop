@@ -167,7 +167,7 @@ func TestRunStage_BindingChangeWire(t *testing.T) {
 				rc.ResolveModel = func(context.Context) (Model, error) { return fresh, nil }
 				before := f.provider.Count()
 				r, _, _, err := RunStage(t.Context(), m, d, rc, rc.Item)
-				require.Contains(t, string(f.provider.Body(before)), item.SerialNumber)
+				require.NotContains(t, string(f.provider.Body(before)), item.SerialNumber)
 				if change != "equivalent" {
 					require.ErrorIs(t, err, ai.ErrConflict)
 					rc.Item = project(fresh)
