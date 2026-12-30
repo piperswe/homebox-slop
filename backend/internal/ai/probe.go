@@ -457,7 +457,7 @@ func (b Binding) testCalls() int {
 }
 
 // ProbeLimit is the longest a capability test or comparison may take, in seconds.
-const ProbeLimit = 600
+const ProbeLimit = 1500
 
 // ErrProbeBudget means a test could not finish inside ProbeLimit.
 var ErrProbeBudget = errors.New("test would take too long")
@@ -498,7 +498,7 @@ func (rt *Runtime) ProbeBudget(ctx context.Context, scope Scope, version int64, 
 	case total <= ProbeLimit:
 		return rt.seconds(total), nil
 	case len(ids) != 1:
-		return 0, problem(fmt.Errorf("%w: this comparison could take %d seconds, above the limit of %d; compare two at a time", ErrProbeBudget, total, ProbeLimit),
+		return 0, problem(fmt.Errorf("%w: this comparison could take %d seconds, above the limit of %d; compare fewer profiles at a time", ErrProbeBudget, total, ProbeLimit),
 			"test.compare_too_long", "", "seconds", strconv.Itoa(total), "limit", strconv.Itoa(ProbeLimit))
 	default:
 		return 0, problem(fmt.Errorf("%w: this test makes %d requests and could take %d seconds, above the limit of %d; lower the connection timeout to %d seconds or less",

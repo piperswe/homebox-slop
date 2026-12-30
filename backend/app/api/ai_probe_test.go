@@ -55,7 +55,7 @@ func TestAIProbeDeadline(t *testing.T) {
 	const model, chat = "Example/Agent", "chat/completions"
 	features := append(ai.EnrichAssignable(), ai.FeatureSearch)
 	target := ai.Target{ID: "agent", Provider: "openai", Endpoint: provider.URL + "/v1", Source: "keyless", Version: 1,
-		Timeout: 120, Concurrency: 4, Attempts: 1, Features: features, Data: []string{"name", "tags"}, Networks: []string{"127.0.0.1/32"}}
+		Timeout: 300, Concurrency: 4, Attempts: 1, Features: features, Data: []string{"name", "tags"}, Networks: []string{"127.0.0.1/32"}}
 	rt := ai.NewRuntime(ai.NewStore(o.a.db.Sql(), ai.Options{ManualOnly: true, TestTargets: []ai.Target{target}}), embed.NewInferenceLimits(4))
 	o.a.services.AI = rt
 	scope := ai.Scope{Group: o.gid, Actor: o.uid}
@@ -122,22 +122,35 @@ func TestAIProbeDeadline(t *testing.T) {
 	require.EqualValues(t, 6, calls.Load())
 	require.InDelta(t, 490, (<-deadlines).Sub(started).Seconds(), 5)
 
-	// Three enrichment profiles could take 730 seconds: refused before any call.
+	// Three enrichment profiles could take 730 seconds: now accepted.
 	input.Profiles = []string{"a", "b", "c"}
+	status, raw, started = post("/compare", input)
+	require.Equal(t, http.StatusOK, status, string(raw))
+	require.NoError(t, json.Unmarshal(raw, &compared))
+	require.Len(t, compared, 3)
+	require.EqualValues(t, 12, calls.Load())
+	require.InDelta(t, 730, (<-deadlines).Sub(started).Seconds(), 5)
+
+	// Three profiles at 250 seconds per request exceed the new limit.
+	draft.Connections[0].Timeout = 250
+	version, err = rt.SaveDraft(t.Context(), scope, version, draft)
+	require.NoError(t, err)
+	input.Version = version
 	status, raw, _ = post("/compare", input)
 	require.Equal(t, http.StatusBadRequest, status, string(raw))
-	require.Contains(t, string(raw), "730 seconds")
-	require.Contains(t, string(raw), "limit of 600")
-	require.Contains(t, string(raw), "two at a time")
+	require.Contains(t, string(raw), "1510 seconds")
+	require.Contains(t, string(raw), "limit of 1500")
+	require.Contains(t, string(raw), "compare fewer profiles at a time")
 	// The settings page words a refusal from its code, not from this sentence.
 	require.Contains(t, string(raw), `"code":"test.compare_too_long"`)
-	require.Contains(t, string(raw), `"seconds":"730"`)
-	require.EqualValues(t, 6, calls.Load())
+	require.Contains(t, string(raw), `"seconds":"1510"`)
+	require.Contains(t, string(raw), `"limit":"1500"`)
+	require.EqualValues(t, 12, calls.Load())
 	require.Empty(t, deadlines)
 
 	// Without consent nothing is computed or sent.
 	input.Consent = false
 	status, _, _ = post("/profiles/a/probe", input)
 	require.Equal(t, http.StatusForbidden, status)
-	require.EqualValues(t, 6, calls.Load())
+	require.EqualValues(t, 12, calls.Load())
 }

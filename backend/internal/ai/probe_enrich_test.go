@@ -445,9 +445,11 @@ func TestConverse_OverrunSuspendsProfileAndCancelsInFlight(t *testing.T) {
 // E3 and H9: the time a test may take is known before the first call.
 func TestProbeBudget(t *testing.T) {
 	f := newEnrichFixture(t, config.DriverSqlite3, func(_ *Target, d *Settings) {
-		third := d.Profiles[0]
-		third.ID, third.Reasoning = "third", "medium"
-		d.Profiles = append(d.Profiles, third)
+		for _, id := range []string{"third", "fourth", "fifth"} {
+			p := d.Profiles[0]
+			p.ID, p.Reasoning = id, "medium"
+			d.Profiles = append(d.Profiles, p)
+		}
 	})
 	ctx := t.Context()
 	budget := func(feature string, ids ...string) (time.Duration, error) {
@@ -459,22 +461,38 @@ func TestProbeBudget(t *testing.T) {
 	d, err = budget(FeatureEnrichDefault, "fast", strongProfile)
 	require.NoError(t, err)
 	require.Equal(t, (2*2*120+10)*time.Second, d)
-	_, err = budget(FeatureEnrichDefault, "fast", strongProfile, "third")
-	require.ErrorIs(t, err, ErrProbeBudget)
-	require.ErrorContains(t, err, "730 seconds")
-	require.ErrorContains(t, err, "two at a time")
+	d, err = budget(FeatureEnrichDefault, "fast", strongProfile, "third")
+	require.NoError(t, err)
+	require.Equal(t, 730*time.Second, d, "comparison above the old limit now fits")
 
 	g := &f.rt.options.TestTargets[0]
-	// A single profile whose timeout alone is too long is told what to lower it to.
 	g.Timeout = 300
 	st, err := f.rt.Read(ctx, f.scope.Group)
 	require.NoError(t, err)
 	st.Draft.Connections[0].Timeout = 300
 	f.version, err = f.rt.SaveDraft(ctx, f.scope, f.version, st.Draft)
 	require.NoError(t, err)
-	_, err = budget(FeatureEnrichDefault, "fast")
+	d, err = budget(FeatureEnrichDefault, "fast")
+	require.NoError(t, err)
+	require.Equal(t, 610*time.Second, d, "full connection timeout now fits")
+
+	// Five two-turn probes fit exactly at the new 1,500-second ceiling.
+	ids := []string{"fast", strongProfile, "third", "fourth", "fifth"}
+	st.Draft.Connections[0].Timeout = 149
+	f.version, err = f.rt.SaveDraft(ctx, f.scope, f.version, st.Draft)
+	require.NoError(t, err)
+	d, err = budget(FeatureEnrichDefault, ids...)
+	require.NoError(t, err)
+	require.Equal(t, 1500*time.Second, d)
+
+	st.Draft.Connections[0].Timeout = 150
+	f.version, err = f.rt.SaveDraft(ctx, f.scope, f.version, st.Draft)
+	require.NoError(t, err)
+	_, err = budget(FeatureEnrichDefault, ids...)
 	require.ErrorIs(t, err, ErrProbeBudget)
-	require.ErrorContains(t, err, "connection timeout to 295 seconds")
+	require.ErrorContains(t, err, "1510 seconds")
+	require.ErrorContains(t, err, "limit of 1500")
+	require.ErrorContains(t, err, "compare fewer profiles at a time")
 
 	// Scaled time: both turns of a slow provider finish inside the deadline that was computed.
 	f.rt.unit = 5 * time.Millisecond
@@ -494,6 +512,29 @@ func TestProbeBudget(t *testing.T) {
 	for _, e := range result {
 		require.Equal(t, supportedStatus, e.Status)
 	}
+}
+
+func TestProbeBudget_SingleJointPhotoProfile(t *testing.T) {
+	rt, scope, g := imageRuntime(t, providerGemini, &encoder{})
+	g.Timeout = 300
+	draft := testDraft()
+	draft.Connections[0].Timeout = 213
+	draft.Profiles[0] = imageProfile("google/gemini-embedding-2")
+	draft.Assignments = map[string]Assignment{FeaturePhotos: {Mode: ModeAssigned, Profile: "p1", Data: g.Data}}
+	ctx := t.Context()
+	version, err := rt.SaveDraft(ctx, scope, 0, draft)
+	require.NoError(t, err)
+	_, err = rt.ProbeBudget(ctx, scope, version, FeaturePhotos, []string{"p1"})
+	require.ErrorIs(t, err, ErrProbeBudget)
+	require.ErrorContains(t, err, "1501 seconds")
+	require.ErrorContains(t, err, "connection timeout to 212 seconds")
+
+	draft.Connections[0].Timeout = 212
+	version, err = rt.SaveDraft(ctx, scope, version, draft)
+	require.NoError(t, err)
+	d, err := rt.ProbeBudget(ctx, scope, version, FeaturePhotos, []string{"p1"})
+	require.NoError(t, err)
+	require.Equal(t, 1494*time.Second, d)
 }
 
 func TestBinding_TestCalls(t *testing.T) {
@@ -555,7 +596,7 @@ func TestSeal_InstanceKey(t *testing.T) {
 }
 
 // A comparison budgets each profile at its own connection timeout. Three
-// ordinary search probes fit, even though three enrichment probes cannot.
+// ordinary search probes fit within the computed budget.
 func TestProbeBudget_MixedConnections(t *testing.T) {
 	// A scaled second long enough that a slow runner under the race detector
 	// still answers inside a connection's timeout.
