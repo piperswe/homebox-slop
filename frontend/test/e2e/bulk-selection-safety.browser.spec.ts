@@ -177,8 +177,13 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   expect(csv).toContain('"Synthetic garage"');
 });
 
-test("card header reflects only the currently displayed client-side page", async ({ page }) => {
+test("detail paging retains manual selections and exports across pages", async ({ page }, info) => {
   const location = await fixture(page);
+  const pages: string[] = [];
+  page.on("request", request => {
+    const query = new URL(request.url()).searchParams;
+    if (query.get("parentIds") === location) pages.push(query.get("page") + ":" + query.get("pageSize"));
+  });
   await page.goto(`/location/${location}`);
   await page.getByRole("button", { name: "Card", exact: true }).click();
   const cards = page.getByRole("checkbox", { name: "Select card" });
@@ -194,4 +199,27 @@ test("card header reflects only the currently displayed client-side page", async
   await expect(cards).toHaveCount(1);
   await expect(header).toHaveAttribute("aria-checked", "false");
   await expect(page.getByRole("region", { name: "Selected items" })).toContainText("1 selected");
+  expect(pages).toEqual(["1:12", "2:12"]);
+  await cards.first().click();
+  await expect(page.getByRole("region", { name: "Selected items" })).toContainText("2 selected");
+  await page.getByRole("button", { name: "Table", exact: true }).click();
+  const table = page.getByRole("table");
+  await expect(table.getByRole("checkbox", { name: "Select row" })).toHaveCount(1);
+  await page.screenshot({ path: info.outputPath("detail-paging.png") });
+  await table.getByRole("row").first().getByRole("button", { name: "Open menu" }).click();
+  await page.context().setOffline(true);
+  const download = page.waitForEvent("download", { timeout: 8000 });
+  await page.getByRole("menuitem", { name: "Download table as JSON" }).click();
+  const json = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  expect(json.data.map((row: { name: string }) => row.name).sort()).toEqual([
+    "Selection fixture 00",
+    "Selection fixture 12",
+  ]);
+  await page.context().setOffline(false);
+  expect(pages).toEqual(["1:12", "2:12"]);
+  const name = table.getByRole("button", { name: "Name", exact: true });
+  await name.click();
+  await expect(table.getByRole("checkbox", { name: "Select row" })).toHaveCount(12);
+  await name.click();
+  await expect(table.getByRole("row").nth(1)).toContainText("Selection fixture 12");
 });

@@ -1,10 +1,9 @@
-import { expect, test } from "../playwright";
+import { expect, test, type Page } from "../playwright";
 import { setSessionCookies } from "./session";
 import { choose, offered } from "./form-controls";
 
 test.use({ serviceWorkers: "block" });
-test("owners can set up, review and correct AI settings without outbound calls", async ({ page }, info) => {
-  test.setTimeout(180000);
+async function signInOwner(page: Page) {
   page.setDefaultTimeout(10000);
   const email = `ai-${crypto.randomUUID()}@example.com`,
     password = "AI settings test account password";
@@ -27,6 +26,25 @@ test("owners can set up, review and correct AI settings without outbound calls",
   page.on("request", r => {
     if (/\/(probe|compare)$/.test(new URL(r.url()).pathname)) outbound.push(r.url());
   });
+  return { button, status, alert, dialog, outbound };
+}
+
+async function ownerWithConnection(page: Page) {
+  const owner = await signInOwner(page);
+  await page.goto("/collection/ai");
+  await owner.button("Connections").click();
+  await owner.button("Add connection").click();
+  await owner.button("Save draft").click();
+  await expect(owner.status).toHaveText(/Draft saved/);
+  await page.getByLabel(/^API key/).fill("fixture-write-only-key");
+  await owner.button("Store key").click();
+  await expect(owner.status).toHaveText(/Key stored/);
+  return owner;
+}
+
+test("owners can set up AI connections without outbound calls", async ({ page }, info) => {
+  test.setTimeout(180000);
+  const { button, status, alert, outbound } = await signInOwner(page);
   // A full local queue must not suggest changing a provider spending limit.
   await page.route("**/api/v1/groups/ai", async route => {
     const response = await route.fetch();
@@ -117,6 +135,12 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await button("Save draft").click();
   await expect(page.locator("[data-field=account]")).toHaveText(new RegExp(account + "\\s*Cannot be changed"));
   await page.screenshot({ path: info.outputPath("workers-ai.png"), fullPage: true });
+  expect(outbound).toEqual([]);
+});
+
+test("owners can review and correct AI settings without outbound calls", async ({ page }, info) => {
+  test.setTimeout(180000);
+  const { button, status, alert, dialog, outbound } = await ownerWithConnection(page);
   await button("Model profiles").click();
   await button("Add profile").click();
   const profile = page.locator("[data-ai-profile]").first();
@@ -214,6 +238,47 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await expect(dialog).toHaveCount(0);
   expect(outbound).toEqual([]);
 
+  // Disabling says what it destroys before it does it.
+  await button("Connections").click();
+  const first = page.locator("[data-ai-connection]").first();
+  await first.getByRole("button", { name: "Disable now" }).click();
+  await expect(dialog).toContainText(/Its stored keys.*are deleted/);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(first.getByText("A key is stored.")).toBeVisible();
+  await first.getByRole("button", { name: "Disable now" }).click();
+  await dialog.getByRole("button", { name: "Disable now" }).click();
+  await expect(status).toHaveText(/is disabled and its keys are deleted/);
+  await expect(first.getByText("Disabled", { exact: true })).toBeVisible();
+  await expect(first.locator("[data-ai-revoked]")).toHaveText(/To use it again/);
+  await expect(first.getByRole("button", { name: "Refresh model list" })).toBeDisabled();
+
+  // Leaving with unsaved edits asks first.
+  await first.getByLabel("Name", { exact: true }).fill("Renamed");
+  await expect(status).toHaveText("You have unsaved changes.");
+  await page.getByRole("link", { name: "Tools" }).first().click();
+  await expect(dialog).toContainText("Your unsaved changes to the AI settings will be lost.");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/\/collection\/ai$/);
+  await expect(first.getByLabel("Name", { exact: true })).toHaveValue("Renamed");
+
+  await button("Assignments").click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await tags.evaluate(element => element.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: info.outputPath("tag-assignment.png") });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  // Save stays within reach on a long page, above the phone's tab bar.
+  const bar = (await page.locator("[data-ai-actions]").boundingBox())!;
+  expect(bar.y).toBeGreaterThan(0);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(844);
+  await page.route("**/api/v1/groups/ai/draft", route => route.fulfill({ status: 409, json: { error: "Conflict" } }));
+  await button("Save draft").click();
+  await expect(alert).toHaveText(/Someone else changed these settings/);
+  expect(outbound).toEqual([]);
+});
+
+test("owners can price and assign enrichment profiles without outbound calls", async ({ page }, info) => {
+  test.setTimeout(180000);
+  const { button, status, outbound } = await ownerWithConnection(page);
   await button("Model profiles").click();
   await button("Add profile").click();
   await choose(page.getByRole("combobox", { name: /^Used for/ }).last(), "chat/completions");
@@ -282,41 +347,7 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await button("Save draft").click();
   await expect(status).toHaveText(/Draft saved/);
 
-  // Disabling says what it destroys before it does it.
-  await button("Connections").click();
-  const first = page.locator("[data-ai-connection]").first();
-  await first.getByRole("button", { name: "Disable now" }).click();
-  await expect(dialog).toContainText(/Its stored keys.*are deleted/);
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(first.getByText("A key is stored.")).toBeVisible();
-  await first.getByRole("button", { name: "Disable now" }).click();
-  await dialog.getByRole("button", { name: "Disable now" }).click();
-  await expect(status).toHaveText(/is disabled and its keys are deleted/);
-  await expect(first.getByText("Disabled", { exact: true })).toBeVisible();
-  await expect(first.locator("[data-ai-revoked]")).toHaveText(/To use it again/);
-  await expect(first.getByRole("button", { name: "Refresh model list" })).toBeDisabled();
-
-  // Leaving with unsaved edits asks first.
-  await first.getByLabel("Name", { exact: true }).fill("Renamed");
-  await expect(status).toHaveText("You have unsaved changes.");
-  await page.getByRole("link", { name: "Tools" }).first().click();
-  await expect(dialog).toContainText("Your unsaved changes to the AI settings will be lost.");
-  await dialog.getByRole("button", { name: "Cancel" }).click();
-  await expect(page).toHaveURL(/\/collection\/ai$/);
-  await expect(first.getByLabel("Name", { exact: true })).toHaveValue("Renamed");
-
-  await button("Assignments").click();
-  await page.setViewportSize({ width: 390, height: 844 });
-  await tags.evaluate(element => element.scrollIntoView({ block: "center" }));
-  await page.screenshot({ path: info.outputPath("tag-assignment.png") });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  // Save stays within reach on a long page, above the phone's tab bar.
-  const bar = (await page.locator("[data-ai-actions]").boundingBox())!;
-  expect(bar.y).toBeGreaterThan(0);
-  expect(bar.y + bar.height).toBeLessThanOrEqual(844);
-  await page.route("**/api/v1/groups/ai/draft", route => route.fulfill({ status: 409, json: { error: "Conflict" } }));
-  await button("Save draft").click();
-  await expect(alert).toHaveText(/Someone else changed these settings/);
+  expect(outbound).toEqual([]);
 });
 
 test("members see index progress without owner controls", async ({ page }) => {
@@ -685,4 +716,42 @@ test("switching collections asks before discarding unsaved AI settings", async (
   await expect(status).toHaveText(/Nothing is set up yet/);
   await button("Connections").click();
   await expect(page.locator("[data-ai-connection]")).toHaveCount(0);
+});
+
+test("slow usage and failed jobs leave AI settings editable", async ({ page }, info) => {
+  const email = `ai-reads-${crypto.randomUUID()}@example.test`;
+  const password = "Independent AI reads fixture";
+  const created = await page.request.post("/api/v1/users/register", {
+    data: { email, password, name: "Collection owner" },
+  });
+  expect(created.status()).toBe(204);
+  const login = await page.request.post("/api/v1/users/login", { data: { username: email, password } });
+  await setSessionCookies(page, await login.json());
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/v1/groups/ai/usage**", async route => {
+    await release.promise;
+    await route.fulfill({ json: [] });
+  });
+  let retry = false;
+  await page.route("**/api/v1/groups/ai/index/jobs", route =>
+    retry ? route.fulfill({ json: {} }) : route.fulfill({ status: 500, json: {} })
+  );
+  try {
+    await page.goto("/collection/ai");
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Connections").click();
+    await button("Add connection").click();
+    await button("Search index").click();
+    const jobs = page.locator("[data-ai-jobs]");
+    await expect(jobs.getByRole("alert")).toBeVisible();
+    await jobs.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: info.outputPath("job-retry.png") });
+    retry = true;
+    await jobs.getByRole("button", { name: "Retry" }).click();
+    await expect(jobs.getByRole("alert")).toHaveCount(0);
+    release.resolve();
+    await expect(page.locator("[data-ai-actions] [role=status]")).toContainText("unsaved changes");
+  } finally {
+    release.resolve();
+  }
 });

@@ -1,5 +1,5 @@
 import fuzzysort from "fuzzysort";
-import { computed, toValue, type MaybeRefOrGetter, type Ref } from "vue";
+import { watch, computed, toValue, type MaybeRefOrGetter, type Ref } from "vue";
 import type { EntitySummary, TreeItem } from "~~/lib/api/types/data-contracts";
 import { joinPath } from "~~/lib/path";
 
@@ -103,10 +103,14 @@ export function useFlatLocations(
 ): Ref<FlatTreeItem[]> {
   const locations = useLocationStore();
 
-  if (locations.tree === null) {
-    locations.loadTree();
-  }
-  void locations.ensureLocationsFetched();
+  watch(
+    () => locations.generation,
+    () => {
+      if (locations.tree === null) void locations.loadTree();
+      void locations.ensureLocationsFetched();
+    },
+    { immediate: true }
+  );
 
   return computed(() => {
     if (locations.tree === null) {

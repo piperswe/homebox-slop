@@ -1058,6 +1058,16 @@ func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.E
 		orderBy = entity.FieldInsured
 	case "archived":
 		orderBy = entity.FieldArchived
+	case "knownPurchasePrice":
+		// Detail tables keep unknown prices after known zeroes in either direction.
+		qb = qb.Order(func(s *sql.Selector) {
+			s.OrderExprFunc(func(b *sql.Builder) {
+				b.WriteString("CASE WHEN ").Ident(s.C(entity.FieldPurchasePrice)).
+					WriteString(" = 0 AND NOT ").Ident(s.C(entity.FieldGaragePurchasePriceKnown)).
+					WriteString(" THEN 1 ELSE 0 END")
+			})
+		})
+		orderBy = entity.FieldPurchasePrice
 	case "purchasePrice":
 		orderBy = entity.FieldPurchasePrice
 	case "estimatedMarketValue":

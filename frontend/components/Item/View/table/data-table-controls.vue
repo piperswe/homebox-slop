@@ -32,7 +32,7 @@
     if (props.externalPagination) {
       if (page !== props.externalPagination.page) {
         // clear selection and expanded
-        props.table.resetRowSelection();
+        if (props.externalPagination.selectionRevision === undefined) props.table.resetRowSelection();
         props.table.resetExpanded();
       }
       props.externalPagination.setPage(page);
