@@ -2,6 +2,8 @@ package repo
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"strings"
 	"time"
@@ -124,7 +126,7 @@ func (w *EnrichWrite) AskQuestion(q EnrichQuestion) (EnrichQuestion, error) {
 	if _, err := w.tx.EnrichAttempt.Query().Where(enrichattempt.ID(q.AttemptID), enrichattempt.RunID(w.run.ID), enrichattempt.Stage(q.Stage)).Only(w.ctx); err != nil {
 		return EnrichQuestion{}, err
 	}
-	key := string(q.Kind) + ":" + q.Subject
+	key := questionKey(q.Kind, q.Subject)
 	existing, err := w.tx.EnrichQuestion.Query().Where(enrichquestion.RunID(w.run.ID), enrichquestion.Key(key)).Only(w.ctx)
 	if err == nil {
 		return questionView(existing), nil
@@ -208,4 +210,19 @@ func (r *EnrichRepository) CloseQuestion(ctx context.Context, gid, id, uid uuid.
 		return err
 	})
 	return out, err
+}
+
+// maxQuestionKey is the key column's size in bytes.
+const maxQuestionKey = 160
+
+// questionKey names a question within its run. A subject too long for the
+// column, such as a custom field with a long name, is replaced by its digest;
+// the subject itself is stored whole beside it.
+func questionKey(kind spec.QuestionKind, subject string) string {
+	key := string(kind) + ":" + subject
+	if len(key) <= maxQuestionKey {
+		return key
+	}
+	sum := sha256.Sum256([]byte(subject))
+	return string(kind) + ":sha256:" + hex.EncodeToString(sum[:])
 }

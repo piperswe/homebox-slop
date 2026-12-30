@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -64,6 +65,30 @@ func TestAskQuestion_ReplacesOpenQuestionWithSameKey(t *testing.T) {
 			require.Len(t, qs, 1)
 			settleStages(t, e, next, runWaiting)
 		}
+	})
+}
+
+// A subject too long for the key column, such as a custom field with a long
+// name, is still stored whole and still unique within the run.
+func TestAskQuestion_LongSubjectKeepsBoundedKey(t *testing.T) {
+	onBothDialects(t, func(t *testing.T, e testEnv) {
+		ctx := t.Context()
+		startEnrich(t, e, selected(e.item(t, "camera").ID))
+		c := mustClaim(t, e)
+		long := "custom:" + strings.Repeat("n", 255) + ":" + uuid.NewString()
+		ask := func(subject string) EnrichQuestion {
+			q, err := e.repos.Enrich.AskQuestion(ctx, e.group.ID, c.Run.ID, c.Token, EnrichQuestion{
+				AttemptID: attemptFor(t, e, c), Stage: stIdentify, Kind: spec.QuestionOverwrite, Subject: subject,
+			})
+			require.NoError(t, err)
+			return q
+		}
+		q := ask(long)
+		require.Equal(t, long, q.Subject)
+		require.LessOrEqual(t, len(q.Key), 160)
+		require.Equal(t, q.ID, ask(long).ID)
+		require.NotEqual(t, q.ID, ask(long+"x").ID)
+		require.Equal(t, "overwrite:name", ask("name").Key)
 	})
 }
 

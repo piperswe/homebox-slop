@@ -66,10 +66,6 @@ func (s *stageWrite) ask(kind QuestionKind, key string, current json.RawMessage,
 	return err
 }
 
-// maxTagSuggestion keeps a suggested tag's question key, "new_tag:" and the
-// name, inside the key column's 160 bytes.
-const maxTagSuggestion = 160 - len(spec.QuestionNewTag) - 1
-
 func (s *stageWrite) suggestion(a Ask) error {
 	if a.Change != nil {
 		if a.Kind != spec.QuestionOverwrite && a.Kind != spec.QuestionRename || a.Kind == spec.QuestionRename && a.Change.Field != "name" {
@@ -83,7 +79,7 @@ func (s *stageWrite) suggestion(a Ask) error {
 	switch {
 	case a.Kind == spec.QuestionNewTag:
 		p.Field = tagField
-		if fieldAllowed(s.def, s.retired, p.Change) != "" || name == "" || len(name) > maxTagSuggestion || s.rc.Guard.Check(name) != nil || len(a.Evidence) == 0 {
+		if fieldAllowed(s.def, s.retired, p.Change) != "" || name == "" || len(name) > 255 || s.rc.Guard.Check(name) != nil || len(a.Evidence) == 0 {
 			s.reject(p.Change, "invalid tag suggestion")
 			return nil
 		}

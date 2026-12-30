@@ -233,14 +233,14 @@ func TestWriter_RenameAlwaysQuestion(t *testing.T) {
 	})
 }
 
-// A suggested tag whose question key would not fit in storage is refused on
-// its own; the stage's other changes still apply.
-func TestWriter_RejectsTagSuggestionOverKeyLimit(t *testing.T) {
+// A suggested tag name longer than a tag can hold is refused on its own; the
+// stage's other changes still apply. A long but valid one is still asked.
+func TestWriter_RejectsTagSuggestionOverLimit(t *testing.T) {
 	writerTest(t, StageRecord, false, func(f *writerFixture) {
 		c := f.change(aiText, "A reading lamp")
 		d := f.result(Result{State: StateVerified, Changes: []Change{c}, Asks: []Ask{
-			{Kind: spec.QuestionNewTag, Subject: strings.Repeat("a", 153), Evidence: []Evidence{c.Source}},
-			{Kind: spec.QuestionNewTag, Subject: strings.Repeat("a", 152), Evidence: []Evidence{c.Source}},
+			{Kind: spec.QuestionNewTag, Subject: strings.Repeat("a", 256), Evidence: []Evidence{c.Source}},
+			{Kind: spec.QuestionNewTag, Subject: strings.Repeat("a", 255), Evidence: []Evidence{c.Source}},
 		}})
 		require.Len(f.T, d.Rejected, 1)
 		require.Len(f.T, d.Asked, 1)
