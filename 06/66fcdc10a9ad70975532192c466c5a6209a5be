@@ -1,0 +1,23 @@
+frontend/components/Enrich/ItemPanel.vue
+  s_a20f59525a614f::t_8f2ec023bb7136 7,63,65
+frontend/components/Enrich/shared.test.ts
+  s_a20f59525a614f::t_8f2ec023bb7136 1-15
+frontend/components/Enrich/shared.ts
+  s_a20f59525a614f::t_8f2ec023bb7136 29-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0666fcdc10a9ad70975532192c466c5a6209a5be",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
