@@ -111,6 +111,7 @@ test("nothing is downloaded or printed after the page was left", async ({ page }
   await page.route("**/api/v1/label-templates", route =>
     route.fulfill({ json: [{ id, name: "Slow label", preset: "", width: 30, height: 20 }] })
   );
+  await page.route(`**/api/v1/label-templates/${id}`, route => route.fulfill({ json: { id } }));
   await page.route("**/api/v1/entities?*", route =>
     route.fulfill({
       json: {
@@ -254,7 +255,7 @@ test("a sheet that was changed meanwhile is not printed at a position of the she
   });
   const position = page.getByLabel("Start at label position").filter({ visible: true });
   const go = page.getByRole("button", { name: /^Download PDF/ }).filter({ visible: true });
-  const message = page.getByText("The sheet of this template has changed.");
+  const message = page.getByText("This template has changed. Check the settings, then try again.");
 
   await page.goto("/label-templates/print");
   await page.getByRole("checkbox", { name: "Bucket", exact: true }).click();
@@ -294,6 +295,99 @@ test("a sheet that was changed meanwhile is not printed at a position of the she
   await go.click();
   await downloaded;
   expect(renders).toHaveLength(1);
+});
+
+test("a batch prints what was chosen at the click, and shows the sheet again after a change", async ({
+  page,
+  request,
+}) => {
+  const account = await signIn(page, request);
+  const bucket = await account.item("Bucket", await account.location("Shelf"));
+  const sheetLayout = {
+    columns: 2,
+    rows: 3,
+    pageWidth: 215.9,
+    pageHeight: 279.4,
+    marginTop: 5,
+    marginLeft: 5,
+    gutterH: 2,
+    gutterV: 2,
+  };
+  const stored = await label(account, "Sheet label", { sheetLayout });
+  let previews = 0;
+  page.on("request", r => {
+    if (r.url().endsWith("/render") && r.postDataJSON()?.format === "png") previews++;
+  });
+  await page.goto("/label-templates/print");
+  await page.getByRole("checkbox", { name: "Bucket", exact: true }).click();
+  const position = page.getByLabel("Start at label position");
+  await position.fill("3");
+  await expect(page.locator("aside img")).toBeVisible();
+  await expect.poll(() => previews).toBeGreaterThan(0);
+
+  // As many labels, at other places. Position 3 exists on both.
+  const go = page.getByRole("button", { name: /^Download PDF/ });
+  await account.call("put", `/label-templates/${stored.id}`, {
+    ...stored,
+    sheetLayout: { ...sheetLayout, columns: 3, rows: 2 },
+  });
+  const before = previews;
+  await go.click();
+  await expect(page.getByText("This template has changed. Check the settings, then try again.")).toBeVisible();
+  await expect.poll(() => previews).toBeGreaterThan(before);
+  await expect(position).toHaveValue("3");
+
+  // The answer about the template is not there yet when another template takes the first place and the settings change.
+  await label(account, "A first label");
+  const check = `**/api/v1/label-templates/${stored.id}`;
+  let answer = "fail" as "fail" | "wait";
+  const hold = Promise.withResolvers<void>();
+  const asked = Promise.withResolvers<void>();
+  await page.route(check, async route => {
+    expect(route.request().headers()["x-hb-network-only"]).toBe("1");
+    if (answer === "fail") return route.fulfill({ status: 500, json: { error: "made up" } });
+    asked.resolve();
+    await hold.promise;
+    await route.continue();
+  });
+  await go.click();
+  await expect(page.getByText("Failed to render label")).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Bucket", exact: true })).toBeChecked();
+  await expect(go).toBeEnabled();
+  answer = "wait";
+  const rendered = page.waitForRequest(r => r.url().endsWith("/render") && r.postDataJSON()?.format === "pdf");
+  const downloaded = page.waitForEvent("download");
+  await go.click();
+  await asked.promise;
+  await position.fill("5");
+  await page.getByRole("spinbutton", { name: "Copies" }).fill("4");
+  hold.resolve();
+  const job = await rendered;
+  expect(job.url()).toContain(stored.id);
+  expect(job.postDataJSON()).toMatchObject({ skipLabels: 2, itemIds: [bucket] });
+  await downloaded;
+});
+
+test("a batch without its templates says so, and keeps the selection while they are loaded again", async ({
+  page,
+  request,
+}) => {
+  const account = await signIn(page, request);
+  await account.item("Bucket", await account.location("Shelf"));
+  await label(account, "Bin label");
+  let fail = true;
+  await page.route("**/api/v1/label-templates", route =>
+    fail ? route.fulfill({ status: 500, json: { error: "made up" } }) : route.continue()
+  );
+  await page.goto("/label-templates/print");
+  await page.getByRole("checkbox", { name: "Bucket", exact: true }).click();
+  const alert = page.getByRole("alert").filter({ hasText: "Could not load label templates." });
+  await expect(alert).toBeVisible();
+  await expect(page.getByText("No templates available")).toHaveCount(0);
+  fail = false;
+  await alert.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("1 label from 1 selected")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Download PNG" })).toBeEnabled();
 });
 
 test("a range is not printed when the page was left before its window showed it", async ({ page, request }) => {

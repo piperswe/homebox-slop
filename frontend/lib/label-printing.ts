@@ -1,6 +1,5 @@
 import { ref } from "vue";
-import { readAutoLength } from "../components/LabelTemplate/auto-length";
-import type { LabelTemplateOut, LabelTemplateSummary } from "./api/types/data-contracts";
+import type { LabelTemplateSummary } from "./api/types/data-contracts";
 import type { PresetInfo } from "../composables/use-label-templates";
 
 /** The server prefers a template's custom layout over the preset. */
@@ -29,16 +28,6 @@ export function packedPageCapacity(
   const fit = (space: number, offset: number, label: number) =>
     Math.max(1, Math.trunc((space - (MARGIN + offset) - MARGIN + GAP) / (label + GAP)));
   return fit(pageWidth, template.offsetX, template.width) * fit(pageHeight, template.offsetY, template.height);
-}
-
-/** What decides where a label lands on the page. */
-export function labelLayout(
-  template: (Partial<LabelTemplateOut> & Pick<LabelTemplateSummary, "width" | "height" | "preset">) | null | undefined
-): string {
-  if (!template) return "";
-  const { width, height, preset, sheetLayout, offsetX, offsetY, canvasData } = template;
-  const layout = sheetLayout ? Object.entries(sheetLayout).sort(([a], [b]) => a.localeCompare(b)) : null;
-  return JSON.stringify([width, height, preset, layout, offsetX, offsetY, readAutoLength(canvasData)]);
 }
 
 export function labelCopyCount(quantity: number): number {

@@ -152,6 +152,9 @@ test("batch labels preserve hidden copies, follow late preferences, and enforce 
       ],
     })
   );
+  // Asked for before the PDF is made, to see that nobody has changed it.
+  for (const id of [templateId, secondId])
+    await page.route(`**/api/v1/label-templates/${id}`, route => route.fulfill({ json: { id } }));
   const submitted: number[] = [];
   await page.route("**/api/v1/label-templates/*/render", async route => {
     const body = route.request().postDataJSON();

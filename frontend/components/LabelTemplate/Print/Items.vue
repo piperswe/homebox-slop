@@ -23,7 +23,6 @@
   import {
     createLabelPreview,
     labelCopyCount,
-    labelLayout,
     labelSheetInfo,
     labelSkipCount,
     latestLabelRequest,
@@ -211,12 +210,7 @@
   // ---------------------------------------------------------------------------
   // Template, sheet options, destination
   // ---------------------------------------------------------------------------
-  const {
-    templates,
-    pending: templatesPending,
-    error: templatesError,
-    refresh: refreshTemplates,
-  } = useLabelTemplates();
+  const { templates, pending: templatesPending, refresh: refreshTemplates } = useLabelTemplates();
   const {
     presets,
     find: findPreset,
@@ -335,7 +329,9 @@
   const preview = createLabelPreview();
   const { url: previewUrl, loading: isLoadingPreview } = preview;
 
-  async function renderBlob(format: "png" | "pdf", ids: string[]): Promise<Blob> {
+  /** Makes the labels with the settings of now, whenever it is called. */
+  function renderJob(format: "png" | "pdf", ids: string[]): () => Promise<Blob> {
+    const template = selectedTemplateId.value;
     const body = {
       format,
       pageSize: pageSize.value,
@@ -344,8 +340,8 @@
       canvasData: "",
     };
     return kind.value === "locations"
-      ? api.labelTemplates.renderLocations(selectedTemplateId.value, { ...body, locationIds: ids })
-      : api.labelTemplates.render(selectedTemplateId.value, { ...body, itemIds: ids });
+      ? () => api.labelTemplates.renderLocations(template, { ...body, locationIds: ids })
+      : () => api.labelTemplates.render(template, { ...body, itemIds: ids });
   }
 
   async function updatePreview() {
@@ -359,10 +355,13 @@
       preview.clear();
       return;
     }
-    await preview.update(() => renderBlob("png", ids));
+    await preview.update(renderJob("png", ids));
   }
+  // The sheet of the same template can be another one now, without any other of these changing.
+  const templateVersion = computed(() => selectedTemplate.value?.updatedAt);
   const previewInputs = [
     selectedTemplateId,
+    templateVersion,
     expandedIds,
     isSheet,
     skipLabels,
@@ -441,31 +440,38 @@
   }
 
   async function go() {
-    if (!canGo.value) return;
+    const template = selectedTemplate.value;
+    if (!canGo.value || !template) return;
     isWorking.value = true;
-    const id = selectedTemplateId.value;
-    const layout = labelLayout(selectedTemplate.value);
+    // All of it as it is at the click, whatever is changed until the server has answered.
+    const target = destination.value;
+    const pdf = isSheet.value || totalLabels.value > 1;
+    const format = pdf ? "pdf" : "png";
+    const labels = selectedIds.value.map(id => ({ id, quantity: getQuantity(id) }));
+    const job = renderJob(format, pdf ? expandedIds.value : selectedIds.value);
+    const printerJob = kind.value === "locations" ? printLocationLabels : printLabels;
+    // The first template is only a suggestion, and another one can take that place.
+    explicitTemplateId.value = template.id;
     let changed = false;
-    // Someone can have changed the sheet meanwhile, and the server counts the position on the sheet as it is now.
-    async function checkTemplate() {
-      await refreshTemplates();
+    async function check() {
+      changed = !(await isSameTemplate(api.labelTemplates, template!));
       closing.signal.throwIfAborted();
-      if (templatesError.value) throw new Error("Could not check the template");
-      changed = labelLayout(templates.value?.find(template => template.id === id)) !== layout;
-      if (changed) throw new Error("The template has changed");
+      if (changed) {
+        void refreshTemplates();
+        throw new Error("The template has changed");
+      }
     }
     try {
-      const pdf = isSheet.value || totalLabels.value > 1;
-      if (destination.value === DOWNLOAD) {
-        await checkTemplate();
-        const blob = await renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value);
+      if (target === DOWNLOAD) {
+        await check();
+        const blob = await job();
         if (closing.signal.aborted) return;
-        triggerDownload(blob, `labels-batch-${Date.now()}.${pdf ? "pdf" : "png"}`);
+        triggerDownload(blob, `labels-batch-${Date.now()}.${format}`);
         toast.success(t("components.label_template.toast.downloaded"));
-      } else if (destination.value === BROWSER) {
+      } else if (target === BROWSER) {
         const opened = await printLabelInBrowser(async () => {
-          await checkTemplate();
-          return renderBlob(pdf ? "pdf" : "png", pdf ? expandedIds.value : selectedIds.value);
+          await check();
+          return job();
         }, closing.signal);
         if (closing.signal.aborted) return;
         if (!opened) {
@@ -473,13 +479,9 @@
           return;
         }
         toast.success(t("components.label_template.toast.printed"));
-      } else if (destination.value === SERVER) {
-        await checkTemplate();
-        const withQty = selectedIds.value.map(id => ({ id, quantity: getQuantity(id) }));
-        const result =
-          kind.value === "locations"
-            ? await printLocationLabels(selectedTemplateId.value, withQty)
-            : await printLabels(selectedTemplateId.value, withQty);
+      } else if (target === SERVER) {
+        await check();
+        const result = await printerJob(template.id, labels);
         if (!result?.success) {
           toast.error(result?.message || t("pages.label_templates.batch.direct_print_failed"));
           return;
@@ -494,7 +496,7 @@
         t(
           changed
             ? "pages.label_templates.batch.template_changed"
-            : destination.value === SERVER
+            : target === SERVER
               ? "components.label_template.toast.print_failed"
               : "components.label_template.toast.render_failed"
         )
@@ -649,7 +651,11 @@
           <div v-if="templatesPending && !templates" class="text-sm text-muted-foreground">
             {{ $t("global.loading") }}
           </div>
-          <div v-else-if="!templates || templates.length === 0" class="text-sm text-muted-foreground">
+          <div v-else-if="!templates" class="space-y-2 text-sm" role="alert">
+            <p>{{ $t("reports.label_generator.errors.templates_load_failed") }}</p>
+            <Button variant="outline" size="sm" @click="refreshTemplates()">{{ $t("global.retry") }}</Button>
+          </div>
+          <div v-else-if="templates.length === 0" class="text-sm text-muted-foreground">
             {{ $t("pages.label_templates.batch.no_templates") }}
             <NuxtLink to="/label-templates" class="text-primary underline">
               {{ $t("pages.label_templates.batch.create_template") }}

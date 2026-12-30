@@ -4454,7 +4454,7 @@
         "drag_hint": "Drag selected rows to set the print order",
         "item_count": "{count, plural, =1 {1 item} other {{count} items}}",
         "preview_hint": "Select items and a template to preview the first label or sheet.",
-        "template_changed": "The sheet of this template has changed. Check the position of the first label, then try again.",
+        "template_changed": "This template has changed. Check the settings, then try again.",
         "sheet_preview": "First sheet · {per} per sheet · {sheets, plural, =1 {1 sheet} other {{sheets} sheets}}",
         "download_pdf": "Download PDF",
         "download_png": "Download PNG",

@@ -10,7 +10,7 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
   import { Checkbox } from "@/components/ui/checkbox";
-  import { labelLayout, packedPageCapacity, printLabelInBrowser } from "~/lib/label-printing";
+  import { packedPageCapacity, printLabelInBrowser } from "~/lib/label-printing";
   import { readAutoLength } from "~/components/LabelTemplate/auto-length";
   import { downloadBlob } from "~/lib/share";
 
@@ -132,17 +132,17 @@
     };
     const { signal } = lifetime;
     isRendering.value = true;
-    const layout = labelLayout(details.value);
+    const shown = details.value!;
     let changed = false;
     async function render() {
-      // Someone can have changed the sheet meanwhile, and the server counts the position on the sheet as it is now.
-      await refreshDetails();
-      signal.throwIfAborted();
-      if (detailsError.value) throw new Error("Could not check the template");
-      changed = labelLayout(details.value) !== layout;
-      if (changed) throw new Error("The template has changed");
       const api = await app.runWithContext(() => useUserApi(collection));
       signal.throwIfAborted();
+      changed = !(await isSameTemplate(api.labelTemplates, shown));
+      signal.throwIfAborted();
+      if (changed) {
+        void refreshDetails();
+        throw new Error("The template has changed");
+      }
       const blob = await api.labelTemplates.renderAssets(id, body, signal);
       signal.throwIfAborted();
       return blob;

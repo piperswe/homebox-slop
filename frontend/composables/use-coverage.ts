@@ -75,7 +75,7 @@ export function useCoverage(includeGarage = false) {
     if (garageData) {
       collectionDay.schedule(garageData.timeZone);
       // The day ended there while the two were on their way, so what they say of it is out of date.
-      if (dayChanged(garageData.timeZone, asked, new Date())) return load();
+      if (dayChanged(garageData.timeZone, asked, new Date())) return newDay();
     }
     return failed.value || garageFailed.value ? "failed" : "ok";
   }
@@ -112,10 +112,12 @@ export function useCoverage(includeGarage = false) {
   // time than the one here.
   const collectionDay = midnightTimer(() => void newDay());
   let retry: ReturnType<typeof setTimeout> | undefined;
-  async function newDay() {
+  async function newDay(): Promise<"ok" | "failed" | "superseded"> {
     clearTimeout(retry);
-    if (!mounted || readOnly.value) return;
-    if ((await load()) === "failed" && mounted) retry = setTimeout(() => void newDay(), 60_000);
+    if (!mounted || readOnly.value) return "superseded";
+    const outcome = await load();
+    if (outcome === "failed" && mounted) retry = setTimeout(() => void newDay(), 60_000);
+    return outcome;
   }
   onUnmounted(() => {
     collectionDay.dispose();
