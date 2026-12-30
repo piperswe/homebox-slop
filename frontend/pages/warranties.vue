@@ -1,6 +1,7 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
+  import StatCard from "~/components/global/StatCard/StatCard.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import OverviewItemList from "~/components/Overview/ItemList.vue";
   import DateTime from "~/components/global/DateTime.vue";
@@ -75,19 +76,15 @@
 
       <template v-if="items">
         <div class="grid grid-cols-2 gap-2 md:grid-cols-4">
-          <button
+          <StatCard
             v-for="kind in tabs"
             :key="kind"
-            type="button"
             :data-testid="`warranty-tab-${kind}`"
-            :aria-pressed="tab === kind"
-            class="flex min-w-0 flex-col items-center rounded-lg border-2 bg-secondary p-3 text-center text-secondary-foreground shadow"
-            :class="tab === kind ? 'border-primary' : 'border-transparent'"
+            :title="$t(`warranty_overview.tabs.${kind}`)"
+            :value="groups[kind].length"
+            :pressed="tab === kind"
             @click="tab = kind"
-          >
-            <span class="text-sm font-medium">{{ $t(`warranty_overview.tabs.${kind}`) }}</span>
-            <span class="text-2xl font-bold tabular-nums">{{ groups[kind].length }}</span>
-          </button>
+          />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-sm">

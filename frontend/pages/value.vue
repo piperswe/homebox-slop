@@ -2,11 +2,11 @@
   import { useI18n } from "vue-i18n";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { useTimeoutFn } from "@vueuse/core";
+  import StatCard from "~/components/global/StatCard/StatCard.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import FitText from "@/components/global/FitText.vue";
   import ValueBreakdown from "~/components/Value/Breakdown.vue";
   import ValueHistory from "~/components/Value/History.vue";
   import ValueItemTable from "~/components/Value/ItemTable.vue";
@@ -200,16 +200,14 @@
 
       <template v-if="report && index">
         <section class="grid grid-cols-2 gap-2 md:gap-4 lg:grid-cols-4">
-          <div
+          <StatCard
             v-for="card in cards"
             :key="card.id"
             :data-testid="`value-card-${card.id}`"
-            class="flex flex-col items-center rounded-lg bg-secondary p-3 text-center text-secondary-foreground shadow"
+            :title="card.label"
+            :subtitle="card.hint"
+            >{{ card.text }}</StatCard
           >
-            <h2 class="text-sm font-medium">{{ card.label }}</h2>
-            <FitText class="text-2xl font-bold tabular-nums">{{ card.text }}</FitText>
-            <span class="text-xs">{{ card.hint }}</span>
-          </div>
         </section>
 
         <section class="rounded-lg border bg-card p-4 text-card-foreground shadow">
@@ -218,7 +216,13 @@
           <template v-else>
             <p v-if="all?.valued === 0" class="mb-3 text-sm">{{ $t("value.no_estimates") }}</p>
             <div class="mb-3 flex flex-wrap items-center gap-2">
-              <Input v-model="filters.q" type="search" class="w-full sm:w-56" :placeholder="$t('value.search')" />
+              <Input
+                v-model="filters.q"
+                type="search"
+                class="w-full sm:w-56"
+                :placeholder="$t('value.search')"
+                :aria-label="$t('value.search')"
+              />
               <Select v-model="filters.scope">
                 <SelectTrigger class="w-full sm:w-44" :aria-label="$t('value.filters.scope')">
                   <SelectValue />

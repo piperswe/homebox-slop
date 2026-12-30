@@ -188,20 +188,14 @@
 <template>
   <section class="space-y-6">
     <div v-if="urgencyCards.length" class="grid grid-cols-3 gap-2 md:gap-6">
-      <div
+      <StatCard
         v-for="card in urgencyCards"
         :key="card.id"
         :data-testid="`maintenance-urgency-${card.id}`"
-        class="flex min-w-0 flex-col items-center rounded-lg bg-secondary p-2 text-center text-secondary-foreground shadow"
+        :title="$t(`maintenance.urgency.${card.id}`)"
       >
-        <h2 class="text-sm font-medium">{{ $t(`maintenance.urgency.${card.id}`) }}</h2>
-        <span
-          class="text-2xl font-bold tabular-nums"
-          :class="{ 'text-destructive': card.id === 'overdue' && card.count > 0 }"
-        >
-          {{ card.count }}
-        </span>
-      </div>
+        <span :class="{ 'text-destructive': card.id === 'overdue' && card.count > 0 }">{{ card.count }}</span>
+      </StatCard>
     </div>
     <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
       <StatCard v-for="stat in stats" :key="stat.id" :title="stat.title" :value="stat.value" :type="stat.type" />
