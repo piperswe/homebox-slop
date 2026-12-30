@@ -152,14 +152,20 @@ func (r route) credential(ctx context.Context) (string, error) {
 	}
 }
 
+type wireResult struct {
+	status int
+	body   []byte
+	err    error
+	// detail says why the provider refused, in the words of diagnose.
+	detail string
+}
+
 type outbound struct {
 	operation string
 	endpoint  string
 	payload   []byte
-	sdk       bool
 	limit     int64
-	// timeout is set only by tool turns. Zero keeps the connection timeout
-	// for the request and the SDK's fixed minute for its relay.
+	// timeout is set only by tool turns. Zero keeps the connection timeout.
 	timeout time.Duration
 	// The remaining fields are set only by Converse. textBytes is the
 	// payload without inline image data, so one photo is not priced as
@@ -170,14 +176,13 @@ type outbound struct {
 	paid      *tally
 }
 
-// deadline is the one duration a request, its client and the SDK relay share.
-func (r route) deadline(req outbound) (request, relay time.Duration) {
-	request = r.runtime.seconds(r.connection.Timeout)
+// deadline is the one duration a request and its client share.
+func (r route) deadline(req outbound) time.Duration {
+	request := r.runtime.seconds(r.connection.Timeout)
 	if req.timeout <= 0 {
-		return request, 60 * time.Second
+		return request
 	}
-	request = min(request, req.timeout)
-	return request, request
+	return min(request, req.timeout)
 }
 
 func (r route) allowance() Allowance {
@@ -206,7 +211,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	if req.endpoint != r.target.Endpoint && !strings.HasPrefix(req.endpoint, r.target.Endpoint+"/") {
 		return nil, ErrPolicy
 	}
-	timeout, relay := r.deadline(req)
+	timeout := r.deadline(req)
 	background := embed.BackgroundInference(ctx)
 	if !background {
 		var cancel context.CancelFunc
@@ -245,7 +250,7 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 				return nil, err
 			}
 		}
-		result = r.dispatch(ctx, req, key, reserved, i > 0, relay, settle)
+		result = r.dispatch(ctx, req, key, reserved, i > 0, settle)
 		if result.err == nil {
 			if err := r.check(ctx); err != nil {
 				return nil, err
@@ -276,27 +281,14 @@ func (result wireResult) retryable() bool {
 	return errors.Is(result.err, ErrProvider) && result.status >= 500 && result.status <= 599 && !embed.IsRateLimited(result.err)
 }
 
-// dispatch joins a metered SDK send even if the SDK returns early on
-// cancellation. If setup failed, closing the gate prevents a late send.
-func (r route) dispatch(ctx context.Context, req outbound, key string, res *Reservation, retry bool, relay time.Duration, settle Settle) wireResult {
-	send := func(c context.Context) wireResult { return r.send(c, req, key, res, retry) }
+// dispatch sends one attempt and settles what it cost with the meter, even
+// when the caller's context has ended.
+func (r route) dispatch(ctx context.Context, req outbound, key string, res *Reservation, retry bool, settle Settle) wireResult {
 	if settle != nil {
 		req.paid.last = bill{known: true} // no charge unless perform runs
 		defer func() { settle(context.WithoutCancel(ctx), req.paid.last.cost, req.paid.last.known) }()
 	}
-	if !req.sdk {
-		return send(ctx)
-	}
-	if settle == nil {
-		return sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, send)
-	}
-	var gate sync.Once
-	defer gate.Do(func() {})
-	return sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, func(c context.Context) wireResult {
-		result := wireResult{err: errProtocol}
-		gate.Do(func() { result = send(c) })
-		return result
-	})
+	return r.send(ctx, req, key, res, retry)
 }
 
 // reserve admits one attempt. Retries reserve again.
@@ -365,7 +357,7 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		if err := r.check(ctx); err != nil {
 			return err
 		}
-		timeout, _ := r.deadline(req)
+		timeout := r.deadline(req)
 		client, err := httputil.DestinationClient(req.endpoint, r.target.Networks, timeout)
 		if err != nil {
 			return ErrPolicy
@@ -395,14 +387,15 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 			result.body = nil // retain only accounting and safe diagnostics on failure
 		}
 		paid := r.bill(ctx, m, req.payload, result.err != nil)
-		if req.paid != nil {
-			req.paid.add(paid)
-		}
 		if r.meter != nil {
 			r.meter.record(paid, m, r.profile.Model)
 			r.meter.outcome(result)
 		}
-		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		// The turn reports this bill whatever settling it then finds.
+		if req.paid != nil {
+			req.paid.add(paid)
+		}
+		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleWindow)
 		defer cancel()
 		if err := res.Finish(settle, time.Since(start), result.err != nil, m.input, m.output, paid); err != nil {
 			return ErrQuota
@@ -611,6 +604,9 @@ const (
 )
 
 // bill is the cost of one attempt, if it can be established.
+// settleWindow is how long an attempt may take to record what it cost.
+const settleWindow = 5 * time.Second
+
 type bill struct {
 	cost   int64
 	known  bool

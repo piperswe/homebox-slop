@@ -274,7 +274,7 @@ func (r catalogRoute) list(ctx context.Context, prior []CatalogEntry) ([]Catalog
 	remaining := int64(4 << 20)
 	received := 0
 	for page := 0; page < 20; page++ {
-		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, sdk: true, limit: remaining}, nil)
+		body, err := r.request(ctx, outbound{operation: opList, endpoint: target, limit: remaining}, nil)
 		if err != nil {
 			return nil, err
 		}

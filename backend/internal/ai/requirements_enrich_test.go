@@ -16,7 +16,6 @@ import (
 const (
 	maker          = "manufacturer"
 	modelClass     = "modelNumber"
-	schemaMode     = "json_schema"
 	otherProfile   = "other"
 	classDocuments = "documents"
 	classPaths     = "paths"

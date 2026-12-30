@@ -28,7 +28,7 @@ func TestConverse_ResponsesBuildsRequest(t *testing.T) {
 	s := &scripted{replies: []string{responsesReplyJSON("completed", 10, 2, messageItem)}}
 	_, b := converseFixture(t, opResponses, FeatureEnrichIdentify, s, visionProfile)
 	msgs := []Message{
-		{Role: "system", Text: "s"},
+		{Role: roleSystem, Text: "s"},
 		{Role: "user", Text: "u", Images: [][]byte{picture(t, 8, 8)}},
 		{Role: roleAssistant, Calls: []ToolCall{{ID: call1, Name: "echo", Arguments: json.RawMessage(`{"value":"x"}`)}},
 			Opaque: []json.RawMessage{json.RawMessage(`{"type":"reasoning","id":"rs_1","encrypted_content":"..."}`),
@@ -110,7 +110,7 @@ func TestConverse_ResponsesReplaysOpaqueItems(t *testing.T) {
 		responsesReplyJSON("completed", 10, 2, messageItem),
 	}}
 	_, b := converseFixture(t, opResponses, FeatureEnrichRecord, s, nil)
-	msgs := []Message{{Role: "system", Text: "s"}, {Role: "user", Text: "u"}}
+	msgs := []Message{{Role: roleSystem, Text: "s"}, {Role: "user", Text: "u"}}
 	first, err := b.Converse(t.Context(), msgs, []ToolSpec{echoTool}, "")
 	require.NoError(t, err)
 	msgs = append(msgs, Message{Role: roleAssistant, Text: first.Text, Calls: first.Calls, Opaque: first.Opaque},
@@ -162,7 +162,7 @@ func TestConverse_SameConversationOnBothFormats(t *testing.T) {
 		t.Run(tc.op, func(t *testing.T) {
 			s := &scripted{replies: tc.replies}
 			_, b := converseFixture(t, tc.op, FeatureEnrichRecord, s, nil)
-			msgs := []Message{{Role: "system", Text: "Call echo, then answer."}, {Role: "user", Text: "go"}}
+			msgs := []Message{{Role: roleSystem, Text: "Call echo, then answer."}, {Role: "user", Text: "go"}}
 			turn, err := b.Converse(t.Context(), msgs, []ToolSpec{echoTool}, "echo")
 			require.NoError(t, err)
 			require.Len(t, turn.Calls, 1)

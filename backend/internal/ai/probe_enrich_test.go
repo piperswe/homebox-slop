@@ -557,7 +557,9 @@ func TestSeal_InstanceKey(t *testing.T) {
 // A comparison budgets each profile at its own connection timeout. Three
 // ordinary search probes fit, even though three enrichment probes cannot.
 func TestProbeBudget_MixedConnections(t *testing.T) {
-	const unit = 10 * time.Millisecond
+	// A scaled second long enough that a slow runner under the race detector
+	// still answers inside a connection's timeout.
+	const unit = 100 * time.Millisecond
 	server := &scripted{delay: unit, replies: []string{`{"data":[{"index":0,"embedding":[0,1]}]}`}}
 	rt := mockRuntime(t, config.DriverSqlite3, server.handler, server.handler)
 	rt.unit = unit

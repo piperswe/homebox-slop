@@ -129,6 +129,9 @@ func TestAIProbeDeadline(t *testing.T) {
 	require.Contains(t, string(raw), "730 seconds")
 	require.Contains(t, string(raw), "limit of 600")
 	require.Contains(t, string(raw), "two at a time")
+	// The settings page words a refusal from its code, not from this sentence.
+	require.Contains(t, string(raw), `"code":"test.compare_too_long"`)
+	require.Contains(t, string(raw), `"seconds":"730"`)
 	require.EqualValues(t, 6, calls.Load())
 	require.Empty(t, deadlines)
 

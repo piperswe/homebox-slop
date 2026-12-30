@@ -171,6 +171,9 @@ describe("describeProblem", () => {
       "usage.member",
       "compare.count",
       "test.consent",
+      "test.timeout",
+      "test.compare_too_long",
+      "test.too_long",
     ];
     for (const code of codes) expect(te("ai.problems." + code.replaceAll(".", "_")), code).toBe(true);
   });

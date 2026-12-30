@@ -218,7 +218,7 @@ func (b Binding) Converse(ctx context.Context, msgs []Message, tools []ToolSpec,
 		return Turn{}, err
 	}
 	var paid tally
-	reply, err := b.request(ctx, outbound{operation: op, endpoint: endpoint, sdk: b.viaSDK(), payload: raw, paid: &paid, limit: 16 << 20,
+	reply, err := b.request(ctx, outbound{operation: op, endpoint: endpoint, payload: raw, paid: &paid, limit: 16 << 20,
 		timeout: ToolTurnTimeout, converse: true, textBytes: int64(len(raw)) - inline, images: images}, nil)
 	// What was charged is reported with a failure too, so a caller keeping
 	// its own ceiling can count a turn it cannot use.

@@ -90,9 +90,9 @@ func aiError(err error) error {
 	case errors.Is(err, ai.ErrInvalid):
 		return validate.NewRequestError(problem(ai.ErrInvalid), http.StatusUnprocessableEntity)
 	case errors.Is(err, ai.ErrProbeBudget):
-		return validate.NewRequestError(err, http.StatusBadRequest)
+		return validate.NewRequestError(problem(err), http.StatusBadRequest)
 	case errors.Is(err, ai.ErrProbe), errors.Is(err, ai.ErrConnectionTimeout):
-		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+		return validate.NewRequestError(problem(err), http.StatusUnprocessableEntity)
 	case errors.Is(err, ai.ErrQuota), errors.Is(err, ai.ErrCapacity), errors.Is(err, ai.ErrBudget):
 		return validate.NewRequestError(err, http.StatusTooManyRequests)
 	default:

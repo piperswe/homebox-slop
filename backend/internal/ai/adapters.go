@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"maps"
 	"math"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
 
+	"github.com/maximhq/bifrost/core/schemas"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -81,7 +83,18 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 		return nil, err
 	}
 
-	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, sdk: b.viaSDK(), payload: payload, limit: limit}, res)
+	// Validate the final wire body, including native Decisions. A missing
+	// privacy option must never turn into a less restrictive provider request.
+	if b.target.Provider == providerRouter && slices.Contains(b.contract().translated, b.variant()) {
+		var header struct {
+			Model    string
+			Provider map[string]any
+		}
+		if json.Unmarshal(payload, &header) != nil || header.Model != b.profile.Model || !reflect.DeepEqual(header.Provider, b.contract().extra["provider"]) {
+			return nil, ErrPolicy
+		}
+	}
+	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, payload: payload, limit: limit}, res)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
@@ -91,8 +104,6 @@ func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) 
 	}
 	return b.invoke(ctx, raw, 16<<20, nil)
 }
-
-func (b Binding) viaSDK() bool { return slices.Contains(b.contract().sdk, b.variant()) }
 
 func (b Binding) body(m map[string]any) ([]byte, error) {
 	maps.Copy(m, b.contract().extra)
@@ -146,15 +157,9 @@ func (t textEncoder) encode(ctx context.Context, docs []string, task string) ([]
 	}
 	// The model's own endpoint names the model in its path.
 	native := t.dialect() == dialectInput
-	m := map[string]any{"input": docs}
-	if !native {
-		m["model"] = p.Model
-	}
-	if !p.OmitDimensions {
-		m["dimensions"] = p.Dimensions
-	}
-	if task != "" {
-		m["task"] = task
+	m, err := embeddingBody(p, docs, task, native)
+	if err != nil {
+		return nil, err
 	}
 	raw, err := t.payload(ctx, m)
 	if err == nil && native {
@@ -207,7 +212,8 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 	if b.profile.Operation != opRerank || !b.Allows(fieldQuery) || len(documents) == 0 || len(documents) > b.profile.Candidates {
 		return nil, ErrPolicy
 	}
-	m := map[string]any{"model": b.profile.Model, fieldQuery: query, "documents": documents, "top_n": len(documents)}
+	var m map[string]any
+	var err error
 	workers := b.dialect() == dialectContexts
 	if workers {
 		contexts := make([]map[string]string, len(documents))
@@ -218,6 +224,11 @@ func (b Binding) Rerank(ctx context.Context, query string, documents []string) (
 			contexts[i] = map[string]string{"text": doc}
 		}
 		m = map[string]any{fieldQuery: query, "contexts": contexts, "top_k": len(documents)}
+	} else {
+		m, err = rerankBody(b.profile.Model, query, documents)
+		if err != nil {
+			return nil, err
+		}
 	}
 	raw, err := b.payload(ctx, m)
 	if err == nil && workers {
@@ -289,64 +300,16 @@ func (b Binding) Extractor() capture.Extractor {
 }
 
 func (b Binding) generate(ctx context.Context, body []byte) ([]byte, error) {
-	var m map[string]any
 	p := b.profile
-	if json.Unmarshal(body, &m) != nil || p.Operation != opChat && p.Operation != opResponses {
-		return nil, ErrInvalid
-	}
-	delete(m, "temperature")
-	if p.Temperature != nil {
-		m["temperature"] = *p.Temperature
-	}
-	m["max_tokens"] = p.OutputLimit
-	if p.Reasoning != "" {
-		m["reasoning_effort"] = p.Reasoning
-	}
-	if p.OutputMode == "json_object" {
-		format, _ := json.Marshal(m["response_format"])
-		messages := m["messages"].([]any)
-		system := messages[0].(map[string]any)
-		system["content"] = system["content"].(string) + " Return only JSON matching " + string(format)
-		m["response_format"] = map[string]any{"type": "json_object"}
-	}
-	if p.Operation == opResponses {
-		asResponses(m, p)
+	m, err := captureBody(ctx, p, body)
+	if err != nil {
+		return nil, err
 	}
 	raw, err := b.payload(ctx, m)
 	if err != nil || p.Operation == opChat {
 		return raw, err
 	}
 	return responseContent(raw)
-}
-
-func asResponses(m map[string]any, p Profile) {
-	messages := m["messages"].([]any)
-	for _, message := range messages {
-		parts, _ := message.(map[string]any)["content"].([]any)
-		for _, part := range parts {
-			c := part.(map[string]any)
-			if c["type"] == "image_url" {
-				c["type"] = "input_image"
-				c["image_url"] = c["image_url"].(map[string]any)["url"]
-			} else {
-				c["type"] = "input_text"
-			}
-		}
-	}
-	format := m["response_format"].(map[string]any)
-	if schema, ok := format["json_schema"].(map[string]any); ok {
-		delete(format, "json_schema")
-		maps.Copy(format, schema)
-	}
-	m["text"] = map[string]any{"format": format}
-	m["input"] = messages
-	m["max_output_tokens"] = p.OutputLimit
-	if p.Reasoning != "" {
-		m["reasoning"] = map[string]string{"effort": p.Reasoning}
-	}
-	for _, key := range []string{"messages", "response_format", "max_tokens", "reasoning_effort"} {
-		delete(m, key)
-	}
 }
 
 func responseContent(raw []byte) ([]byte, error) {
@@ -373,7 +336,21 @@ func responseContent(raw []byte) ([]byte, error) {
 	if text == "" {
 		return nil, errProtocol
 	}
-	return json.Marshal(map[string]any{"choices": []any{map[string]any{"finish_reason": "stop", "message": map[string]string{"content": text}}}})
+	// Only normalize the validated message. Reasoning items and billing
+	// metadata are not part of the capture result.
+	response := schemas.BifrostResponsesResponse{
+		Status: &result.Status,
+		Output: []schemas.ResponsesMessage{{
+			Type:    schemas.Ptr(schemas.ResponsesMessageTypeMessage),
+			Role:    schemas.Ptr(schemas.ResponsesInputMessageRoleAssistant),
+			Content: &schemas.ResponsesMessageContent{ContentBlocks: []schemas.ResponsesMessageContentBlock{{Type: "output_text", Text: &text}}},
+		}},
+	}
+	chat := response.ToBifrostChatResponse()
+	if len(chat.Choices) != 1 {
+		return nil, errProtocol
+	}
+	return json.Marshal(chat)
 }
 
 const fieldQuery = "query"

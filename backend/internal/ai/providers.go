@@ -81,8 +81,9 @@ type contract struct {
 	// formats lists the request formats an operation offers besides its
 	// default. A format has its own route and dialect under variant().
 	formats map[string][]string
-	// sdk lists the operations relayed through the SDK.
-	sdk []string
+	// translated lists the operations using Bifrost converters. Native
+	// exceptions have a dialect. Cross-modal and joint reuse the image codec.
+	translated []string
 	// extra is merged into every JSON body built by Binding.payload.
 	extra map[string]any
 	// dialects names the wire format of operations with a native adapter.
@@ -158,21 +159,22 @@ var contracts = map[string]contract{
 	protocolOpenAI: {
 		label: "OpenAI", protocol: protocolOpenAI, endpoint: true, base: "https://api.openai.com/v1",
 		operations: []string{opList, opEmbed, opRerank, opChat, opResponses},
-		sdk:        []string{opList, opEmbed, opRerank, opChat, opResponses},
+		translated: []string{opEmbed, opRerank, opChat, opResponses},
 	},
 	providerRouter: {
 		label: "OpenRouter", protocol: protocolOpenAI, origin: "https://openrouter.ai/api/v1", cost: true,
 		// Without this the list has only models that produce text.
 		listing:    "output_modalities=all",
 		operations: []string{opList, opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint},
-		sdk:        []string{opList, opEmbed, opRerank, opChat},
+		translated: []string{opEmbed, opRerank, opChat, opDecisions},
 		extra:      map[string]any{"provider": map[string]any{"zdr": true, "data_collection": "deny", "allow_fallbacks": false}},
 		routes:     map[string]string{opImage: "/" + opEmbed},
 		dialects:   map[string]string{opImage: dialectRouter},
 		models:     map[string][]string{"google/gemini-embedding-2": multimodal},
 	},
 	providerWorkers: {
-		label: "Workers AI", protocol: providerWorkers, origin: "https://api.cloudflare.com/client/v4/accounts/{account}/ai",
+		translated: []string{opEmbed, opChat, opDecisions},
+		label:      "Workers AI", protocol: providerWorkers, origin: "https://api.cloudflare.com/client/v4/accounts/{account}/ai",
 		operations: []string{opEmbed, opRerank, opChat, opDecisions, opImage, opCrossModal, opJoint, opRegions},
 		routes: map[string]string{
 			opEmbed: "/v1/" + opEmbed, opChat: "/v1/" + opChat,
