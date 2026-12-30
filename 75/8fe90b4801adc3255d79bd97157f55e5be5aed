@@ -1,0 +1,19 @@
+backend/internal/enrich/runner.go
+  s_620b23eebf94aa::t_d432bcd12fd415 84-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "758fe90b4801adc3255d79bd97157f55e5be5aed",
+  "prompts": {},
+  "sessions": {
+    "s_620b23eebf94aa": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c521-13d1-7a63-97fe-53fd690164be",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
