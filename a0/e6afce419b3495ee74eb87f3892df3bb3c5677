@@ -1,0 +1,44 @@
+frontend/lib/camera/scan-session.ts
+  s_1672d6d2f39feb::t_da7e4d73b7febf 134-138
+  s_1672d6d2f39feb::t_f4c7d9513c2531 9
+frontend/lib/camera/scan-session.test.ts
+  s_1672d6d2f39feb::t_3f157dd0e447db 4,215-231
+  s_1672d6d2f39feb::t_90052a90de48a0 232
+frontend/composables/use-barcode-detector.ts
+  s_1672d6d2f39feb::t_9d361e8f329c8b 14
+  s_1672d6d2f39feb::t_bf2b38769cfdcf 521,523,574,576,580,644
+frontend/lib/camera/problem.ts
+  s_1672d6d2f39feb::t_4f2f8789726e4f 1-13,22-49
+  s_1672d6d2f39feb::t_f4c7d9513c2531 14-21
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_1672d6d2f39feb::t_0fe6db3df0d523 6-8,453,667
+frontend/lib/camera/problem.test.ts
+  s_1672d6d2f39feb::t_4f2f8789726e4f 1-32
+frontend/components/App/ScannerModal.vue
+  s_1672d6d2f39feb::t_bf2b38769cfdcf 17-20,261-265,267-268,380,403-404,431,522-524
+  s_1672d6d2f39feb::t_f4c7d9513c2531 170,537-538
+  s_1672d6d2f39feb::t_9d361e8f329c8b 438-449,485-488
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_1672d6d2f39feb::t_0fe6db3df0d523 366
+frontend/composables/use-box-camera.ts
+  s_1672d6d2f39feb::t_9d361e8f329c8b 5
+  s_1672d6d2f39feb::t_bf2b38769cfdcf 87,101
+frontend/composables/use-box-camera.test.ts
+  s_1672d6d2f39feb::t_9d361e8f329c8b 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a0e6afce419b3495ee74eb87f3892df3bb3c5677",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
