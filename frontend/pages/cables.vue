@@ -202,11 +202,11 @@
   function refine() {
     const { text, sort, stock } = query.value;
     const base = stock === asked.stock ? asked : forInventory(asked, stock);
-    void search(0, { ...base, text, sort, offset: 0 }, false);
+    void search(0, { ...base, text, sort, offset: 0 });
   }
 
-  /** `body` is a search to repeat. It fills the form unless `restore` is false. */
-  async function search(offset = 0, body?: CableQuery, restore = !!body) {
+  /** `body` is a search to repeat. The form stays as it is, with what was not applied yet. */
+  async function search(offset = 0, body?: CableQuery) {
     controller?.abort();
     const request = new AbortController();
     controller = request;
@@ -236,7 +236,6 @@
     }
     page.value = response.data;
     asked = applied.value = response.data.applied;
-    if (restore) query.value = copyQuery(applied.value);
     const shared = JSON.stringify({ ...applied.value, rankText: "" });
     await opening;
     if (request.signal.aborted) return;
@@ -253,7 +252,10 @@
       try {
         const parsed = JSON.parse(filter);
         if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
-        body = copyQuery({ ...emptyQuery(), ...parsed, rankText: "" });
+        const empty = emptyQuery();
+        const from = { ...empty.from, ...parsed.from };
+        const to = { ...empty.to, ...parsed.to };
+        body = copyQuery({ ...empty, ...parsed, from, to, rankText: "" });
       } catch {
         message.value = t("cables.ui.invalid_filters");
         return;

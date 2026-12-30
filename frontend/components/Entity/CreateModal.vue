@@ -354,6 +354,7 @@
   const entityTypeStore = useEntityTypeStore();
 
   const api = useUserApi();
+  const auth = useAuthContext();
   const uploadWithChoice = useAttachmentUploadWithChoice();
 
   const locationsStore = useLocationStore();
@@ -655,11 +656,12 @@
     if (!id) return;
     const draft = draftGeneration;
     if (!routeTag()) {
+      const session = auth.sessionVersion;
       const done = wait();
       try {
         // The list is not here yet, or older than this tag.
         await tagStore.ensureAllTagsFetched();
-        if (!routeTag()) {
+        if (!routeTag() && session === auth.sessionVersion) {
           const { data, error } = await tagStore.refresh(true);
           if (!error && data.some(tag => tag.id === id)) foundPageTag = id;
         }
@@ -683,11 +685,12 @@
     const draft = draftGeneration;
     const listed = () => locationsStore.locationsWithArchived.some(location => location.id === id);
     if (!listed()) {
+      const session = auth.sessionVersion;
       const done = wait();
       try {
         // The list is not here yet, or older than this location.
         await locationsStore.ensureLocationsFetched();
-        if (!listed() && draft === draftGeneration) await locationsStore.refreshChildren();
+        if (!listed() && session === auth.sessionVersion) await locationsStore.refreshChildren();
       } catch (error) {
         console.error("Locations fetch error:", error);
       } finally {
@@ -1171,6 +1174,12 @@
   async function restoreDraftTemplate(intent: NonNullable<typeof templateIntent>) {
     await loadTemplate(intent.id, data => {
       if (!data) {
+        // It was asked for with this form, so say that it is not coming.
+        if (intent.once) {
+          resetTemplateSelection();
+          toast.error(t("components.template.toast.load_failed"));
+          return;
+        }
         selectedTemplate.value = null;
         templateData.value = null;
         templateUserSelected.value = false;

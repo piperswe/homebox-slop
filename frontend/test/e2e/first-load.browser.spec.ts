@@ -237,3 +237,33 @@ for (const [path, api] of LISTS) {
     expect(await linkChanges(page)).toEqual([]);
   });
 }
+
+test("an item form that was closed asks for nothing after its owner signed out", async ({ page, request }) => {
+  const { session } = await account(request, "Shelf one");
+  const headers = { Authorization: session.token };
+  const tree: { id: string; name: string }[] = await (await request.get("/api/v1/entities/tree", { headers })).json();
+  const { id } = tree.find(location => location.name === "Shelf one")!;
+  await setSessionCookies(page, session);
+  const release = Promise.withResolvers<void>();
+  const held = Promise.withResolvers<void>();
+  await page.route(/\/api\/v1\/(tags|entities\?.*isLocation=true)/, async route => {
+    if (/entities/.test(route.request().url())) held.resolve();
+    await release.promise;
+    await route
+      .fulfill({ json: /tags/.test(route.request().url()) ? [] : { items: [], total: 0 } })
+      .catch(() => undefined);
+  });
+  await page.goto(`/location/${id}`);
+  await expect(page.getByRole("heading", { level: 1, name: "Shelf one" })).toBeVisible();
+  await page.keyboard.press("Shift+Digit1");
+  await expect(page.getByRole("dialog", { name: "Add item" })).toBeVisible();
+  await held.promise;
+  await page.keyboard.press("Escape");
+  await page.getByTestId("logout-button").click();
+  await expect(page).toHaveURL("/");
+  const late: string[] = [];
+  page.on("request", sent => /\/api\/v1\/(tags|entities)/.test(sent.url()) && late.push(sent.url()));
+  release.resolve();
+  await page.waitForLoadState("networkidle");
+  expect(late).toEqual([]);
+});

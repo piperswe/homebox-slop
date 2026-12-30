@@ -78,8 +78,7 @@
   let generation = 0;
   const connector = (key: string) => connectorLabel(key, props.catalog.connectors);
   for (const side of keys) {
-    const startDevice = route.query[`${side}Device`];
-    const startPort = route.query[`${side}Port`];
+    let wanted: string | undefined;
     watch(
       () => deviceMode[side],
       enabled => {
@@ -103,15 +102,26 @@
           return;
         }
         ports[side] = res.data.ports.filter(p => !res.data.links.some(l => l.portId === p.id && !l.disconnectedAt));
-        if (typeof startPort === "string" && id === startDevice && ports[side].some(p => p.id === startPort))
-          sockets[side].portId = startPort;
+        choosePort();
       }
     );
-    if (typeof startDevice === "string" && startDevice && typeof startPort === "string" && startPort) {
-      open.value = true;
-      deviceMode[side] = true;
-      sockets[side].deviceId = startDevice;
-    }
+    const choosePort = () => {
+      if (ports[side].some(p => p.id === wanted)) sockets[side].portId = wanted;
+      wanted = undefined;
+    };
+    // A link can name a port, and Back can return to such a link.
+    watch(
+      [() => route.query[`${side}Device`], () => route.query[`${side}Port`]],
+      ([device, port]) => {
+        if (typeof device !== "string" || !device || typeof port !== "string" || !port) return;
+        open.value = true;
+        wanted = port;
+        deviceMode[side] = true;
+        if (sockets[side].deviceId === device && ports[side].length) choosePort();
+        else sockets[side].deviceId = device;
+      },
+      { immediate: true }
+    );
   }
   /** What is asked for beside the fields of this form. */
   const shared = computed(() => {

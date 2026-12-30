@@ -172,7 +172,13 @@ test("the finder has a tab, and an old link of a port opens it", async ({ page, 
   // The port stays chosen when the list has written its filters into the address.
   await expect(page).toHaveURL(/filters=/);
   await expect(page.getByRole("combobox", { name: "Source port" })).toHaveText(/^Rear port/);
-  // Once the list was opened, the link does not bring the finder back.
+  // Once the list was opened, only Back brings the port of the link back.
+  const source = page.getByRole("combobox", { name: "Source port" });
+  await choose(source, { label: "Choose an available port" });
+  await page.getByRole("tab", { name: "Cables", exact: true }).click();
+  await expect(page).not.toHaveURL(/sourcePort|tab=/);
+  await page.goBack();
+  await expect(source).toHaveText(/^Rear port/);
   await page.getByRole("tab", { name: "Cables", exact: true }).click();
   await expect(page).not.toHaveURL(/sourcePort|tab=/);
   await page.reload();
@@ -235,11 +241,23 @@ test("a saved search keeps its filters when the order changes before it is answe
   const slow = await hold(page, "**/cables/search", body => body.includes('"sort":"name"'));
   await page.reload();
   await slow.asked;
+  const name = page.getByRole("searchbox", { name: "Name, model or description" });
+  await expect(name).toHaveValue("Red");
   await choose(page.getByRole("combobox", { name: "Sort by" }), "length");
   await expect(page).toHaveURL(/%22sort%22:%22length%22/);
   await expect(results(page)).toHaveText([/Red wire/]);
   await expect(page.getByRole("combobox", { name: "Inventory" })).toHaveText("Wire stock");
   slow.release();
+
+  // What is typed while a saved search is on its way stays too.
+  const again = await hold(page, "**/cables/search", body => body.includes('"sort":"length"'));
+  await page.reload();
+  await again.asked;
+  await expect(name).toHaveValue("Red");
+  await name.fill("Red and long");
+  again.release();
+  await expect(results(page)).toHaveText([/Red wire/]);
+  await expect(name).toHaveValue("Red and long");
 });
 
 test("another collection starts without the filters and ports of the last one", async ({ page, request }) => {
