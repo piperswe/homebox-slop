@@ -104,7 +104,7 @@ export function useFlatLocations(
   const locations = useLocationStore();
 
   if (locations.tree === null) {
-    locations.refreshTree();
+    locations.loadTree();
   }
   void locations.ensureLocationsFetched();
 

@@ -184,3 +184,23 @@ test("a live tag catalog request cannot install cached, malformed, or cancelled 
   await cancelled;
   expect(store.tags).toEqual([{ id: "known" }]);
 });
+
+test("location summary shares navigation reads but separates edits and collection changes", async () => {
+  setActivePinia(createPinia());
+  pending.length = 0;
+  const store = useLocationStore();
+  const initial = [store.loadTree(), store.loadTree()];
+  expect(pending).toHaveLength(1);
+  const edited = store.refreshTree();
+  expect(pending).toHaveLength(2);
+  store.resetForSession();
+  const current = store.loadTree();
+  expect(pending).toHaveLength(3);
+  pending[2]!({ data: ["current"], error: false });
+  await current;
+  pending[1]!({ data: ["prior"], error: false });
+  pending[0]!({ data: null, error: true });
+  await Promise.all([...initial, edited]);
+  expect(store.tree).toEqual(["current"]);
+  expect(store.treeFailed).toBe(false);
+});
