@@ -135,8 +135,11 @@ func (r catalogRoute) claim(ctx context.Context, force bool) (string, error) {
 	res, err := r.runtime.db.ExecContext(ctx, `INSERT INTO ai_catalogs(group_id,connection_id,scope,lease,lease_until)
  VALUES($1,$2,$3,$4,$5) ON CONFLICT(group_id,connection_id,scope)
  DO UPDATE SET lease=excluded.lease,lease_until=excluded.lease_until
- WHERE ai_catalogs.lease_until<=$6 AND ai_catalogs.retry_at<=$6 AND ai_catalogs.refresh_at<=$7`,
-		r.scope.Group, r.connection.ID, r.access, token, now+90, now, cutoff)
+ WHERE ai_catalogs.lease_until<=$6 AND ai_catalogs.refresh_at<=$7
+ AND (ai_catalogs.retry_at<=$6 OR ($8 AND ai_catalogs.status IN ('unpriced','budget')))`,
+		// A refresh that a spending limit refused was never sent, so an owner
+		// who has since entered a price need not wait out the retry delay.
+		r.scope.Group, r.connection.ID, r.access, token, now+90, now, cutoff, force)
 	if err != nil {
 		return "", err
 	}
@@ -199,10 +202,19 @@ func failureCode(err error) string {
 		return "authentication"
 	case errors.Is(err, ErrPolicy):
 		return "access"
-	case errors.Is(err, ErrQuota), errors.Is(err, ErrBudget), embed.IsRateLimited(err):
-		return "quota"
+	case errors.Is(err, errUnpriced):
+		return "unpriced"
+	case errors.Is(err, ErrBudget):
+		return "budget"
+	// HomeBox's own allowances are told apart from a provider's rate limit,
+	// because only the owner can do something about the former.
+	case errors.Is(err, ErrQuota):
+		return "daily"
+	// Local admission wraps ErrCapacity, so it is told apart first.
 	case errors.Is(err, errAdmission):
 		return "capacity"
+	case errors.Is(err, ErrCapacity), embed.IsRateLimited(err):
+		return "quota"
 	case errors.Is(err, context.DeadlineExceeded):
 		return "timeout"
 	case errors.Is(err, errProtocol):

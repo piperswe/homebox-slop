@@ -12,6 +12,8 @@
     draft: AiSettings;
     /** What is published now, for showing old values. */
     published?: AiSettings;
+    /** Whether the saved draft differs from what is published. */
+    unpublished?: boolean;
     busy: boolean;
     reactivated: string[];
   }>();
@@ -24,8 +26,8 @@
   const blockers = computed(() => props.impact.blocked.map(code => describeBlocker(code, props.draft, t, te)));
   const changes = computed(() =>
     (props.impact.changes ?? []).map(c =>
-      // A rollback publishes an earlier revision, which this page does not hold.
-      props.impact.rollback ? describeChange(c, t, te) : describeChange(c, t, te, props.published, props.draft)
+      // A rollback publishes an earlier revision, whose settings come with the review.
+      describeChange(c, t, te, props.published, props.impact.rollback ? props.impact.restores : props.draft)
     )
   );
   const pending = computed(() => props.impact.flows.filter(f => f.changed));
@@ -59,6 +61,9 @@
               ? t("ai.review.intro", { from: impact.from, next: impact.to })
               : t("ai.review.first_intro", { next: impact.to })
         }}
+      </p>
+      <p v-if="impact.rollback && unpublished" role="alert" data-ai-rollback-draft>
+        {{ t("ai.review.rollback_draft", { revision: impact.rollbackRevision }) }}
       </p>
     </div>
 

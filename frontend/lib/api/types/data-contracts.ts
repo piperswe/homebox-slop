@@ -292,6 +292,11 @@ export interface AiAdministration {
   history: AiAudit[];
   legacy: AiDeployment;
   migration: AiSettings;
+  /**
+   * RollbackBlocked says why the previous revision cannot be restored, when
+   * there is one to restore. The page then explains instead of offering it.
+   */
+  rollbackBlocked: AiRefusal;
   /** Spend is counted against the monthly limit and includes reservations. */
   spendMicros: number;
   state: AiState;
@@ -489,6 +494,12 @@ export interface AiImpact {
   from: number;
   purge: string[];
   rebuild: string[];
+  /**
+   * Restores holds the settings a rollback would publish, so that a review
+   * can show each value. It is not part of what the digest confirms twice:
+   * the digest already covers these settings.
+   */
+  restores: AiSettings;
   rollback: boolean;
   rollbackRevision: number;
   to: number;
@@ -589,6 +600,12 @@ export interface AiRates {
   opaque: boolean;
   outputPerMillion: number;
   request: number;
+}
+
+export interface AiRefusal {
+  code: string;
+  field: string;
+  params: Record<string, string>;
 }
 
 export interface AiRequirement {

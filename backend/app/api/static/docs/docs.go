@@ -15567,6 +15567,14 @@ const docTemplate = `{
                 "migration": {
                     "$ref": "#/definitions/ai.Settings"
                 },
+                "rollbackBlocked": {
+                    "description": "RollbackBlocked says why the previous revision cannot be restored, when\nthere is one to restore. The page then explains instead of offering it.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ai.Refusal"
+                        }
+                    ]
+                },
                 "spendMicros": {
                     "description": "Spend is counted against the monthly limit and includes reservations.",
                     "type": "integer"
@@ -16133,6 +16141,14 @@ const docTemplate = `{
                         "type": "string"
                     }
                 },
+                "restores": {
+                    "description": "Restores holds the settings a rollback would publish, so that a review\ncan show each value. It is not part of what the digest confirms twice:\nthe digest already covers these settings.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/ai.Settings"
+                        }
+                    ]
+                },
                 "rollback": {
                     "type": "boolean"
                 },
@@ -16389,6 +16405,23 @@ const docTemplate = `{
                 },
                 "request": {
                     "type": "integer"
+                }
+            }
+        },
+        "ai.Refusal": {
+            "type": "object",
+            "properties": {
+                "code": {
+                    "type": "string"
+                },
+                "field": {
+                    "type": "string"
+                },
+                "params": {
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "string"
+                    }
                 }
             }
         },

@@ -34,6 +34,12 @@ definitions:
         $ref: '#/definitions/ai.Deployment'
       migration:
         $ref: '#/definitions/ai.Settings'
+      rollbackBlocked:
+        allOf:
+        - $ref: '#/definitions/ai.Refusal'
+        description: |-
+          RollbackBlocked says why the previous revision cannot be restored, when
+          there is one to restore. The page then explains instead of offering it.
       spendMicros:
         description: Spend is counted against the monthly limit and includes reservations.
         type: integer
@@ -418,6 +424,13 @@ definitions:
         items:
           type: string
         type: array
+      restores:
+        allOf:
+        - $ref: '#/definitions/ai.Settings'
+        description: |-
+          Restores holds the settings a rollback would publish, so that a review
+          can show each value. It is not part of what the digest confirms twice:
+          the digest already covers these settings.
       rollback:
         type: boolean
       rollbackRevision:
@@ -595,6 +608,17 @@ definitions:
         type: integer
       request:
         type: integer
+    type: object
+  ai.Refusal:
+    properties:
+      code:
+        type: string
+      field:
+        type: string
+      params:
+        additionalProperties:
+          type: string
+        type: object
     type: object
   ai.Requirement:
     properties:

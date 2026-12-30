@@ -223,8 +223,8 @@ func (s *Store) checkDependencies(ctx context.Context, tx *sql.Tx, gid uuid.UUID
 		if c.Local && !s.options.Local && slices.Contains(st.Disabled, c.ID) {
 			continue
 		}
-		for _, n := range []int64{st.ActiveRevision, st.PendingRevision, st.PreviousRevision} {
-			if n == 0 || n == st.PreviousRevision && s.now().Unix() >= st.PreviousUntil {
+		for i, n := range []int64{st.ActiveRevision, st.PendingRevision, st.PreviousRevision} {
+			if n == 0 || i == 2 && s.now().Unix() >= st.PreviousUntil {
 				continue
 			}
 			cfg, err := revision(ctx, tx, gid, n)
@@ -233,7 +233,7 @@ func (s *Store) checkDependencies(ctx context.Context, tx *sql.Tx, gid uuid.UUID
 			}
 			for _, p := range cfg.Profiles {
 				if p.Connection == c.ID {
-					return problem(ErrConflict, "connection.in_use", "")
+					return problem(ErrConflict, "connection.in_use", "", "reason", []string{"published", "pending", "previous"}[i])
 				}
 			}
 		}

@@ -133,12 +133,13 @@
     openDialog(id);
   }
 
-  function selectCollection(collection: CollectionSummary) {
-    if (selectedCollection.value?.id !== collection.id) {
-      set(collection.id);
-      window.location.reload();
-    }
+  async function selectCollection(collection: CollectionSummary) {
     open.value = false;
+    if (selectedCollection.value?.id === collection.id) return;
+    // A page with unsaved work may ask its owner first.
+    if (!(await mayIssueCollectionSwitch())) return;
+    set(collection.id);
+    window.location.reload();
   }
 
   // The phone sheet is never collapsed, whatever the desktop sidebar's saved state.

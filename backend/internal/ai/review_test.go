@@ -111,6 +111,18 @@ func TestReviewExplainsItself(t *testing.T) {
 				{sectionProfile, kindChanged, "p1", "Rank", []string{"name"}},
 				{sectionLimits, kindChanged, "", "", []string{"monthlyMicros"}},
 			}, back.Changes)
+			// The settings it restores come along, so that a review can show each value.
+			require.NotNil(t, back.Restores)
+			require.Equal(t, "Rank", back.Restores.Profiles[0].Name)
+			require.Zero(t, back.Restores.MonthlyMicros)
+			require.Nil(t, impact.Restores)
+
+			// A connection in use cannot be dropped, and the refusal says where it is used.
+			var used *Problem
+			_, err = rt.SaveDraft(ctx, scope, 6, Settings{})
+			require.ErrorAs(t, err, &used)
+			require.Equal(t, "connection.in_use", used.Code)
+			require.Equal(t, map[string]string{"reason": "published"}, used.Params)
 
 			// A disabled connection is named instead of aborting silently.
 			_, err = rt.Disable(ctx, scope, 6, "one")
@@ -125,7 +137,11 @@ func TestReviewExplainsItself(t *testing.T) {
 			require.ErrorIs(t, err, ErrPolicy)
 			require.ErrorAs(t, err, &p)
 			require.Equal(t, "rollback.connection", p.Code)
-			require.Equal(t, map[string]string{"revision": "4"}, p.Params)
+			require.Equal(t, map[string]string{"revision": "4", "reason": "disabled"}, p.Params)
+			require.Equal(t, "connections[0]", p.Path)
+			admin, err = rt.Administration(ctx, scope)
+			require.NoError(t, err)
+			require.Equal(t, &Refusal{Code: "rollback.connection", Field: "connections[0]", Params: p.Params}, admin.RollbackBlocked)
 			_, err = rt.Probe(ctx, scope, 7, FeatureRerank, "p1", true)
 			require.ErrorAs(t, err, &p)
 			require.Equal(t, "profile.connection_disabled", p.Code)

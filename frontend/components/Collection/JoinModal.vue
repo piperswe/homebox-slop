@@ -129,6 +129,11 @@
     closeDialog(DialogID.JoinCollection);
     if (data) {
       const joinedId = data.id;
+      // Joined either way. A page with unsaved work may keep the current collection.
+      if (!(await mayIssueCollectionSwitch())) {
+        await collections.load();
+        return;
+      }
       collections.set(joinedId);
       if (redirectTo.value === "") {
         // reload page to reflect joined collection
