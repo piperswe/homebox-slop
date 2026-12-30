@@ -1,0 +1,19 @@
+frontend/components/ui/sonner/Sonner.vue
+  s_1672d6d2f39feb::t_7960d0068a0548 3,7-10,17-19,33-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3a52b6e214f56f28d9e6d91e5f063f8e868c112b",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

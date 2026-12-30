@@ -1,0 +1,111 @@
+frontend/composables/use-direct-print.ts
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 117-125,163
+frontend/locales/kmr.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 717
+frontend/composables/use-attachment-viewer-deletion.ts
+  s_1672d6d2f39feb::t_e3e801954884f2 19,21,32,34,46,65
+frontend/components/ui/dialog-provider/utils.ts
+  s_1672d6d2f39feb::t_fe2d9602a8fa20 277-279,285
+  s_1672d6d2f39feb::t_25cfa8e40ffcea 3,5
+frontend/locales/el-GR.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 785
+frontend/locales/it.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 843
+frontend/locales/zh-TW.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 732
+frontend/locales/es.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 838
+frontend/locales/ja-JP.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1332
+frontend/locales/pt-PT.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 639
+frontend/locales/ar-AA.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 717
+frontend/locales/cs-CZ.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1332
+frontend/locales/de.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1119
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1660-1662
+frontend/components/Tag/SingleSelector.vue
+  s_1672d6d2f39feb::t_f8a992d9074df5 42
+frontend/locales/sk-SK.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1331
+frontend/components/ui/sonner/Sonner.vue
+  s_1672d6d2f39feb::t_ceeee3ebd2ca98 11,20
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 10
+frontend/locales/uk-UA.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 786
+frontend/components/LabelTemplate/PrintButton.vue
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 34-41,160-161
+frontend/locales/hu.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 751
+frontend/test/e2e/paste-image.browser.spec.ts
+  s_1672d6d2f39feb::t_ceeee3ebd2ca98 951-957
+frontend/test/e2e/scanner-camera.browser.spec.ts
+  s_1672d6d2f39feb::t_ceeee3ebd2ca98 629-634
+frontend/locales/da-DK.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1335
+frontend/locales/tr.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 789
+frontend/components/ui/command/CommandList.vue
+  s_1672d6d2f39feb::t_f8a992d9074df5 4,18,20-22,30
+  s_1672d6d2f39feb::t_5665d90b731eb0 17,19,23,27-29,31
+frontend/pages/attachment-search.vue
+  s_1672d6d2f39feb::t_e3e801954884f2 23,68
+frontend/locales/fr.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1127
+frontend/locales/fi-FI.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 683
+frontend/components/Item/AttachmentInspector.vue
+  s_1672d6d2f39feb::t_e3e801954884f2 51,226
+frontend/locales/nl.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 908
+frontend/locales/pt-BR.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 748
+frontend/locales/zh-CN.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1332
+frontend/locales/pl.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1244
+frontend/locales/ko-KR.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 753
+frontend/locales/ru.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 802
+frontend/components/Entity/CreateModal.vue
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 1273,1280,1282
+  s_1672d6d2f39feb::t_1dc368a1c443cb 586-588,590-591,605-610,839-840
+  s_1672d6d2f39feb::t_e3e801954884f2 48,63,172,214,220,230-233,260-263,394-395,401,411-412,419-421,424-425,430-431,460,464-465,482,491,545-548,581-585,599-600,603-604,616,660,694,735,746,777-778,782-783,793,797-800,848,865,874,926-927,1036,1046,1310
+frontend/locales/bg-BG.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 798
+frontend/locales/sl.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 412
+frontend/locales/sv.json
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 782
+frontend/components/QuickAdd/Setup.vue
+  s_1672d6d2f39feb::t_cfa20bd19fe6b6 12,33,98
+frontend/test/e2e/box-finder.browser.spec.ts
+  s_1672d6d2f39feb::t_ceeee3ebd2ca98 512-532
+frontend/test/e2e/item-dialogs.browser.spec.ts
+  s_1672d6d2f39feb::t_31b7106848b273 100,113,175,179,196
+  s_1672d6d2f39feb::t_5665d90b731eb0 532,534-535,537,560-562
+  s_1672d6d2f39feb::t_ceeee3ebd2ca98 174,176-178,180-195,197-241,279-312,339-376,571-580
+  s_1672d6d2f39feb::t_24d68aff7214a9 377,563,581
+frontend/components/Item/CableConnectorPicker.vue
+  s_1672d6d2f39feb::t_f8a992d9074df5 67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2f742e8ccedd2f0a3ac9eafc80be927850fe9e6",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
