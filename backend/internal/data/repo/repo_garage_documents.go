@@ -70,6 +70,7 @@ type GarageDocumentView struct {
 	ID             uuid.UUID            `json:"id"`
 	Revision       int                  `json:"revision"`
 	OriginalItemID uuid.UUID            `json:"originalItemId"`
+	Filename       string               `json:"filename"`
 	MimeType       string               `json:"mimeType"`
 	External       bool                 `json:"external"`
 	ThumbnailID    *uuid.UUID           `json:"thumbnailId,omitempty" extensions:"x-nullable,x-omitempty"`
@@ -258,7 +259,7 @@ func garageDocumentViews(ctx context.Context, db *ent.Client, gid, itemID uuid.U
 		out := GarageDocumentView{GarageDocumentFields: GarageDocumentFields{
 			AttachmentID: file.ID, Category: row.Category, Title: row.Title, DocumentOn: row.DocumentOn, Notes: row.Notes,
 		}, ID: row.ID, Revision: row.Revision, OriginalItemID: file.Edges.Entity.ID,
-			MimeType: file.MimeType, External: IsExternalAttachment(file.MimeType), Links: []GarageDocumentLink{}}
+			Filename: EffectiveAttachmentFilename(file), MimeType: file.MimeType, External: IsExternalAttachment(file.MimeType), Links: []GarageDocumentLink{}}
 		if thumb, err := AttachmentThumbnail(gid, file); err == nil {
 			out.ThumbnailID = &thumb.ID
 		}

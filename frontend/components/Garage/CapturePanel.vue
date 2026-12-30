@@ -2,7 +2,7 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
   import { isExternalURLAttachment } from "~/lib/attachments/media";
-  import { attachmentFilename } from "~/lib/attachments/organization";
+  import { captureCandidate } from "~/lib/garage-capture";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import CaptureReview from "~/components/Garage/CaptureReview.vue";
@@ -52,11 +52,6 @@
   let request: AbortController | undefined;
 
   const models = computed(() => (task.value === "csv" ? [] : (options.value?.[task.value] ?? [])));
-  const mime = (value?: string) => value?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  const isCSV = (item: Pick<ItemAttachment, "title" | "mimeType" | "filename" | "legacyFilename">) =>
-    /\.csv$/i.test(attachmentFilename(item) ?? "") || ["text/csv", "text/plain"].includes(mime(item.mimeType));
-  const isImage = (item: Pick<ItemAttachment, "title" | "mimeType" | "filename" | "legacyFilename">) =>
-    /\.(jpe?g|png)$/i.test(attachmentFilename(item) ?? "") || /^image\/(jpeg|png)$/.test(mime(item.mimeType));
   const usableDocuments = computed(() => documents.value.filter(doc => !doc.external && !isExternalURLAttachment(doc)));
   const documentByAttachment = computed(() => new Map(usableDocuments.value.map(doc => [doc.attachmentId, doc])));
   const source = computed(() => ({
@@ -70,14 +65,8 @@
       ),
       ...usableDocuments.value
         .filter(doc => doc.originalItemId !== props.itemId)
-        .map(doc => ({ id: doc.attachmentId, title: doc.title, mimeType: doc.mimeType })),
-    ].filter(item => {
-      if (task.value === "csv") return isCSV(item);
-      if (task.value === "odometer") return isImage(item);
-      return (
-        isImage(item) || /\.pdf$/i.test(attachmentFilename(item) ?? "") || mime(item.mimeType) === "application/pdf"
-      );
-    })
+        .map(doc => ({ id: doc.attachmentId, title: doc.title, filename: doc.filename, mimeType: doc.mimeType })),
+    ].filter(item => captureCandidate(item, task.value))
   );
   const mapFields = [
     "kind",
@@ -428,6 +417,9 @@
           </label>
           <label class="grid min-w-0 gap-1"
             >{{ t("capture.add_original") }}
+            <span v-if="task === 'invoice'" class="text-sm text-muted-foreground">{{
+              t("capture.invoice_formats")
+            }}</span>
             <input
               ref="fileInput"
               type="file"
@@ -436,7 +428,7 @@
                   ? '.csv,text/csv,text/plain'
                   : task === 'odometer'
                     ? '.jpg,.jpeg,.png'
-                    : '.pdf,.jpg,.jpeg,.png'
+                    : '.pdf,.jpg,.jpeg,.png,.eml,message/rfc822'
               "
               @change="file = ($event.target as HTMLInputElement).files?.[0]"
             />

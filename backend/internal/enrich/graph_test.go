@@ -75,7 +75,8 @@ func TestProject(t *testing.T) {
 	p.Stage = StageWarranty
 	in, err = Project(item, p)
 	require.NoError(t, err)
-	require.Contains(t, in.Text, "shop")
+	require.NotContains(t, in.Text, "shop")
+	require.NotContains(t, in.Values, "purchaseFrom")
 	require.NotContains(t, in.Text, "PRIVATE")
 }
 
