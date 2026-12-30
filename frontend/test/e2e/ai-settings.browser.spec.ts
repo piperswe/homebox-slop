@@ -393,7 +393,13 @@ test("members see index progress without owner controls", async ({ page }) => {
   await page.route("**/api/v1/groups/statistics/search-index", route =>
     route.fulfill({ json: { enabled: true, text: { enabled: false }, photos: { enabled: false }, build } })
   );
+  // The link is there while nothing is known. It has to stay when both answers have come.
+  const answers = ["**/api/v1/groups/statistics/search-index", "**/api/v1/entities/fields"].map(url =>
+    page.waitForResponse(url).then(response => response.finished())
+  );
   await page.goto("/collection/tools");
+  await Promise.all(answers);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done, 100))));
   await expect(page.getByText("Search index progress").first()).toBeVisible();
   // Nothing is indexed, and nothing is about to be.
   for (const over of [undefined, { status: "complete", revision: 3, processed: 6, remaining: 0 }]) {

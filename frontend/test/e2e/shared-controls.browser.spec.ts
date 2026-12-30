@@ -98,7 +98,7 @@ test("each view has at most one primary button", async ({ page }) => {
     "/attachment-search": ["Search attachments"],
     "/label-templates": ["Add template"],
     "/profile": [],
-    "/collection/members": [],
+    "/collection/members": ["Add invite"],
     "/collection/invites": ["Add invite"],
     "/collection/notifiers": ["Add"],
     "/collection/settings": ["Save"],

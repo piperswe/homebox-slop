@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { allowLocaleFallback, expect, test, type Locator, type Page, type Request } from "../playwright";
+import { reloadCollections } from "./account";
 import { setSessionCookies } from "./session";
 import { choose, fillLength } from "./form-controls";
 
@@ -181,6 +182,11 @@ test("changing collections invalidates an open restore confirmation", async ({ p
   await registerOwner(page);
   const destination = await addCollection(page, "Second restore collection");
 
+  // The demo does not restore.
+  await page.route("**/api/v1/status", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), demo: false } });
+  });
   const imports: string[] = [];
   await page.route("**/api/v1/group/import", async route => {
     imports.push((await route.request().headerValue("X-Tenant")) ?? "");
@@ -207,9 +213,12 @@ test("changing collections invalidates an open restore confirmation", async ({ p
     async r => r.url().endsWith("/api/v1/group/exports") && (await r.headerValue("X-Tenant")) === destination.id
   );
   await switchPreferredCollection(page, destination.id);
-  await switched;
-  await confirmRestore.click();
+  // The question was about the first collection, and nothing can be chosen until the page shows the second one.
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await expect(currency).toBeDisabled();
   await expect(currency).toHaveValue("");
+  await reloadCollections(page);
+  await switched;
 
   await chooseArchive();
   const sent = page.waitForResponse(r => r.url().endsWith("/api/v1/group/import"));

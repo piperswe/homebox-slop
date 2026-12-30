@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "../playwright";
-import { signIn, type Account } from "./account";
+import { reloadCollections, signIn, type Account } from "./account";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -74,6 +74,61 @@ test.describe("before signing in", () => {
     await expect(login.getByLabel("Email", { exact: true })).toHaveValue("ada@example.test");
     await expect(login.getByLabel("Password", { exact: true })).toHaveValue("");
     expect(sent).toMatchObject([{ email: "ada@example.test", name: "Ada" }]);
+  });
+
+  test("an email corrected in one form is corrected in the other", async ({ page }) => {
+    await serverStatus(page, { demo: false, allowRegistration: true });
+    await page.goto("/");
+    const old = page.locator("#login-form").getByLabel("Email", { exact: true });
+    const own = page.locator("#register-form").getByLabel("What's your email?");
+    await old.fill("ada@exmaple.test");
+    await page.getByTestId("register-button").click();
+    await own.fill("ada@example.test");
+    await page.getByTestId("login-button").click();
+    await expect(old).toHaveValue("ada@example.test");
+    await old.fill("grace@example.test");
+    await page.getByTestId("register-button").click();
+    await expect(own).toHaveValue("grace@example.test");
+  });
+
+  test("the login form gets the email that was registered, whatever is typed while the server works", async ({
+    page,
+  }) => {
+    await serverStatus(page, { demo: false, allowRegistration: true });
+    let answer = Promise.withResolvers<void>();
+    await page.route("**/api/v1/users/register", async route => {
+      await answer.promise;
+      await route.fulfill({ status: 204 });
+    });
+    await page.goto("/");
+    const old = page.locator("#login-form").getByLabel("Email", { exact: true });
+    const form = page.locator("#register-form");
+    const own = form.getByLabel("What's your email?");
+    const register = async () => {
+      await page.getByTestId("register-button").click();
+      await own.fill("ada@example.test");
+      await form.getByLabel("What's your name?").fill("Ada");
+      await form.getByLabel("Set your password").fill("correct horse battery staple");
+      const sent = page.waitForRequest("**/api/v1/users/register");
+      await form.getByTestId("confirm-register-button").click();
+      await sent;
+    };
+    await register();
+    await own.fill("someone@example.test");
+    answer.resolve();
+    await expect(old).toHaveValue("ada@example.test");
+
+    // Whoever went back already is not disturbed.
+    answer = Promise.withResolvers<void>();
+    await register();
+    await page.getByTestId("login-button").click();
+    await old.fill("grace@example.test");
+    const answered = page.waitForResponse("**/api/v1/users/register");
+    answer.resolve();
+    await answered;
+    await expect(page.getByTestId("register-button")).toBeVisible();
+    await expect(page.locator("#login-form").getByRole("button", { name: "Login", exact: true })).toBeEnabled();
+    await expect(old).toHaveValue("grace@example.test");
   });
 
   test("where nobody can register, the login card says so", async ({ page }) => {
@@ -302,6 +357,12 @@ test.describe("collection", () => {
     await expect(picker).toBeFocused();
     expect((await save()).timeZone).toBe("America/New_York");
 
+    // Known to browsers, but in no list of theirs.
+    await picker.click();
+    await search.fill("Etc/GMT+5");
+    await page.getByRole("option", { name: "Etc/GMT+5" }).click();
+    expect((await save()).timeZone).toBe("Etc/GMT+5");
+
     await picker.click();
     await page.getByRole("option", { name: "Server time zone" }).click();
     expect((await save()).timeZone).toBe("");
@@ -321,6 +382,11 @@ test.describe("collection", () => {
     });
     const other = await account.call<{ id: string }>("post", "/groups", { name: "Second home" });
     const tenants: string[] = [];
+    const reads: Record<string, string[]> = { fields: [], exports: [] };
+    page.on("request", sent => {
+      const kind = /\/(fields|exports)$/.exec(new URL(sent.url()).pathname)?.[1];
+      if (kind) reads[kind]!.push(sent.headers()["x-tenant"] ?? "");
+    });
     await page.route("**/api/v1/actions/ensure-asset-ids", async route => {
       tenants.push((await route.request().headerValue("X-Tenant")) ?? "");
       await route.fulfill({ json: { completed: 0 } });
@@ -328,6 +394,7 @@ test.describe("collection", () => {
     await page.goto("/collection/tools");
     await expect(page.getByTestId("copy-barcodes-field")).toBeVisible();
     const fill = page.getByRole("button", { name: "Fill in asset IDs" });
+    const backup = page.getByRole("button", { name: "Start backup" });
     const confirm = page.getByRole("alertdialog");
     await fill.click();
     await expect(confirm).toBeVisible();
@@ -337,21 +404,44 @@ test.describe("collection", () => {
       sessionStorage.setItem(key, id);
       window.dispatchEvent(new StorageEvent("storage", { key, oldValue, newValue: id, storageArea: sessionStorage }));
     }, other.id);
-    // The question was about the first home.
-    await confirm.getByRole("button").last().click();
+    // The question was about the first home. That is still the one in the header, so nothing can be done to either.
     await expect(confirm).toHaveCount(0);
-    // The list of collections is read again when the sidebar comes back.
-    await page.setViewportSize({ width: 600, height: 900 });
-    await expect(page.getByRole("combobox", { name: "Select collection" })).toHaveCount(0);
-    await page.setViewportSize(wide);
+    await expect(page.getByTestId("collection-name")).not.toHaveText("Second home");
+    for (const button of [fill, backup]) await expect(button).toBeDisabled();
+    expect(reads.exports).not.toContain(other.id);
+    await reloadCollections(page);
     await expect(page.getByTestId("collection-name")).toHaveText("Second home");
     // The second home has no custom field.
     await expect(page.getByTestId("copy-barcodes-field")).toHaveCount(0);
     await expect(fill).toBeEnabled();
+    await expect(backup).toBeEnabled();
+    expect(reads.fields!.at(-1)).toBe(other.id);
+    expect(reads.exports!.at(-1)).toBe(other.id);
     expect(tenants).toEqual([]);
     await fill.click();
     await confirm.getByRole("button").last().click();
     await expect.poll(() => tenants).toEqual([other.id]);
+  });
+
+  test("a question does not outlive the session that asked it", async ({ page, request }) => {
+    await signIn(page, request);
+    let actions = 0;
+    await page.route("**/api/v1/actions/**", route => {
+      actions++;
+      return route.fulfill({ json: { completed: 0 } });
+    });
+    await page.goto("/collection/tools");
+    const confirm = page.getByRole("alertdialog");
+    await page.getByRole("button", { name: "Fill in asset IDs" }).click();
+    await expect(confirm).toBeVisible();
+    // The session ends in the background.
+    await page.route("**/api/v1/groups/all", route =>
+      route.fulfill({ status: 401, json: { error: "authorization header or query is required" } })
+    );
+    await reloadCollections(page);
+    await expect(page.locator("#login-form")).toBeVisible();
+    await expect(confirm).toHaveCount(0);
+    expect(actions).toBe(0);
   });
 
   test("nothing is changed while the collection is unknown", async ({ page, request }) => {
@@ -441,6 +531,26 @@ test.describe("profile", () => {
     await expect(first).toBeEnabled();
     await expect(first).toBeChecked({ checked: chosen });
     await expect(page.getByText("Turn on the lookup to use these.")).toHaveCount(0);
+  });
+
+  test("leaving a tab closes what was open in it", async ({ page, request }) => {
+    await signIn(page, request);
+    await page.route("**/api/v1/users/self/federated-credentials/config", route =>
+      route.fulfill({ json: { enabled: true, allowedIssuers: ["https://issuer.example.test"] } })
+    );
+    await page.route("**/api/v1/users/self/federated-credentials", route => route.fulfill({ json: [] }));
+    await page.goto("/profile");
+    await page.getByRole("tab", { name: "API access" }).click();
+    const add = page.getByRole("button", { name: "Add federated credential" });
+    const dialog = page.getByRole("dialog", { name: "Add federated credential" });
+    await add.click();
+    await expect(dialog).toBeVisible();
+    await page.goBack();
+    await expect(page.getByRole("tab", { name: "Account" })).toHaveAttribute("aria-selected", "true");
+    await expect(dialog).toHaveCount(0);
+    await page.goForward();
+    await expect(add).toBeVisible();
+    await expect(dialog).toHaveCount(0);
   });
 
   test("a new API key asks for its name first", async ({ page, request }) => {

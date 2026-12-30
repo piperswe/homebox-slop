@@ -235,7 +235,10 @@ test("collection member errors and successful removal update the header and tabl
   await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
   fail = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Leave collection" })).toBeEnabled();
+  // In the header, and in the row of one's own name.
+  await expect(page.getByRole("button", { name: "Leave collection" })).toHaveCount(2);
+  const ownRow = page.getByRole("row").filter({ hasText: user.email });
+  await expect(ownRow.getByRole("button", { name: "Leave collection" })).toBeEnabled();
 
   const otherRow = page.getByRole("row", { name: /Another owner/ });
   await otherRow.getByRole("button", { name: "Remove Another owner" }).click();
@@ -243,7 +246,6 @@ test("collection member errors and successful removal update the header and tabl
   await expect(otherRow).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
   // The last owner cannot leave.
-  const ownRow = page.getByRole("row").filter({ hasText: user.email });
   await expect(ownRow).toContainText("Owner");
   await expect(ownRow.getByRole("button")).toHaveCount(0);
 });

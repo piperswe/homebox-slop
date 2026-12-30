@@ -49,3 +49,13 @@ export async function change(account: Account, id: string, values: Record<string
     ...values,
   });
 }
+
+/** The list of collections is read again when the sidebar comes back. An open dialog does not matter. */
+export async function reloadCollections(page: Page) {
+  const selector = page.locator('[role="combobox"][aria-label="Select collection"]');
+  const size = page.viewportSize()!;
+  await expect(selector).toHaveCount(1);
+  await page.setViewportSize({ width: 600, height: size.height });
+  await expect(selector).toHaveCount(0);
+  await page.setViewportSize(size);
+}
