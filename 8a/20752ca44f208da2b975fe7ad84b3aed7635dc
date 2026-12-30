@@ -1,0 +1,21 @@
+frontend/pages/collection/index/settings.vue
+  s_a0cda5135fb091::t_661815e2fd4a30 70,79,214
+frontend/test/e2e/settings-profile.browser.spec.ts
+  s_a0cda5135fb091::t_661815e2fd4a30 412,430-448
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a20752ca44f208da2b975fe7ad84b3aed7635dc",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
