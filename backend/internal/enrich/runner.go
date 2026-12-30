@@ -5,8 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"sync"
 	"time"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
@@ -21,12 +24,13 @@ const lease = 2 * time.Minute
 
 // Deps supplies the shared repositories and published AI runtime.
 type Deps struct {
-	Repos   *repo.AllRepos
-	Runtime *ai.Runtime
-	Models  Models
-	Writer  *Writer
-	Barcode config.BarcodeAPIConf
-	Now     func() time.Time
+	Currencies *currencies.CurrencyRegistry
+	Repos      *repo.AllRepos
+	Runtime    *ai.Runtime
+	Models     Models
+	Writer     *Writer
+	Barcode    config.BarcodeAPIConf
+	Now        func() time.Time
 }
 
 // Runner schedules claims, with collection parallelism enforced at claim time.
@@ -38,7 +42,7 @@ func NewRunner(d Deps) *Runner {
 		d.Models = NewModels(d.Runtime)
 	}
 	if d.Writer == nil {
-		d.Writer = NewWriter(d.Repos)
+		d.Writer = NewWriter(d.Repos, d.Currencies)
 	}
 	if d.Now == nil {
 		d.Now = time.Now
@@ -274,6 +278,13 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 		if err != nil {
 			return err
 		}
+		if e.def.Stage == StagePurchase && rc.Model != nil && rc.Model.Allows(receiptClass) {
+			rev, currency, err := w.ReceiptContext()
+			if err != nil {
+				return err
+			}
+			stale = rev != e.in.ReceiptRevision || !bytes.Equal(e.in.Values[purchasePrivate], purchasePrivateInputs(item, currency, r.d.Writer.registry))
+		}
 		if fileStage(e.def) {
 			items, err := w.Attachments()
 			if err != nil {
@@ -308,7 +319,7 @@ func (r *Runner) restore(ctx context.Context, e evaluation) error {
 }
 
 func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) (repo.EnrichMemory, error) {
-	rc := &RunContext{Runtime: r.d.Runtime, Caller: c.Batch.Initiator, GroupID: c.Run.GroupID, BatchID: c.Batch.ID, RunID: c.Run.ID, EntityID: *c.Run.EntityID, Token: c.Token, Identity: id, Settings: settings, Repos: r.d.Repos, Retrieved: &Retrieved{}, DryRun: c.Batch.DryRun}
+	rc := &RunContext{Currencies: r.d.Currencies, Runtime: r.d.Runtime, Caller: c.Batch.Initiator, GroupID: c.Run.GroupID, BatchID: c.Batch.ID, RunID: c.Run.ID, EntityID: *c.Run.EntityID, Token: c.Token, Identity: id, Settings: settings, Repos: r.d.Repos, Retrieved: &Retrieved{}, DryRun: c.Batch.DryRun}
 	rc.filePolicy = settings.ProductPolicy(string(e.def.Stage))
 	rc.Actor = repo.Actor{Kind: repo.ActorEnrichment, Origin: repo.OriginEnrichment, UserID: rc.Caller.UserID, Label: "Enrichment", RunID: rc.RunID}
 	e.rc = rc
@@ -359,6 +370,12 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 		}
 	}
 	e.in, err = e.def.Inputs(ctx, rc)
+	if err == nil && e.def.Stage == StagePurchase && rc.Model != nil && rc.Model.Allows(receiptClass) {
+		var currency string
+		e.in.ReceiptRevision, currency, err = rc.Repos.Receipts.ReceiptContext(ctx, rc.GroupID)
+		e.in.Values = maps.Clone(e.in.Values)
+		e.in.Values[purchasePrivate] = purchasePrivateInputs(item, currency, r.d.Writer.registry)
+	}
 	return mem[string(e.def.Stage)], err
 }
 
@@ -400,6 +417,10 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			default:
 				return e.failure(ctx, lookupErr)
 			}
+			return nil
+		}
+		if d.Stage == StagePurchase && (rc.Model == nil || !rc.Model.Allows(receiptClass)) {
+			e.result = Result{State: StateNotApplicable, Reason: "Receipts are not enabled for this stage"}
 			return nil
 		}
 		if !escalated && !changed && !c.Batch.Force && override == "" {

@@ -1265,6 +1265,7 @@
     },
     "tag": {
       "suggestions": {
+        "receipt": "A receipt is not used for suggestions",
         "review": "Review selected tags",
         "review_empty": "No selected tags were flagged.",
         "remove": "Remove {tag} from draft",

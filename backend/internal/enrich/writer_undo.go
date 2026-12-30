@@ -69,6 +69,10 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 		for _, a := range files {
 			live[a.ID] = true
 		}
+		released, err := tx.ReleaseRunClaims()
+		if err != nil {
+			return err
+		}
 		groups := undoGroups(rows)
 		for i := len(groups) - 1; i >= 0; i-- {
 			g := groups[i]
@@ -76,6 +80,10 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 			c := Change{Field: repo.ChangeField(h.Kind, h.Field), Value: writerJSON(historyText(g.first, g.first.Old))}
 			if h.RefID != nil {
 				c.Ref = *h.RefID
+			}
+			if h.Basis == receiptBasis && released == 0 {
+				report.Skipped = append(report.Skipped, UndoSkip{c.Field, "Kept: the match was approved or changed since"})
+				continue
 			}
 			if h.Kind == repo.HistoryAttachmentAdded {
 				if !live[c.Ref] {
@@ -92,6 +100,9 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 				}
 				report.Removed++
 				stage := StageDocuments
+				if h.Basis == receiptBasis {
+					stage = StagePurchase
+				}
 				if h.Basis == manifestBasis || binaryCategory(h.Field) || h.Field == "release_notes" {
 					stage = StageDrivers
 				}
@@ -121,7 +132,7 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 			switch c.Field {
 			case repo.HistoryFieldMarketValue:
 				stage = StageValue
-			case repo.HistoryFieldPurchasePrice:
+			case purchaseDate, purchaseFrom, repo.HistoryFieldPurchasePrice:
 				stage = StagePurchase
 			case brandField, modelField, serial, barcode:
 				stage = StageIdentify

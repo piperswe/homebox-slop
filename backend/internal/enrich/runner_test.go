@@ -127,6 +127,9 @@ func (m model) Converse(_ context.Context, msg []ai.Message, _ []ai.ToolSpec, _ 
 	return ai.Turn{Calls: []ai.ToolCall{{ID: uuid.NewString(), Name: "submit_result", Arguments: json.RawMessage(answer)}}, CostKnown: true}, nil
 }
 func (f *fixture) For(_ context.Context, _, _ uuid.UUID, feature, override string, escalate bool) (enrich.Model, string, error) {
+	if feature == ai.FeatureEnrichPurchase {
+		return nil, "", enrich.ErrNoModel
+	}
 	a := f.identify
 	if feature == ai.FeatureEnrichRecord {
 		a = f.record

@@ -144,7 +144,7 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 		return repo.EnrichQuestion{}, err
 	}
 	var out repo.EnrichQuestion
-	err = w.store.ApplyUser(memberContext(ctx, uid), gid, id, func(tx *repo.EnrichWrite) error {
+	err = w.store.ApplyUserFiles(memberContext(ctx, uid), gid, id, func(tx *repo.EnrichWrite) error {
 		q, err := tx.Question(questionID)
 		if err != nil {
 			return err
@@ -156,14 +156,18 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 		_, actions := wording(q.Kind)
 		var offered []Choice
 		matches := func(c Choice) bool { return c.ID == in.Choice }
-		if q.State != "open" || json.Unmarshal(q.Choices, &offered) != nil || !slices.ContainsFunc(actions, matches) || !slices.ContainsFunc(offered, matches) {
+		if q.State != "open" || json.Unmarshal(q.Choices, &offered) != nil || q.Kind != spec.QuestionReceiptChoice && !slices.ContainsFunc(actions, matches) || !slices.ContainsFunc(offered, matches) {
 			return ErrQuestionAction
 		}
 		item, err := tx.Item()
 		if err != nil {
 			return err
 		}
-		if in.Choice == applyChoice || in.Choice == "create" {
+		if q.Kind == spec.QuestionReceiptChoice {
+			if err = w.answerPurchase(tx, item, q, in.Choice); err != nil {
+				return err
+			}
+		} else if in.Choice == applyChoice || in.Choice == "create" {
 			if err := approve(tx, item, q); err != nil {
 				return err
 			}

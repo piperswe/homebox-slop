@@ -6,6 +6,8 @@ import (
 	"errors"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/productlookup"
@@ -73,6 +75,7 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
+	Candidates   []uuid.UUID           `json:"candidates,omitempty"`
 	Observations *Observations         `json:"-"`
 	State        State                 `json:"state"`
 	Reason       string                `json:"reason"`
@@ -99,6 +102,7 @@ type Inputs struct {
 	ImageIDs    []uuid.UUID
 	// PhotoIDs lists every photo on the item, including those not sent as
 	// Images, so adding or removing any one reopens the stage.
+	SkippedReceipt  bool
 	PhotoIDs        []uuid.UUID
 	Values          map[string]json.RawMessage
 	Revision        time.Time
@@ -128,6 +132,8 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
+	purchase   bool
+	Currencies *currencies.CurrencyRegistry
 	FromCache  *ProductFindings
 	settlement *fileSettlement
 	// filePolicy is the download policy the attempt researched under. The

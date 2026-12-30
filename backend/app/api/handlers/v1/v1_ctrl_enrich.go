@@ -51,6 +51,8 @@ func enrichError(err error) error {
 		return problem(http.StatusNotFound, "not_found", "Not found")
 	case errors.Is(err, repo.ErrEnrichVersion):
 		return problem(http.StatusConflict, "version_conflict", "Enrichment settings changed")
+	case errors.Is(err, repo.ErrLineClaimed):
+		return problem(http.StatusConflict, "proposal_changed", "That line is no longer available")
 	case errors.Is(err, enrich.ErrProposalChanged):
 		return problem(http.StatusConflict, "proposal_changed", err.Error())
 	case errors.Is(err, repo.ErrEnrichInvalid), errors.Is(err, enrich.ErrQuestionAction):

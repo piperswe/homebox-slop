@@ -254,6 +254,16 @@ func (w *EnrichWrite) SetColumn(key string, value any) error {
 		}
 		value = code
 	}
+	if column == entity.FieldPurchaseDate {
+		if d, ok := value.(time.Time); ok {
+			if err := w.CheckPurchaseDate(d.Format(time.DateOnly)); err != nil {
+				return err
+			}
+		}
+		if err := markLinkedWarrantyRemindersDirty(w.ctx, w.tx, w.run.GroupID, *w.run.EntityID); err != nil {
+			return err
+		}
+	}
 	if column == entity.FieldPurchasePrice {
 		u.SetGaragePurchasePriceKnown(value != nil)
 		if value == nil {

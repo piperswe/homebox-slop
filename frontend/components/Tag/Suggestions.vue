@@ -1,4 +1,6 @@
 <script setup lang="ts">
+  import { sha256 } from "@noble/hashes/sha2.js";
+  import { bytesToHex } from "@noble/hashes/utils.js";
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { useTagStore } from "~/stores/tags";
@@ -104,6 +106,19 @@
       if (model.value.vision && props.photos) {
         const photos = [...props.photos].sort((a, b) => Number(!!b.primary) - Number(!!a.primary)).slice(0, 3);
         for (const photo of photos) {
+          try {
+            const digest = bytesToHex(sha256(new Uint8Array(await photo.file.arrayBuffer())));
+            if (request.signal.aborted) return;
+            const check = await api.receipts.contains(group, digest, request.signal);
+            if (request.signal.aborted) return;
+            if (check.error || check.fromCache || check.data?.contains !== false) {
+              message.value = "receipt";
+              return;
+            }
+          } catch {
+            if (!request.signal.aborted) message.value = "receipt";
+            return;
+          }
           data.append("photos", await draftPhoto(photo.file), "photo.jpg");
           if (request.signal.aborted) return;
         }
