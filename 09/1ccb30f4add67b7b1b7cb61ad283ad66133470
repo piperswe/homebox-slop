@@ -1,0 +1,29 @@
+backend/internal/mcp/server_test.go
+  s_a20f59525a614f::t_aac69cf7f0a751 184-200
+backend/internal/mcp/skills/inventory-enrichment/SKILL.md
+  s_a20f59525a614f::t_aac69cf7f0a751 3,8,10-15,17,20
+backend/internal/mcp/tools/enrich.go
+  s_a20f59525a614f::t_aac69cf7f0a751 1-24,26-175
+  s_a20f59525a614f::t_791145e54c97c0 25
+backend/internal/mcp/tools/enrich_test.go
+  s_a20f59525a614f::t_aac69cf7f0a751 1-125,127-196
+  s_a20f59525a614f::t_791145e54c97c0 126
+backend/internal/mcp/tools/index.go
+  s_a20f59525a614f::t_aac69cf7f0a751 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "091ccb30f4add67b7b1b7cb61ad283ad66133470",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
