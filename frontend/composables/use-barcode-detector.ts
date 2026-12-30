@@ -1,6 +1,7 @@
 import { ref, shallowRef, type Ref, watch, onUnmounted } from "vue";
 import { useDocumentVisibility } from "@vueuse/core";
 import type { EntityOut, EntitySummary, TagOut } from "~~/lib/api/types/data-contracts";
+import { childPreview } from "~~/lib/scan/preview";
 import { parseHomeboxTarget, type ScanTarget } from "~~/lib/scan/classify";
 import {
   acquireBarcodeDecoder,
@@ -17,7 +18,7 @@ export interface EntityData {
   location?: EntityOut;
   tag?: TagOut;
   childItems?: EntitySummary[];
-  /** every item carrying the tag; childItems may be a single page */
+  /** Total matches, including children beyond the preview */
   totalItems?: number;
 }
 
@@ -362,55 +363,38 @@ export function useBarcodeDetector(videoRef: Ref<HTMLVideoElement | undefined>) 
     const api = useUserApi();
     const fetcher = async (): Promise<EntityData | null> => {
       try {
+        let itemId = id;
         if (entityType === "asset") {
-          const { data } = await api.assets.get(id);
-          if (data?.items && data.items.length > 0) {
-            if (data.items.length === 1) {
-              const [itemRes, childRes] = await Promise.all([
-                api.items.get(data.items[0]!.id),
-                api.items.getAll({ parentItemIds: [data.items[0]!.id] }),
-              ]);
-              if (itemRes.error) return null;
-              const result: EntityData = { item: itemRes.data, childItems: childRes.data?.items ?? [] };
-              entityCache.set(cacheKey, { data: result, fetchedAt: Date.now() });
-              return result;
-            }
-            const result: EntityData = { childItems: data.items };
+          const { data, error } = await api.assets.get(id);
+          if (error || !data?.items?.length) return null;
+          if (data.items.length > 1) {
+            const result = { childItems: data.items };
             entityCache.set(cacheKey, { data: result, fetchedAt: Date.now() });
             return result;
           }
-          return null;
+          itemId = data.items[0]!.id;
         }
 
-        if (entityType === "item") {
-          const [itemRes, childRes] = await Promise.all([api.items.get(id), api.items.getAll({ parentItemIds: [id] })]);
-          if (!itemRes.error && itemRes.data) {
-            const result: EntityData = { item: itemRes.data, childItems: childRes.data?.items ?? [] };
-            entityCache.set(cacheKey, { data: result, fetchedAt: Date.now() });
-            return result;
-          }
-          return null;
-        }
-
-        if (entityType === "tag") {
-          const [tagRes, itemsRes] = await Promise.all([api.tags.get(id), api.items.getAll({ tags: [id] })]);
-          if (tagRes.error || !tagRes.data || itemsRes.error) return null;
-          const result: EntityData = {
-            tag: tagRes.data,
-            childItems: itemsRes.data?.items ?? [],
-            totalItems: itemsRes.data?.total ?? 0,
-          };
-          entityCache.set(cacheKey, { data: result, fetchedAt: Date.now() });
-          return result;
-        }
-
-        const [locRes, itemsRes] = await Promise.all([api.locations.get(id), api.items.getAll({ parentIds: [id] })]);
-        if (!locRes.error && locRes.data) {
-          const result: EntityData = { location: locRes.data, childItems: itemsRes.data?.items ?? [] };
-          entityCache.set(cacheKey, { data: result, fetchedAt: Date.now() });
-          return result;
-        }
-        return null;
+        const [record, children] = await Promise.all([
+          entityType === "tag"
+            ? api.tags.get(id)
+            : entityType === "location"
+              ? api.locations.get(id)
+              : api.items.get(itemId),
+          childPreview(
+            api.items,
+            entityType === "tag"
+              ? { tags: [id] }
+              : entityType === "location"
+                ? { parentIds: [id] }
+                : { parentItemIds: [itemId] }
+          ),
+        ]);
+        if (record.error || !record.data) return null;
+        const key = entityType === "asset" ? "item" : entityType;
+        const result: EntityData = { [key]: record.data, ...children };
+        if (children) entityCache.set(cacheKey, { data: result, fetchedAt: Date.now() });
+        return result;
       } catch {
         return null;
       } finally {

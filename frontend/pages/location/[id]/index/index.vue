@@ -268,56 +268,21 @@
     ];
   });
 
-  const itemListFailed = ref(false);
-  // Said once, not with every attempt the page makes by itself.
-  let itemsFailedFor = "";
   const {
-    data: items,
+    result: items,
+    pagination,
     pending: itemsPending,
-    refresh: refreshItems,
-  } = useAsyncData(
-    () => `location-contents:${viewKey.value}`,
-    async (_nuxt, { signal }) => {
-      const target = pageContext.capture(locationId.value);
-      const result = await api.items.getAll({ parentIds: [target.id] }, undefined, signal).catch(() => null);
-      // A newer request, from "Try again", has taken this one's place.
-      if (!target.current() || signal.aborted) return;
-      itemListFailed.value = !result || result.error;
-      if (!result || result.error) {
-        if (itemsFailedFor !== viewKey.value) toast.error(t("items.toast.failed_load_items"));
-        itemsFailedFor = viewKey.value;
-        return;
-      }
-      itemsFailedFor = "";
-      return result.data;
-    }
-  );
+    failed: itemListFailed,
+    refresh: reloadContents,
+    retry: refreshItems,
+  } = useDetailContents(api.items, locationId, pageContext, "parentIds");
   /** What took the location down usually took its contents too. */
   function reload() {
     return Promise.allSettled([refreshLocation(), refreshItems()]);
   }
   function tryAgain() {
-    itemsFailedFor = "";
     retry(reload);
   }
-  const reloadContents = onDataRefresh(
-    items,
-    itemsPending,
-    async current => {
-      const target = pageContext.capture(locationId.value);
-      try {
-        const result = unwrap(await api.items.getAll({ parentIds: [target.id] }));
-        if (!target.current()) throw new Error("Location changed");
-        if (current()) itemListFailed.value = false;
-        return result;
-      } catch (error) {
-        if (target.current() && current()) itemListFailed.value = true;
-        throw error;
-      }
-    },
-    () => viewKey.value
-  );
-
   // The header's value includes the locations below this one. What is directly in
   // it is worth a second figure only when that reads differently. A listing kept
   // for offline use from an older version has no total.
@@ -330,7 +295,7 @@
   const totalValue = computed(() => knownAmount(location.value?.totalPrice, location.value?.totalPriceKnown));
   const directValue = computed(() => knownAmount(items.value?.totalPrice, items.value?.totalPriceKnown));
   const showDirectValue = computed(() => {
-    if (isItem.value || items.value?.totalPrice == null || !items.value.items.length) return false;
+    if (isItem.value || items.value?.totalPrice == null || !items.value.total) return false;
     return money.value(directValue.value) !== money.value(totalValue.value);
   });
 
@@ -472,11 +437,16 @@
 
         <TabsContent value="contents" class="space-y-4">
           <!-- Items in this location -->
-          <section v-if="items && !itemListFailed">
+          <section v-if="items">
             <p v-if="showDirectValue" class="mb-2 text-sm text-muted-foreground">
               {{ $t("locations.value_direct") }}: <Currency :amount="directValue" />
             </p>
-            <ItemViewSelectable :items="items.items" @refresh="refreshContents" />
+            <ItemViewSelectable
+              :pagination="pagination"
+              :loading="itemsPending"
+              :items="items.items"
+              @refresh="refreshContents"
+            />
           </section>
 
           <p v-else-if="itemListFailed" class="rounded-lg border bg-card p-4">

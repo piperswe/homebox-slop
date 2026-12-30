@@ -166,7 +166,7 @@ test("first sign-in downloads core data under the selected tenant", async ({ pag
   const { item: user } = (await self.json()) as { item: { id: string; defaultGroupId: string } };
   await throughWorker(page, new URL("/", baseURL).href);
   await setSessionCookies(page, session);
-  await page.goto("/home");
+  await page.goto("/tags");
   await expect
     .poll(
       () =>
@@ -174,13 +174,18 @@ test("first sign-in downloads core data under the selected tenant", async ({ pag
           async ({ owner, tenant }) => {
             const cache = await caches.open("hb-api-v1");
             const keys = (await cache.keys()).map(key => new URL(key.url));
-            return keys.some(
-              url =>
-                url.pathname.endsWith("/api/v1/entities/tree") &&
-                url.searchParams.get("withItems") === "false" &&
-                url.searchParams.get("__owner") === owner &&
-                url.searchParams.get("__tenant") === tenant
-            );
+            const urls = keys
+              .filter(url => url.searchParams.get("__owner") === owner && url.searchParams.get("__tenant") === tenant)
+              .map(url => {
+                url.searchParams.delete("__owner");
+                url.searchParams.delete("__tenant");
+                return url.pathname + url.search;
+              });
+            return [
+              "/api/v1/entities/tree?withItems=false",
+              "/api/v1/entities?filterChildren=true&isLocation=true&page=1&pageSize=500",
+              "/api/v1/entities?filterChildren=false&includeArchived=true&isLocation=true&page=1&pageSize=500",
+            ].every(path => urls.includes(path));
           },
           { owner: user.id, tenant: user.defaultGroupId }
         ),

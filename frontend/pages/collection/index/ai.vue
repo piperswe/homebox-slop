@@ -181,29 +181,65 @@
   const loads = ref(0);
   const badAmounts = ref(0);
   provide("ai-money-errors", badAmounts);
-  async function load(c: Client) {
+  let jobRead = 0;
+  let usageRead = 0;
+  let memberRead = 0;
+  let coreRead = 0;
+  const usageLoading = ref(false);
+  const jobLoading = ref(false);
+  const jobError = ref(false);
+
+  async function readJob(c: Client) {
+    const request = ++jobRead;
+    jobLoading.value = true;
+    jobError.value = false;
+    try {
+      const next = cleanResponse(await c.job());
+      if (client !== c || request !== jobRead) return;
+      job.value = next;
+      return next;
+    } catch {
+      if (client === c && request === jobRead) jobError.value = true;
+    } finally {
+      if (client === c && request === jobRead) jobLoading.value = false;
+    }
+  }
+
+  async function load(c: Client, polling = false) {
+    const revision = ++coreRead;
     const gid = tenant.value;
-    const [state, options, report, costs, people] = await Promise.all([
-      c.state(),
-      c.setup(),
-      c.job(),
-      c.usage(),
-      api.group.getMembers(gid ?? undefined, controller?.signal),
-    ]);
-    if (client !== c) return;
+    const [state, options] = await Promise.all([c.state(), c.setup()]);
+    if (client !== c || revision !== coreRead || (polling && (dirty.value || busy.value))) return;
     setup.value = cleanResponse(options);
     view.value = cleanResponse(state);
     draft.value = normalize(view.value.state.draft);
     loads.value++;
-    // load() fetched the default report, so the filters go back to it as well.
-    usageFilter.value = wholeMonth();
-    usageError.value = "";
     baseline.value = JSON.stringify(draft.value);
-    job.value = cleanResponse(report);
-    usage.value = cleanResponse(costs) ?? [];
+    usageFilter.value = wholeMonth();
+    usage.value = [];
     usageError.value = "";
-    // Names in the history are a convenience. The page works without them.
-    members.value = people.error || !Array.isArray(people.data) ? [] : people.data;
+    void readJob(c);
+    const report = ++usageRead;
+    usageLoading.value = true;
+    void c
+      .usage()
+      .then(response => {
+        if (client === c && report === usageRead) usage.value = cleanResponse(response) ?? [];
+      })
+      .catch(() => {
+        if (client === c && report === usageRead) usageError.value = t("ai.failed");
+      })
+      .finally(() => {
+        if (client === c && report === usageRead) usageLoading.value = false;
+      });
+    const names = ++memberRead;
+    void api.group
+      .getMembers(gid ?? undefined, controller?.signal)
+      .then(people => {
+        if (client === c && names === memberRead && !people.error && Array.isArray(people.data))
+          members.value = people.data;
+      })
+      .catch(() => {}); // Names in history are optional.
     if (!destination(provider.value))
       provider.value =
         setup.value.destinations.find(d => d.id === "openrouter")?.id ?? setup.value.destinations[0]?.id ?? "";
@@ -222,19 +258,17 @@
           .catch(() => undefined);
   }
   function schedule(c: Client) {
-    clearTimeout(timer);
     if (client !== c) return;
+    clearTimeout(timer);
     if (!view.value?.state.pendingRevision && !Object.values(catalogs.value).some(cat => cat.running)) return;
     timer = setTimeout(async () => {
       if (client !== c) return;
       try {
         if (!busy.value && view.value?.state.pendingRevision) {
-          const next = cleanResponse(await c.job());
+          const next = await readJob(c);
           if (client !== c) return;
-          job.value = next;
-          if (next.status === "complete" && !dirty.value) {
-            await load(c);
-            return;
+          if (next?.status === "complete" && !dirty.value && !busy.value) {
+            await load(c, true);
           }
         }
         for (const [key, cat] of Object.entries(catalogs.value)) if (cat.running) await list(c, key);
@@ -265,6 +299,9 @@
       refreshing.value = {};
       comparison.value = [];
       impact.value = undefined;
+      usageLoading.value = false;
+      jobLoading.value = false;
+      jobError.value = false;
       job.value = undefined;
       usage.value = [];
       usageError.value = "";
@@ -594,6 +631,8 @@
       });
       // A test is a paid request, so the totals move without a reload.
       // A period the report refuses is the Usage tab's to explain, not the test's.
+      const report = ++usageRead;
+      usageLoading.value = false;
       const f = usageFilter.value;
       const [latest, rows] = await Promise.all([
         c.state(),
@@ -611,7 +650,7 @@
         spendMicros,
         warning,
       });
-      if (!rows) return;
+      if (!rows || report !== usageRead) return;
       try {
         usage.value = cleanResponse(rows) ?? [];
         usageError.value = "";
@@ -709,10 +748,13 @@
   function reloadUsage(from: string, to: string, member: string) {
     usageError.value = "";
     return perform(async c => {
+      const report = ++usageRead;
+      usageLoading.value = false;
       try {
         const rows = cleanResponse(await c.usage(from || undefined, to || undefined, member || undefined));
-        if (c === client) usage.value = rows ?? [];
+        if (c === client && report === usageRead) usage.value = rows ?? [];
       } catch (e) {
+        if (client !== c || report !== usageRead) return;
         // Rows of another period must not stay under a filter that failed.
         usage.value = [];
         usageError.value = e instanceof Error ? e.message : t("ai.failed");
@@ -1365,6 +1407,7 @@
             :draft="draft"
             :members="members"
             :busy="busy"
+            :loading="usageLoading"
             :error="usageError"
             @filter="reloadUsage"
           />
@@ -1372,6 +1415,11 @@
         <Card v-else class="grid grid-cols-1 gap-3 p-5" data-ai-jobs>
           <h3>{{ t("ai.jobs") }}</h3>
           <p>{{ t("ai.job_help") }}</p>
+          <div v-if="jobError" role="alert" class="flex items-center gap-2">
+            {{ t("ai.failed") }}
+            <Button variant="outline" size="sm" @click="client && readJob(client)">{{ t("global.retry") }}</Button>
+          </div>
+          <p v-else-if="jobLoading && !job" role="status">{{ t("global.loading") }}</p>
           <template v-if="job?.revision">
             <p role="status">
               {{ t("ai.job_progress", { ...job, status: words("status", job.status) }) }}

@@ -248,29 +248,13 @@
     }
   }
 
-  // Said once, not with every attempt the page makes by itself.
-  let itemsFailedFor = "";
   const {
-    data: items,
+    result: items,
+    pagination,
     pending: itemsPending,
-    refresh: refreshItems,
-  } = useAsyncData(
-    () => `tag-items:${pageKey.value}`,
-    async (_nuxt, { signal }) => {
-      const target = context.capture(tagId.value);
-      if (!target.current()) return;
-      const result = await api.items.getAll({ tags: [target.id] }, undefined, signal).catch(() => null);
-      // A newer request, from "Try again", has taken this one's place.
-      if (!target.current() || signal.aborted) return;
-      if (!result || result.error) {
-        if (itemsFailedFor !== pageKey.value) toast.error(t("items.toast.failed_load_items"));
-        itemsFailedFor = pageKey.value;
-        return;
-      }
-      itemsFailedFor = "";
-      return result.data;
-    }
-  );
+    refresh: refreshItemList,
+    retry: refreshItems,
+  } = useDetailContents(api.items, tagId, context, "tags");
   usePageTitle(() => tag.value?.name);
 
   // Hidden when none of the items has a known value.
@@ -281,21 +265,8 @@
     return Promise.allSettled([refreshTag(), refreshItems()]);
   }
   function tryAgain() {
-    itemsFailedFor = "";
     retry(reload);
   }
-  const refreshItemList = onDataRefresh(
-    items,
-    itemsPending,
-    async () => {
-      const target = context.capture(tagId.value);
-      const result = await api.items.getAll({ tags: [target.id], live: 1 });
-      if (!target.current() || result.fromCache)
-        throw new Error("Tag list refresh did not reach the current collection");
-      return unwrap(result);
-    },
-    () => pageKey.value
-  );
 </script>
 
 <template>
@@ -386,7 +357,12 @@
       <Markdown class="text-base" :source="tag.description" />
     </Card>
     <section v-if="tag && items">
-      <ItemViewSelectable :items="items.items" @refresh="refreshItemList" />
+      <ItemViewSelectable
+        :pagination="pagination"
+        :loading="itemsPending"
+        :items="items.items"
+        @refresh="refreshItemList"
+      />
     </section>
   </BaseContainer>
   <BaseContainer v-else>

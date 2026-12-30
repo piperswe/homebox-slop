@@ -244,3 +244,17 @@ describe("cached data", () => {
     expect(formatBytes(5 * 1024 * 1024)).toBe("5.0 MB");
   });
 });
+
+test("offline preload uses both exact location list keys and follows later pages", async () => {
+  const { storage } = memoryStorage();
+  const calls: string[] = [];
+  const fetcher = async (input: RequestInfo | URL) => {
+    calls.push(String(input));
+    return Response.json({ total: 501 });
+  };
+  await refreshCachedData({ apiBase: url("/api/v1"), owner: "owner", tenant: "home", fetcher, storage });
+  for (const query of ["filterChildren=true", "filterChildren=false&includeArchived=true"]) {
+    for (const page of [1, 2])
+      expect(calls).toContain(url(`/api/v1/entities?${query}&isLocation=true&page=${page}&pageSize=500`));
+  }
+});

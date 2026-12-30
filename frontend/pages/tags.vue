@@ -30,16 +30,18 @@
 
   usePageTitle(() => t("global.tags"));
 
-  const api = useUserApi();
-
-  const loadTags = async () => unwrap(await api.tags.getAll());
-  const { data: allTags, pending } = useAsyncData(loadTags);
-  const refresh = onDataRefresh(allTags, pending, loadTags);
-  const refreshOnEvent = () => void refresh().catch(() => {});
-
-  // Item counts change with both.
-  onServerEvent(ServerEvent.EntityMutation, refreshOnEvent);
-  onServerEvent(ServerEvent.TagMutation, refreshOnEvent);
+  const store = useTagStore();
+  const allTags = computed(() => store.allTags);
+  watch(
+    () => store.generation,
+    () => {
+      if (store.allTags === null || store.refreshAllTagsPromise) void store.ensureAllTagsFetched();
+      else void store.refresh();
+    },
+    { immediate: true }
+  );
+  // The layout handles tag edits and pull-to-refresh. Entity edits also change counts.
+  onServerEvent(ServerEvent.EntityMutation, () => void store.refresh());
 
   function buildTagTree(tags: TagOut[]): TagTreeItem[] {
     const nodes = new Map<string, TagTreeItem>();

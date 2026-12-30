@@ -34,9 +34,9 @@
         {{ t("items.estimated_market_value") }}: {{ formattedEstimatedMarketValue }}
       </span>
       <!-- Child items -->
-      <div v-if="entity.childItems && entity.childItems.length > 0" class="mt-1 border-t border-border pt-1">
+      <div v-if="entity.childItems && childCount > 0" class="mt-1 border-t border-border pt-1">
         <span class="text-xs font-medium text-muted-foreground">
-          {{ entity.childItems.length }} {{ t("scanner_ar.child_items", { count: entity.childItems.length }) }}:
+          {{ childCount }} {{ t("scanner_ar.child_items", { count: childCount }) }}:
         </span>
         <div
           v-for="child in entity.childItems.slice(0, 3)"
@@ -45,8 +45,8 @@
         >
           &bull; {{ child.name }}
         </div>
-        <span v-if="entity.childItems.length > 3" class="text-xs text-muted-foreground">
-          +{{ entity.childItems.length - 3 }} {{ t("scanner_ar.more") }}
+        <span v-if="childCount > 3" class="text-xs text-muted-foreground">
+          +{{ childCount - 3 }} {{ t("scanner_ar.more") }}
         </span>
       </div>
     </div>
@@ -67,9 +67,9 @@
         {{ formattedTotalPrice }}
       </span>
       <!-- Items in location -->
-      <div v-if="entity.childItems && entity.childItems.length > 0" class="mt-1 border-t border-border pt-1">
+      <div v-if="entity.childItems && childCount > 0" class="mt-1 border-t border-border pt-1">
         <span class="text-xs font-medium text-muted-foreground">
-          {{ entity.childItems.length }} {{ t("scanner_ar.items_in_location", { count: entity.childItems.length }) }}:
+          {{ childCount }} {{ t("scanner_ar.items_in_location", { count: childCount }) }}:
         </span>
         <div
           v-for="child in entity.childItems.slice(0, 3)"
@@ -78,8 +78,8 @@
         >
           &bull; {{ child.name }}
         </div>
-        <span v-if="entity.childItems.length > 3" class="text-xs text-muted-foreground">
-          +{{ entity.childItems.length - 3 }} {{ t("scanner_ar.more") }}
+        <span v-if="childCount > 3" class="text-xs text-muted-foreground">
+          +{{ childCount - 3 }} {{ t("scanner_ar.more") }}
         </span>
       </div>
     </div>
@@ -87,8 +87,8 @@
     <!-- Tag with its items -->
     <div v-else-if="entity.tag" class="flex flex-col gap-1">
       <span class="truncate text-sm font-semibold text-foreground">{{ entity.tag.name }}</span>
-      <span class="text-xs font-medium text-muted-foreground">
-        {{ t("scanner_ar.tagged_items", { count: entity.totalItems ?? 0 }) }}
+      <span v-if="entity.totalItems != null" class="text-xs font-medium text-muted-foreground">
+        {{ t("scanner_ar.tagged_items", { count: childCount }) }}
       </span>
       <div
         v-for="child in entity.childItems?.slice(0, 3)"
@@ -97,8 +97,8 @@
       >
         &bull; {{ child.name }}
       </div>
-      <span v-if="(entity.totalItems ?? 0) > 3" class="text-xs text-muted-foreground">
-        +{{ (entity.totalItems ?? 0) - 3 }} {{ t("scanner_ar.more") }}
+      <span v-if="childCount > 3" class="text-xs text-muted-foreground">
+        +{{ childCount - 3 }} {{ t("scanner_ar.more") }}
       </span>
     </div>
 
@@ -145,6 +145,7 @@
 
   const { t } = useI18n();
 
+  const childCount = computed(() => props.entity?.totalItems ?? props.entity?.childItems?.length ?? 0);
   const formattedPrice = ref("");
   const formattedEstimatedMarketValue = ref("");
   const formattedTotalPrice = ref("");

@@ -18,13 +18,6 @@ export function resetCollectionCaches(refresh = false) {
   if (refresh) {
     // First tenant selection also invalidates default-tenant reads already
     // started by the layout. Refill the caches immediately.
-    void Promise.allSettled([
-      tags.ensureAllTagsFetched(),
-      locations.ensureLocationsFetched(),
-      locations.refreshParents(),
-      locations.refreshTree(),
-      types.ensureFetched(),
-      useFormatCurrency(),
-    ]);
+    void Promise.allSettled([tags.ensureAllTagsFetched(), types.ensureFetched(), useFormatCurrency()]);
   }
 }

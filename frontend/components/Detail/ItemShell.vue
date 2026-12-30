@@ -970,45 +970,15 @@
     href: (child: EntitySummary) => itemPath("", child.id),
     details: () => undefined,
   };
-  const itemListFailed = ref(false);
   const {
-    data: items,
+    result: contents,
+    pagination: contentsPagination,
     pending: itemsPending,
+    failed: itemListFailed,
     refresh: refreshItemList,
-  } = useAsyncData(
-    () => itemId.value + "_item_list",
-    async () => {
-      if (!itemId.value) {
-        return [];
-      }
-
-      // parentIds matches by location, which drops children stored elsewhere.
-      const resp = await api.items.getAll({
-        parentItemIds: [itemId.value],
-      });
-
-      itemListFailed.value = Boolean(resp.error);
-      if (resp.error) {
-        toast.error(t("items.toast.failed_load_items"));
-        return [];
-      }
-
-      return resp.data.items;
-    },
-    {
-      watch: [itemId],
-    }
-  );
-  onDataRefresh(
-    items,
-    itemsPending,
-    async () => {
-      const result = unwrap(await api.items.getAll({ parentItemIds: [itemId.value] }));
-      itemListFailed.value = false;
-      return result.items;
-    },
-    () => itemId.value
-  );
+    retry: retryItemList,
+  } = useDetailContents(api.items, itemId, pageContext, "parentItemIds");
+  const items = computed(() => contents.value?.items);
 
   const cable = useTemplateRef("cable");
   const wheels = useTemplateRef("wheels");
@@ -1016,7 +986,7 @@
   watch(
     [items, itemId],
     () => {
-      if (items.value?.length) contentsItem.value = itemId.value;
+      if (contents.value?.total) contentsItem.value = itemId.value;
     },
     { immediate: true }
   );
@@ -1778,13 +1748,19 @@
       >
         <template #financial><FinancialDetails /></template>
         <template #contents>
-          <p v-if="itemListFailed" role="alert">
+          <p v-if="itemListFailed && !items?.length" role="alert">
             {{ $t("items.toast.failed_load_items") }}
-            <Button variant="outline" :disabled="itemsPending" @click="refreshItemList()">{{
+            <Button variant="outline" :disabled="itemsPending" @click="retryItemList()">{{
               $t("global.retry")
             }}</Button>
           </p>
-          <ItemViewSelectable v-else-if="items?.length" :items="items" @refresh="refreshSubitems" />
+          <ItemViewSelectable
+            v-else-if="items?.length"
+            :pagination="contentsPagination"
+            :loading="itemsPending"
+            :items="items"
+            @refresh="refreshSubitems"
+          />
           <p v-else role="status">{{ $t(itemsPending ? "global.loading" : "detail_tabs.no_subitems") }}</p>
         </template>
       </VehiclePanels>
@@ -2075,6 +2051,8 @@
         <ItemViewSelectable
           v-if="items?.length"
           :items="items"
+          :pagination="contentsPagination"
+          :loading="itemsPending"
           :browse="snapshot ? snapshotContents : undefined"
           @refresh="refreshSubitems"
         />

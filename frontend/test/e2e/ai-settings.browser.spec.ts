@@ -618,3 +618,41 @@ test("switching collections asks before discarding unsaved AI settings", async (
   await button("Connections").click();
   await expect(page.locator("[data-ai-connection]")).toHaveCount(0);
 });
+
+test("slow usage and failed jobs leave AI settings editable", async ({ page }, info) => {
+  const email = `ai-reads-${crypto.randomUUID()}@example.test`;
+  const password = "Independent AI reads fixture";
+  const created = await page.request.post("/api/v1/users/register", {
+    data: { email, password, name: "Collection owner" },
+  });
+  expect(created.status()).toBe(204);
+  const login = await page.request.post("/api/v1/users/login", { data: { username: email, password } });
+  await setSessionCookies(page, await login.json());
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/v1/groups/ai/usage**", async route => {
+    await release.promise;
+    await route.fulfill({ json: [] });
+  });
+  let retry = false;
+  await page.route("**/api/v1/groups/ai/index/jobs", route =>
+    retry ? route.fulfill({ json: {} }) : route.fulfill({ status: 500, json: {} })
+  );
+  try {
+    await page.goto("/collection/ai");
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button("Connections").click();
+    await button("Add connection").click();
+    await button("Search index").click();
+    const jobs = page.locator("[data-ai-jobs]");
+    await expect(jobs.getByRole("alert")).toBeVisible();
+    await jobs.evaluate(el => el.scrollIntoView({ block: "center" }));
+    await page.screenshot({ path: info.outputPath("job-retry.png") });
+    retry = true;
+    await jobs.getByRole("button", { name: "Retry" }).click();
+    await expect(jobs.getByRole("alert")).toHaveCount(0);
+    release.resolve();
+    await expect(page.locator("[data-ai-actions] [role=status]")).toContainText("unsaved changes");
+  } finally {
+    release.resolve();
+  }
+});

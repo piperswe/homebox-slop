@@ -29,6 +29,11 @@
   const breakpoints = useBreakpoints();
 
   const locationStore = useLocationStore();
+  watch(
+    () => locationStore.generation,
+    () => void locationStore.loadParents(),
+    { immediate: true }
+  );
   const locations = computed(() => locationStore.parentLocations);
 
   const tagsStore = useTagStore();

@@ -102,6 +102,7 @@
   );
 
   const table = useVueTable<EntitySummary>({
+    manualSorting: !!props.externalPagination?.setSorting,
     manualPagination: !!props.externalPagination || !!props.browse,
     // Selection follows the item, not its position, when the list changes underneath it.
     getRowId: row => row.id,
@@ -123,7 +124,11 @@
     getSortedRowModel: getSortedRowModel(),
     getExpandedRowModel: getExpandedRowModel(),
 
-    onSortingChange: updaterOrValue => valueUpdater(updaterOrValue, sorting),
+    onSortingChange: update => {
+      const external = props.externalPagination;
+      if (!external?.setSorting) return valueUpdater(update, sorting);
+      external.setSorting(typeof update === "function" ? update(external.sorting ?? []) : update);
+    },
     onColumnVisibilityChange: updaterOrValue => valueUpdater(updaterOrValue, columnVisibility),
     onRowSelectionChange: updaterOrValue => {
       const next = typeof updaterOrValue === "function" ? updaterOrValue(rowSelection.value) : updaterOrValue;
@@ -133,6 +138,12 @@
       if ((selectingAll.value || props.loading) && !empty) return;
       rowSelection.value = next;
       if (empty) allMatching.value = null;
+      else if (props.externalPagination?.selectionRevision !== undefined) {
+        // Keep the fields needed for confirmations even after leaving this page.
+        const selected = new Map((allMatching.value ?? []).filter(row => next[row.id]).map(row => [row.id, row]));
+        for (const row of props.data) if (next[row.id]) selected.set(row.id, row);
+        allMatching.value = [...selected.values()];
+      }
     },
     onExpandedChange: updaterOrValue => valueUpdater(updaterOrValue, expanded),
     onColumnOrderChange: updaterOrValue => valueUpdater(updaterOrValue, columnOrder),
@@ -140,7 +151,7 @@
 
     state: {
       get sorting() {
-        return sorting.value;
+        return props.externalPagination?.sorting ?? sorting.value;
       },
       get columnVisibility() {
         return columnVisibility.value;
@@ -161,8 +172,13 @@
   });
 
   watch(
+    () => props.externalPagination?.selectionRevision,
+    () => table.resetRowSelection()
+  );
+  watch(
     () => props.data,
     data => {
+      if (props.externalPagination?.selectionRevision !== undefined) return;
       if (allMatching.value !== null) {
         // Off-page membership is no longer proven after any result replacement.
         // Clear the entire selection rather than silently retaining only page IDs.
@@ -334,7 +350,7 @@
       <div v-if="!props.disableControls && !props.loading" class="border-b p-3">
         <DataTableControls
           position="top"
-          :settings-only="!!browse"
+          :settings-only="!!browse && !externalPagination"
           :table="table"
           :pagination="pagination"
           :data-length="data.length"
@@ -344,7 +360,7 @@
       <div>
         <TableView :table="table" :columns="columns" :loading="props.loading" :item-href="browse?.href" />
       </div>
-      <div v-if="!browse && !props.disableControls && !props.loading" class="border-t p-3">
+      <div v-if="(!browse || externalPagination) && !props.disableControls && !props.loading" class="border-t p-3">
         <DataTableControls
           position="bottom"
           :table="table"
@@ -355,7 +371,7 @@
       </div>
     </BaseCard>
     <div v-else>
-      <div v-if="!browse && !props.disableControls && !props.loading" class="pb-2">
+      <div v-if="(!browse || externalPagination) && !props.disableControls && !props.loading" class="pb-2">
         <DataTableControls
           position="top"
           :table="table"
@@ -371,7 +387,7 @@
         :loading="props.loading"
         @refresh="$emit('refresh')"
       />
-      <div v-if="!browse && !props.disableControls && !props.loading" class="pt-2">
+      <div v-if="(!browse || externalPagination) && !props.disableControls && !props.loading" class="pt-2">
         <DataTableControls
           position="bottom"
           :table="table"
