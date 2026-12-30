@@ -1,0 +1,90 @@
+backend/internal/enrich/sources/reader_test.go
+  s_d982b670cf9d86::t_4f617028dfc1de 138-139,144-149
+  s_d982b670cf9d86::t_ef05bcd597105e 137,140-142,150
+  s_d982b670cf9d86::t_90de4cd9ac4aa2 143
+backend/internal/enrich/retrieved.go
+  s_d982b670cf9d86::t_4f617028dfc1de 4,14-19,29,127-195
+backend/internal/enrich/sources/catalog.go
+  s_d982b670cf9d86::t_3cef95ad9d085a 42
+  s_d982b670cf9d86::t_3670d9c42dd921 41
+  s_d982b670cf9d86::t_cf61a84cbe04c3 33-35,43,49-52
+backend/internal/enrich/sources/robots.go
+  s_d982b670cf9d86::t_3670d9c42dd921 13-15,50
+  s_d982b670cf9d86::t_3cef95ad9d085a 31-35
+backend/internal/enrich/sources/download_test.go
+  s_d982b670cf9d86::t_2fe4c5b114fd37 1-3,17,21-22,24,27,291
+  s_d982b670cf9d86::t_3cef95ad9d085a 4-16,18-20,23,25-26,28-95,99-106,108-110,112-141,143-164,166-193,195,197-199,201-275,277-285,287,289-290
+  s_d982b670cf9d86::t_cf61a84cbe04c3 96-98,107,111,142,165,194,196,200,276,286,288
+backend/internal/enrich/sources/archive_test.go
+  s_d982b670cf9d86::t_541eb0e0558de3 1-3,9-10,27,32
+  s_d982b670cf9d86::t_829e3ac80fbb52 4-6,11-26,28-31
+  s_d982b670cf9d86::t_cf61a84cbe04c3 7-8
+backend/internal/enrich/sources/httpclient.go
+  s_bffd706fd95e1f::t_b67449e6f64522 20
+  s_d982b670cf9d86::t_3cef95ad9d085a 44-50,79-89,97-124,127,155-157
+  s_d982b670cf9d86::t_3670d9c42dd921 43,90-93,125-126
+  s_d982b670cf9d86::t_7f088e684dbcc3 21,179,284
+  s_d982b670cf9d86::t_f1c49cf1c64bd7 94-96
+backend/internal/enrich/sources/icecat_test.go
+  s_d982b670cf9d86::t_541eb0e0558de3 1-3,10,29,36
+  s_d982b670cf9d86::t_829e3ac80fbb52 4-7,11-18,20-28,30-35
+  s_d982b670cf9d86::t_cf61a84cbe04c3 8-9
+  s_d982b670cf9d86::t_f689bd8b407800 19
+backend/internal/enrich/sources/reader.go
+  s_d982b670cf9d86::t_4f617028dfc1de 14,21-26,31-32,87,106,109,112-114,118-120,126-136,139,147-152,155-182,184-209
+  s_d982b670cf9d86::t_7f088e684dbcc3 183
+backend/internal/enrich/retrieved_files_test.go
+  s_d982b670cf9d86::t_4f617028dfc1de 4,8-28
+  s_d982b670cf9d86::t_ef05bcd597105e 1-3,7,29
+  s_d982b670cf9d86::t_cf61a84cbe04c3 5-6
+backend/internal/enrich/sources/download.go
+  s_d982b670cf9d86::t_3cef95ad9d085a 1-177,179-246,248-290,293-315
+  s_d982b670cf9d86::t_7f088e684dbcc3 178
+  s_bffd706fd95e1f::t_b67449e6f64522 291-292
+  s_d982b670cf9d86::t_cf61a84cbe04c3 247
+backend/internal/enrich/sources/icecat.go
+  s_d982b670cf9d86::t_f689bd8b407800 50
+  s_d982b670cf9d86::t_ec30c16dad327d 88
+  s_d982b670cf9d86::t_829e3ac80fbb52 1-49,51-69,71-87,89-93
+  s_d982b670cf9d86::t_7f088e684dbcc3 70
+backend/internal/enrich/noexec_test.go
+  s_d982b670cf9d86::t_2fe4c5b114fd37 1,34
+  s_d982b670cf9d86::t_cf61a84cbe04c3 11-12
+  s_d982b670cf9d86::t_3cef95ad9d085a 2-10,13-33
+backend/internal/enrich/sources/testdata/icecat_product.json
+  s_d982b670cf9d86::t_ec30c16dad327d 17-18
+  s_d982b670cf9d86::t_541eb0e0558de3 1-16,19-22
+backend/internal/enrich/sources/archive.go
+  s_d982b670cf9d86::t_7f088e684dbcc3 21,50
+  s_d982b670cf9d86::t_829e3ac80fbb52 1-20,22-49,51-54
+backend/internal/enrich/sources/testdata/wayback_available.json
+  s_d982b670cf9d86::t_541eb0e0558de3 1-11
+backend/internal/enrich/sources/filetype.go
+  s_d982b670cf9d86::t_3670d9c42dd921 1-3,9-10,16-17,45-46,65
+  s_d982b670cf9d86::t_cf61a84cbe04c3 11-14,30,33,37,39,49-64
+  s_d982b670cf9d86::t_3cef95ad9d085a 4-8,15,18-29,31-32,34-36,38,40-44,47-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5138136c719cc3fc6484edfd6a395a8be66ff8d",
+  "prompts": {},
+  "sessions": {
+    "s_bffd706fd95e1f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-e843-70c1-bbed-3b37ce9433af",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d982b670cf9d86": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-9ead-7722-8821-644ee3bc6ece",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
