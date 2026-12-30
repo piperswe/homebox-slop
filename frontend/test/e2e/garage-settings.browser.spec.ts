@@ -142,6 +142,15 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await page.goto("/maintenance");
   await expect(page.getByRole("heading", { name: "Upcoming service" })).toBeVisible();
   await expect(page.getByText("Garage reminders are off.")).toHaveCount(0);
+
+  // What the operator of the server stopped, no setting of the collection starts.
+  await page.route("**/api/v1/garage/reminders", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), paused: true, serverPaused: true } });
+  });
+  await page.reload();
+  await expect(page.getByText(/^Garage reminders are stopped for this whole server/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open the reminder setting" })).toHaveCount(0);
 });
 
 test("changing collections invalidates an open restore confirmation", async ({ page }) => {

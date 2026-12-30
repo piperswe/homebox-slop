@@ -95,26 +95,25 @@
     return [...previous.filter(issue => !later.has(issue.id)), ...next];
   }
 
-  async function load(cursor?: string | null, preserve = false) {
+  /**
+   * Reads at least `depth` issues, always from the first. An issue can have moved to a page
+   * that was read already, because its severity or state was changed elsewhere.
+   */
+  async function load(depth = 0) {
     const revision = ++listRead;
     const open = openOnly.value;
-    const readPage = async (next?: string | null) => {
-      if (listRead !== revision || openOnly.value !== open) return;
-      return listScope.run(signal => api.garage.issues(group, item, { cursor: next ?? undefined, open }, signal));
-    };
-    const page =
-      preserve && !cursor
-        ? await refreshGaragePages(
-            readPage,
-            result => result.nextCursor,
-            result => result.issues.length,
-            (previous, next) => ({ ...next, issues: append(previous.issues, next.issues) }),
-            data.value?.issues.length ?? 0
-          )
-        : await readPage(cursor);
+    const page = await refreshGaragePages(
+      async (cursor?: string) => {
+        if (listRead !== revision || openOnly.value !== open) return;
+        return listScope.run(signal => api.garage.issues(group, item, { cursor, open }, signal));
+      },
+      result => result.nextCursor,
+      result => result.issues.length,
+      (previous, next) => ({ ...next, issues: append(previous.issues, next.issues) }),
+      depth
+    );
     if (!page || listRead !== revision || openOnly.value !== open) return;
-    const previous = cursor ? (data.value?.issues ?? []) : [];
-    data.value = { ...page, issues: append(previous, page.issues) };
+    data.value = page;
     emit("count", page.openCount);
   }
 
@@ -218,7 +217,7 @@
       return;
     }
     deferredRefresh = false;
-    await Promise.all([load(undefined, true), refreshIssue()]);
+    await Promise.all([load(data.value?.issues.length), refreshIssue()]);
   }
   watch(action, () => {
     if (deferredRefresh && !action.value) void refreshSnapshots();
@@ -459,9 +458,14 @@
         </div>
       </li>
     </ul>
-    <Button v-if="data?.nextCursor" type="button" variant="outline" :disabled="busy" @click="load(data.nextCursor)">{{
-      $t("garage.load_more")
-    }}</Button>
+    <Button
+      v-if="data?.nextCursor"
+      type="button"
+      variant="outline"
+      :disabled="busy"
+      @click="load(data.issues.length + 1)"
+      >{{ $t("garage.load_more") }}</Button
+    >
 
     <article v-if="detail" class="space-y-3 rounded-md border p-3">
       <div class="flex flex-wrap items-center gap-2">

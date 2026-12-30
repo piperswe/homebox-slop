@@ -8,6 +8,9 @@ const urgent = [
   GarageScheduleState.ScheduleDueSoon,
 ];
 
+/** What says when a service is due. A status has it, and so has the next work of an item. */
+type ServiceDue = Pick<GarageServicePlanProgress, "state" | "calendar" | "window" | "usage" | "reasons">;
+
 /** Says in a few words when a service is due, or what is missing to know it. */
 export function useServiceDue() {
   const { t, te, locale } = useI18n();
@@ -21,7 +24,7 @@ export function useServiceDue() {
       .reduce((text, next) => (text ? `${text}${/\p{P}$/u.test(text) ? "" : " ·"} ${next}` : next), "");
   }
 
-  function calendarText({ calendar, window }: GarageServicePlanProgress) {
+  function calendarText({ calendar, window }: ServiceDue) {
     const due = calendar?.due ?? window;
     if (!due?.earliest && !due?.latest) return "";
     // A service can also be due by its usage or within a range of days. Only a known day can be today.
@@ -30,7 +33,7 @@ export function useServiceDue() {
     return t("garage.schedules.due_on", { date: fmtDateRange(due.earliest, due.latest) });
   }
 
-  function usageText({ usage }: GarageServicePlanProgress) {
+  function usageText({ usage }: ServiceDue) {
     if (!usage) return "";
     // After a gap in the readings, only the least possible use is known.
     if (!usage.remaining) {
@@ -50,7 +53,7 @@ export function useServiceDue() {
     });
   }
 
-  function dueText(status: GarageServicePlanProgress) {
+  function dueText(status: ServiceDue) {
     const parts = [
       { state: status.calendar?.due ? status.calendar.state : status.state, text: calendarText(status) },
       { state: status.usage?.state, text: usageText(status) },

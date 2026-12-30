@@ -9,6 +9,7 @@
 
   const props = defineProps<{ context: ItemDetailContext; active: boolean }>();
   const { t, te, locale } = useI18n();
+  const { dueText } = useServiceDue();
   const { readOnly } = useGarageContext();
   const detail = computed(() => props.context.garage);
   const kind = computed(() => vehicleKindName([], detail.value.kind, t, te));
@@ -50,13 +51,7 @@
     identifiers.value = response.data.profile.identifiers;
   }
   function workParts(work: ItemDetailContext["nextWork"][number]) {
-    return [
-      work.name,
-      t("garage.schedules.state." + work.state),
-      work.due && fmtDate(work.due),
-      work.remaining &&
-        t("detail_tabs.remaining", { amount: usageDecimal(work.remaining, locale.value), unit: work.unit }),
-    ];
+    return [work.name, t("garage.schedules.state." + work.state), dueText(work)];
   }
   function activityDate(event: VehicleActivity) {
     const known = fmtKnownDate(event);

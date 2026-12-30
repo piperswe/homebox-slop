@@ -24819,14 +24819,22 @@ const docTemplate = `{
         "repo.DetailWork": {
             "type": "object",
             "properties": {
-                "due": {
-                    "type": "string"
+                "calendar": {
+                    "description": "The limits as the schedule has them, so that the page says the same about them.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceCalendarProgress"
+                        }
+                    ]
                 },
                 "name": {
                     "type": "string"
                 },
-                "remaining": {
-                    "type": "string"
+                "reasons": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
                 },
                 "ruleId": {
                     "type": "string"
@@ -24834,8 +24842,11 @@ const docTemplate = `{
                 "state": {
                     "$ref": "#/definitions/garage.ScheduleState"
                 },
-                "unit": {
-                    "type": "string"
+                "usage": {
+                    "$ref": "#/definitions/garage.ServiceUsageProgress"
+                },
+                "window": {
+                    "$ref": "#/definitions/garage.ServiceDateRange"
                 }
             }
         },
@@ -27401,6 +27412,10 @@ const docTemplate = `{
                     "type": "boolean"
                 },
                 "restoreReview": {
+                    "type": "boolean"
+                },
+                "serverPaused": {
+                    "description": "ServerPaused is true while the operator has stopped Garage for the whole\nserver. No setting of the collection changes that.",
                     "type": "boolean"
                 },
                 "uncertain": {

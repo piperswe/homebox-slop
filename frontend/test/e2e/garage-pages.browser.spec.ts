@@ -194,7 +194,7 @@ test("vehicle details read as words, and activity tells the amount", async ({ pa
 });
 
 test("lists the most severe issue first and marks each with a word", async ({ page, request }) => {
-  const { session, send, vehicle } = await garage(request);
+  const { session, headers, send, vehicle } = await garage(request);
   const car = await vehicle("Noisy car");
   for (const [title, severity] of [
     ["Loose clip", "low"],
@@ -219,6 +219,28 @@ test("lists the most severe issue first and marks each with a word", async ({ pa
     /Low.*Loose clip/,
   ]);
   await expect(rows.first().locator("svg")).toBeVisible();
+
+  // One that becomes critical while the list is read page by page is not left out.
+  await page.route(`**/api/v1/entities/${car}/issues?*`, async route => {
+    const url = new URL(route.request().url());
+    url.searchParams.set("limit", "2");
+    await route.continue({ url: url.toString() });
+  });
+  await page.reload();
+  await expect(rows).toHaveCount(2);
+  const { issues } = await (await request.get(`/api/v1/entities/${car}/issues`, { headers })).json();
+  const clip = issues.find((issue: { title: string }) => issue.title === "Loose clip");
+  await send("put", `/${car}/issues/${clip.id}`, {
+    title: clip.title,
+    severity: "critical",
+    symptoms: "",
+    firstDate: clip.firstDate,
+    expectedRevision: clip.revision,
+  });
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows).toHaveCount(4);
+  await expect(rows.filter({ hasText: /Critical.*Loose clip/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
 });
 
 test("keeps an approximate date while its precision is changed and changed back", async ({ page, request }) => {
@@ -266,4 +288,11 @@ test("offers no setup that an item used as a supply cannot have", async ({ page,
   await expect(left.filter({ hasText: /^Ownership/ })).toHaveCount(1);
   for (const name of [/^Service plans/, /^Wheel or tire/, /^Meters, parts/, /^Vehicle/])
     await expect(left.filter({ hasText: name })).toHaveCount(0);
+  // Nor does a link open a form that the server would refuse.
+  for (const link of ["tab=equipment&section=wheels", "tab=equipment", "tab=maintenance&section=plans"]) {
+    await page.goto(`/item/${oil}?${link}`);
+    await expect(page.getByRole("tab", { name: "Overview" })).toBeVisible();
+    if (link.includes("section")) await expect(page.getByText("This section or record is unavailable.")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(Register|Add meter|Add plan)/ })).toHaveCount(0);
+  }
 });

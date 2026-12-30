@@ -158,10 +158,24 @@
   const nothingListed = computed(
     () => !(props.vehicle ? pendingRows : rows).value.length && !othersPossible.value && !draft.value
   );
+  // On a vehicle's tab the history stays near, however much is booked.
+  const shownBookings = 3;
+  const shownTargets = 3;
+  const allPending = ref(false);
+  const targetsClosed = (row: ServiceAppointmentView) => !!props.vehicle && row.targets.length > shownTargets;
+  function targetsText({ targets }: ServiceAppointmentView) {
+    const missing = targets.filter(target => target.outcome === "pending" && !target.available).length;
+    return [
+      t("garage.schedules.services_number", targets.length),
+      missing && t("garage.appointments.targets_unavailable", missing),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
   const groups = computed(() =>
     props.vehicle
       ? [
-          { past: false, rows: pendingRows.value },
+          { past: false, rows: allPending.value ? pendingRows.value : pendingRows.value.slice(0, shownBookings) },
           { past: true, rows: pastRows.value },
         ]
       : [{ past: false, rows: rows.value }]
@@ -561,19 +575,35 @@
               </Button>
             </div>
             <Markdown v-if="vehicle && row.notes" :source="row.notes" />
-            <ul class="list-inside list-disc text-sm">
-              <li v-for="target in row.targets" :key="target.id">
-                {{ [target.name, roleNames[target.target.roleId]].filter(Boolean).join(" · ") }}
-                <span v-if="target.outcome !== 'pending' || !target.available" class="text-muted-foreground">
-                  ·
-                  {{
-                    t(`garage.appointments.outcomes.${target.outcome === "pending" ? "unavailable" : target.outcome}`)
-                  }}
-                </span>
-              </li>
-            </ul>
+            <component :is="targetsClosed(row) ? 'details' : 'div'" class="text-sm">
+              <summary v-if="targetsClosed(row)" class="cursor-pointer coarse:py-3">{{ targetsText(row) }}</summary>
+              <ul class="list-inside list-disc">
+                <li v-for="target in row.targets" :key="target.id">
+                  {{ [target.name, roleNames[target.target.roleId]].filter(Boolean).join(" · ") }}
+                  <span v-if="target.outcome !== 'pending' || !target.available" class="text-muted-foreground">
+                    ·
+                    {{
+                      t(`garage.appointments.outcomes.${target.outcome === "pending" ? "unavailable" : target.outcome}`)
+                    }}
+                  </span>
+                </li>
+              </ul>
+            </component>
           </li>
         </ul>
+        <Button
+          v-if="vehicle && !group.past && pendingRows.length > shownBookings"
+          type="button"
+          variant="outline"
+          size="sm"
+          :aria-expanded="allPending"
+          @click="allPending = !allPending"
+          >{{
+            allPending
+              ? t("garage.appointments.fewer")
+              : t("garage.appointments.more", pendingRows.length - shownBookings)
+          }}</Button
+        >
       </component>
     </template>
     <Button v-if="nextCursor" type="button" variant="outline" size="sm" :disabled="loading" @click="load(nextCursor)">

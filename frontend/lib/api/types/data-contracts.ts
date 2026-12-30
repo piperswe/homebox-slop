@@ -3515,12 +3515,14 @@ export interface DetailResult {
 }
 
 export interface DetailWork {
-  due: string;
+  /** The limits as the schedule has them, so that the page says the same about them. */
+  calendar: GarageServiceCalendarProgress;
   name: string;
-  remaining: string;
+  reasons: string[];
   ruleId: string;
   state: GarageScheduleState;
-  unit: string;
+  usage: GarageServiceUsageProgress;
+  window: GarageServiceDateRange;
 }
 
 export interface DevicePort {
@@ -4459,6 +4461,11 @@ export interface GarageReminderStatus {
   lastFailureAt?: string | null;
   paused: boolean;
   restoreReview: boolean;
+  /**
+   * ServerPaused is true while the operator has stopped Garage for the whole
+   * server. No setting of the collection changes that.
+   */
+  serverPaused: boolean;
   uncertain: number;
 }
 

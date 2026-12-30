@@ -84,6 +84,8 @@
   const loadError = ref(false);
   const busy = ref(false);
   const error = ref("");
+  /** What went wrong with the service that is being edited. It is said in its form. */
+  const occurrenceError = ref("");
   const planFilter = ref("");
   const basisOptions = computed(() =>
     Object.values(GarageServicePlanBasis).map(basis => ({
@@ -290,6 +292,7 @@
     conditionDraft.value = undefined;
     occurrence.value = undefined;
     error.value = "";
+    occurrenceError.value = "";
   }
 
   function clearLoadedState() {
@@ -540,28 +543,40 @@
 
   async function run<T>(
     action: (tenant: string, item: string, signal: AbortSignal) => Promise<{ error: boolean; data: T }>,
-    onSuccess: (data: T) => void | Promise<void>
+    onSuccess: (data: T) => void | Promise<void>,
+    onFailure = (message: string) => {
+      error.value = message;
+    }
   ) {
     const groupId = tenant.value;
     const scope = requests;
     if (!groupId || data.value?.groupId !== groupId || !scope || busy.value || !canWrite.value) return;
     busy.value = true;
     error.value = "";
+    occurrenceError.value = "";
     let response;
     try {
       response = await garageRequest(action(groupId, props.itemId, scope.signal), scope.signal);
     } catch {
-      if (!scope.signal.aborted) error.value = t("garage.schedules.save_error");
+      if (!scope.signal.aborted) onFailure(t("garage.schedules.save_error"));
     } finally {
       if (scope === requests) busy.value = false;
     }
     if (scope.signal.aborted) return;
     if (!response) return;
     if (response.error) {
-      error.value = withReason(t("garage.schedules.save_error"), response.data);
+      onFailure(withReason(t("garage.schedules.save_error"), response.data));
       return;
     }
     await onSuccess(response.data);
+  }
+
+  function draftName() {
+    const service = occurrence.value;
+    if (service) return ruleNames.value[service.ruleId] || service.ruleName;
+    return (
+      planDraft.value?.name || (clone.value && cloneName.value) || ruleDraft.value?.name || contextDraft.value?.name
+    );
   }
 
   function editorIsAbout(id: string) {
@@ -581,15 +596,30 @@
   ) {
     if (busy.value) return;
     const opened = editor.value;
+    const name = draftName();
+    const service = !subject && !!occurrence.value;
     if (!subject) saving.value = opened;
     try {
-      return await run(action, async () => {
-        // Another editor can have been opened while this one was saving.
-        if (subject ? editorIsAbout(subject) : opened === editor.value) closeEditors();
-        else if (subject) closeRevisions();
-        emit("changed");
-        await load();
-      });
+      return await run(
+        action,
+        async () => {
+          // Another editor can have been opened while this one was saving.
+          if (subject ? editorIsAbout(subject) : opened === editor.value) closeEditors();
+          else if (subject) closeRevisions();
+          emit("changed");
+          await load();
+        },
+        message => {
+          if (subject || opened === editor.value) {
+            if (service && occurrence.value) occurrenceError.value = message;
+            else error.value = message;
+            return;
+          }
+          // Its form is gone, so the message names it and stands apart from the other form.
+          errorInSetup.value = false;
+          error.value = name ? `${name}: ${message}` : message;
+        }
+      );
     } finally {
       if (!subject && saving.value === opened) saving.value = undefined;
     }
@@ -1018,7 +1048,7 @@
         </label>
         <slot name="add" />
       </div>
-      <p v-if="error && !errorInSetup && !occurrence" role="alert" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="error && !errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
       <div v-if="loadError" class="flex flex-wrap items-center gap-2">
         <p role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
         <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
@@ -1045,6 +1075,7 @@
             :can-write="canWrite"
             open-single
             :selected="occurrence && serviceStatusKey(occurrence)"
+            :saving="!!occurrence && savingDraft"
             @select="selectOccurrence"
             @undo="undoSkip"
           >
@@ -1055,7 +1086,7 @@
                 :aria-label="ruleNames[occurrence.ruleId]"
                 @submit.prevent="saveOccurrence"
               >
-                <p v-if="error && !errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
+                <p v-if="occurrenceError" role="alert" class="text-sm text-destructive">{{ occurrenceError }}</p>
                 <label class="grid gap-1"
                   >{{ t("garage.schedules.action") }}
                   <FormSelect v-model="occurrenceDecision" :options="decisionOptions" />

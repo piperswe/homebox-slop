@@ -2519,7 +2519,8 @@
       "uncertain": "{count} delivery outcome is unknown. | {count} delivery outcomes are unknown.",
       "off": "Garage reminders are off.",
       "change": "Open the reminder setting",
-      "ask_owner": "An owner of this collection can turn them on."
+      "ask_owner": "An owner of this collection can turn them on.",
+      "server_off": "Garage reminders are stopped for this whole server. Its administrator can turn them on again."
     },
     "appointments": {
       "title": "Service appointments",
@@ -2558,7 +2559,10 @@
         "deferred": "Unperformed",
         "cancelled": "Cancelled",
         "unavailable": "No longer available"
-      }
+      },
+      "targets_unavailable": "{count} no longer available | {count} no longer available",
+      "more": "Show {count} more appointment | Show {count} more appointments",
+      "fewer": "Show fewer appointments"
     },
     "issues": {
       "workspace": "Issues and restoration",
@@ -3490,7 +3494,6 @@
     "deferred": "Scheduled work is deferred",
     "no_schedule": "No scheduled work",
     "limited": "Open Maintenance to review the full schedule.",
-    "remaining": "{amount} {unit} remaining",
     "usage": "Usage",
     "unavailable": "This section or record is unavailable.",
     "conflict": "This item has conflicting profiles. Ask a collection owner to review it before editing.",

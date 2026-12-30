@@ -97,6 +97,13 @@ test("a plan of many services keeps the history in view and says first what is d
     notes: "",
     targets: [booked.occurrence],
   });
+  const many = statuses.filter((status: { ruleName: string }) => status.ruleName.startsWith("fine"));
+  await car.post("/appointments", {
+    name: "Big booking",
+    scheduledDate: car.day(4),
+    notes: "",
+    targets: many.map((status: { occurrence: unknown }) => status.occurrence),
+  });
   await car.open();
   const services = servicesOf(page);
   await expect(services.getByTestId("service-summary")).toHaveText(
@@ -104,6 +111,12 @@ test("a plan of many services keeps the history in view and says first what is d
   );
   await expect(page.getByText("Spring booking")).toBeVisible();
   await expect(page.getByText("Wash and wax")).toBeVisible();
+  // A booking of many services lists them on request.
+  const bookings = page.getByRole("listitem").filter({ hasText: "Big booking" });
+  await expect(bookings.getByRole("listitem").locator("visible=true")).toHaveCount(0);
+  await bookings.getByText("13 services", { exact: true }).click();
+  await expect(bookings.getByRole("listitem").locator("visible=true")).toHaveCount(13);
+  await bookings.getByText("13 services", { exact: true }).click();
   const shown = await namesOf(page);
   expect(shown).toHaveLength(5);
   expect(shown.slice(0, 3).every(name => name.startsWith("overdue"))).toBe(true);
@@ -228,6 +241,36 @@ test("an open editor stays in reach of the short list and of the plan filter", a
   await expect(row).toHaveCount(0);
   await expect(sixth).toBeVisible();
   await expect(services.getByRole("button", { name: "Show all 9" })).toBeFocused();
+});
+
+test("a save that fails late names its own service", async ({ page, request }) => {
+  const car = await garageCar(request, page);
+  await car.plan("Factory plan", { overdue: 2 });
+  await car.open();
+  const services = servicesOf(page);
+  const row = services.getByRole("listitem").filter({ hasText: "overdue 1" });
+  const other = services.getByRole("listitem").filter({ hasText: "overdue 2" });
+  let answer = () => {};
+  const asked = new Promise<void>(resolve => (answer = resolve));
+  await page.route("**/schedules/decisions", async route => {
+    await asked;
+    await route.fulfill({ status: 500, json: { error: "failed" } });
+  });
+  await other.locator("summary").click();
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Snooze or skip" }).click();
+  await row.getByLabel("Snooze until", { exact: true }).fill(car.day(20));
+  await row.getByRole("button", { name: "Save", exact: true }).click();
+  // Another service cannot take the editor away, but a command of the menu can.
+  await expect(other.getByRole("button", { name: "Snooze or skip" })).toBeDisabled();
+  await addService(page, "Add rule");
+  const setup = page.getByTestId("service-setup");
+  await expect(setup.getByRole("combobox", { name: "Plan for this rule" })).toBeVisible();
+  answer();
+  await expect(page.getByRole("alert").filter({ hasText: /^overdue 1: / })).toBeVisible();
+  await expect(setup.getByRole("alert")).toHaveCount(0);
+  await other.getByRole("button", { name: "Snooze or skip" }).click();
+  await expect(other.getByRole("alert")).toHaveCount(0);
 });
 
 test("a small plan is a plain list, and no plan says how to begin", async ({ page, request }) => {

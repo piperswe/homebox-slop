@@ -11,7 +11,9 @@
   const items = shallowRef<ServiceUpcomingItem[]>([]);
   const reminders = shallowRef<GarageReminderStatus>();
   // Only owners can change the setting that the notice leads to.
-  const role = useCollectionRole(() => (reminders.value?.paused ? tenant.value : undefined));
+  const role = useCollectionRole(() =>
+    reminders.value?.paused && !reminders.value.serverPaused ? tenant.value : undefined
+  );
   const next = ref<string | null>();
   const enabled = ref(false);
   const busy = ref(false);
@@ -88,7 +90,8 @@
       "
       class="space-y-1 rounded-md bg-muted px-3 py-2 text-sm"
     >
-      <p v-if="reminders.restoreReview || reminders.paused">
+      <p v-if="reminders.serverPaused">{{ t("garage.reminders.server_off") }}</p>
+      <p v-else-if="reminders.restoreReview || reminders.paused">
         {{ t(reminders.restoreReview ? "garage.reminders.review_after_restore" : "garage.reminders.off") }}
         <NuxtLink
           v-if="role !== 'member'"

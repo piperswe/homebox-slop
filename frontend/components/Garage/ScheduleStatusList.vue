@@ -25,6 +25,8 @@
     reasonSaid?: boolean;
     /** The service that the editor slot is about. Its details stay open. */
     selected?: string;
+    /** That service is being saved, so no other one can take its editor. */
+    saving?: boolean;
   }>();
   const emit = defineEmits<{
     select: [status: GarageServicePlanProgress];
@@ -262,6 +264,7 @@
               variant="outline"
               size="sm"
               data-service-manage
+              :disabled="saving"
               @click="emit('select', status)"
             >
               {{

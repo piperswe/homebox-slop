@@ -180,12 +180,14 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 // A failed projection must not turn into a false "nothing due" message, or
 // prevent a member from seeing independent inventory data.
 type DetailWork struct {
-	RuleID    uuid.UUID            `json:"ruleId"`
-	Name      string               `json:"name"`
-	State     garage.ScheduleState `json:"state"`
-	Due       string               `json:"due"`
-	Remaining string               `json:"remaining"`
-	Unit      string               `json:"unit"`
+	RuleID uuid.UUID            `json:"ruleId"`
+	Name   string               `json:"name"`
+	State  garage.ScheduleState `json:"state"`
+	// The limits as the schedule has them, so that the page says the same about them.
+	Calendar *garage.ServiceCalendarProgress `json:"calendar,omitempty"`
+	Window   *garage.ServiceDateRange        `json:"window,omitempty"`
+	Usage    *garage.ServiceUsageProgress    `json:"usage,omitempty"`
+	Reasons  []string                        `json:"reasons,omitempty"`
 }
 
 // DetailReading loads the vehicle reading for the item header.
@@ -227,12 +229,10 @@ func (out *ItemDetailContext) SetUpcoming(snapshot ServiceScheduleSnapshot) {
 				out.WorkLimited = true
 				return
 			}
-			work := DetailWork{RuleID: reason.RuleID, Name: reason.RuleName, State: reason.State, Due: group.EarliestDue}
+			work := DetailWork{RuleID: reason.RuleID, Name: reason.RuleName, State: reason.State,
+				Calendar: reason.Calendar, Window: reason.Window, Usage: reason.Usage, Reasons: reason.Reasons}
 			if work.Name == "" {
 				work.Name = reason.Target.Operation
-			}
-			if u := reason.Usage; u != nil && !u.LowerBound && !reason.Unresolved {
-				work.Remaining, work.Unit = u.Remaining, u.Unit
 			}
 			out.NextWork = append(out.NextWork, work)
 		}

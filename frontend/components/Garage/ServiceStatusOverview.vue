@@ -32,6 +32,8 @@
     openSingle?: boolean;
     /** The service that the editor slot is about. */
     selected?: string;
+    /** That service is being saved, so no other one can take its editor. */
+    saving?: boolean;
   }>();
   const emit = defineEmits<{
     select: [status: GarageServicePlanProgress];
@@ -213,6 +215,7 @@
           :reason-said="section.reasonSaid"
           :open="openSingle && total === 1"
           :selected="selected"
+          :saving="saving"
           @select="emit('select', $event)"
           @undo="emit('undo', $event)"
         >
