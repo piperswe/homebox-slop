@@ -324,9 +324,7 @@
     "template": {
       "apply_template": "Bir şablon uygula",
       "card": {
-        "delete": "Şablonu sil",
-        "duplicate": "Şablonu kopyala",
-        "edit": "Şablonu düzenle"
+        "delete": "Şablonu sil"
       },
       "confirm_delete": "Bu şablon silinsin mi?",
       "create_modal": {
@@ -480,14 +478,12 @@
   },
   "items": {
     "add": "Ekle",
-    "advanced": "İleri Seviye",
     "archived": "Arşivlendi",
     "asc": "Artan",
     "asset_id": "Öğe Kimliği",
     "associated_with_multiple": "Bu varlık kimliği birden fazla öğe ile ilişkilidir",
     "attachment": "Ek",
     "attachments": "Ekler",
-    "changes_persisted_immediately": "Eklerde yapılan değişiklikler hemen kaydedilecektir",
     "created_at": "Oluşturulma",
     "custom_fields": "Özel Alanlar",
     "delete_attachment_confirm": "Bu eki silmek istediğinizden emin misiniz?",
@@ -560,7 +556,6 @@
     "select_field": "Alan seçin",
     "select_value": "Bir değer seçin",
     "serial_number": "Seri Numarası",
-    "show_advanced_view_options": "Gelişmiş Seçenekleri Göster",
     "show_empty": "Boşları Göster",
     "sold_at": "Satıldığı Yer",
     "sold_details": "Satış Detayları",

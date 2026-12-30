@@ -681,9 +681,7 @@
         "template": {
             "apply_template": "Zastosuj szablon",
             "card": {
-                "delete": "Usuń szablon",
-                "duplicate": "Duplikuj szablon",
-                "edit": "Edytuj szablon"
+                "delete": "Usuń szablon"
             },
             "confirm_delete": "Usuń ten szablon?",
             "create_modal": {
@@ -839,14 +837,12 @@
     },
     "items": {
         "add": "Dodaj",
-        "advanced": "Zaawansowane",
         "archived": "Zarchiwizowane",
         "asc": "Rosnąco",
         "asset_id": "Identyfikator zasobu",
         "associated_with_multiple": "Ten identyfikator zasobu jest powiązany z wieloma przedmiotami",
         "attachment": "Załącznik",
         "attachments": "Załączniki",
-        "changes_persisted_immediately": "Zmiany w załącznikach zostaną natychmiast zapisane",
         "created_at": "Data utworzenia",
         "custom_fields": "Pola niestandardowe",
         "delete_attachment_confirm": "Czy na pewno chcesz usunąć ten załącznik?",
@@ -923,7 +919,6 @@
         "select_field": "Wybierz pole",
         "select_value": "Wybierz wartość",
         "serial_number": "Numer seryjny",
-        "show_advanced_view_options": "Pokaż ustawienia zaawansowane",
         "show_empty": "Pokaż pusty",
         "sold_at": "Sprzedane w",
         "sold_details": "Szczegóły sprzedaży",

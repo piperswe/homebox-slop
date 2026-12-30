@@ -603,9 +603,7 @@
         "template": {
             "apply_template": "Eine Vorlage anwenden",
             "card": {
-                "delete": "Vorlage löschen",
-                "duplicate": "Vorlage duplizieren",
-                "edit": "Vorlage bearbeiten"
+                "delete": "Vorlage löschen"
             },
             "confirm_delete": "Diese Vorlage löschen?",
             "create_modal": {
@@ -768,14 +766,12 @@
     },
     "items": {
         "add": "Hinzufügen",
-        "advanced": "Erweitert",
         "archived": "Archiviert",
         "asc": "Aufsteigend",
         "asset_id": "Asset-ID",
         "associated_with_multiple": "Diese Asset-Id ist mit mehreren Artikeln verknüpft",
         "attachment": "Anhang",
         "attachments": "Anhänge",
-        "changes_persisted_immediately": "Änderungen an Anhängen werden sofort gespeichert",
         "created_at": "Erstellt um",
         "custom_fields": "Benutzerdefinierte Felder",
         "decrease_quantity": "Menge verringern",
@@ -854,7 +850,6 @@
         "select_field": "Ein Feld auswählen",
         "select_value": "Wähle einen Wert",
         "serial_number": "Seriennummer",
-        "show_advanced_view_options": "Erweiterte Angzeigeoptionen anzeigen",
         "show_empty": "Leere anzeigen",
         "sold_at": "Verkauft am",
         "sold_details": "Verkaufsdetails",

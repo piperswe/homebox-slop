@@ -199,6 +199,20 @@
     openDialog(DialogID.UpdateTemplate);
   }
 
+  // "Edit" in the list of templates leads here. The address then stays the one of the page.
+  const router = useRouter();
+  watch(
+    [template, () => route.query.edit],
+    async ([loaded, edit]) => {
+      if (!loaded || edit === undefined) return;
+      const target = capture();
+      const { edit: _, ...query } = route.query;
+      await router.replace({ query, hash: route.hash });
+      if (target.current() && !readOnly.value && !activeDialog.value) openUpdate();
+    },
+    { immediate: true }
+  );
+
   function setFieldCalendarDay(field: EditableTemplateField, value: string | number | null) {
     const day = typeof value === "string" ? value : "";
     if (day === fieldCalendarDay(field.timeValue)) return;
@@ -427,7 +441,14 @@
         </div>
       </template>
       <template #actions>
-        <Button v-write-guard @click="openUpdate">
+        <Button
+          v-write-guard
+          @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'item', templateId: template.id } })"
+        >
+          <MdiPlus class="mr-1" />
+          {{ $t("components.location.create_item") }}
+        </Button>
+        <Button v-write-guard variant="outline" @click="openUpdate">
           <MdiPencil class="mr-1" />
           {{ $t("global.edit") }}
         </Button>

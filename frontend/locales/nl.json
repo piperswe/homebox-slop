@@ -433,9 +433,7 @@
         "template": {
             "apply_template": "Template toepassen",
             "card": {
-                "delete": "Template verwijderen",
-                "duplicate": "Template dupliceren",
-                "edit": "Template bewerken"
+                "delete": "Template verwijderen"
             },
             "confirm_delete": "Deze template verwijderen?",
             "create_modal": {
@@ -589,14 +587,12 @@
     },
     "items": {
         "add": "Toevoegen",
-        "advanced": "Geavanceerd",
         "archived": "Is gearchiveerd",
         "asc": "Oplopend",
         "asset_id": "Artikel ID",
         "associated_with_multiple": "Dit item-ID is gekoppeld aan meerdere items",
         "attachment": "Bijlage",
         "attachments": "Bijlagen",
-        "changes_persisted_immediately": "Gewijzigde bijlagen worden direct opgeslagen",
         "created_at": "Aangemaakt op",
         "custom_fields": "Aangepaste velden",
         "delete_attachment_confirm": "Weet u zeker dat u deze bijlage definitief wil verwijderen?",
@@ -669,7 +665,6 @@
         "select_field": "Selecteer een veld",
         "select_value": "Een waarde selecteren",
         "serial_number": "Serienummer",
-        "show_advanced_view_options": "Geavanceerde Opties Weergeven",
         "show_empty": "Toon lege",
         "sold_at": "Verkocht bij",
         "sold_details": "Verkochte details",

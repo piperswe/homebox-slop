@@ -8,6 +8,7 @@
   import type { DetailTab } from "~/composables/use-detail-tabs";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
+  import type { EntityPath as PathPart } from "~~/lib/api/types/data-contracts";
   import type { Details } from "~~/components/global/DetailsSection/types";
   import { attachmentFilename } from "~/lib/attachments/organization";
   import { groupAttachments } from "~/lib/attachments/groups";
@@ -19,13 +20,6 @@
   import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import { useDialog } from "@/components/ui/dialog-provider";
   import { Card } from "@/components/ui/card";
-  import {
-    Breadcrumb,
-    BreadcrumbItem,
-    BreadcrumbLink,
-    BreadcrumbList,
-    BreadcrumbSeparator,
-  } from "@/components/ui/breadcrumb";
   import { Button } from "@/components/ui/button";
   import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
   import { Badge } from "@/components/ui/badge";
@@ -44,7 +38,8 @@
   import ItemDocumentDialog from "~/components/Item/DocumentDialog.vue";
   import ItemVideoDialog from "~/components/Item/VideoDialog.vue";
   import LocationCard from "~/components/Location/Card.vue";
-  import TagChip from "~/components/Tag/Chip.vue";
+  import TagChipList from "~/components/Tag/ChipList.vue";
+  import EntityPath from "~/components/Entity/Path.vue";
   import { getContrastTextColor } from "~/lib/utils";
   import { getIconComponent } from "~/lib/icons";
   import { customFieldDetail } from "~/lib/custom-fields";
@@ -253,22 +248,39 @@
   const hasPhotos = computed(() => (location.value?.attachments ?? []).some(isGalleryPhoto));
   const hasNonPhotoAttachments = computed(() => groupAttachments(location.value?.attachments ?? []).length > 0);
 
-  // Details
+  const locationDetails = computed<Details>(() =>
+    (location.value?.fields ?? []).map(field => customFieldDetail(field, t))
+  );
+  const notesHeading = useId();
 
-  const locationDetails = computed<Details>(() => {
-    if (!location.value) {
-      return [];
-    }
-
-    return [
-      {
-        name: "items.notes",
-        type: "markdown",
-        text: location.value.notes,
-      },
-      ...(location.value.fields ?? []).map(field => customFieldDetail(field, t)),
-    ];
+  // Everything the location is in. Until that is known, or when it cannot be loaded, what it is directly in.
+  const path = shallowRef<{ id: string; parent?: string; parts: PathPart[] }>();
+  watch(
+    [() => location.value?.id, () => location.value?.parent?.id, () => location.value],
+    async ([id, parent]) => {
+      if (!id || !parent) return;
+      const target = pageContext.capture(id);
+      const result = await api.items.fullpath(id).catch(() => null);
+      if (!target.current() || location.value?.parent?.id !== parent || !result || result.error) return;
+      path.value = { id, parent, parts: result.data.slice(0, -1) };
+    },
+    { immediate: true }
+  );
+  const ancestors = computed(() => {
+    const current = location.value;
+    if (!current?.parent) return [];
+    if (path.value?.id === current.id && path.value.parent === current.parent.id) return path.value.parts;
+    const { id, name, entityType } = current.parent;
+    return [{ id, name, type: entityType?.isLocation === false ? "item" : "location" }];
   });
+
+  const CHILDREN_SHOWN = 12;
+  const childrenHeading = useId();
+  const childrenList = useId();
+  const allChildren = ref(false);
+  watch(locationId, () => (allChildren.value = false));
+  const children = computed(() => location.value?.children ?? []);
+  const shownChildren = computed(() => (allChildren.value ? children.value : children.value.slice(0, CHILDREN_SHOWN)));
 
   const {
     result: items,
@@ -303,7 +315,7 @@
 
   const detailTabs = computed(() => {
     const result: DetailTab[] = [{ id: "contents", label: "detail_tabs.contents" }];
-    if (locationDetails.value.length) result.push({ id: "details", label: "global.details" });
+    if (locationDetails.value.length) result.push({ id: "details", label: "items.custom_fields" });
     if (hasPhotos.value || hasNonPhotoAttachments.value) {
       result.push({ id: "attachments", label: "items.attachments" });
     }
@@ -340,19 +352,7 @@
           </div>
         </template>
         <template #eyebrow>
-          <Breadcrumb v-if="location?.parent">
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
-                  <NuxtLink :to="`/location/${location.parent.id}`">
-                    {{ location.parent.name }}
-                  </NuxtLink>
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem> {{ location.name }} </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <EntityPath :parts="ancestors" />
         </template>
         <Badge v-if="totalValue != null" variant="secondary">
           {{ $t(isItem ? "items.value_with_sub" : "locations.value_with_sub") }}:
@@ -369,9 +369,7 @@
               <DateTime :date="location?.createdAt" />
             </div>
           </div>
-          <div v-if="location.tags && location.tags.length > 0" class="mt-2 flex flex-wrap gap-1">
-            <TagChip v-for="tag in location.tags" :key="tag.id" :tag="tag" size="sm" />
-          </div>
+          <TagChipList v-if="location.tags?.length" :key="location.id" class="mt-2" :tags="location.tags" />
         </template>
         <template #actions>
           <LabelTemplatePrintButton :id="location.id" type="location" :name="location.name" />
@@ -422,6 +420,10 @@
       <Card v-if="location.description" class="p-3">
         <Markdown class="text-base" :source="location.description" />
       </Card>
+      <Card v-if="location.notes" class="mt-4 p-3" role="group" :aria-labelledby="notesHeading">
+        <h2 :id="notesHeading" class="mb-1 text-sm font-medium text-muted-foreground">{{ $t("items.notes") }}</h2>
+        <Markdown class="text-base" :source="location.notes" />
+      </Card>
 
       <TabsRoot
         :model-value="selectedTab"
@@ -438,6 +440,27 @@
         />
 
         <TabsContent value="contents" class="space-y-4">
+          <!-- What is under this location is a shorter list than its items, so it comes first. -->
+          <section v-if="children.length" :aria-labelledby="childrenHeading">
+            <BaseSectionHeader class="mb-5">
+              <span :id="childrenHeading">{{ $t("locations.child_locations") }}</span>
+            </BaseSectionHeader>
+            <div :id="childrenList" class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              <LocationCard v-for="child in shownChildren" :key="child.id" :location="child" />
+            </div>
+            <Button
+              v-if="children.length > CHILDREN_SHOWN"
+              variant="outline"
+              size="sm"
+              class="mt-2"
+              :aria-expanded="allChildren"
+              :aria-controls="childrenList"
+              @click="allChildren = !allChildren"
+            >
+              {{ allChildren ? $t("global.show_less") : $t("locations.show_all_children", { count: children.length }) }}
+            </Button>
+          </section>
+
           <!-- Items in this location -->
           <section v-if="items">
             <p v-if="showDirectValue" class="mb-2 text-sm text-muted-foreground">
@@ -454,21 +477,10 @@
           <p v-else-if="itemListFailed" class="rounded-lg border bg-card p-4">
             {{ $t("items.toast.failed_load_items") }}
           </p>
-
-          <!-- Child locations -->
-          <section v-if="location.children?.length">
-            <BaseSectionHeader class="mb-5">
-              {{ $t("locations.child_locations") }}
-            </BaseSectionHeader>
-            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <LocationCard v-for="child in location.children" :key="child.id" :location="child" />
-            </div>
-          </section>
         </TabsContent>
         <TabsContent v-if="locationDetails.length" value="details">
-          <!-- Details (notes, custom fields) -->
-          <BaseCard v-if="locationDetails.length > 0">
-            <template #title> {{ $t("global.details") }} </template>
+          <BaseCard>
+            <template #title> {{ $t("items.custom_fields") }} </template>
             <DetailsSection :details="locationDetails"> </DetailsSection>
           </BaseCard>
         </TabsContent>

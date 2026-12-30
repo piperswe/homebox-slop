@@ -264,9 +264,7 @@
         "template": {
             "apply_template": "Şablonekê bi kar bîne",
             "card": {
-                "delete": "Şablonê jê bibe",
-                "duplicate": "Şablonê kopî bike",
-                "edit": "Şablonê sererast bike"
+                "delete": "Şablonê jê bibe"
             },
             "confirm_delete": "Vê şablonê jê bibî?",
             "create_modal": {
@@ -417,13 +415,11 @@
     },
     "items": {
         "add": "Lê zêde bike",
-        "advanced": "Pêşketî",
         "archived": "Arşîvkirî",
         "asset_id": "ID-ya sermayeyê",
         "associated_with_multiple": "Ev ID-ya sermayeyê bi çend tiştan ve girêdayî ye",
         "attachment": "Pêvek",
         "attachments": "Pêvek",
-        "changes_persisted_immediately": "Guhertinên pêvekan dê tavilê werin tomar kirin",
         "created_at": "Di dema çêkirinê de",
         "custom_fields": "Qadên taybet",
         "delete_attachment_confirm": "Tu piştrastî dixwazî vê pêvekê jê bibî?",
@@ -491,7 +487,6 @@
         "select_field": "Qadekê hilbijêre",
         "select_value": "Nirxekê hilbijêre",
         "serial_number": "Hejmara serialê",
-        "show_advanced_view_options": "Vebijêrkên dîtina pêşketî nîşan bide",
         "show_empty": "Valayan nîşan bide",
         "sold_at": "Dîroka firotinê",
         "sold_details": "Hûrgiliyên firotinê",

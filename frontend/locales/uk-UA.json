@@ -324,9 +324,7 @@
         "template": {
             "apply_template": "Застосувати шаблон",
             "card": {
-                "delete": "Видалити шаблон",
-                "duplicate": "Дублювати шаблон",
-                "edit": "Редагувати шаблон"
+                "delete": "Видалити шаблон"
             },
             "confirm_delete": "Видалити шаблон?",
             "create_modal": {
@@ -479,13 +477,11 @@
     },
     "items": {
         "add": "Додати",
-        "advanced": "Розширено",
         "archived": "Архівовано",
         "asset_id": "ID активу",
         "associated_with_multiple": "Цей ID активу пов'язаний із кількома об'єктами",
         "attachment": "Вкладення",
         "attachments": "Вкладення",
-        "changes_persisted_immediately": "Зміни до вкладень будуть збережені одразу",
         "created_at": "Створено о",
         "custom_fields": "Власні поля",
         "delete_attachment_confirm": "Ви впевнені, що хочете видалити це вкладення?",
@@ -553,7 +549,6 @@
         "select_field": "Обрати поле",
         "select_value": "Обрати значення",
         "serial_number": "Серійний номер",
-        "show_advanced_view_options": "Показати розширені параметри",
         "show_empty": "Показати порожні",
         "sold_at": "Продано за",
         "sold_details": "Деталі продажу",

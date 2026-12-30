@@ -188,37 +188,34 @@
       :search-label="$t('locations.search')"
       :hide-empty-label="$t('locations.hide_empty')"
     >
-      <ButtonGroup>
+      <ButtonGroup class="w-full sm:w-auto">
         <Button
-          class="w-9 px-0 lg:w-auto lg:px-4"
+          class="h-auto min-h-9 grow whitespace-normal px-2 sm:grow-0 sm:px-4"
           variant="outline"
           data-pos="start"
-          :aria-label="$t('locations.expand_tree')"
           @click="openAll"
         >
-          <MdiUnfoldMore aria-hidden="true" />
-          <span class="hidden lg:inline">{{ $t("locations.expand_tree") }}</span>
+          <MdiUnfoldMore class="hidden sm:block" aria-hidden="true" />
+          <span>{{ $t("locations.expand_tree") }}</span>
         </Button>
         <Button
-          class="w-9 px-0 lg:w-auto lg:px-4"
+          class="h-auto min-h-9 grow whitespace-normal px-2 sm:grow-0 sm:px-4"
           variant="outline"
           data-pos="middle"
-          :aria-label="$t('locations.collapse_tree')"
           @click="closeAll"
         >
-          <MdiUnfoldLess aria-hidden="true" />
-          <span class="hidden lg:inline">{{ $t("locations.collapse_tree") }}</span>
+          <MdiUnfoldLess class="hidden sm:block" aria-hidden="true" />
+          <span>{{ $t("locations.collapse_tree") }}</span>
         </Button>
         <Button
-          class="w-9 px-0 lg:w-auto lg:px-4"
+          class="h-auto min-h-9 grow whitespace-normal px-2 sm:grow-0 sm:px-4"
           :variant="showItems ? 'default' : 'outline'"
           :aria-pressed="showItems"
           data-pos="end"
-          :aria-label="$t('locations.show_items')"
           @click="showItems = !showItems"
         >
-          <MdiPackageVariant aria-hidden="true" />
-          <span class="hidden lg:inline">{{ $t("locations.show_items") }}</span>
+          <MdiPackageVariant class="hidden sm:block" aria-hidden="true" />
+          <span>{{ $t("locations.show_items") }}</span>
         </Button>
       </ButtonGroup>
     </ListControls>
