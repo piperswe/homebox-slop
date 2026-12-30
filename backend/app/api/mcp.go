@@ -120,6 +120,7 @@ func (a *app) verifyMCPToken(ctx context.Context, rawToken string) (*mcp.AuthRes
 	return &mcp.AuthResult{
 		User:     &keyUsr,
 		IsAPIKey: true,
+		APIKeyID: keyID,
 	}, nil
 }
 

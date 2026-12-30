@@ -33,6 +33,7 @@ const (
 type AuthResult struct {
 	User            *repo.UserOut
 	IsAPIKey        bool
+	APIKeyID        uuid.UUID
 	FederatedCredID uuid.UUID
 }
 
@@ -575,6 +576,7 @@ func BuildHTTPHandler(opts ServerOptions) http.Handler {
 			ctx = repo.WithCableActor(ctx, authRes.User.ID, scope)
 		}
 		if authRes.IsAPIKey {
+			ctx = tools.WithAPIKeyID(ctx, authRes.APIKeyID)
 			ctx = services.SetAPIKeyAuth(ctx)
 		}
 		if authRes.FederatedCredID != uuid.Nil {

@@ -181,3 +181,20 @@ func TestCableCodemodePermissions(t *testing.T) {
 	}
 	assert.Equal(t, oauth.ScopeInventoryDelete, requiredOAuthScope(write.byName["cable_ports_delete"]))
 }
+
+func TestEnrichmentReadScope(t *testing.T) {
+	ctx := oauth.WithGrantScopes(t.Context(), []string{oauth.ScopeInventoryRead})
+	found := map[string]bool{}
+	for _, tool := range tools.AllTools(&tools.Env{}) {
+		switch tool.Name {
+		case "enrichment_start", "enrichment_question_answer", "enrichment_run_undo":
+			found[tool.Name] = true
+			require.Equal(t, oauth.ScopeInventoryWrite, requiredOAuthScope(tool))
+			result, err := toolHandler(nil, tool)(ctx, nil)
+			require.NoError(t, err)
+			require.True(t, result.IsError)
+			require.Contains(t, result.Content[0].(*sdkmcp.TextContent).Text, "insufficient_scope")
+		}
+	}
+	require.Len(t, found, 3)
+}
