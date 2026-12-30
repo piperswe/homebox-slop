@@ -151,6 +151,7 @@ func TestEnrichFiles_CopyAndDigest(t *testing.T) {
 					require.Len(t, rows, 1)
 					require.Equal(t, b.staged.Path, rows[0].Path)
 					require.Equal(t, "archive", rows[0].Basis)
+					require.Equal(t, "manual.md", rows[0].Filename, "the source name is dropped but its extension kept")
 				}
 				return nil
 			}))

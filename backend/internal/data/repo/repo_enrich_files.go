@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -210,6 +212,8 @@ func (w *EnrichWrite) AddFile(b EnrichBlob, f EnrichFile) (uuid.UUID, error) {
 	return id, b.staged.publish(w.ctx, w.tx)
 }
 
+var neutralExtension = regexp.MustCompile(`^\.[a-z0-9]{1,8}$`)
+
 // CopyFile shares a live local path without reading storage or copying bytes.
 func (w *EnrichWrite) CopyFile(sha256 string, f EnrichFile) (uuid.UUID, bool, error) {
 	if err := w.checkFiles(); err != nil {
@@ -230,6 +234,13 @@ func (w *EnrichWrite) CopyFile(sha256 string, f EnrichFile) (uuid.UUID, bool, er
 		}
 		f.Title, f.Version = category.Label, ""
 		create := w.tx.Attachment.Create().SetPath(a.Path).SetMimeType(a.MimeType).SetNillableSize(a.Size).SetSha256(sha256).SetTitleIsDefault(true)
+		// The source's own name may describe another item, so only its
+		// extension is kept: a download still opens as the right kind of file.
+		if a.Filename != nil {
+			if ext := strings.ToLower(path.Ext(*a.Filename)); neutralExtension.MatchString(ext) {
+				create.SetFilename(f.Category + ext)
+			}
+		}
 		id, err := w.insertAttachment(create, f)
 		return id, err == nil, err
 	}
