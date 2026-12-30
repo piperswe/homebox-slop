@@ -1,0 +1,22 @@
+frontend/pages/collection/index/settings.vue
+  s_a0cda5135fb091::t_d7a45aa19ebee1 51-52,75,189
+  s_a0cda5135fb091::t_0f47dba7a79248 297
+frontend/components/Form/TimeZone.vue
+  s_a0cda5135fb091::t_d7a45aa19ebee1 14-16,37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0240344404e03c1ba6f7fa7b6259e59c34844b5e",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

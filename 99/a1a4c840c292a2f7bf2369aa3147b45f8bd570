@@ -1,0 +1,75 @@
+frontend/locales/ca.json
+  s_a0cda5135fb091::t_7fb591a9274a68 678
+frontend/locales/zh-TW.json
+  s_a0cda5135fb091::t_7fb591a9274a68 696
+frontend/locales/hu.json
+  s_a0cda5135fb091::t_7fb591a9274a68 718
+frontend/locales/sl.json
+  s_a0cda5135fb091::t_7fb591a9274a68 391
+frontend/locales/de.json
+  s_a0cda5135fb091::t_7fb591a9274a68 1076
+frontend/locales/fi-FI.json
+  s_a0cda5135fb091::t_7fb591a9274a68 647
+frontend/locales/pt-PT.json
+  s_a0cda5135fb091::t_7fb591a9274a68 612
+docs/src/content/docs/en/quick-start/index.mdx
+  s_a0cda5135fb091::t_5c368e0d5fa825 29
+frontend/locales/nl.json
+  s_a0cda5135fb091::t_7fb591a9274a68 871
+frontend/locales/el-GR.json
+  s_a0cda5135fb091::t_7fb591a9274a68 749
+frontend/locales/tr.json
+  s_a0cda5135fb091::t_7fb591a9274a68 753
+frontend/components/Profile/Passkeys.vue
+  s_a0cda5135fb091::t_5c368e0d5fa825 80
+frontend/locales/ar-AA.json
+  s_a0cda5135fb091::t_7fb591a9274a68 681
+frontend/locales/ru.json
+  s_a0cda5135fb091::t_7fb591a9274a68 766
+frontend/locales/es.json
+  s_a0cda5135fb091::t_7fb591a9274a68 801
+frontend/locales/bg-BG.json
+  s_a0cda5135fb091::t_7fb591a9274a68 762
+frontend/locales/kmr.json
+  s_a0cda5135fb091::t_7fb591a9274a68 681
+frontend/locales/it.json
+  s_a0cda5135fb091::t_7fb591a9274a68 806
+frontend/locales/pl.json
+  s_a0cda5135fb091::t_7fb591a9274a68 1185
+frontend/lib/time-zones.test.ts
+  s_a0cda5135fb091::t_7fb591a9274a68 29-36
+frontend/locales/uk-UA.json
+  s_a0cda5135fb091::t_7fb591a9274a68 750
+frontend/locales/pt-BR.json
+  s_a0cda5135fb091::t_7fb591a9274a68 711
+frontend/locales/zh-HK.json
+  s_a0cda5135fb091::t_7fb591a9274a68 87
+frontend/locales/ro-RO.json
+  s_a0cda5135fb091::t_7fb591a9274a68 390
+frontend/locales/ko-KR.json
+  s_a0cda5135fb091::t_7fb591a9274a68 717
+frontend/locales/sv.json
+  s_a0cda5135fb091::t_7fb591a9274a68 746
+frontend/lib/time-zones.ts
+  s_a0cda5135fb091::t_7fb591a9274a68 44-45,59-60
+frontend/locales/id-ID.json
+  s_a0cda5135fb091::t_7fb591a9274a68 406
+frontend/components/Profile/WorkloadIdentity.vue
+  s_a0cda5135fb091::t_7fb591a9274a68 87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "99a1a4c840c292a2f7bf2369aa3147b45f8bd570",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}

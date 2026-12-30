@@ -1,0 +1,33 @@
+frontend/pages/diagnostics.vue
+  s_a0cda5135fb091::t_2aeb09690fb6de 83
+frontend/components/App/ThemePicker.vue
+  s_a0cda5135fb091::t_1e946efb6fb40c 78-107,112-114
+  s_a0cda5135fb091::t_2aeb09690fb6de 5,9,20-32,38-41,43-46,77,115-120
+frontend/components/Profile/WorkloadIdentity.vue
+  s_a0cda5135fb091::t_2aeb09690fb6de 352
+  s_a0cda5135fb091::t_6fc03321c1a847 353
+frontend/components/Profile/ProductLookupSettings.vue
+  s_a0cda5135fb091::t_1e946efb6fb40c 23-26
+  s_a0cda5135fb091::t_2aeb09690fb6de 17-19,22,29-33,91
+frontend/pages/profile.vue
+  s_a0cda5135fb091::t_2aeb09690fb6de 3,14-17,60-69,420,538,613,616,642,709,718,753-754,762,767
+  s_a0cda5135fb091::t_1e946efb6fb40c 539-550,552-573,575,577-579,581,584-612,614-615,617-626,628-641,643-653,656-691,693-707,710-717,719-752,755-761,763-766,768-773,775-782
+frontend/components/Item/BarcodeModal.vue
+  s_a0cda5135fb091::t_2aeb09690fb6de 52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f8a0fdb8efc46bec55dd2f69b100c96343e9774",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
