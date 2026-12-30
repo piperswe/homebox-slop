@@ -276,13 +276,16 @@ describe.each([
 describe.each([
   ["tags", () => useTagStore()],
   ["entity types", () => useEntityTypeStore()],
-] as const)("refreshing %s", (_, useStore) => {
+  ["parent locations", () => useLocationStore(), "refreshParents"],
+  ["all locations", () => useLocationStore(), "refreshChildren"],
+  ["the location tree", () => useLocationStore(), "refreshTree"],
+] as const)("refreshing %s", (_, useStore, action: string = "refresh") => {
   test.each([true, false])("waits until the collection is known (%s)", async known => {
     setActivePinia(createPinia());
     pending.length = 0;
     const wait = Promise.withResolvers<boolean>();
     collection.pending = wait.promise;
-    const refresh = useStore().refresh();
+    const refresh = (useStore() as unknown as Record<string, () => Promise<unknown>>)[action]!();
     await Promise.resolve();
     expect(pending).toHaveLength(0);
     collection.pending = null;

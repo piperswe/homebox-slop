@@ -1,5 +1,5 @@
 import { randomUUID as uuid } from "node:crypto";
-import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { expect, test, type APIRequestContext, type Page, type Route } from "../playwright";
 import { signIn } from "./account";
 import { choose, fillLength } from "./form-controls";
 
@@ -172,7 +172,16 @@ test("the finder has a tab, and an old link of a port opens it", async ({ page, 
   // The port stays chosen when the list has written its filters into the address.
   await expect(page).toHaveURL(/filters=/);
   await expect(page.getByRole("combobox", { name: "Source port" })).toHaveText(/^Rear port/);
+  // Once the list was opened, the link does not bring the finder back.
+  await page.getByRole("tab", { name: "Cables", exact: true }).click();
+  await expect(page).not.toHaveURL(/sourcePort|tab=/);
+  await page.reload();
+  await expect(results(page)).toHaveCount(1);
+  await expect(page.getByRole("tab", { name: "Cables", exact: true })).toHaveAttribute("aria-selected", "true");
 });
+
+/** An answer that broke off halfway. */
+const cutOff = { status: 200, contentType: "application/json", body: '{"connectors":[' };
 
 /** Holds the answers to a request until they are let go. */
 async function hold(page: Page, url: string, matches: (body: string) => boolean = () => true) {
@@ -211,6 +220,48 @@ test("a filter that was not applied stays out of a search from beside the list",
     ["length", "usb.c"],
   ]);
   await expect(connector).toHaveText(/HDMI/);
+});
+
+test("a saved search keeps its filters when the order changes before it is answered", async ({ page, request }) => {
+  const { spool } = await library(page, request);
+  await spool("Blue wire");
+  await spool("Red wire");
+  await page.goto("/cables");
+  await choose(page.getByRole("combobox", { name: "Inventory" }), { label: "Wire stock" });
+  await expect(results(page)).toHaveCount(2);
+  await page.getByRole("searchbox", { name: "Name, model or description" }).fill("Red");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/%22text%22:%22Red%22/);
+  const slow = await hold(page, "**/cables/search", body => body.includes('"sort":"name"'));
+  await page.reload();
+  await slow.asked;
+  await choose(page.getByRole("combobox", { name: "Sort by" }), "length");
+  await expect(page).toHaveURL(/%22sort%22:%22length%22/);
+  await expect(results(page)).toHaveText([/Red wire/]);
+  await expect(page.getByRole("combobox", { name: "Inventory" })).toHaveText("Wire stock");
+  slow.release();
+});
+
+test("another collection starts without the filters and ports of the last one", async ({ page, request }) => {
+  const { cable, account } = await library(page, request);
+  await cable("Desk cable");
+  const { id } = await account.call<{ id: string }>("post", "/groups", { name: "Second collection" });
+  const headers = { "X-Tenant": id };
+  const second = await (await page.request.get("/api/v1/groups", { headers })).json();
+  const on = await page.request.put("/api/v1/groups", { headers, data: { ...second, cablesEnabled: true } });
+  expect(on.ok()).toBe(true);
+  await page.goto(`/cables?sourcePort=${uuid()}&sourceDevice=${uuid()}&filters={"text":"Desk"}`);
+  await expect(page.getByRole("checkbox", { name: "Use a saved source port" })).toBeChecked();
+  await expect(page).toHaveURL(/filters=.*Desk/);
+  await page.getByRole("combobox", { name: "Select collection" }).click();
+  const reloaded = page.waitForEvent("load");
+  await page.getByRole("option", { name: "Second collection" }).click();
+  await reloaded;
+  await expect(page.getByRole("combobox", { name: "Select collection" })).toContainText("Second collection");
+  await expect(page).toHaveURL(/filters=/);
+  await expect(page).not.toHaveURL(/Desk|sourcePort|sourceDevice/);
+  await page.getByRole("tab", { name: "Compatibility finder" }).click();
+  await expect(page.getByRole("checkbox", { name: "Use a saved source port" })).not.toBeChecked();
 });
 
 test("the list that arrives late leaves the answer of the finder", async ({ page, request }) => {
@@ -555,7 +606,7 @@ test("a new connector reaches the collection only with the save", async ({ page,
     },
     { times: 1 }
   );
-  await page.route("**/cable-definitions?**", route => route.abort(), { times: 1 });
+  await page.route("**/cable-definitions?**", route => route.fulfill(cutOff), { times: 1 });
   const sent: string[] = [];
   page.on("request", r => r.url().includes("/detail-edit") && r.method() === "PUT" && sent.push(r.url()));
   await save.click();
@@ -575,32 +626,36 @@ test("a new connector reaches the collection only with the save", async ({ page,
   expect((profile.endpoints as { connector: string }[])[0]!.connector).toMatch(/^custom\./);
 });
 
-test("a connector whose answer was lost is found again, and the item is saved", async ({ page, request }) => {
-  const { cable, account, stored } = await library(page, request);
-  const { id } = await cable("Camera cable");
-  await page.goto(`/item/${id}/edit`);
-  const editor = page.getByRole("region", { name: "Cable profile" });
-  await editor.getByText("Connector not in the list?").click();
-  await editor.getByLabel("Custom connector name").fill("Camera dock");
-  await editor.getByRole("button", { name: "Add connector" }).click();
-  await choose(editor.getByRole("group", { name: "Endpoint A" }).getByRole("combobox", { name: "Connector" }), {
-    label: "Camera dock",
+for (const [answer, lose] of [
+  ["was lost", (route: Route) => route.abort()],
+  ["broke off", (route: Route) => route.fulfill(cutOff)],
+] as const)
+  test(`a connector whose answer ${answer} is found again, and the item is saved`, async ({ page, request }) => {
+    const { cable, account, stored } = await library(page, request);
+    const { id } = await cable("Camera cable");
+    await page.goto(`/item/${id}/edit`);
+    const editor = page.getByRole("region", { name: "Cable profile" });
+    await editor.getByText("Connector not in the list?").click();
+    await editor.getByLabel("Custom connector name").fill("Camera dock");
+    await editor.getByRole("button", { name: "Add connector" }).click();
+    await choose(editor.getByRole("group", { name: "Endpoint A" }).getByRole("combobox", { name: "Connector" }), {
+      label: "Camera dock",
+    });
+    await page.route(
+      "**/api/v1/cable-definitions",
+      async route => {
+        await route.fetch();
+        await lose(route);
+      },
+      { times: 1 }
+    );
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/item/${id}(\\?|$)`));
+    const { connectors } = await account.call<{ connectors: { key: string; label: string }[] }>(
+      "get",
+      "/cable-definitions"
+    );
+    const added = connectors.filter(connector => connector.label === "Camera dock");
+    expect(added).toHaveLength(1);
+    expect(((await stored(id)).profile.endpoints as { connector: string }[])[0]!.connector).toBe(added[0]!.key);
   });
-  await page.route(
-    "**/api/v1/cable-definitions",
-    async route => {
-      await route.fetch();
-      await route.abort();
-    },
-    { times: 1 }
-  );
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page).toHaveURL(new RegExp(`/item/${id}(\\?|$)`));
-  const { connectors } = await account.call<{ connectors: { key: string; label: string }[] }>(
-    "get",
-    "/cable-definitions"
-  );
-  const added = connectors.filter(connector => connector.label === "Camera dock");
-  expect(added).toHaveLength(1);
-  expect(((await stored(id)).profile.endpoints as { connector: string }[])[0]!.connector).toBe(added[0]!.key);
-});

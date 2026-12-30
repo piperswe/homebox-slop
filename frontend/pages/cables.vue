@@ -42,6 +42,7 @@
   import { toggled } from "~/lib/form-select";
   import CableObservations from "~/components/Item/CableObservations.vue";
   import CableFinder from "~/components/Item/CableFinder.vue";
+  import { onBeforeCollectionSwitch } from "~/composables/use-collections";
   const { t } = useI18n();
   usePageTitle(() => t("cables.settings.title"));
   const { optionLabel, propertyLabel, connectorLabel, length, remaining } = useCableDisplay();
@@ -79,7 +80,15 @@
   }
   // An address written while a tab opens would undo that.
   let opening: Promise<unknown> | undefined;
-  const openTab = (tab: string | number) => void (opening = selectTab(tab));
+  function openTab(tab: string | number) {
+    // The port of a link is for the finder, and would open it again.
+    opening = tab === "cables" && withoutPorts() ? router.push({ query: withoutPorts() }) : selectTab(tab);
+  }
+  /** The address without the ports of a link, if it has any. */
+  function withoutPorts() {
+    const { tab, sourcePort, sourceDevice, destinationPort, destinationDevice, ...rest } = route.query;
+    return sourcePort || destinationPort ? rest : undefined;
+  }
   const scanning = ref(false);
   const scanPanel = useId();
   const filtersOpen = ref(false);
@@ -250,7 +259,9 @@
         return;
       }
     }
-    if (!body) reset();
+    reset();
+    // The form has the filters at once, because a search from beside the list starts from it.
+    if (body) query.value = copyQuery(body);
     await search(0, body);
   }
   // Back and Forward bring other filters than the ones on screen.
@@ -262,6 +273,14 @@
       void searchAddress();
     }
   );
+  // Filters, places and ports belong to one collection. The page is loaded anew with this address after a switch.
+  onBeforeCollectionSwitch(async () => {
+    controller?.abort();
+    known = undefined;
+    const { filters: _, ...rest } = withoutPorts() ?? route.query;
+    await router.replace({ query: rest });
+    return true;
+  });
   const nuxt = useNuxtApp();
   const blocked = ref<"off" | "denied" | "failed" | null>(null);
 

@@ -3,6 +3,7 @@ import type { ItemsApi } from "~~/lib/api/classes/items";
 import type { EntitySummary, TreeItem } from "~~/lib/api/types/data-contracts";
 import { collectionPending } from "~/composables/use-collections";
 import { createScopedLatestGuard } from "~~/lib/latest";
+import { noAnswer } from "~~/lib/requests";
 
 // a pull-to-refresh and the reload after an edit can overlap
 const parentsRequest = createScopedLatestGuard();
@@ -78,7 +79,10 @@ export const useLocationStore = defineStore("locations", {
       ]);
       if (responses.some(response => response?.error)) throw new Error("Location refresh failed");
     },
+    // Like a first load, a refresh waits until the collection is known.
     async refreshParents(): ReturnType<ItemsApi["getLocations"]> {
+      const known = collectionPending();
+      if (known && !(await known)) return noAnswer([]);
       this.requested.parents = true;
       const isLatest = parentsRequest(this);
       const generation = this.generation;
@@ -93,6 +97,8 @@ export const useLocationStore = defineStore("locations", {
       }
     },
     async refreshChildren(): ReturnType<ItemsApi["getLocations"]> {
+      const known = collectionPending();
+      if (known && !(await known)) return noAnswer([]);
       this.requested.children = true;
       const isLatest = childrenRequest(this);
       const generation = this.generation;
@@ -117,6 +123,8 @@ export const useLocationStore = defineStore("locations", {
       return activeTree.get(this) ?? this.refreshTree();
     },
     async refreshTree(): ReturnType<ItemsApi["getTree"]> {
+      const known = collectionPending();
+      if (known && !(await known)) return noAnswer([]);
       this.requested.tree = true;
       const isLatest = treeRequest(this);
       const generation = this.generation;

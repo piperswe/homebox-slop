@@ -687,7 +687,7 @@
       try {
         // The list is not here yet, or older than this location.
         await locationsStore.ensureLocationsFetched();
-        if (!listed()) await locationsStore.refreshChildren();
+        if (!listed() && draft === draftGeneration) await locationsStore.refreshChildren();
       } catch (error) {
         console.error("Locations fetch error:", error);
       } finally {
@@ -749,11 +749,15 @@
     });
   }
 
+  /** Chosen from now on, so that another item type does not bring its own template meanwhile. */
+  function intendTemplate(id: string) {
+    templateIntent = { id, explicit: true, once: true };
+    templateUserSelected.value = true;
+  }
+
   /** Starts with the template the dialog was opened for. */
   async function applyGivenTemplate(id: string, before: FormText) {
-    templateIntent = { id, explicit: true, once: true };
-    // Chosen from now on, so that another item type does not bring its own template meanwhile.
-    templateUserSelected.value = true;
+    intendTemplate(id);
     await loadTemplate(id, data => {
       if (!data) {
         resetTemplateSelection();
@@ -1011,6 +1015,8 @@
       form.location = null;
       locationMissing.value = false;
       void applyPageTag();
+      // From the start, so that leaving for a barcode and coming back keeps it.
+      if (params.baseType === "item" && params.templateId) intendTemplate(params.templateId);
     }
     // On a phone the keyboard would cover most of the form.
     focused.value = window.matchMedia("(min-width: 768px)").matches;

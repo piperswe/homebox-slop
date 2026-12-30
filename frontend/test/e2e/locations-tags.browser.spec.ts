@@ -293,7 +293,8 @@ test("many tags take two rows until all are asked for", async ({ page, request }
   const account = await signIn(page, request);
   const house = await account.location("House");
   const tags: string[] = [];
-  for (let n = 1; n <= 24; n++) tags.push(await account.tag(`Measuring and calibration ${n}`));
+  // Names of one width, so that the order of the tags does not count.
+  for (let n = 10; n < 34; n++) tags.push(await account.tag(`Measure ${n}`));
   const many = await account.item("Calliper", house, tags);
   const few = await account.item("Ruler", house, tags.slice(0, 2));
   await change(account, house, { tagIds: tags });

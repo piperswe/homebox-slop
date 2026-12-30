@@ -150,3 +150,25 @@ test("a chosen template that comes late is kept when the item type changes meanw
   await expect(form(page).getByLabel(/^Reading name/)).toHaveValue("Cordless drill");
   await expect(form(page).getByRole("combobox", { name: "Item type" })).toHaveText(/Reading/);
 });
+
+test("a chosen template survives entering a barcode before anything was loaded", async ({ page, request }) => {
+  const account = await signIn(page, request);
+  await template(account, "Power tool", { defaultName: "Cordless drill", defaultQuantity: 3 });
+  const release = Promise.withResolvers<void>();
+  await page.route("**/api/v1/entity-types*", async route => {
+    await release.promise;
+    await route.continue();
+  });
+  await page.goto("/templates");
+  await card(page, "Power tool").getByRole("button", { name: "Add item" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
+  const lookup = page.getByRole("dialog", { name: "Import product" });
+  await lookup.getByLabel("Product's barcode").fill("4006381333931");
+  await lookup.getByRole("button", { name: "Use barcode only" }).click();
+  release.resolve();
+  await expect(form(page).getByText("Using template: Power tool")).toBeVisible();
+  await expect(form(page).getByLabel(/^Item name/)).toHaveValue("Cordless drill");
+  await expect(form(page).getByLabel("Item quantity")).toHaveValue("3");
+  expect(await remembered(page)).toBeNull();
+});

@@ -93,6 +93,11 @@
   // Only owners can add to the list of connectors.
   const { tenant } = useGarageContext();
   const role = useCollectionRole(() => (props.embedded ? tenant.value : undefined));
+  /** The list in an answer, if it has this connector. */
+  function listing(answer: { error: boolean; data: CablesCatalog } | null, key: string) {
+    const connectors = !answer || answer.error ? undefined : answer.data?.connectors;
+    return Array.isArray(connectors) && connectors.some(c => c.key === key) ? answer!.data : undefined;
+  }
   /**
    * Adds the new connectors to the collection, because a profile can only name
    * connectors that exist. Trying again repeats the same request, so nothing is
@@ -117,13 +122,13 @@
         })
         .catch(() => null);
       if (!current()) return { ok: false, names };
-      let list = result && !result.error ? result.data : undefined;
+      let list = listing(result, connector.key);
       if (!list) {
-        const unclear = !result || result.networkError || result.status === 0 || result.status >= 500;
+        // An answer that says yes but broke off halfway is no clear answer either.
+        const unclear = !result?.error || result.networkError || result.status === 0 || result.status >= 500;
         if (unclear) {
-          const known = await api.items.cableCatalog().catch(() => null);
+          list = listing(await api.items.cableCatalog().catch(() => null), connector.key);
           if (!current()) return { ok: false, names };
-          if (known && !known.error && known.data.connectors.some(c => c.key === connector.key)) list = known.data;
         }
         const problem = unclear
           ? "connector_unclear"
