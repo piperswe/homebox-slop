@@ -236,17 +236,16 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		if err := r.check(ctx); err != nil {
 			return nil, err
 		}
+		var settle Settle
 		if i > 0 || reserved == nil {
-			if reserved, err = r.reserve(ctx, req); err != nil {
+			if reserved, settle, err = r.reserve(ctx, req); err != nil {
+				if settle != nil {
+					settle(context.WithoutCancel(ctx), 0, true)
+				}
 				return nil, err
 			}
 		}
-		send := func(c context.Context) wireResult { return r.send(c, req, key, reserved, i > 0) }
-		if req.sdk {
-			result = sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, send)
-		} else {
-			result = send(ctx)
-		}
+		result = r.dispatch(ctx, req, key, reserved, i > 0, relay, settle)
 		if result.err == nil {
 			if err := r.check(ctx); err != nil {
 				return nil, err
@@ -277,21 +276,58 @@ func (result wireResult) retryable() bool {
 	return errors.Is(result.err, ErrProvider) && result.status >= 500 && result.status <= 599 && !embed.IsRateLimited(result.err)
 }
 
+// dispatch joins a metered SDK send even if the SDK returns early on
+// cancellation. If setup failed, closing the gate prevents a late send.
+func (r route) dispatch(ctx context.Context, req outbound, key string, res *Reservation, retry bool, relay time.Duration, settle Settle) wireResult {
+	send := func(c context.Context) wireResult { return r.send(c, req, key, res, retry) }
+	if settle != nil {
+		*req.paid = bill{known: true} // no charge unless perform runs
+		defer func() { settle(context.WithoutCancel(ctx), req.paid.cost, req.paid.known) }()
+	}
+	if !req.sdk {
+		return send(ctx)
+	}
+	if settle == nil {
+		return sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, send)
+	}
+	var gate sync.Once
+	defer gate.Do(func() {})
+	return sdkRequest(ctx, req.operation, r.profile.Model, req.payload, relay, func(c context.Context) wireResult {
+		result := wireResult{err: errProtocol}
+		gate.Do(func() { result = send(c) })
+		return result
+	})
+}
+
 // reserve admits one attempt. Retries reserve again.
-func (r route) reserve(ctx context.Context, req outbound) (*Reservation, error) {
+func (r route) reserve(ctx context.Context, req outbound) (*Reservation, Settle, error) {
 	a := r.allowance()
 	// A per-request price is required for hard caps on images and other
 	// inputs for which an upper token bound cannot be established.
 	if r.profile.Operation == opEmbed || r.profile.Operation == opRerank {
 		a.MaxInput = int64(len(req.payload))*2 + 4096
 	}
+	var settle Settle
 	if req.converse {
-		var err error
-		if a.boundedTurn, err = r.bound(ctx, &a, req); err != nil {
-			return nil, err
+		bounded, boundErr := r.bound(ctx, &a, req)
+		a.boundedTurn = bounded
+		if m, ok := ctx.Value(meterKey{}).(Meter); ok {
+			var maximum int64
+			if bounded {
+				maximum, _ = a.Price.cost(a.MaxInput, a.MaxOutput)
+			}
+			var err error
+			settle, err = m.Begin(ctx, maximum, bounded)
+			if err != nil {
+				return nil, nil, err
+			}
+		}
+		if boundErr != nil {
+			return nil, settle, boundErr
 		}
 	}
-	return r.runtime.Reserve(ctx, a, 1)
+	res, err := r.runtime.Reserve(ctx, a, 1)
+	return res, settle, err
 }
 
 // bound turns a tool turn into a priced reservation. A token is at least one
@@ -305,7 +341,7 @@ func (r route) bound(ctx context.Context, a *Allowance, req outbound) (bool, err
 	capped := r.monthly > 0 || underCeiling(ctx)
 	if _, priced := a.Price.cost(a.MaxInput, a.MaxOutput); !priced {
 		if capped {
-			return false, fmt.Errorf("%w: the connection has no price for model %q", ErrBudget, r.profile.Model)
+			return false, fmt.Errorf("%w: the connection has no price for model %q", missingPrice, r.profile.Model)
 		}
 		return false, nil
 	}
@@ -317,7 +353,7 @@ func (r route) bound(ctx context.Context, a *Allowance, req outbound) (bool, err
 		return true, nil
 	}
 	if capped {
-		return false, fmt.Errorf("%w: photos need imageTokens or a fixed request price for model %q in the connection", ErrBudget, r.profile.Model)
+		return false, fmt.Errorf("%w: photos need imageTokens or a fixed request price for model %q in the connection", missingImageBound, r.profile.Model)
 	}
 	// No ceiling to protect: the real cost is recorded at settlement.
 	return false, nil
@@ -355,7 +391,13 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		result = perform(client, request.WithContext(sendCtx), req.limit)
 		cancelSend()
 		m := measure(result.body, contracts[r.target.Provider].cost)
+		if result.err != nil {
+			result.body = nil // retain only accounting and safe diagnostics on failure
+		}
 		paid := r.bill(ctx, m, req.payload, result.err != nil)
+		if req.paid != nil {
+			*req.paid = paid
+		}
 		if r.meter != nil {
 			r.meter.record(paid, m, r.profile.Model)
 			r.meter.outcome(result)
@@ -367,9 +409,6 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		}
 		if res.overrun(paid) {
 			return ErrUsage
-		}
-		if req.paid != nil {
-			*req.paid = paid
 		}
 		return result.err
 	})
@@ -400,7 +439,7 @@ func perform(client *http.Client, request *http.Request, limit int64) wireResult
 		case http.StatusTooManyRequests:
 			cause = ErrCapacity
 		}
-		return wireResult{status: resp.StatusCode, err: embed.ManagedFailure(resp, raw, cause), detail: diagnose(resp.StatusCode, raw)}
+		return wireResult{status: resp.StatusCode, body: raw, err: embed.ManagedFailure(resp, raw, cause), detail: diagnose(resp.StatusCode, raw)}
 	}
 	if !json.Valid(raw) {
 		return wireResult{err: errProtocol}
@@ -580,8 +619,8 @@ type bill struct {
 
 // bill prefers what the provider charged to the owner's price, and that to
 // the price in the provider's catalog. The owner's price replaces the
-// catalog's entirely, also when it cannot price this request. A failed
-// request has no reply to measure, so the catalog cannot price it.
+// catalog's entirely, also when it cannot price this request. Failed replies
+// need usage before we can infer a charge from the catalog.
 func (r route) bill(ctx context.Context, m measured, payload []byte, failed bool) bill {
 	if m.hasCost {
 		return bill{m.cost, true, costProvider}
@@ -590,10 +629,16 @@ func (r route) bill(ctx context.Context, m measured, payload []byte, failed bool
 		cost, ok := price.cost(m.input, m.output)
 		return bill{cost, ok, costManual}
 	}
-	if failed || r.profile.Model == "" || !contracts[r.target.Provider].cost {
+	if failed && m.input < 0 && m.output < 0 && m.total < 0 && m.units < 0 {
 		return bill{}
 	}
-	if listed, ok := r.discovered(ctx, m.model); ok {
+	if r.profile.Model == "" || !contracts[r.target.Provider].cost {
+		return bill{}
+	}
+	// Usage may already have arrived when the caller cancels.
+	lookup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if listed, ok := r.discovered(lookup, m.model); ok {
 		if cost, ok := estimate(r.profile.Operation, listed, m, pictured(payload)); ok {
 			return bill{cost, true, costDiscovered}
 		}
