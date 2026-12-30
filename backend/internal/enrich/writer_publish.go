@@ -231,17 +231,15 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		}
 		// An owner may have removed a trusted site or lowered a limit since
 		// the files were researched. Both plans would agree under the old policy.
-		changed := s.inputChanged(res)
-		reason, err := outdated(rc, tx, d.Stage, changed && retried(run, d.Stage))
+		// A changed item is not evaluated again here: the run's product
+		// identity was settled from the old fields, and a second evaluation
+		// would research or reuse cached files for that old product.
+		reason, err := outdated(rc, tx, d.Stage, s.inputChanged(res))
 		if err != nil {
 			return err
 		}
 		if reason != "" {
 			return s.finish(run, retry(reason))
-		}
-		if changed {
-			queued = true
-			return s.queueInputRetry()
 		}
 		if !rc.DryRun && plan.State != StateRetry {
 			if err := saveDigests(tx, digests); err != nil {
@@ -379,7 +377,7 @@ func (s *stageWrite) presentation(o spec.FileOutcome, day string) (string, repo.
 // download policy differs from the one the attempt researched under, or the
 // item changed again after its one retry. Replanning attachments cannot
 // refresh the identity the files were researched for.
-func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChangedAgain bool) (string, error) {
+func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChanged bool) (string, error) {
 	if rc.filePolicy != "" {
 		settings, err := tx.Settings()
 		if err != nil {
@@ -389,7 +387,7 @@ func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChangedAgai
 			return "The download settings changed while files were researched", nil
 		}
 	}
-	if itemChangedAgain {
+	if itemChanged {
 		return "The item changed while its files were researched", nil
 	}
 	return "", nil
