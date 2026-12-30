@@ -2,13 +2,13 @@
 title: Collection AI settings
 ---
 
-Collection owners can open **Collection → Tools** and choose **Open AI settings** on the **AI** card to inspect the deployment defaults. This includes tag suggestions, both Garage tasks and the search features supported by the current [search driver](/en/quick-start/configure/search/). Opening the page does not contact a model provider. Existing deployments keep using their current settings until an owner explicitly publishes a revision.
+Collection owners can open **Collection → Tools** and choose **Open AI settings** on the **AI** card to inspect deployment defaults and configure item enrichment, tag suggestions, both Garage tasks and the search features supported by the current [search driver](/en/quick-start/configure/search/). Opening the page does not contact a model provider. Existing deployments keep using their current settings until an owner explicitly publishes a revision.
 
 **Save draft**, **Review changes** and **Roll back** stay at the bottom of the window on every tab, next to a line that says whether the draft is unsaved, saved but not published, or the same as what is published. Saving a draft changes nothing for members. If a setting is rejected, Homebox names it, opens its tab and marks the field. Leaving the page, switching or creating a collection, or reloading the saved settings with unsaved changes asks for confirmation first.
 
 ## Connect a provider
 
-You can use tag suggestions and Garage capture with the default database search driver. No policy file, encryption key or extra volume is required. Each collection has its own connections.
+You can use tag suggestions and Garage capture with the default database search driver. Each collection has its own connections.
 
 1. Open **Connections** and choose **OpenRouter** for Decisions tag suggestions, **Workers AI** for Cloudflare, or **OpenAI or compatible server** for a custom API. Choose **Add connection**.
 2. Enter a name. For Workers AI, enter the 32-character account ID. For a compatible server, enter the API base URL including any version prefix, for example `https://api.openai.com/v1`. Leave out the final operation, trailing slash, credentials and query parameters.
@@ -40,7 +40,7 @@ Choose **Local server** and enter an address reachable from Homebox, for example
    What an image or region model can do is decided by its test, not by its name. An image profile passes only when the image, the text and both halves of a joint input each change the result. You can enter any model ID. A model that the provider documents for one purpose, such as a reranker, is offered for that purpose only.
 
    Workers AI serves some models only at the model's own endpoint, not at its OpenAI-compatible one. EmbeddingGemma 2 text embeddings are an example. For such a model choose **The model’s own endpoint** under **Request format**. That format has no query or document task.
-4. Under **Assignments**, turn on each desired feature and choose its default profile. Profiles that have not passed a test are offered only when **Also offer profiles that have not passed a test** is ticked. Only Garage accepts user-selectable alternatives. Grant the minimum fields needed. Text search and reranking require search queries and at least one document field. Tag decisions require the name and tag paths. Invoice capture requires documents and photos. Odometer capture requires photos. Image, crop and cross-modal capabilities have separate tests.
+4. Under **Assignments**, turn on each desired feature and choose its default profile. Profiles that have not passed a test are offered only when **Also offer profiles that have not passed a test** is ticked. Garage accepts user-selectable alternatives. Enrichment uses an owner-selected retry profile. Grant the minimum fields needed. Text search and reranking require search queries and at least one document field. Tag decisions require the name and tag paths. Invoice capture requires documents and photos. Odometer capture requires photos. Image, crop and cross-modal capabilities have separate tests.
 5. Save the draft and choose **Review changes**. The review lists what changes since the published revision, everything that blocks publication, each with a button that opens the place to fix it, and what each provider receives. Approve each changed flow and confirm any permanent clearing, then choose **Publish**. A concurrent edit invalidates the review. Reload the saved settings and review the changes again.
 
 Members can request **Suggest tags** in the create and edit forms. If the owner enables **Review selected tags**, members can also review existing selections. Each proposed addition or removal changes only the open draft. Saving the item is a separate action. Tag review sends only selected candidate paths. The model cannot create tags or change other fields. Garage users must preview the source and recipient and confirm the extracted draft separately. A changed recipient requires a new preview.
@@ -49,9 +49,16 @@ Members can request **Suggest tags** in the create and edit forms. If the owner 
 
 Choose Chat Completions or Responses and set the connection timeout to at least 120 seconds. The default is 25 seconds and the maximum is 300. The enrichment test asks the model to call a tool and then answer using its result. It uses synthetic data. Homebox refuses a test or comparison whose worst-case time, including ten seconds of overhead, exceeds 600 seconds. At 120 seconds per turn you can compare two enrichment profiles at a time.
 
-Under **Assignments**, set **Enrichment default** and grant the item name plus any other fields needed. Each of the nine stages can use this default, use a separate profile or stay off. A stage can only receive fields allowed by both its own requirements and its assignment. Changing which stages use the default requires approval again. **Retry with** selects one optional retry profile. To share photos, turn on **Allow photo input** on both profiles and grant photos on a feature that accepts them.
+1. Under **Model profiles**, enable **Allow photo input** if Identify should read labels. Test the saved profile under **Test profiles**. Test any retry profile as well.
+2. Under **Usage and costs**, find the model on its connection. Enter a maximum request price in US dollars, or both input and output costs per million tokens. A request fee adds to token charges. With a positive input rate and photo input, set **Maximum input tokens per image at 1,568 pixels**. Enter zero for free, or leave a missing price blank. Catalog estimates don't authorize requests under a spending limit.
+3. Under **Assignments → Enrichment**, choose **Enrichment default** and grant the item name plus the fields you want to share. For Identify and Record, choose **Use the enrichment default**, assign a specific profile or turn the assignment off. Each stage receives only fields its assignment and task allow. For photos, grant photos and enable photo input on both the primary and retry profiles. **Retry with** allows one more attempt on another profile if the first cannot resolve the stage.
+4. **Save draft**, **Review changes**, approve each changed data flow and **Publish**. Without an active Identify model, members can't start a batch. A disabled Record assignment skips that stage. Verify runs without a model. Use [Enrichment settings](/en/user-guide/enrichment/#set-up-a-collection) for source credentials, conventions and spending limits.
 
-Enrichment source secrets use a separate, optional instance key. Set `HBOX_AI_SEAL_KEY` to 32 random bytes encoded as standard base64 and keep the same key across replicas and restarts. Back it up separately. Missing or invalid keys prevent sealing and opening source secrets. This setting leaves the storage of connection API keys unchanged.
+### Seal source secrets
+
+Set `HBOX_AI_SEAL_KEY` to 32 random bytes encoded as standard base64. Keep the same key across replicas and restarts and back it up separately. Without a valid key, HomeBox cannot save or open enrichment source secrets. You can still use assigned models and sources that need no stored secret. This setting leaves connection API key storage unchanged.
+
+HomeBox also uses the key for saved label observations. Without it, new observations are stored as plain JSON. Transcripts can include private label details even with a key. HomeBox restricts access to those events. Protect the database and backups accordingly.
 
 ## Discovery, usage and limits
 
