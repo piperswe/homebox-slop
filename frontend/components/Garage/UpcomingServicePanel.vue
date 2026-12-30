@@ -94,7 +94,7 @@
       <p v-else-if="reminders.restoreReview || reminders.paused">
         {{ t(reminders.restoreReview ? "garage.reminders.review_after_restore" : "garage.reminders.off") }}
         <NuxtLink
-          v-if="role !== 'member'"
+          v-if="role === 'owner'"
           to="/collection/settings#garage-reminders"
           class="font-medium underline underline-offset-4"
           >{{ t("garage.reminders.change") }}</NuxtLink

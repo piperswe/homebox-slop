@@ -2912,7 +2912,7 @@
         "usage_threshold_exceeded": "The observed usage limit passed",
         "usage_threshold_reached": "The observed usage limit was reached",
         "usage_lead_window": "Within the observed usage lead window",
-        "uncertain_service_chronology": "The order of past services is not clear. Give them exact dates.",
+        "uncertain_service_chronology": "It is not certain which past service was the last. Check their dates, and how sure the evidence is.",
         "unknown_initial_service": "It is not known whether the first service is done. Log it, or set the starting interval in the rule.",
         "unknown_service_interval_phase": "Choose the starting interval in the rule.",
         "unknown_fixed_adoption_slot": "It is not known which milestone comes first. Record a meter reading, then save the rule again.",

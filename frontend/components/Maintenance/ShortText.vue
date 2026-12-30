@@ -6,7 +6,7 @@
   const long = computed(() => {
     const text = props.source.trim();
     // An image or HTML can be of any height.
-    return text.length > 160 || text.split("\n").filter(line => line.trim()).length > 2 || /!\[|<\w/.test(text);
+    return text.length > 160 || text.split(/\r\n?|\n/).filter(line => line.trim()).length > 2 || /!\[|<\w/.test(text);
   });
 </script>
 

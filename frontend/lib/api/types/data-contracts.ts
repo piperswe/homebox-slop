@@ -3516,13 +3516,16 @@ export interface DetailResult {
 
 export interface DetailWork {
   /** The limits as the schedule has them, so that the page says the same about them. */
-  calendar: GarageServiceCalendarProgress;
+  calendar?: GarageServiceCalendarProgress | null;
+  due: string;
   name: string;
-  reasons: string[];
+  reasons?: string[] | null;
+  remaining: string;
   ruleId: string;
   state: GarageScheduleState;
-  usage: GarageServiceUsageProgress;
-  window: GarageServiceDateRange;
+  unit: string;
+  usage?: GarageServiceUsageProgress | null;
+  window?: GarageServiceDateRange | null;
 }
 
 export interface DevicePort {

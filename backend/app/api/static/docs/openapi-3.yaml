@@ -16732,20 +16732,36 @@ components:
             about them.
           allOf:
             - $ref: "#/components/schemas/garage.ServiceCalendarProgress"
+          x-omitempty: true
+          nullable: true
+        due:
+          type: string
         name:
           type: string
         reasons:
           type: array
           items:
             type: string
+          x-omitempty: true
+          nullable: true
+        remaining:
+          type: string
         ruleId:
           type: string
         state:
           $ref: "#/components/schemas/garage.ScheduleState"
+        unit:
+          type: string
         usage:
-          $ref: "#/components/schemas/garage.ServiceUsageProgress"
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceUsageProgress"
+          x-omitempty: true
+          nullable: true
         window:
-          $ref: "#/components/schemas/garage.ServiceDateRange"
+          allOf:
+            - $ref: "#/components/schemas/garage.ServiceDateRange"
+          x-omitempty: true
+          nullable: true
     repo.DevicePort:
       type: object
       properties:

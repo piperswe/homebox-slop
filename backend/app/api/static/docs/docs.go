@@ -24825,7 +24825,12 @@ const docTemplate = `{
                         {
                             "$ref": "#/definitions/garage.ServiceCalendarProgress"
                         }
-                    ]
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "due": {
+                    "type": "string"
                 },
                 "name": {
                     "type": "string"
@@ -24834,7 +24839,12 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "type": "string"
-                    }
+                    },
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "remaining": {
+                    "type": "string"
                 },
                 "ruleId": {
                     "type": "string"
@@ -24842,11 +24852,26 @@ const docTemplate = `{
                 "state": {
                     "$ref": "#/definitions/garage.ScheduleState"
                 },
+                "unit": {
+                    "type": "string"
+                },
                 "usage": {
-                    "$ref": "#/definitions/garage.ServiceUsageProgress"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceUsageProgress"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "window": {
-                    "$ref": "#/definitions/garage.ServiceDateRange"
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/garage.ServiceDateRange"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },

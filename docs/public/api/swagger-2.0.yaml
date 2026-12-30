@@ -6424,20 +6424,36 @@ definitions:
         - $ref: '#/definitions/garage.ServiceCalendarProgress'
         description: The limits as the schedule has them, so that the page says the
           same about them.
+        x-nullable: true
+        x-omitempty: true
+      due:
+        type: string
       name:
         type: string
       reasons:
         items:
           type: string
         type: array
+        x-nullable: true
+        x-omitempty: true
+      remaining:
+        type: string
       ruleId:
         type: string
       state:
         $ref: '#/definitions/garage.ScheduleState'
+      unit:
+        type: string
       usage:
-        $ref: '#/definitions/garage.ServiceUsageProgress'
+        allOf:
+        - $ref: '#/definitions/garage.ServiceUsageProgress'
+        x-nullable: true
+        x-omitempty: true
       window:
-        $ref: '#/definitions/garage.ServiceDateRange'
+        allOf:
+        - $ref: '#/definitions/garage.ServiceDateRange'
+        x-nullable: true
+        x-omitempty: true
     type: object
   repo.DevicePort:
     properties:

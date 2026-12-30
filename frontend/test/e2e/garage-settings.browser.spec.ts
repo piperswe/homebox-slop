@@ -131,8 +131,13 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await expect(zone).toHaveValue("America/Chicago");
 
   // The notice leads to the choice.
+  // No one is sent to a setting before it is known that they can change it.
+  await page.route("**/api/v1/groups/members", route => route.abort());
   await page.goto("/maintenance");
-  await expect(page.getByText("Garage reminders are off.")).toBeVisible();
+  await expect(page.getByText("Garage reminders are off.")).toContainText("An owner of this collection");
+  await expect(page.getByRole("link", { name: "Open the reminder setting" })).toHaveCount(0);
+  await page.unroute("**/api/v1/groups/members");
+  await page.reload();
   await page.getByRole("link", { name: "Open the reminder setting" }).click();
   await expect(reminders).toBeFocused();
   await reminders.check();

@@ -9,7 +9,9 @@ const urgent = [
 ];
 
 /** What says when a service is due. A status has it, and so has the next work of an item. */
-type ServiceDue = Pick<GarageServicePlanProgress, "state" | "calendar" | "window" | "usage" | "reasons">;
+type ServiceDue = Pick<GarageServicePlanProgress, "state"> & {
+  [key in "calendar" | "window" | "usage" | "reasons"]?: GarageServicePlanProgress[key] | null;
+};
 
 /** Says in a few words when a service is due, or what is missing to know it. */
 export function useServiceDue() {

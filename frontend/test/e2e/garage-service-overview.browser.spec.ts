@@ -96,7 +96,8 @@ test("a plan of many services keeps the history in view and says first what is d
   await car.post("/appointments", {
     name: "Spring booking",
     scheduledDate: car.day(3),
-    notes: "",
+    // Lines can also be separated the way old files do it.
+    notes: checklist.replaceAll("\n", "\r").slice(0, 150),
     targets: [booked.occurrence],
   });
   const many = statuses.filter((status: { ruleName: string }) => status.ruleName.startsWith("fine"));
@@ -227,6 +228,7 @@ test("an open editor stays in reach of the short list and of the plan filter", a
   await car.open();
   const services = servicesOf(page);
   const sixth = services.getByRole("button", { name: "1 more service is due or due soon" });
+  await expect(sixth).toBeVisible();
   const known = await namesOf(page);
   await sixth.click();
   const last = (await namesOf(page)).find(name => name.startsWith("overdue") && !known.includes(name))!;

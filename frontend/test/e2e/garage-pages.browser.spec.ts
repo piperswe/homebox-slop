@@ -241,6 +241,36 @@ test("lists the most severe issue first and marks each with a word", async ({ pa
   await expect(rows).toHaveCount(4);
   await expect(rows.filter({ hasText: /Critical.*Loose clip/ })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+
+  // The open issue says the same as its line in the list.
+  await page.reload();
+  await rows.getByRole("button", { name: "Loose clip" }).click();
+  const open = page.getByRole("article").filter({ has: page.getByRole("heading", { name: "Loose clip" }) });
+  await expect(open.getByText("Critical", { exact: true })).toBeVisible();
+  const change = async (severity: string) => {
+    const listed = await (await request.get(`/api/v1/entities/${car}/issues`, { headers })).json();
+    await send("put", `/${car}/issues/${clip.id}`, {
+      title: clip.title,
+      severity,
+      symptoms: "",
+      firstDate: clip.firstDate,
+      expectedRevision: listed.issues.find((issue: { id: string }) => issue.id === clip.id).revision,
+    });
+  };
+  await change("low");
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows.filter({ hasText: /Low.*Loose clip/ })).toHaveCount(1);
+  await expect(open.getByText("Low", { exact: true })).toBeVisible();
+
+  // What is being written stays, and the issue is read again once that is closed.
+  await open.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("textbox", { name: "Title" }).fill("Clip I am writing about");
+  await change("high");
+  await page.getByRole("checkbox", { name: "Open issues only" }).click();
+  await expect(page.getByRole("button", { name: "Load more" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Clip I am writing about");
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(open.getByText("High", { exact: true })).toBeVisible();
 });
 
 test("keeps an approximate date while its precision is changed and changed back", async ({ page, request }) => {

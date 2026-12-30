@@ -117,6 +117,19 @@
     emit("count", page.openCount);
   }
 
+  /** Reads the list, and the open issue again when the list now says something else about it. */
+  async function loadList(depth?: number) {
+    const id = selection.value;
+    const listed = data.value?.issues.some(issue => issue.id === id);
+    await load(depth);
+    if (!id || selection.value !== id || !detail.value) return;
+    const row = data.value?.issues.find(issue => issue.id === id);
+    if (row ? row.revision === detail.value.revision : !listed) return;
+    // An edit was started from what is shown now, so that stays until the edit is closed.
+    if (action.value) deferredRefresh = true;
+    else await refreshIssue();
+  }
+
   async function readIssue(id: string, timeline?: IssueTimelineCursor | null, nextFollowup?: string | null) {
     const request = ++issueRead;
     const result = await run(signal =>
@@ -422,7 +435,7 @@
           :disabled="busy"
           @update:model-value="
             openOnly = $event === true;
-            load();
+            loadList();
           "
         />
         {{ $t("garage.issues.open_only") }}
@@ -463,7 +476,7 @@
       type="button"
       variant="outline"
       :disabled="busy"
-      @click="load(data.issues.length + 1)"
+      @click="loadList(data.issues.length + 1)"
       >{{ $t("garage.load_more") }}</Button
     >
 

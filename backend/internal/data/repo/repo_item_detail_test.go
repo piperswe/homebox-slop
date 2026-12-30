@@ -37,6 +37,8 @@ func TestDetailWorkPriority(t *testing.T) {
 	require.Equal(t, "brakes", result.NextWork[0].Name)
 	require.Equal(t, overdue.Usage, result.NextWork[0].Usage)
 	require.Equal(t, overdue.Reasons, result.NextWork[0].Reasons)
+	require.Empty(t, result.NextWork[0].Remaining)
+	require.Equal(t, "180", result.NextWork[1].Remaining)
 	require.Equal(t, "180", result.NextWork[1].Usage.Remaining)
 	require.False(t, result.WorkLimited)
 	rows = append(rows, progress("oil", garage.ScheduleOverdue), progress("belts", garage.ScheduleOverdue))
