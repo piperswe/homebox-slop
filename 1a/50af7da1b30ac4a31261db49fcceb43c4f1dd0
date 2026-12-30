@@ -1,0 +1,24 @@
+backend/internal/core/decisions/bifrost.go
+  s_7790b701f1fc35::t_fe2ed6df522435 1-79
+backend/internal/core/decisions/client.go
+  s_7790b701f1fc35::t_fe2ed6df522435 49-59,62,65,86-88,90,94-101,115
+backend/internal/core/decisions/client_test.go
+  s_7790b701f1fc35::t_5694a6c733983e 4,73-112,114-115
+  s_7790b701f1fc35::t_c5fe62d64edfde 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a50af7da1b30ac4a31261db49fcceb43c4f1dd0",
+  "prompts": {},
+  "sessions": {
+    "s_7790b701f1fc35": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4bd-47f0-76a1-9cb0-566001b20fb1",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
