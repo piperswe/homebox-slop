@@ -8297,6 +8297,89 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/repo.TotalsByOrganizer"
+  /v1/inbox:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Inbox
+      summary: List the member's Inbox, newest first
+      parameters:
+        - description: Include vehicle identifiers when permitted
+          name: identifiers
+          in: query
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/inbox.Entry"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+  /v1/inbox/count:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Inbox
+      summary: Count visible Inbox entries
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/v1.InboxCount"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+  /v1/inbox/dismiss:
+    post:
+      security:
+        - Bearer: []
+      tags:
+        - Inbox
+      summary: Dismiss an Inbox entry for this member
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/v1.InboxDismiss"
+        description: Source-qualified entry ID
+        required: true
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "403":
+          description: Forbidden
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
+        "404":
+          description: Not Found
+          content:
+            "*/*":
+              schema:
+                $ref: "#/components/schemas/validate.ErrorResponse"
   /v1/label-templates:
     get:
       security:
@@ -14648,6 +14731,57 @@ components:
           type: array
           items:
             type: string
+    inbox.Action:
+      type: object
+      properties:
+        href:
+          type: string
+        id:
+          type: string
+        kind:
+          description: '"answer" | "open" | "rerun" | "dismiss"'
+          type: string
+        label:
+          description: i18n key
+          type: string
+    inbox.Entry:
+      type: object
+      properties:
+        actions:
+          description: one to five
+          type: array
+          items:
+            $ref: "#/components/schemas/inbox.Action"
+        at:
+          type: string
+        detail:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: "#/components/schemas/inbox.Evidence"
+        id:
+          description: '"<source>:<uuid>"'
+          type: string
+        itemId:
+          type: string
+        itemName:
+          type: string
+        requiresNote:
+          type: boolean
+        source:
+          type: string
+        statement:
+          type: string
+    inbox.Evidence:
+      type: object
+      properties:
+        attachmentId:
+          type: string
+        label:
+          type: string
+        url:
+          type: string
     labelmaker.BarcodeFormat:
       type: string
       enum:
@@ -24607,6 +24741,19 @@ components:
           type: integer
           maximum: 100
           minimum: 1
+    v1.InboxCount:
+      type: object
+      properties:
+        count:
+          type: integer
+    v1.InboxDismiss:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: string
+          maxLength: 96
     v1.LabelPreviewDimensions:
       type: object
       required:

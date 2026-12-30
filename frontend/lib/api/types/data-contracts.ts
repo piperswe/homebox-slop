@@ -2493,6 +2493,36 @@ export interface GarageWheelLayout {
   positions: string[];
 }
 
+export interface InboxAction {
+  href: string;
+  id: string;
+  /** "answer" | "open" | "rerun" | "dismiss" */
+  kind: string;
+  /** i18n key */
+  label: string;
+}
+
+export interface InboxEntry {
+  /** one to five */
+  actions: InboxAction[];
+  at: string;
+  detail: string;
+  evidence: InboxEvidence[];
+  /** "<source>:<uuid>" */
+  id: string;
+  itemId: string;
+  itemName: string;
+  requiresNote: boolean;
+  source: string;
+  statement: string;
+}
+
+export interface InboxEvidence {
+  attachmentId: string;
+  label: string;
+  url: string;
+}
+
 export interface LabelmakerBarcodeFormatInfo {
   /** What kind of content this format supports */
   contentType: LabelmakerContentType;
@@ -7258,6 +7288,15 @@ export interface GroupInvitationCreate {
    * @max 100
    */
   uses: number;
+}
+
+export interface InboxCount {
+  count: number;
+}
+
+export interface InboxDismiss {
+  /** @maxLength 96 */
+  id: string;
 }
 
 export interface LabelPreviewDimensions {

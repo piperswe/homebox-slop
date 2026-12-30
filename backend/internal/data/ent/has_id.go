@@ -372,6 +372,10 @@ func (_m *HistoricalEvent) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *InboxDismissal) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *InvoiceAllocation) GetID() uuid.UUID {
 	return _m.ID
 }

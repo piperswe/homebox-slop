@@ -29,6 +29,7 @@ type AllRepos struct {
 	Value               *ValueRepository
 	Garage              *GarageRepository
 	Enrich              *EnrichRepository
+	Inbox               *InboxRepository
 	ItemHistory         *ItemHistoryRepository
 }
 
@@ -64,6 +65,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		Value:               &ValueRepository{db},
 		Garage:              &GarageRepository{db},
 		Enrich:              NewEnrichRepository(db, bus),
+		Inbox:               &InboxRepository{db: db},
 		ItemHistory:         &ItemHistoryRepository{db},
 	}
 }

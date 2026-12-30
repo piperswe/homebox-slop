@@ -214,6 +214,11 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIJob(), aiEditMW...))
 		r.Get("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIProgress(), aiOwnerMW...))
 
+		// Inbox entries and dismissals belong to the authenticated member.
+		r.Get("/inbox", chain.ToHandlerFunc(v1Ctrl.HandleInboxList(), userMW...))
+		r.Get("/inbox/count", chain.ToHandlerFunc(v1Ctrl.HandleInboxCount(), userMW...))
+		r.Post("/inbox/dismiss", chain.ToHandlerFunc(v1Ctrl.HandleInboxDismiss(), append(slices.Clone(userMW), a.mwCSRFOriginCheck(true))...))
+
 		// Enrichment settings follow the AI settings rules: an owner's
 		// interactive session only, and same-origin JSON for the write.
 		r.Get("/enrichment/settings", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSettingsGet(), aiOwnerMW...))
