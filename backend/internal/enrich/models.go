@@ -79,7 +79,26 @@ func (r *Runner) research(rc *RunContext, stage Stage, vin string) (Research, er
 	cfg := r.d.Barcode
 	reader := sources.NewReader(client, browser)
 	research := Research{Archive: client, Reader: reader, Barcode: productlookup.Config{Client: client, Secrets: keys, Discogs: cfg.TokenDiscogs, Barcodespider: cfg.TokenBarcodespider, OpenFoodFactsContact: cfg.OpenFoodFactsContact}}
-	if rc.Settings.SearchBackend == "kagi" {
+	if stage == StageValue {
+		for name, newSource := range r.d.Listings {
+			if !enabled(rc, stage, name) {
+				continue
+			}
+			marketplace := opts[name]["marketplace"]
+			if name == "ebay" && marketplace == "" {
+				marketplace = "EBAY_US"
+			}
+			research.Listings = append(research.Listings, newSource(ListingConfig{
+				Client: client, Tokens: &r.tokens, GroupID: rc.GroupID, Marketplace: marketplace,
+				Credentials: func(ctx context.Context) (map[string]string, string, error) {
+					return keys.listingCredentials(ctx, name, cfg.TokenDiscogs)
+				},
+			}))
+		}
+	}
+	if fixture := sources.FixtureSearch(); fixture != nil && rc.Settings.SearchBackend == fixture.Name() {
+		research.Search = fixture
+	} else if rc.Settings.SearchBackend == "kagi" {
 		research.Search = sources.NewKagi(client, keys)
 	} else {
 		research.Search = sources.NewExa(client, keys)
@@ -127,4 +146,39 @@ func (rc *RunContext) carryDownloads(prev *RunContext) {
 			rc.Retrieved.Linkable(refusal.URL)
 		}
 	}
+}
+
+// ListingConfig binds a provider to one guarded attempt. Credential reads stay lazy.
+type ListingConfig struct {
+	Client      sources.Requester
+	Tokens      *sources.TokenCache
+	GroupID     uuid.UUID
+	Marketplace string
+	Credentials func(context.Context) (map[string]string, string, error)
+}
+
+func (k sourceKeys) listingCredentials(ctx context.Context, name, operatorDiscogs string) (map[string]string, string, error) {
+	rc := k.rc
+	names := sources.Credentials(name)
+	sealed, gen, err := rc.Repos.Enrich.SourceSecretSet(ctx, rc.GroupID, names)
+	if err != nil {
+		return nil, "", err
+	}
+	values := make(map[string]string, len(names))
+	for _, key := range names {
+		raw, ok := sealed[key]
+		if !ok {
+			if key == "discogs" && operatorDiscogs != "" {
+				values[key] = operatorDiscogs
+				continue
+			}
+			return nil, "", errors.New("missing source credentials")
+		}
+		value, err := rc.Runtime.Reveal([]byte(rc.GroupID.String()+"/"+key), raw)
+		if err != nil {
+			return nil, "", err
+		}
+		values[key] = string(value)
+	}
+	return values, gen, nil
 }

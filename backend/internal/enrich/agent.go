@@ -193,6 +193,7 @@ func (a *agent) run(ctx context.Context, def Definition, in Inputs) (Result, err
 			a.rc.Retrieved.AddImage(id)
 		}
 		a.ids = nil
+		a.rc.Retrieved.NextTurn()
 		result, err := a.reply(ctx, turn)
 		if err != nil {
 			return Result{}, err

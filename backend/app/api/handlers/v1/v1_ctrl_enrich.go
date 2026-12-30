@@ -623,3 +623,56 @@ func (ctrl *V1Controller) HandleEnrichCacheDelete() errchain.HandlerFunc {
 		return ctrl.svc.Enrich.ClearProductCache(r.Context(), c)
 	})
 }
+
+// EnrichSecrets is a write-only set of source credentials.
+type EnrichSecrets struct {
+	Values map[string]string `json:"values"`
+}
+
+// HandleEnrichSecretsPut godoc
+//
+//	@Summary	Store all source credentials
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Param		name	path	string	true	"Source name"
+//	@Accept		json
+//	@Param		payload				body	EnrichSecrets	true	"Request"
+//	@Success	204					"No content"
+//	@Failure	400,403,404,409,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/sources/{name}/secrets [put]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEnrichSecretsPut() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusNoContent, func(r *http.Request, c services.EnrichCaller) (struct{}, error) {
+		var zero struct{}
+		var in EnrichSecrets
+		if err := enrichBody(r, &in); err != nil {
+			return zero, err
+		}
+		names := sources.Credentials(chi.URLParam(r, "name"))
+		if len(names) != len(in.Values) {
+			return zero, repo.ErrEnrichInvalid
+		}
+		for _, name := range names {
+			if _, ok := in.Values[name]; !ok {
+				return zero, repo.ErrEnrichInvalid
+			}
+		}
+		return zero, ctrl.svc.Enrich.SetSourceSecrets(r.Context(), c, in.Values)
+	})
+}
+
+// HandleEnrichSecretsDelete godoc
+//
+//	@Summary	Delete all source credentials
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Param		name				path	string	true	"Source name"
+//	@Success	204					"No content"
+//	@Failure	400,403,404,409,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/sources/{name}/secrets [delete]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEnrichSecretsDelete() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusNoContent, func(r *http.Request, c services.EnrichCaller) (struct{}, error) {
+		return struct{}{}, ctrl.svc.Enrich.DeleteSourceSecrets(r.Context(), c, sources.Credentials(chi.URLParam(r, "name")))
+	})
+}

@@ -27,7 +27,7 @@ fi
 if [ -z "${E2E_API_BINARY:-}" ] || [ -z "${E2E_AITEST_BINARY:-}" ]; then
   E2E_API_BINARY="$tmp/api"
   E2E_AITEST_BINARY="$tmp/aitest"
-  (cd ../backend && go build -o "$E2E_AITEST_BINARY" ./app/tools/aitest && go build -o "$E2E_API_BINARY" ./app/api)
+  (cd ../backend && go build -o "$E2E_AITEST_BINARY" ./app/tools/aitest && go build -tags enrichtest -o "$E2E_API_BINARY" ./app/api)
 fi
 "$E2E_AITEST_BINARY" -script test/enrich-model.json >"$tmp/url" &
 model=$!

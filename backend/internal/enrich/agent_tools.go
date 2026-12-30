@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/jsonschema-go/jsonschema"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 )
 
 type validatedTool struct {
@@ -71,6 +72,9 @@ func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result,
 		return ToolOutput{}, nil, errors.New("unknown tool")
 	}
 	if err := t.validate(c.Arguments); err != nil {
+		if c.Name == searchTool || c.Name == listingsTool {
+			a.rc.Retrieved.RecordSearch(c.Name, false)
+		}
 		return ToolOutput{}, nil, err
 	}
 	if c.Name == submit {
@@ -95,7 +99,7 @@ func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result,
 	}
 	out, err := t.Run(ctx, a.rc, c.Arguments)
 	if err != nil {
-		if errors.Is(err, ErrPrivateOutbound) || fatalTool(err) {
+		if errors.Is(err, ErrPrivateOutbound) || stopResearch(c.Name, err) {
 			return ToolOutput{}, nil, err
 		}
 		return ToolOutput{}, nil, fmt.Errorf("%s failed", c.Name)
@@ -129,7 +133,7 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 		if errors.Is(err, ErrPrivateOutbound) {
 			reason = "blocked: the text contains a private identifier"
 		}
-		if fatalTool(err) {
+		if stopResearch(c.Name, err) {
 			return nil, err
 		}
 		if c.Name == submit {
@@ -172,4 +176,9 @@ func boundedResult(value any) (json.RawMessage, error) {
 		n = n * (limit - 40) / len(data)
 	}
 	return json.RawMessage(`{"truncated":true}`), nil
+}
+
+// A listing fan-out must not turn an interruption into an empty answer.
+func stopResearch(tool string, err error) bool {
+	return fatalTool(err) || tool == listingsTool && (errors.Is(err, sources.ErrBusy) || errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded))
 }

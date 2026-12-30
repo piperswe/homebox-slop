@@ -7321,6 +7321,7 @@ export interface WorkloadIdentityConfigOut {
 }
 
 export interface SourcesSourceInfo {
+  credentials: string[];
   name: string;
   needsSecret: boolean;
   perSecond: number;
@@ -7445,6 +7446,10 @@ export interface EnrichAnswerAll {
 
 export interface EnrichSecret {
   value: string;
+}
+
+export interface EnrichSecrets {
+  values: Record<string, string>;
 }
 
 export interface EntityTemplateCreateItemRequest {

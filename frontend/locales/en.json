@@ -1843,6 +1843,11 @@
     "reader": "Page reader",
     "account": "Browser Run account ID",
     "lookups": "Lookups",
+    "listings": "Listings and price guides",
+    "marketplace": "Marketplace",
+    "ebay_client_id": "Client ID",
+    "ebay_client_secret": "Client secret",
+    "key_pair": "Enter both the client ID and the client secret.",
     "files": "File downloads",
     "used_by": "Used by",
     "unused_files": "Not used by {documents} or {drivers} yet",
@@ -1859,6 +1864,9 @@
       "upcitemdb": "UPCitemdb",
       "openfacts": "Open Facts",
       "barcodespider": "Barcodespider",
+      "ebay": "eBay",
+      "pricecharting": "PriceCharting",
+      "discogs_market": "Discogs marketplace",
       "discogs": "Discogs"
     },
     "disclosure": {
@@ -1873,6 +1881,9 @@
       "upcitemdb": "Sends the product barcode to UPCitemdb.",
       "openfacts": "Sends the product barcode to Open Facts.",
       "barcodespider": "Sends the product barcode to Barcodespider.",
+      "ebay": "Unavailable because listing evidence cannot be kept after a listing disappears. Saving keys does not enable searches.",
+      "pricecharting": "Unavailable because sharing price data requires written permission.",
+      "discogs_market": "Unavailable because marketplace data cannot be shared with a model provider.",
       "discogs": "Sends the product barcode and release ID to Discogs."
     },
     "sends": "Sends {data} to {name}.",

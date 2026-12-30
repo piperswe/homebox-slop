@@ -5,17 +5,23 @@ import type { EnrichSettings, SourcesSourceInfo } from "./api/types/data-contrac
 export const stages = ["record", "documents", "drivers", "purchase", "warranty", "value", "cable", "garage"];
 export const search = ["exa", "kagi"];
 export const reader = ["fetch", "browser_run"];
+export const listingSources = ["ebay", "pricecharting", "discogs_market"];
+export const marketplaces = ["EBAY_US", "EBAY_GB", "EBAY_CA", "EBAY_AU", "EBAY_DE", "EBAY_FR", "EBAY_IT", "EBAY_ES"];
 export const fileSources = ["download", "wayback"];
 // The server refuses a size limit outside 1 byte to these ceilings.
 export const sizeCeilings = { maxFileBytes: 2 ** 30, maxItemBytes: 8 * 2 ** 30 };
 
 export function sourceStages(name: string) {
-  if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers"];
+  if (listingSources.includes(name)) return ["value"];
+  if (search.includes(name) || reader.includes(name)) return ["identify", "record", "documents", "drivers", "value"];
   if (fileSources.includes(name)) return ["documents", "drivers"];
   return ["identify"];
 }
 
-type Client = Pick<EnrichAPI, "clearCache" | "settings" | "sources" | "saveSettings" | "setSecret" | "deleteSecret">;
+type Client = Pick<
+  EnrichAPI,
+  "clearCache" | "settings" | "sources" | "saveSettings" | "setSecret" | "deleteSecret" | "setSecrets" | "deleteSecrets"
+>;
 
 // The settings endpoint returns one rule as text, without a field path.
 function validation(message: string, draft: EnrichSettings) {
@@ -186,20 +192,32 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
     }, "cache");
   }
   // Credentials go directly to the write-only endpoint, never into the draft.
-  function secret(name: string, input?: HTMLInputElement) {
+  function secret(name: string, input?: HTMLInputElement | HTMLInputElement[]) {
     return run(async () => {
       const draft = state.draft;
       if (!draft) return;
-      const value = input?.value.trim();
-      if (input) input.value = "";
-      if (input && !value) {
+      const credentials = state.catalog.find(src => src.name === name)?.credentials ?? [name];
+      const inputs = Array.isArray(input) ? input : input ? [input] : [];
+      const values = inputs.map(el => el.value.trim());
+      for (const el of inputs) el.value = "";
+      const pair = credentials.length > 1;
+      if (input && (values.length !== credentials.length || values.some(v => !v))) {
         state.field = name;
-        state.reason = "empty_key";
+        state.reason = pair ? "key_pair" : "empty_key";
         return;
       }
-      const res = input
-        ? await api.setSecret(tenant, name, value!, signal)
-        : await api.deleteSecret(tenant, name, signal);
+      const res = pair
+        ? input
+          ? await api.setSecrets(
+              tenant,
+              name,
+              Object.fromEntries(credentials.map((key, i) => [key, values[i]!])),
+              signal
+            )
+          : await api.deleteSecrets(tenant, name, signal)
+        : input
+          ? await api.setSecret(tenant, credentials[0]!, values[0]!, signal)
+          : await api.deleteSecret(tenant, credentials[0]!, signal);
       if (signal.aborted) return;
       if (res.status === 403) return forbidden();
       if (res.error) {
@@ -209,8 +227,10 @@ export function settingsEditor(api: Client, tenant: string, signal: AbortSignal,
         return;
       }
       const set = new Set(draft.secretsSet);
-      if (input) set.add(name);
-      else set.delete(name);
+      for (const key of credentials) {
+        if (input) set.add(key);
+        else set.delete(key);
+      }
       draft.secretsSet = [...set];
     }, name);
   }

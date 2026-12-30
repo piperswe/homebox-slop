@@ -115,9 +115,10 @@ var _ Model = ai.Binding{}
 
 // Research holds only the adapters enabled for this attempt.
 type Research struct {
-	Archive sources.Requester
-	Search  sources.SearchBackend
-	Reader  interface {
+	Listings []sources.ListingSource
+	Archive  sources.Requester
+	Search   sources.SearchBackend
+	Reader   interface {
 		Read(context.Context, string) (sources.Page, error)
 	}
 	Barcode productlookup.Config

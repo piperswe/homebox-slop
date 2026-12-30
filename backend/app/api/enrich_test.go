@@ -114,6 +114,19 @@ func TestEnrichSecrets(t *testing.T) {
 		require.Equal(t, code, res.Code, res.Body.String())
 		return res.Body.String()
 	}
+	const pair = "sources/ebay/secrets"
+	values := map[string]string{"ebay_client_id": "id", "ebay_client_secret": marker}
+	payload := map[string]any{"values": values}
+	call(member, "PUT", pair, payload, 403)
+	call(member, "DELETE", pair, nil, 403)
+	call(o.token, "PUT", "secrets/ebay_client_id", v1.EnrichSecret{Value: marker}, 422)
+	call(o.token, "DELETE", "secrets/ebay_client_secret", nil, 422)
+	call(o.token, "PUT", "sources/exa/secrets", payload, 422)
+	call(o.token, "PUT", pair, payload, 204)
+	delete(values, "ebay_client_secret")
+	call(o.token, "PUT", pair, payload, 422)
+	require.Contains(t, call(o.token, "GET", "settings", nil, 200), `"secretsSet":["ebay_client_id","ebay_client_secret"]`)
+	call(o.token, "DELETE", pair, nil, 204)
 	const path = "secrets/exa"
 	body := v1.EnrichSecret{Value: marker}
 	call(member, "PUT", path, body, 403)

@@ -18,6 +18,8 @@
     search,
     reader,
     fileSources,
+    listingSources,
+    marketplaces,
     sourceStages,
     sizeCeilings,
   } from "~/lib/enrich-settings";
@@ -68,11 +70,16 @@
     return [
       { id: "search", sources: catalog.filter(s => search.includes(s.name)) },
       { id: "reader", sources: catalog.filter(s => reader.includes(s.name)) },
+      { id: "listings", sources: catalog.filter(s => listingSources.includes(s.name)) },
       { id: "files", sources: catalog.filter(s => fileSources.includes(s.name)) },
       {
         id: "lookups",
         sources: catalog.filter(
-          s => !search.includes(s.name) && !reader.includes(s.name) && !fileSources.includes(s.name)
+          s =>
+            !search.includes(s.name) &&
+            !reader.includes(s.name) &&
+            !fileSources.includes(s.name) &&
+            !listingSources.includes(s.name)
         ),
       },
     ];
@@ -127,8 +134,11 @@
   function lines(e: Event) {
     return (e.target as HTMLTextAreaElement).value.split("\n");
   }
+  function stored(src: SourcesSourceInfo) {
+    return src.credentials.every(key => draft.value?.secretsSet.includes(key));
+  }
   function storeKey(id: string, e: Event) {
-    const input = (e.target as HTMLFormElement).querySelector("input")!;
+    const input = Array.from((e.target as HTMLFormElement).querySelectorAll("input"));
     void editor.value?.secret(id, input);
   }
   watch(
@@ -241,17 +251,30 @@
             <label class="flex items-center gap-2 font-medium"
               ><Switch
                 :model-value="!!draft.sources[src.name]?.enabled"
-                :disabled="state.busy || readOnly"
+                :disabled="state.busy || readOnly || src.pricing === 'unavailable'"
                 @update:model-value="editor.toggle(src.name, $event)"
               />{{ name(src.name) }}</label
             >
             <p class="text-sm text-muted-foreground">{{ disclosure(src) }}</p>
-            <fieldset v-if="draft.sources[src.name]?.enabled" class="space-y-2">
+            <label v-if="src.name === 'ebay'"
+              >{{ label("marketplace") }}
+              <FormSelect
+                class="max-w-xs"
+                :model-value="draft.sources.ebay?.options?.marketplace ?? 'EBAY_US'"
+                :options="marketplaces.map(value => ({ value, label: value }))"
+                @update:model-value="editor.source(src.name).options.marketplace = String($event)"
+              />
+            </label>
+            <fieldset
+              v-if="draft.sources[src.name]?.enabled || group.id === 'listings'"
+              :disabled="src.pricing === 'unavailable'"
+              class="space-y-2"
+            >
               <legend class="text-sm font-medium">{{ label("used_by") }}</legend>
               <div class="flex flex-wrap gap-x-5 gap-y-2">
                 <label v-for="id in sourceStages(src.name)" :key="id" class="flex items-center gap-2">
                   <Checkbox
-                    :model-value="draft.sources[src.name]!.stages.includes(id)"
+                    :model-value="!!draft.sources[src.name]?.stages?.includes(id)"
                     :disabled="state.busy || readOnly"
                     @update:model-value="editor.setStage(src.name, id, $event === true)"
                   />{{ label("stage." + id) }}
@@ -290,33 +313,34 @@
               <p v-if="issue('account')" role="alert">{{ issue("account") }}</p>
             </template>
             <form
-              v-if="src.needsSecret"
+              v-if="src.needsSecret && (src.pricing !== 'unavailable' || src.name === 'ebay')"
               class="flex flex-wrap items-end gap-2"
               @submit.prevent="storeKey(src.name, $event)"
             >
-              <div class="min-w-0 flex-1 basis-60">
-                <label :for="'secret-' + src.name">{{
-                  src.name === "browser_run"
-                    ? label("token")
-                    : src.name === "icecat"
-                      ? label("icecat_user")
-                      : t("enrich_settings.key", { name: name(src.name) })
+              <div v-for="key in src.credentials" :key="key" class="min-w-0 flex-1 basis-60">
+                <label :for="'secret-' + key">{{
+                  src.credentials.length > 1
+                    ? label(key)
+                    : src.name === "browser_run"
+                      ? label("token")
+                      : src.name === "icecat"
+                        ? label("icecat_user")
+                        : t("enrich_settings.key", { name: name(src.name) })
                 }}</label>
-                <span class="ml-2 text-sm text-muted-foreground" role="status">{{
-                  label(draft.secretsSet.includes(src.name) ? "stored" : "unset")
-                }}</span>
-                <input :id="'secret-' + src.name" type="password" autocomplete="new-password" required />
+                <input
+                  :id="'secret-' + key"
+                  type="password"
+                  autocomplete="new-password"
+                  :required="src.credentials.length === 1"
+                />
               </div>
-              <Button type="submit" variant="outline">{{
-                label(draft.secretsSet.includes(src.name) ? "replace" : "save_key")
+              <span class="text-sm text-muted-foreground" role="status">{{
+                label(stored(src) ? "stored" : "unset")
+              }}</span>
+              <Button type="submit" variant="outline">{{ label(stored(src) ? "replace" : "save_key") }}</Button>
+              <Button v-if="stored(src)" type="button" variant="outline" @click="editor.secret(src.name)">{{
+                label("remove")
               }}</Button>
-              <Button
-                v-if="draft.secretsSet.includes(src.name)"
-                type="button"
-                variant="outline"
-                @click="editor.secret(src.name)"
-                >{{ label("remove") }}</Button
-              >
             </form>
             <p v-if="issue(src.name)" role="alert">{{ issue(src.name) }}</p>
           </div>

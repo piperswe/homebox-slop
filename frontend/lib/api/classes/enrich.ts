@@ -6,6 +6,7 @@ import type {
   EnrichQuestion,
   EnrichRun,
   EnrichSecret,
+  EnrichSecrets,
   EnrichSettings,
   EnrichTranscriptEvent,
   EnrichUndoReport,
@@ -125,6 +126,19 @@ export class EnrichAPI extends BaseAPI {
 
   deleteSecret(tenant: string, name: string, signal?: AbortSignal) {
     return this.http.delete<void>(request(tenant, route(`/enrichment/secrets/${encodeURIComponent(name)}`), signal));
+  }
+
+  setSecrets(tenant: string, name: string, values: Record<string, string>, signal?: AbortSignal) {
+    return this.http.put<EnrichSecrets, void>({
+      ...request(tenant, route(`/enrichment/sources/${encodeURIComponent(name)}/secrets`), signal),
+      body: { values },
+    });
+  }
+
+  deleteSecrets(tenant: string, name: string, signal?: AbortSignal) {
+    return this.http.delete<void>(
+      request(tenant, route(`/enrichment/sources/${encodeURIComponent(name)}/secrets`), signal)
+    );
   }
 
   clearCache(tenant: string, signal?: AbortSignal) {

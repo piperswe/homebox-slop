@@ -11,6 +11,7 @@ import (
 const (
 	downloadTool = "download"
 	archiveTool  = "archive_find"
+	listingsTool = "listings_search"
 	searchTool   = "web_search"
 	barcodeTool  = "barcode_lookup"
 	serialClass  = "serials"
@@ -40,6 +41,7 @@ func RegisterTools() {
 		{Spec: toolSpec(photoTool, "Inspect one original item photo by ID.", "id"), Run: photoFull},
 		{Spec: toolSpec(downloadTool, "Stage a file from a trusted site. Use the returned handle or propose a link on refusal.", ""), Web: true, Run: download},
 		{Spec: toolSpec(archiveTool, "Find an archived snapshot of a public URL.", "url"), Web: true, Run: archiveFind},
+		{Spec: toolSpec(listingsTool, "Find asking prices or price guides. Cite returned handles on a later turn.", "query"), Web: true, Run: listingsSearch},
 		{Spec: toolSpec(searchTool, "Search for public product information.", "query"), Web: true, Run: webSearch},
 		{Spec: toolSpec(pageTool, "Read a public page.", "url"), Web: true, Run: pageRead},
 		{Spec: toolSpec(barcodeTool, "Look up a product barcode.", "barcode"), Web: true, Run: barcodeLookup},
@@ -65,6 +67,10 @@ func ToolsFor(def Definition, rc *RunContext) []Tool {
 			continue
 		}
 		t.Spec.Parameters = slices.Clone(t.Spec.Parameters)
+		if name == listingsTool {
+			names, _ := json.Marshal(listingNames(rc))
+			t.Spec.Parameters = json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1},"source":{"type":"string","enum":` + string(names) + `}},"required":["query"],"additionalProperties":false}`)
+		}
 		if name == downloadTool {
 			var categories []string
 			for _, owned := range def.Owns {
@@ -129,6 +135,8 @@ func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 		return (stage == StageDocuments || stage == StageDrivers) && rc.Stager != nil && enabled(rc, stage, "download")
 	case archiveTool:
 		return (stage == StageDocuments || stage == StageDrivers) && rc.Research.Archive != nil && enabled(rc, stage, "wayback")
+	case listingsTool:
+		return stage == StageValue && len(listingNames(rc)) > 0
 	case searchTool:
 		s := rc.Research.Search
 		return s != nil && (rc.Settings.SearchBackend == "" || rc.Settings.SearchBackend == s.Name()) && enabled(rc, stage, s.Name())

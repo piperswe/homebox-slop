@@ -13,6 +13,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -21,16 +22,21 @@ const lease = 2 * time.Minute
 
 // Deps supplies the shared repositories and published AI runtime.
 type Deps struct {
-	Repos   *repo.AllRepos
-	Runtime *ai.Runtime
-	Models  Models
-	Writer  *Writer
-	Barcode config.BarcodeAPIConf
-	Now     func() time.Time
+	// Listing providers are installed by the application, never by collection settings.
+	Listings map[string]func(ListingConfig) sources.ListingSource
+	Repos    *repo.AllRepos
+	Runtime  *ai.Runtime
+	Models   Models
+	Writer   *Writer
+	Barcode  config.BarcodeAPIConf
+	Now      func() time.Time
 }
 
 // Runner schedules claims, with collection parallelism enforced at claim time.
-type Runner struct{ d Deps }
+type Runner struct {
+	d      Deps
+	tokens sources.TokenCache
+}
 
 // NewRunner constructs a worker pool without starting any goroutines.
 func NewRunner(d Deps) *Runner {
@@ -43,7 +49,7 @@ func NewRunner(d Deps) *Runner {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	return &Runner{d}
+	return &Runner{d: d}
 }
 
 // Run polls once per pool, then fills free slots until no batch is eligible.

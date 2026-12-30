@@ -14344,6 +14344,10 @@ definitions:
     type: object
   sources.SourceInfo:
     properties:
+      credentials:
+        items:
+          type: string
+        type: array
       name:
         type: string
       needsSecret:
@@ -14632,6 +14636,13 @@ definitions:
     properties:
       value:
         type: string
+    type: object
+  v1.EnrichSecrets:
+    properties:
+      values:
+        additionalProperties:
+          type: string
+        type: object
     type: object
   v1.EntityTemplateCreateItemRequest:
     properties:
@@ -16677,6 +16688,89 @@ paths:
       security:
       - Bearer: []
       summary: List research sources and prices
+      tags:
+      - Enrichment
+  /v1/enrichment/sources/{name}/secrets:
+    delete:
+      parameters:
+      - description: Source name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Delete all source credentials
+      tags:
+      - Enrichment
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EnrichSecrets'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Store all source credentials
       tags:
       - Enrichment
   /v1/entities:
