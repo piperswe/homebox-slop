@@ -1,0 +1,19 @@
+frontend/test/e2e/enrichment-settings.browser.spec.ts
+  s_619a3a2ca0aa5d::t_f7d84025c567ff 79-81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8b3a49fb2ad76e318626a672fcad94cf6f3fbfae",
+  "prompts": {},
+  "sessions": {
+    "s_619a3a2ca0aa5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8361908-d299-4ff4-8ff9-d9cdae41bdab",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
