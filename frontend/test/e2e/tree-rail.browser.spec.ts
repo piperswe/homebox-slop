@@ -87,8 +87,14 @@ test("the letters are large enough to tap, close again, and do not undo the jump
   const open = page.getByRole("button", { name: "Jump by letter, A–Z" });
   const letters = page.getByRole("dialog", { name: "Jump by letter" });
   const size = async (button: Locator) => {
-    const { width, height, x } = (await button.boundingBox())!;
-    expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+    // The popover grows to its size as it opens.
+    await expect
+      .poll(async () => {
+        const box = (await button.boundingBox())!;
+        return Math.min(box.width, box.height);
+      })
+      .toBeGreaterThanOrEqual(44);
+    const { width, x } = (await button.boundingBox())!;
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(390);
   };

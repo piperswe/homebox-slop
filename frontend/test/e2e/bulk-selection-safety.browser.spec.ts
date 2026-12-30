@@ -159,7 +159,10 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   await rows.first().click();
   await header.getByRole("button", { name: "Open menu" }).click();
   const downloadJSON = page.waitForEvent("download");
+  // Delete is the last entry, after the exports.
   await page.getByRole("menu").press("End");
+  await expect(page.getByRole("menuitem", { name: "Delete selected items" })).toBeFocused();
+  await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("menuitem", { name: "Download table as JSON" })).toBeFocused();
   await page.keyboard.press("Enter");
   const json = JSON.parse(await readFile(await (await downloadJSON).path(), "utf8"));
@@ -169,6 +172,7 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   await header.getByRole("button", { name: "Open menu" }).click();
   const downloadCSV = page.waitForEvent("download");
   await page.getByRole("menu").press("End");
+  await page.keyboard.press("ArrowUp");
   await page.keyboard.press("ArrowUp");
   await expect(page.getByRole("menuitem", { name: "Download table as CSV" })).toBeFocused();
   await page.keyboard.press("Enter");

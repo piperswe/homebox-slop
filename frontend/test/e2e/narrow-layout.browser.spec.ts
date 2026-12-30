@@ -511,7 +511,11 @@ test("the remove-member button is in view", async ({ page }) => {
   await atEachWidth(page, async width => {
     await expectWithinWidth(remove, width);
     await expect(row.getByText(email).filter({ visible: true })).toHaveCount(1);
-    await expectWithinWidth(page.getByRole("link", { name: "Tools", exact: true }).last(), width);
+    // The tabs stay on one line that scrolls; the page does not.
+    const tools = page.getByRole("link", { name: "Tools", exact: true }).last();
+    await tools.scrollIntoViewIfNeeded();
+    await expectWithinWidth(tools, width);
+    expect(await page.evaluate(() => scrollX)).toBe(0);
   });
 
   // The least room beside the sidebar, with larger text.

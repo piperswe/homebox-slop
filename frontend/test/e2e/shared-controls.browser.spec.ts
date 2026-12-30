@@ -290,6 +290,15 @@ test.describe("on a phone", () => {
   async function tapEdge(page: Page, control: Locator, dx: number, dy: number) {
     // Clear of the bars that float over the bottom of the page.
     await control.evaluate(element => element.scrollIntoView({ block: "center" }));
+    // A dialog that is still opening is smaller than it will be.
+    await page.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter(a => a.effect?.getComputedTiming().endTime !== Infinity)
+          .map(a => a.finished.catch(() => undefined))
+      )
+    );
     const box = (await control.boundingBox())!;
     await page.touchscreen.tap(box.x + box.width / 2 + dx * 19, box.y + box.height / 2 + dy * 19);
   }

@@ -2,7 +2,7 @@
   <Card class="relative grid grid-rows-[auto_1fr] overflow-hidden" data-list-row>
     <div v-if="tableRow" class="absolute left-0 top-0 z-20 p-1 coarse:p-0">
       <Checkbox
-        class="size-6 bg-accent hover:bg-background-accent coarse:m-2.5"
+        class="size-6 bg-background coarse:m-2.5"
         :model-value="tableRow.getIsSelected()"
         :disabled="selectionDisabled"
         :aria-label="$t('components.item.view.selectable.select_card')"

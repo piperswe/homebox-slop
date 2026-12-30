@@ -81,7 +81,7 @@ test("tab choices, the system theme and the date order apply without a reload", 
 
   const html = page.locator("html");
   const themeColor = page.locator('meta[name="theme-color"]');
-  await page.locator('[data-theme="garden"]').click();
+  await page.locator('button[data-theme="garden"]').click();
   await expect(html).toHaveAttribute("data-theme", "garden");
   await page.getByTestId("theme-system").click();
   await expect(html).toHaveAttribute("data-theme", "homebox");
