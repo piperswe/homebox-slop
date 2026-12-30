@@ -1,0 +1,97 @@
+backend/app/api/static/docs/swagger.yaml
+  s_9b33302b178f4a::t_0106723543d223 15139-15143,25121-25132
+  s_b2fb9e585ab91b::t_4ba2b660c1c815 25133-25134
+frontend/pages/collection/index/ai.vue
+  s_9b33302b178f4a::t_24b83d7cf39dbb 1420-1422
+frontend/pages/receipts.vue
+  s_b2fb9e585ab91b::t_c9744e19430817 65-66,101-102
+  s_9b33302b178f4a::t_0106723543d223 1,16,41-49,74,133,155,160,202-204,291
+  s_9b33302b178f4a::t_24b83d7cf39dbb 2-15,17-40,50-64,67-73,75-100,103-132,134-154,156-159,161-201,205-290
+frontend/lib/ai-settings.test.ts
+  s_b2fb9e585ab91b::t_610f7cca7e94d6 441-450
+docs/public/api/openapi-3.0.yaml
+  s_9b33302b178f4a::t_0106723543d223 10342-10343,10346-10355,26905-26908
+  s_9b33302b178f4a::t_1766e3b2da8328 10344-10345
+  s_b2fb9e585ab91b::t_3d1e32f6b34038 26909
+frontend/components/Receipt/Detail.vue
+  s_9b33302b178f4a::t_24b83d7cf39dbb 1-114
+frontend/lib/api/classes/receipts.ts
+  s_9b33302b178f4a::t_24b83d7cf39dbb 2-8,25-26
+  s_b2fb9e585ab91b::t_8a96b52bdd2842 27-28
+docs/public/api/swagger-2.0.yaml
+  s_9b33302b178f4a::t_0106723543d223 15139-15143,25121-25129,25132
+  s_9b33302b178f4a::t_1766e3b2da8328 25130-25131
+  s_b2fb9e585ab91b::t_3d7d668a23e345 25133-25134
+frontend/test/e2e/receipts.browser.spec.ts
+  s_b2fb9e585ab91b::t_ff33b36139c8b5 44
+  s_b2fb9e585ab91b::t_610f7cca7e94d6 1-2,4-32,36-39,47,50-54,64-71
+  s_b2fb9e585ab91b::t_b8722d30cbc079 3,49,149-162
+  s_9b33302b178f4a::t_24b83d7cf39dbb 33-35,40-43,45-46,48,55-63,75-117
+  s_b2fb9e585ab91b::t_ee7feb38644550 74,119-148,163
+  s_b2fb9e585ab91b::t_4dee6de835ea4f 118,164-182,187-189,192
+  s_b2fb9e585ab91b::t_e64feee240e4bb 183-186,190-191
+  s_b2fb9e585ab91b::t_f62129b1d9c7e1 72-73
+frontend/lib/api/classes/receipts.test.ts
+  s_9b33302b178f4a::t_24b83d7cf39dbb 1-17
+backend/app/api/handlers/v1/v1_ctrl_receipts.go
+  s_b2fb9e585ab91b::t_8cbab51137a0d1 14,201,203-208,215-221,224-225
+  s_b2fb9e585ab91b::t_2f19fbb7b3cd14 202,209-214,222-223
+frontend/lib/navigation.test.ts
+  s_b2fb9e585ab91b::t_610f7cca7e94d6 20
+docs/public/api/openapi-3.0.json
+  s_9b33302b178f4a::t_1766e3b2da8328 17160-17164
+  s_9b33302b178f4a::t_0106723543d223 17158-17159,17165-17182,41200-41203,41205-41206
+  s_b2fb9e585ab91b::t_61c21b03ea54d8 41204,41207
+backend/app/api/static/docs/openapi-3.yaml
+  s_9b33302b178f4a::t_0106723543d223 10342-10343,10346-10355,26905-26908
+  s_9b33302b178f4a::t_1766e3b2da8328 10344-10345
+  s_b2fb9e585ab91b::t_30878e968a8b36 26909
+backend/app/api/static/docs/docs.go
+  s_9b33302b178f4a::t_0106723543d223 15609-15632,39218-39221,39223-39225
+  s_b2fb9e585ab91b::t_8f9bb26c5910af 39222
+backend/app/api/static/docs/swagger.json
+  s_9b33302b178f4a::t_0106723543d223 15606-15629,39215-39218,39220-39222
+  s_b2fb9e585ab91b::t_16ebfa1e24ac60 39219
+backend/app/api/receipts_test.go
+  s_b2fb9e585ab91b::t_610f7cca7e94d6 62-64
+backend/app/api/static/docs/openapi-3.json
+  s_9b33302b178f4a::t_1766e3b2da8328 17160-17164
+  s_9b33302b178f4a::t_0106723543d223 17158-17159,17165-17182,41200-41203,41205-41206
+  s_b2fb9e585ab91b::t_43d13b45f7e08c 41204,41207
+docs/public/api/swagger-2.0.json
+  s_9b33302b178f4a::t_0106723543d223 15606-15607,15613-15629,39215-39218,39220-39222
+  s_9b33302b178f4a::t_1766e3b2da8328 15608-15612
+  s_b2fb9e585ab91b::t_a135576719d421 39219
+backend/app/api/routes.go
+  s_b2fb9e585ab91b::t_c3fe26921102da 225
+frontend/layouts/default.vue
+  s_b2fb9e585ab91b::t_1c97247ea02ce9 283,500
+frontend/lib/navigation.ts
+  s_b2fb9e585ab91b::t_eb8a376de0a689 12,63
+frontend/locales/en.json
+  s_b2fb9e585ab91b::t_de67cf1fbce783 2-61,7457-7458
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "58e1574a6390c09e2db3c7e2dae7f09a66b6aaaf",
+  "prompts": {},
+  "sessions": {
+    "s_9b33302b178f4a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c854-6d5c-7021-b7eb-82b38c4c0741",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_b2fb9e585ab91b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c854-912b-7a72-a575-cdc68a34cc4a",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
