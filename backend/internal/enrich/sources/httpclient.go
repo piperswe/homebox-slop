@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"testing"
 	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
@@ -45,6 +46,10 @@ type Client struct {
 	options   map[string]map[string]string
 	wait      func(context.Context, string) error
 }
+
+// TestTransportKey lets integration tests record each hop after validation
+// and accounting. Only test binaries consult this context key.
+type TestTransportKey struct{}
 
 // NewPublicClient bounds elapsed time and bytes and disables proxy routing.
 func NewPublicClient(timeout time.Duration, maxBody int64, g Guard, ledger Reserver, options map[string]map[string]string) *Client {
@@ -211,7 +216,13 @@ func (c *Client) send(source string, r *http.Request) (*http.Response, error) {
 		}
 	}
 	// RoundTrip sends exactly one hop. No automatic redirects, cookies or proxy.
-	resp, err := c.transport.RoundTrip(r)
+	var transport http.RoundTripper = c.transport
+	if testing.Testing() {
+		if recorder, ok := r.Context().Value(TestTransportKey{}).(http.RoundTripper); ok {
+			transport = recorder
+		}
+	}
+	resp, err := transport.RoundTrip(r)
 	if settle != nil {
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 10*time.Second)
 		settle(ctx, price, resp != nil)

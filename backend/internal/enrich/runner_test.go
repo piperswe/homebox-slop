@@ -59,6 +59,11 @@ func setup(t *testing.T) *fixture {
 	}
 	t.Cleanup(func() { _ = db.Close() })
 	require.NoError(t, db.Schema.Create(ctx))
+	return setupInventory(t, db)
+}
+
+func setupInventory(t *testing.T, db *ent.Client) *fixture {
+	ctx := t.Context()
 	bus := eventbus.New()
 	go func() { _ = bus.Run(ctx) }()
 	r := repo.New(db, bus, config.Storage{PrefixPath: "/", ConnString: "file://" + t.TempDir()}, "mem://{{ .Topic }}", config.Thumbnail{Width: 32, Height: 32, MaxPixels: 10000}, nil)

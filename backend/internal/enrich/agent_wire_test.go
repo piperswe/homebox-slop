@@ -28,6 +28,8 @@ import (
 	_ "github.com/sysadminsmedia/homebox/backend/pkgs/cgofreesqlite"
 )
 
+const postgresDialect = "postgres"
+
 type wireStage struct {
 	limits   *embed.InferenceLimits
 	provider *aitest.Provider
@@ -47,7 +49,7 @@ func newWireStage(t *testing.T, op string, steps ...aitest.Step) *wireStage {
 func wireDatabase(t *testing.T, driver, op string, steps ...aitest.Step) *wireStage {
 	t.Helper()
 	dialect, dsn := driver, filepath.Join(t.TempDir(), "agent.db")+"?_fk=1&_pragma=busy_timeout=5000&_pragma=journal_mode=WAL"
-	if driver == "postgres" {
+	if driver == postgresDialect {
 		dialect = "pgx"
 		dsn = os.Getenv("TEST_POSTGRES_URL")
 		if dsn == "" {
@@ -79,6 +81,7 @@ func wireDatabase(t *testing.T, driver, op string, steps ...aitest.Step) *wireSt
 	t.Cleanup(server.Close)
 	fee := int64(10)
 	target := ai.Target{ID: "local", Provider: "openai", Endpoint: server.URL + "/v1", Networks: []string{"127.0.0.1/32"}, Source: "keyless", Version: 1, Timeout: 120, Concurrency: 8, Attempts: 2, Features: ai.EnrichAssignable(), Data: []string{"name", serialClass}, Prices: map[string]ai.Price{"m": {Request: &fee}}}
+	target.Data = append(target.Data, "manufacturer", "modelNumber", "description", "photos")
 	f.limits = embed.NewInferenceLimits(8)
 	f.rt = ai.NewRuntime(ai.NewStore(db, ai.Options{ManualOnly: true, TestTargets: []ai.Target{target}}), f.limits)
 	f.settings = ai.Settings{Connections: []ai.Connection{{ID: "one", Name: "Test", Provider: "local", Enabled: true, Timeout: 120, Attempts: 2, Concurrency: 8}}, Profiles: []ai.Profile{{ID: "fast", Name: "Fast", Connection: "one", Model: "m", Operation: op, OutputLimit: 4096, OutputMode: "json_schema"}}, Assignments: map[string]ai.Assignment{ai.FeatureEnrichDefault: {Mode: ai.ModeAssigned, Profile: "fast", Data: []string{"name", serialClass}}}}
@@ -91,8 +94,10 @@ func (f *wireStage) publish(t *testing.T) ai.Binding {
 	var err error
 	f.version, err = f.rt.SaveDraft(ctx, f.scope, f.version, f.settings)
 	require.NoError(t, err)
-	_, err = f.rt.Probe(ctx, f.scope, f.version, ai.FeatureEnrichDefault, "fast", true)
-	require.NoError(t, err)
+	for _, profile := range f.settings.Profiles {
+		_, err = f.rt.Probe(ctx, f.scope, f.version, ai.FeatureEnrichDefault, profile.ID, true)
+		require.NoError(t, err)
+	}
 	plan, err := f.rt.Plan(ctx, f.scope, f.version, false)
 	require.NoError(t, err)
 	require.Empty(t, plan.Blocked)

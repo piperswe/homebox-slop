@@ -2,6 +2,7 @@ package enrich
 
 import (
 	"context"
+	"os"
 	"testing"
 
 	"github.com/google/uuid"
@@ -75,3 +76,29 @@ func PublishedRuntime(t *testing.T, scope ai.Scope) *ai.Runtime {
 }
 
 func PostgresRunnerDB(t *testing.T) *ent.Client { return writerDB(t, true) }
+
+// AcceptanceRuntime shares the migrated inventory database with the AI ledger.
+// Publish after inventory setup so the approvals belong to the actual collection.
+func AcceptanceRuntime(t *testing.T, op string, retry bool) (*ent.Client, *aitest.Provider, func(ai.Scope) *ai.Runtime) {
+	driver := "sqlite3"
+	if os.Getenv("TEST_POSTGRES_URL") != "" {
+		driver = postgresDialect
+	}
+	w := wireDatabase(t, driver, op)
+	w.settings.Profiles[0].Vision = true
+	w.settings.Connections[0].Prices = map[string]ai.Price{"m": {Request: new(int64(10)), ImageTokens: new(int64(26000)), InputPerMillion: new(int64(0)), OutputPerMillion: new(int64(0))}}
+	a := w.settings.Assignments[ai.FeatureEnrichDefault]
+	a.Data = []string{"name", "manufacturer", "modelNumber", "description", "photos"}
+	if retry {
+		p := w.settings.Profiles[0]
+		p.ID, p.Name = "strong", "Strong"
+		w.settings.Profiles = append(w.settings.Profiles, p)
+		a.Alternatives = []string{p.ID}
+	}
+	w.settings.Assignments[ai.FeatureEnrichDefault] = a
+	return w.client, w.provider, func(scope ai.Scope) *ai.Runtime {
+		w.scope = scope
+		w.publish(t)
+		return w.rt
+	}
+}

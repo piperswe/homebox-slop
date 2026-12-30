@@ -246,11 +246,28 @@ func (a *agent) prepare(def Definition, in Inputs) error {
 	return a.message("user", user, a.ids)
 }
 
+// replay keeps the original turn for the restricted transcript. If a model
+// put a private identifier in research arguments, even a refused call would
+// otherwise echo it on the next turn. Discard that turn's opaque copy too,
+// since Responses stores the original arguments there. Preserve call IDs so
+// the provider can still match the tool error to the request.
+func (a *agent) replay(turn ai.Turn) ai.Message {
+	m := ai.Message{Role: "assistant", Text: turn.Text, Calls: turn.Calls, Opaque: turn.Opaque}
+	for i, call := range turn.Calls {
+		if (call.Name == searchTool || call.Name == pageTool || call.Name == barcodeTool) && guardedJSON(a.rc.Guard, call.Arguments) {
+			m.Calls = slices.Clone(m.Calls)
+			m.Calls[i].Arguments = []byte("{}")
+			m.Opaque = nil
+		}
+	}
+	return m
+}
+
 func (a *agent) reply(ctx context.Context, turn ai.Turn) (*Result, error) {
 	if err := a.record(Event{Kind: "model", Text: turn.Text, Opaque: turn.Opaque, Input: turn.Input, Output: turn.Output}); err != nil {
 		return nil, err
 	}
-	a.messages = append(a.messages, ai.Message{Role: "assistant", Text: turn.Text, Calls: turn.Calls, Opaque: turn.Opaque})
+	a.messages = append(a.messages, a.replay(turn))
 	if len(turn.Calls) == 0 && !a.nudged {
 		a.nudged = true
 		return nil, a.message("nudge", ai.Message{Role: "user", Text: "Call submit_result with your result."}, nil)
