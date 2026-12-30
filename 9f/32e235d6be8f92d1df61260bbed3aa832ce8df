@@ -1,0 +1,46 @@
+frontend/layouts/default.vue
+  s_f462841e287d38::t_d694ab7051a02a 622,664
+frontend/pages/locations.vue
+  s_f462841e287d38::t_70b5def7c2d672 23,37-41,43-57,59-65,67-69,84,86-88,93-97,104,108,146-148,162-163,170,251-257,259
+  s_f462841e287d38::t_31f56d6da66e9e 70-83,91-92,113-115
+frontend/test/e2e/location-index.browser.spec.ts
+  s_f462841e287d38::t_78c01b75fb0c84 1-10,12-124,126-127,130-144,146-160,162-198,202-220,222-263
+  s_f462841e287d38::t_a73c736e10d739 11,125,128-129,145,161,199-201,221
+frontend/stores/locations.ts
+  s_f462841e287d38::t_d694ab7051a02a 10,19,58-59,109-112,116-127,129-133
+frontend/composables/use-location-helpers.ts
+  s_f462841e287d38::t_d694ab7051a02a 107
+frontend/lib/api/classes/items.ts
+  s_f462841e287d38::t_d694ab7051a02a 616-617
+frontend/locales/en.json
+  s_f462841e287d38::t_70b5def7c2d672 3830-3832
+frontend/components/Location/Tree/live-tree.ts
+  s_f462841e287d38::t_d694ab7051a02a 1,18,25,27-36,38,50-51,56-57,64,75
+  s_f462841e287d38::t_31f56d6da66e9e 14-17
+frontend/components/Location/Tree/live-tree.test.ts
+  s_f462841e287d38::t_31f56d6da66e9e 96-99
+  s_f462841e287d38::t_d694ab7051a02a 47,50,92-95,100-113
+  s_f462841e287d38::t_eb3179b4aaa04f 114
+frontend/stores/stale.test.ts
+  s_f462841e287d38::t_483448a99cd614 187-206
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_f462841e287d38::t_1282ca2a052767 278-295
+frontend/components/Location/Tree/Node.vue
+  s_f462841e287d38::t_47a5dcd16b7826 2,94-95,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f32e235d6be8f92d1df61260bbed3aa832ce8df",
+  "prompts": {},
+  "sessions": {
+    "s_f462841e287d38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4c8-779a-7eb0-9b31-03bdf992d6ea",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
