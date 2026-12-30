@@ -405,3 +405,41 @@ func TestVerify_RecategorizedThenDeleted(t *testing.T) {
 		require.Equal(f.T, StateVerified, result.State)
 	})
 }
+
+func TestWriterFiles_CollectionCapBecomesLabeledLink(t *testing.T) {
+	d, rc, r := driverFixture(t, "X10.exe")
+	size := PlanFiles(rc, d, r, nil).Outcomes[0].Size
+	require.Positive(t, size)
+	left := size - 1
+	rc.collectionLeft = &left
+	f := PlanFiles(rc, d, r, nil).Outcomes[0]
+	require.True(t, f.Link)
+	require.Equal(t, "The collection's storage limit for archived files is reached", f.Blocker)
+	left = size
+	require.False(t, PlanFiles(rc, d, r, nil).Outcomes[0].Link)
+}
+
+func TestWriterFiles_CollectionCapCountsEveryItem(t *testing.T) {
+	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0) })
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		repo.SetEnrichCollectionCeiling(1 << 20)
+		o := f.result(r).Files[0]
+		require.NotNil(f.T, o.AttachmentID)
+		left, err := f.Repos.Enrich.ArchivedLeft(f.Context, f.GroupID)
+		require.NoError(f.T, err)
+		require.Equal(f.T, int64(1<<20)-o.Size, left)
+		other, err := f.Repos.Enrich.ArchivedLeft(f.Context, uuid.New())
+		require.NoError(f.T, err)
+		require.Equal(f.T, int64(1<<20), other)
+	})
+}
+
+func TestWriterFiles_FullCollectionArchivesNothing(t *testing.T) {
+	t.Cleanup(func() { repo.SetEnrichCollectionCeiling(0) })
+	withDriver(t, false, func(f *writerFixture, r Result) {
+		repo.SetEnrichCollectionCeiling(1)
+		o := f.result(r).Files[0]
+		require.True(f.T, o.Link)
+		require.Equal(f.T, "The collection's storage limit for archived files is reached", o.Blocker)
+	})
+}

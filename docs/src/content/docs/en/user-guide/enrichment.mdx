@@ -61,7 +61,7 @@ Under **Stages**, Identify and Verify stay on. Record, Documents and Drivers eac
 
 1. Enable **Download files**. Under **Used by**, select **Documents**, **Drivers** or both. Check the same choices for existing search and page sources. Enabling a new stage doesn't expand their saved permissions.
 2. Add the manufacturer's download host under **Trusted download sites**. Enter one lowercase host per line, up to 50, without a protocol or path. A host includes its subdomains, so choose the narrowest host you trust. This list starts empty. **Approved archives** starts with `web.archive.org` and `archive.org`.
-3. Set **Bytes per file** and **Bytes per item** and choose **Save settings**. Defaults are 200 MiB per file and 2 GiB per item. Zero removes that byte limit. The item total counts files added by enrichment, excluding generated manifests.
+3. Set **Bytes per file** and **Bytes per item** and choose **Save settings**. Defaults are 200 MiB per file and 2 GiB per item. Zero removes that byte limit. The item total counts files added by enrichment, excluding generated manifests. The server also limits what enrichment archives across the whole collection, 50 GiB unless the operator changes `HBOX_ENRICH_MAX_COLLECTION_GB`. Once a collection reaches that limit, enrichment saves links instead of files.
 
 HomeBox checks the download host and each redirect against those lists. Reading a website or identifying a manufacturer never grants download permission. There's no Inbox question to trust a new site. If a link names an untrusted host, check the site independently before adding it and running the stage again.
 

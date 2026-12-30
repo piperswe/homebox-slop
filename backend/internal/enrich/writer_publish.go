@@ -49,7 +49,23 @@ func simulatedFiles(run repo.EnrichRun, stage Stage) ([]repo.EnrichAttachment, e
 	return out, nil
 }
 
+// lockedFiles reads the item's attachments and what the collection may still
+// archive, both under the publication lock.
+func lockedFiles(rc *RunContext, tx *repo.EnrichWrite) ([]repo.EnrichAttachment, error) {
+	left, err := tx.ArchivedLeft()
+	if err != nil {
+		return nil, err
+	}
+	rc.collectionLeft = &left
+	return tx.Attachments()
+}
+
 func readFiles(ctx context.Context, rc *RunContext, d Definition) ([]repo.EnrichAttachment, error) {
+	left, err := rc.Repos.Enrich.ArchivedLeft(ctx, rc.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	rc.collectionLeft = &left
 	items, err := rc.Repos.Enrich.Attachments(ctx, rc.GroupID, rc.EntityID)
 	if err != nil || !rc.DryRun {
 		return items, err
@@ -232,7 +248,7 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 				return err
 			}
 		}
-		current, err := tx.Attachments()
+		current, err := lockedFiles(rc, tx)
 		if err != nil {
 			return err
 		}

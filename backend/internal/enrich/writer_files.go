@@ -166,6 +166,8 @@ type fileInventory struct {
 	hashes, links map[string]*uuid.UUID
 	bytes         int64
 	count         int
+	// planned is what this plan adds, counted against the collection's ceiling.
+	planned int64
 }
 
 func inventory(current []repo.EnrichAttachment) fileInventory {
@@ -189,15 +191,21 @@ func (v *fileInventory) checkFile(rc *RunContext, o spec.FileOutcome) spec.FileO
 	if o.Skipped != "" || o.Link {
 		return o
 	}
-	if id, ok := v.hashes[o.SHA256]; ok {
+	id, dup := v.hashes[o.SHA256]
+	capBytes := rc.Settings.MaxItemBytes
+	switch {
+	case dup:
 		o.Skipped, o.AttachmentID = duplicateFile, id
-	} else if capBytes := rc.Settings.MaxItemBytes; capBytes > 0 && o.Size > capBytes-v.bytes {
+	case capBytes > 0 && o.Size > capBytes-v.bytes:
 		return linkOutcome(o, "item_cap", "")
-	} else if v.count >= spec.MaxFiles {
+	case rc.collectionLeft != nil && o.Size > *rc.collectionLeft-v.planned:
+		return linkOutcome(o, "collection_cap", "")
+	case v.count >= spec.MaxFiles:
 		return rejectedFile("Too many files")
-	} else {
+	default:
 		v.count++
 		v.bytes += o.Size
+		v.planned += o.Size
 		v.hashes[o.SHA256] = nil
 	}
 	v.links[o.URL] = o.AttachmentID

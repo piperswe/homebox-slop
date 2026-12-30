@@ -2,14 +2,17 @@ package repo
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"path"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
@@ -370,4 +373,60 @@ func (r *EnrichRepository) HasEnrichFile(ctx context.Context, gid uuid.UUID, has
 		}
 	}
 	return false, nil
+}
+
+// DefaultEnrichCollectionCeiling bounds the bytes enrichment may archive in one
+// collection when the operator sets no other limit.
+const DefaultEnrichCollectionCeiling int64 = 50 << 30
+
+var enrichCollectionCeiling atomic.Int64
+
+// SetEnrichCollectionCeiling sets the operator's limit on the bytes enrichment
+// may archive in one collection. A collection cannot raise or remove it.
+func SetEnrichCollectionCeiling(n int64) {
+	if n < 1 {
+		n = DefaultEnrichCollectionCeiling
+	}
+	enrichCollectionCeiling.Store(n)
+}
+
+// EnrichCollectionCeiling returns the limit in force.
+func EnrichCollectionCeiling() int64 {
+	if n := enrichCollectionCeiling.Load(); n > 0 {
+		return n
+	}
+	return DefaultEnrichCollectionCeiling
+}
+
+// ArchivedLeft returns how many more bytes enrichment may archive in the
+// collection. It counts every file enrichment added that is still attached.
+func (r *EnrichRepository) ArchivedLeft(ctx context.Context, gid uuid.UUID) (int64, error) {
+	var rows []struct {
+		Sum sql.NullInt64 `json:"sum"`
+	}
+	added := func(s *entsql.Selector) {
+		h := entsql.Table(itemhistory.Table)
+		s.Where(entsql.In(s.C(attachment.FieldID), entsql.Select(h.C(itemhistory.FieldRefID)).From(h).Where(entsql.And(
+			entsql.EQ(h.C(itemhistory.FieldGroupID), gid),
+			entsql.EQ(h.C(itemhistory.FieldKind), HistoryAttachmentAdded),
+			entsql.EQ(h.C(itemhistory.FieldActorKind), ActorEnrichment),
+			entsql.EQ(h.C(itemhistory.FieldImported), false),
+		))))
+	}
+	err := r.db.Attachment.Query().
+		Where(attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid))), added).
+		Aggregate(ent.Sum(attachment.FieldSize)).Scan(ctx, &rows)
+	if err != nil {
+		return 0, err
+	}
+	var used int64
+	if len(rows) > 0 && rows[0].Sum.Valid {
+		used = rows[0].Sum.Int64
+	}
+	return max(EnrichCollectionCeiling()-used, 0), nil
+}
+
+// ArchivedLeft is ArchivedLeft inside the write transaction.
+func (w *EnrichWrite) ArchivedLeft() (int64, error) {
+	return NewEnrichRepository(w.tx.Client()).ArchivedLeft(w.ctx, w.run.GroupID)
 }

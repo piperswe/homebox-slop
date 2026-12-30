@@ -74,6 +74,7 @@ var refusals = []struct {
 	{ErrRobots, "robots", "Blocked by the site's robots rules"},
 	{errFailed, "failed", "The download failed"},
 	{nil, "item_cap", "Item size cap reached"},
+	{nil, "collection_cap", "The collection's storage limit for archived files is reached"},
 	{nil, "no_model_match", "No page tied this file to the exact model"},
 	{nil, "not_downloaded", "Not downloaded"},
 }
