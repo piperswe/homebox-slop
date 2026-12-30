@@ -933,93 +933,23 @@ func (r *EntityRepository) tagPredicates(ctx context.Context, q EntityQuery) []p
 	}
 }
 
-// orderByLocation orders the entities of a group by their location, matching
-// the Location field computed by nearestLocationAncestor: when the direct
-// parent is a location it is used as-is, otherwise the parent chain is climbed
-// until a location is found. Ent has no support for recursive CTEs, so the
-// chain is walked with the dialect-aware sql builder, which keeps every value
-// bound as a query argument and every identifier quoted for the dialect in
-// use.
-//
-// Locations are compared by name. Entities without a location sort last in
+// orderByLocation orders the entities of a group by the name of their location,
+// as effectiveLocationCTE finds it. Entities without a location sort last in
 // both directions, and entities sharing a location fall back to their own name
 // so pages stay stable.
 func orderByLocation(gid uuid.UUID, desc bool) entity.OrderOption {
 	return func(s *sql.Selector) {
-		// Names of the CTEs and of the columns they add.
-		const (
-			ancestorsCTE       = "entity_ancestors"
-			nearestLocationCTE = "entity_nearest_location"
-
-			colAncestorID   = "ancestor_id"
-			colDepth        = "depth"
-			colLocationName = "location_name"
-		)
-
+		s.Prefix(sql.ExprFunc(func(b *sql.Builder) { writeEffectiveLocationCTE(b, gid) }))
 		d := sql.Dialect(s.Dialect())
-
-		// Seed the walk with every entity in the group that has a parent,
-		// paired with that parent and a depth of zero.
-		child := d.Table(entity.Table)
-		seed := d.Select(child.C(entity.FieldID)).
-			AppendSelectExpr(sql.ExprFunc(func(b *sql.Builder) {
-				b.WriteString("COALESCE(").Ident(child.C(entity.LocationColumn)).WriteString(", ").Ident(child.C(entity.ParentColumn)).WriteString(")")
-			})).
-			AppendSelectExpr(sql.Expr("0")). // literal, so Postgres can type the depth column
-			From(child).
-			Where(sql.And(
-				sql.EQ(child.C(entity.GroupColumn), gid),
-				sql.Or(sql.NotNull(child.C(entity.ParentColumn)), sql.NotNull(child.C(entity.LocationColumn))),
-			))
-
-		// Climb one level for as long as the ancestor reached so far is not a
-		// location, bounded by maxAncestorDepth so a cyclic tree terminates.
-		walked := d.Table(ancestorsCTE)
-		parent := d.Table(entity.Table).As("parent")
-		parentType := d.Table(entitytype.Table).As("parent_type")
-		climb := d.Select(walked.C(entity.FieldID), parent.C(entity.ParentColumn)).
-			AppendSelectExpr(sql.ExprFunc(func(b *sql.Builder) {
-				b.Ident(walked.C(colDepth)).WriteOp(sql.OpAdd).WriteString("1")
-			})).
-			From(walked).
-			Join(parent).On(parent.C(entity.FieldID), walked.C(colAncestorID)).
-			Join(parentType).On(parentType.C(entitytype.FieldID), parent.C(entity.EntityTypeColumn)).
-			Where(sql.And(
-				sql.EQ(parentType.C(entitytype.FieldIsLocation), false),
-				sql.EQ(parent.C(entity.GroupColumn), gid),
-				sql.NotNull(parent.C(entity.ParentColumn)),
-				sql.LT(walked.C(colDepth), maxAncestorDepth-1),
-			))
-
-		// Every chain stops at the first location it reaches, so at most one
-		// row per entity survives this filter.
-		ancestors := d.Table(ancestorsCTE)
-		location := d.Table(entity.Table).As("location")
-		locationType := d.Table(entitytype.Table).As("location_type")
-		nearest := d.Select(
-			ancestors.C(entity.FieldID),
-			sql.Min(sql.Lower(location.C(entity.FieldName))),
-		).
-			From(ancestors).
-			Join(location).On(location.C(entity.FieldID), ancestors.C(colAncestorID)).
-			Join(locationType).On(locationType.C(entitytype.FieldID), location.C(entity.EntityTypeColumn)).
-			Where(sql.And(sql.EQ(locationType.C(entitytype.FieldIsLocation), true), sql.EQ(location.C(entity.GroupColumn), gid))).
-			GroupBy(ancestors.C(entity.FieldID))
-
-		ctes := sql.WithRecursive(ancestorsCTE, entity.FieldID, colAncestorID, colDepth).
-			As(seed.UnionAll(climb)).
-			With(nearestLocationCTE, entity.FieldID, colLocationName).
-			As(nearest)
-		ctes.SetDialect(s.Dialect())
-		s.Prefix(ctes)
-
-		nearestTable := d.Table(nearestLocationCTE)
-		s.LeftJoin(nearestTable).On(nearestTable.C(entity.FieldID), s.C(entity.FieldID))
+		placed := d.Table("effective_location")
+		location := d.Table(entity.Table).As("sort_location")
+		s.LeftJoin(placed).On(placed.C("item_id"), s.C(entity.FieldID))
+		s.LeftJoin(location).On(location.C(entity.FieldID), placed.C("location_id"))
 
 		// Ordering is written the same way ent writes its own order terms, see
 		// (*sql.OrderFieldTerm).ToFunc.
 		s.OrderExprFunc(func(b *sql.Builder) {
-			b.Ident(nearestTable.C(colLocationName))
+			b.Ident(sql.Lower(location.C(entity.FieldName)))
 			if desc {
 				b.WriteString(" DESC")
 			}
