@@ -3,12 +3,14 @@ package sources
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
@@ -21,6 +23,9 @@ type busyError struct{}
 
 func (busyError) Error() string   { return "the source is busy" }
 func (busyError) Retryable() bool { return true }
+
+// ErrReservation identifies refusals that must propagate even for optional detail calls.
+var ErrReservation = errors.New("source reservation refused")
 
 // ErrBusy indicates a retryable provider rate limit.
 var ErrBusy = busyError{}
@@ -125,7 +130,11 @@ func (c *Client) prepare(ctx context.Context, source, method string, u *url.URL,
 		return nil, httputil.ErrDestination
 	}
 	r.Header = headers.Clone()
-	r.Header.Set("User-Agent", UserAgent)
+	if ua := r.UserAgent(); ua != "" {
+		r.Header.Set("User-Agent", UserAgent+" "+ua)
+	} else {
+		r.Header.Set("User-Agent", UserAgent)
+	}
 	if err = c.validate(r, body); err != nil {
 		return nil, err
 	}
@@ -151,7 +160,29 @@ func (c *Client) validate(r *http.Request, body []byte) error {
 			}
 		}
 	}
-	return c.guard.Check(string(body))
+	if err := c.guard.Check(string(body)); err != nil {
+		return err
+	}
+	// JSON escaping (for example an ampersand encoded as a Unicode escape)
+	// can split an identifier on the wire. Check the decoded strings too.
+	if strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+		decoder := json.NewDecoder(bytes.NewReader(body))
+		for {
+			token, err := decoder.Token()
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			if err != nil {
+				return errors.New("invalid outbound JSON")
+			}
+			if value, ok := token.(string); ok {
+				if err := c.guard.Check(value); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
 }
 
 func (c *Client) send(source string, r *http.Request) (*http.Response, error) {
@@ -172,11 +203,11 @@ func (c *Client) send(source string, r *http.Request) (*http.Response, error) {
 	}
 	if info.Pricing == PerCall || price > 0 {
 		if c.ledger == nil {
-			return nil, fmt.Errorf("%s requires a source ledger", source)
+			return nil, fmt.Errorf("%w: %s requires a source ledger", ErrReservation, source)
 		}
 		settle, err = c.ledger.Reserve(r.Context(), "source", price)
 		if err != nil {
-			return nil, err
+			return nil, errors.Join(ErrReservation, err)
 		}
 	}
 	// RoundTrip sends exactly one hop. No automatic redirects, cookies or proxy.

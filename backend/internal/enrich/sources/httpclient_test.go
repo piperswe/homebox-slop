@@ -177,3 +177,17 @@ func TestRedirectStripsCredentials(t *testing.T) {
 	require.NoError(t, err)
 	_ = resp.Body.Close()
 }
+
+func TestGuard_JSONEscapes(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, _ *http.Request) { t.Error("private JSON sent") }))
+	defer server.Close()
+	client := localClient(NewGuard("SN-48213-AB", "", "", "", nil, nil))
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, server.URL, strings.NewReader(`{"query":"SN\u002648213AB"}`))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := client.Do("fetch", req)
+	if resp != nil {
+		_ = resp.Body.Close()
+	}
+	require.ErrorIs(t, err, ErrPrivateOutbound)
+}
