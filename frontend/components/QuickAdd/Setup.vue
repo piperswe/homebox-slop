@@ -46,6 +46,7 @@
         v-model="location"
         :error="message('location') || undefined"
         @update:model-value="changed.location = true"
+        @focusout="leaveLocation"
       />
 
       <TagSelector
@@ -103,6 +104,11 @@
   };
   const described = (field: Field) =>
     message(field) ? { "aria-invalid": true, "aria-describedby": `quick-add-${field}-message` } : {};
+
+  /** Opening the list moves the focus there; that is not leaving the field. */
+  function leaveLocation(event: FocusEvent) {
+    if ((event.target as Element).getAttribute("aria-expanded") !== "true") changed.location = true;
+  }
 
   async function start() {
     if (locked.value) return;

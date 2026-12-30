@@ -17,7 +17,10 @@ export function useServerLabelPrinting() {
 
   const labelPrinting = computed(() => status.value?.labelPrinting === true);
 
-  return { labelPrinting, pending };
+  /** Whether the server has said so, or said no. */
+  const known = computed(() => !!status.value);
+
+  return { labelPrinting, known, pending };
 }
 
 export function useDirectPrint() {
@@ -91,8 +94,8 @@ export function useQuickPrint() {
   const preferences = useViewPreferences();
   const { t } = useI18n();
   const { printLabels, printLocationLabels } = useDirectPrint();
-  const { labelPrinting } = useServerLabelPrinting();
-  const { templates } = useLabelTemplates();
+  const { labelPrinting, known: printingKnown } = useServerLabelPrinting();
+  const { templates, pending: templatesPending, error: templatesError } = useLabelTemplates();
   const { find: findPreset, pending: presetsPending, error: presetsError } = useLabelPresetLookup();
 
   // Get the default template ID from user preferences
@@ -116,10 +119,13 @@ export function useQuickPrint() {
   );
   /** The message that says why there is no printing with one click, once that is known. */
   const quickPrintHint = computed(() => {
-    if (isQuickPrintAvailable.value) return null;
+    if (isQuickPrintAvailable.value || !printingKnown.value) return null;
     const key = "components.label_template.print_button.";
     if (!labelPrinting.value) return key + "server_print_hint";
-    if (!defaultTemplate.value) return key + "no_defaults";
+    if (!defaultTemplate.value) {
+      const unsure = defaultTemplateId.value && (templatesPending.value || templatesError.value);
+      return unsure ? null : key + "no_defaults";
+    }
     if (mediaKnown.value) return key + "sheet_default";
     return presetsPending.value ? null : key + "unknown_label";
   });

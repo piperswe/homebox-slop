@@ -183,6 +183,7 @@
         "
         :max-length="255"
         :min-length="1"
+        @update:model-value="edits.name++"
       />
       <FormTextField
         v-if="!selectedEntityType?.isLocation"
@@ -195,6 +196,7 @@
         type="number"
         step="any"
         :min="0"
+        @update:model-value="edits.quantity++"
       />
       <FormTextField
         v-if="!selectedEntityType?.isLocation"
@@ -210,6 +212,7 @@
           })
         "
         :max-length="1000"
+        @update:model-value="edits.description++"
       />
       <TagSelector v-model="form.tags" :tags="tags ?? []" @update:model-value="chooseTags" />
       <TagSuggestions
@@ -227,10 +230,7 @@
         "
         :button-label="$t('components.entity.create_modal.upload_photos')"
         :existing-count="form.photos.length"
-        @selected="
-          cancelQueued();
-          appendPhotos($event);
-        "
+        :receive="receivePhotos"
       />
       <div class="mt-4 flex flex-row-reverse">
         <ButtonGroup>
@@ -386,7 +386,18 @@
   // A subitem starts out where its parent is. Once shown, that place stays, also
   // for another parent, until the user changes it.
   let locationFollowsParent = false;
+  // What this draft still waits for: defaults, and photos that are being read.
   const pendingDefaults = ref(0);
+
+  /** Makes the draft wait until the returned function is called. Another draft never does. */
+  function wait() {
+    const draft = draftGeneration;
+    pendingDefaults.value++;
+    return () => {
+      if (draft === draftGeneration) pendingDefaults.value--;
+    };
+  }
+
   let tagsChosen = false;
   let templateIntent: { id: string; explicit: boolean } | undefined;
   let templateRequestGeneration = 0;
@@ -540,16 +551,26 @@
     form.barcode = templateBarcode = barcodeOfTemplate(data?.fields);
   }
 
-  const formText = () => ({ name: form.name, description: form.description, quantity: form.quantity });
+  // How often the user edited these. Setting a field back to what it was is a choice too.
+  const edits = { name: 0, description: 0, quantity: 0 };
+
+  const formText = () => ({
+    name: form.name,
+    description: form.description,
+    quantity: form.quantity,
+    edits: { ...edits },
+  });
 
   type FormText = ReturnType<typeof formText>;
 
   /** Fills in what the user did not enter since `before`. */
   function applyTemplateText(data: EntityTemplateOut, before: FormText) {
-    if (form.quantity === before.quantity) form.quantity = templateQuantity = data.defaultQuantity;
+    const untouched = (field: keyof typeof edits) =>
+      form[field] === before[field] && edits[field] === before.edits[field];
+    if (untouched("quantity")) form.quantity = templateQuantity = data.defaultQuantity;
     if (importedProduct) return;
-    if (data.defaultName && form.name === before.name) form.name = autoFilled.name = data.defaultName;
-    if (data.defaultDescription && form.description === before.description) {
+    if (data.defaultName && untouched("name")) form.name = autoFilled.name = data.defaultName;
+    if (data.defaultDescription && untouched("description")) {
       form.description = autoFilled.description = data.defaultDescription;
     }
   }
@@ -597,27 +618,24 @@
     if (!id) return;
     const draft = draftGeneration;
     if (!routeTag()) {
-      let loaded = false;
-      pendingDefaults.value++;
+      const done = wait();
       try {
         // The list is not here yet, or older than this tag.
         await tagStore.ensureAllTagsFetched();
-        loaded = !!routeTag();
-        if (!loaded) {
-          const { data, error } = await tagStore.refresh();
-          loaded = !error;
-          if (loaded && data.some(tag => tag.id === id)) foundPageTag = id;
+        if (!routeTag()) {
+          const { data, error } = await tagStore.refresh(true);
+          if (!error && data.some(tag => tag.id === id)) foundPageTag = id;
         }
       } catch (error) {
         console.error("Tags fetch error:", error);
       } finally {
-        pendingDefaults.value--;
+        done();
       }
-      if (draft === draftGeneration && !loaded) defaultFailed();
     }
     if (draft !== draftGeneration || tagsChosen || tagId.value !== id) return;
     const tag = routeTag();
-    if (tag && !form.tags.includes(tag)) form.tags = [...form.tags, tag];
+    if (!tag) defaultFailed();
+    else if (!form.tags.includes(tag)) form.tags = [...form.tags, tag];
   }
 
   /**
@@ -626,20 +644,23 @@
    */
   async function applyDefaultLocation(id: string, applies: () => boolean) {
     const draft = draftGeneration;
-    if (locationsStore.Locations === null) {
-      pendingDefaults.value++;
+    const listed = () => locationsStore.locationsWithArchived.some(location => location.id === id);
+    if (!listed()) {
+      const done = wait();
       try {
+        // The list is not here yet, or older than this location.
         await locationsStore.ensureLocationsFetched();
+        if (!listed()) await locationsStore.refreshChildren();
       } catch (error) {
         console.error("Locations fetch error:", error);
       } finally {
-        pendingDefaults.value--;
+        done();
       }
-      if (draft === draftGeneration && locationsStore.Locations === null) defaultFailed();
     }
     if (draft !== draftGeneration || locationChosen || !applies()) return;
     const found = locations.value.find(location => location.id === id);
     if (found) form.location = found;
+    else defaultFailed();
   }
 
   function applyTemplateContext(data: EntityTemplateOut) {
@@ -857,6 +878,20 @@
     form.photos.push(...photos.map(photo => ({ ...photo, id: newUUID() })));
   }
 
+  /** Photos are read before they are in the form. They belong to the draft they were chosen for. */
+  function receivePhotos() {
+    cancelQueued();
+    const draft = draftGeneration;
+    const done = wait();
+    return (photos: PhotoPreview[] | null) => {
+      if (draft === draftGeneration) {
+        if (photos) appendPhotos(photos);
+        else cancelQueued();
+      }
+      done();
+    };
+  }
+
   function deletePhotoAt(index: number) {
     form.photos = deletePhoto(form.photos, index);
   }
@@ -875,6 +910,7 @@
     const photo = form.photos[index];
     if (!photo) return;
 
+    const done = wait();
     try {
       const rotated = await rotatePhotoPreview(photo);
       const currentIndex = form.photos.findIndex(
@@ -883,8 +919,11 @@
       const current = form.photos[currentIndex];
       if (current) form.photos[currentIndex] = { ...current, file: rotated.file, fileBase64: rotated.fileBase64 };
     } catch (error) {
+      cancelQueued();
       toast.error(t("components.entity.create_modal.toast.rotate_process_failed"));
       console.error(error);
+    } finally {
+      done();
     }
   }
 
@@ -913,7 +952,6 @@
     if (draft) {
       invalidateTemplateRequest();
     } else {
-      draftGeneration++;
       resetDraft();
       locationChosen = false;
       form.location = null;
@@ -1081,7 +1119,7 @@
       templateData.value = data;
       if (intent.explicit) localStorage.setItem(LAST_TEMPLATE_KEY, data.id);
       applyTemplateContext(data);
-      if (form.quantity === 1) form.quantity = templateQuantity = data.defaultQuantity;
+      if (form.quantity === 1 && !edits.quantity) form.quantity = templateQuantity = data.defaultQuantity;
       applyTemplateBarcode(data);
       if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
       if (!form.description.trim() && data.defaultDescription) {
@@ -1291,6 +1329,9 @@
   }
 
   function resetDraft() {
+    draftGeneration++;
+    pendingDefaults.value = 0;
+    Object.assign(edits, { name: 0, description: 0, quantity: 0 });
     importedProduct = false;
     form.name = "";
     form.description = "";

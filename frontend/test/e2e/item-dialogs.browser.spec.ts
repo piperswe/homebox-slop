@@ -215,6 +215,65 @@ test.describe("adding before the form is ready", () => {
     expect(sent).toMatchObject([{ name: "Lid", quantity: 2, description: "Of the box", parentId: parent }]);
   });
 
+  test("a field set back to what it was is kept too", async ({ page, request }) => {
+    const { url } = await withTemplate(page, request);
+    const sent = additions(page);
+    const template = await hold(page, url);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("One bottle");
+    await dialog.getByLabel(/^Item quantity/).fill("7");
+    await dialog.getByLabel(/^Item quantity/).fill("1");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    template.release();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent).toMatchObject([{ name: "One bottle", quantity: 1, description: "Template description" }]);
+  });
+
+  test("a photo goes with the item it was chosen for", async ({ page, request }) => {
+    const { url } = await withTemplate(page, request);
+    // Photos are read once the test says so.
+    await page.evaluate(() => {
+      const read = FileReader.prototype.readAsDataURL;
+      const waiting: (() => void)[] = [];
+      FileReader.prototype.readAsDataURL = function (blob) {
+        waiting.push(() => read.call(this, blob));
+      };
+      Object.assign(window, { readPhotos: () => waiting.splice(0).forEach(go => go()) });
+    });
+    const sent = additions(page);
+    const uploads: string[] = [];
+    page.on("request", call => {
+      if (call.method() === "POST" && call.url().endsWith("/attachments")) uploads.push(call.url());
+    });
+    const template = await hold(page, url);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("First bottle");
+    const another = dialog.getByRole("button", { name: "Add and start another" });
+    await another.click();
+    await expect(another).toBeDisabled();
+    await dialog.locator('input[type="file"]').setInputFiles({
+      name: "bottle.png",
+      mimeType: "image/png",
+      buffer: Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+        "base64"
+      ),
+    });
+    await expect(another).toBeEnabled();
+    template.release();
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    await another.click();
+    await expect(another).toBeDisabled();
+    expect(sent).toEqual([]);
+    await page.evaluate(() => (window as unknown as { readPhotos: () => void }).readPhotos());
+    await expect.poll(() => uploads.length).toBe(1);
+    await expect(dialog.getByLabel(/^Item name/)).toHaveValue("Template name");
+    await expect(dialog.getByText("bottle.png")).toHaveCount(0);
+    expect(sent).toHaveLength(1);
+  });
+
   test("a barcode brought by a lookup is not lost when another template is chosen", async ({ page, request }) => {
     const { post, url } = await withTemplate(page, request);
     await post("/templates", { name: "Jar", defaultQuantity: 1, defaultTagIds: [], fields: [] });
@@ -295,6 +354,73 @@ test("a tag that is newer than the list of tags is added too", async ({ page, re
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent).toMatchObject([{ name: "Tent", parentId: shelf, tagIds: [tag.id] }]);
+});
+
+test("an item is not added without the tag of the page it was started from", async ({ page, request }) => {
+  const data = await setup(page, request);
+  await data.location("Shelf");
+  const tag = await data.post("/tags", { name: "Camping", description: "", color: "" });
+  await page.route(/\/api\/v1\/tags(\?.*)?$/, route =>
+    route.request().method() === "GET" ? route.fulfill({ json: [] }) : route.fallback()
+  );
+  await page.goto(`/tag/${tag.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const sent = additions(page);
+  const list = await hold(page, /\/api\/v1\/tags(\?.*)?$/);
+  let dialog = await openAdd(page, "Item");
+  await list.asked;
+  await dialog.getByLabel(/^Item name/).fill("Tent");
+  const add = () => dialog.getByRole("button", { name: "Add", exact: true });
+  await add().click();
+  await expect(add()).toBeDisabled();
+  list.release();
+  await expect(page.getByText("Not everything this form starts with could be loaded")).toBeVisible();
+  await expect(add()).toBeEnabled();
+  expect(sent).toEqual([]);
+
+  // What an earlier dialog still waits for does not hold up the next one.
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  const first = await hold(page, /\/api\/v1\/tags(\?.*)?$/);
+  dialog = await openAdd(page, "Item");
+  await first.asked;
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.route(/\/api\/v1\/tags(\?.*)?$/, route =>
+    route.request().method() === "GET" ? route.fulfill({ json: [tag] }) : route.fallback()
+  );
+  dialog = await openAdd(page, "Item");
+  await dialog.getByLabel(/^Item name/).fill("Tent");
+  await choosePlace(page, dialog, "Shelf");
+  await add().click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent).toMatchObject([{ name: "Tent", tagIds: [tag.id] }]);
+  first.release();
+});
+
+test("a location is added to the location of the page, also when that is new", async ({ page, request }) => {
+  const data = await setup(page, request);
+  await data.location("Shelf");
+  const attic = await data.location("Attic");
+  let fresh = false;
+  await page.route(/\/api\/v1\/entities\?.*isLocation=true/, async route => {
+    if (fresh || route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    const body = await response.json();
+    const items = body.items.filter((entry: { id: string }) => entry.id !== attic);
+    await route.fulfill({ response, json: { ...body, items } });
+  });
+  await page.goto(`/location/${attic}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  fresh = true;
+  const sent = additions(page);
+  const dialog = await openAdd(page, "Location");
+  await dialog.getByLabel(/^Location name/).fill("Corner");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent).toMatchObject([{ name: "Corner", parentId: attic }]);
 });
 
 test("a cancelled item leaves nothing behind for the next one", async ({ page, request }) => {
@@ -582,6 +708,15 @@ test("Quick add names a problem once its field was left", async ({ page, request
   await page.keyboard.press("Tab");
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByLabel("Next number")).not.toHaveAttribute("aria-invalid", "true");
+  // Looking into the list of locations is not leaving the field.
+  const place = page.getByRole("combobox", { name: "Parent location" });
+  await place.click();
+  await expect(page.locator("input:focus")).toHaveAttribute("placeholder", /./);
+  await expect(place).not.toHaveAttribute("aria-invalid", "true");
+  await page.keyboard.press("Escape");
+  await expect(place).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(place).toHaveAttribute("aria-invalid", "true");
 });
 
 test("Quick add says what is missing where it is missing", async ({ page, request }) => {

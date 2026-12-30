@@ -28,7 +28,7 @@
             @change="onFilesSelected"
           />
         </div>
-        <PasteImageButton @paste="emitPhotos" />
+        <PasteImageButton @paste="readPhotos" />
       </div>
     </div>
   </div>
@@ -51,6 +51,8 @@
       label?: string;
       buttonLabel?: string;
       existingCount?: number;
+      /** Called when photos were chosen; what it returns gets them once they are read, or null. */
+      receive: () => (photos: PhotoPreview[] | null) => void;
     }>(),
     {
       label: undefined,
@@ -58,10 +60,6 @@
       existingCount: 0,
     }
   );
-
-  const emit = defineEmits<{
-    (e: "selected", photos: PhotoPreview[]): void;
-  }>();
 
   const { t } = useI18n();
   const fileInput = ref<HTMLInputElement | null>(null);
@@ -73,7 +71,7 @@
   const buttonLabel = computed(() => props.buttonLabel || t("components.entity.create_modal.upload_photos"));
 
   const { activeDialog, activeAlerts } = useDialog();
-  usePasteImage(emitPhotos, () => activeDialog.value === DialogID.CreateEntity && activeAlerts.value.length === 0);
+  usePasteImage(readPhotos, () => activeDialog.value === DialogID.CreateEntity && activeAlerts.value.length === 0);
 
   function openFilePicker() {
     fileInput.value?.click();
@@ -81,16 +79,18 @@
 
   const queue = createSerialQueue();
 
-  function emitPhotos(files: FileList | File[]) {
+  function readPhotos(files: FileList | File[]) {
     const selected = Array.from(files);
     if (selected.length === 0) return;
+    const deliver = props.receive();
     return queue.run(async () => {
       try {
         const photos = await filesToPhotoPreviews(selected, 1);
         if (props.existingCount === 0 && photos[0]) photos[0].primary = true;
-        emit("selected", photos);
+        deliver(photos);
         await nextTick();
       } catch {
+        deliver(null);
         toast.error(t("components.entity.create_modal.toast.some_photos_failed", { count: selected.length }));
       }
     });
@@ -100,6 +100,6 @@
     const input = event.target as HTMLInputElement;
     const selected = Array.from(input.files ?? []);
     input.value = "";
-    void emitPhotos(selected);
+    void readPhotos(selected);
   }
 </script>
