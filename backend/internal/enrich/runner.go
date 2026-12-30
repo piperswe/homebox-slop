@@ -81,6 +81,11 @@ func (r *Runner) Run(ctx context.Context) {
 // Execute renews a claim until its last fenced write. Expired claims are
 // recovered by the reaper, including interruptions during server shutdown.
 func (r *Runner) Execute(parent context.Context, c repo.EnrichClaim) error {
+	// Queue behind the shared AI rate and concurrency limits. Interactive
+	// admission would fail a stage as soon as a fast batch exhausted the burst.
+	if r.d.Runtime != nil {
+		parent = r.d.Runtime.Limits().Context(parent, true)
+	}
 	ctx, cancel := context.WithCancelCause(parent)
 	done := make(chan struct{})
 	go func() {
