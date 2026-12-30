@@ -444,6 +444,21 @@ func TestWriter_MoveAIResearchedPartialCopy(t *testing.T) {
 	writerMove(t, writerBody[:len(writerBody)/2])
 }
 
+// An AI description no enrichment run on record wrote, such as an imported
+// one, is not replaced by the move without asking.
+func TestWriter_MoveAIResearchedKeepsForeignText(t *testing.T) {
+	writerTest(t, StageRecord, false, func(f *writerFixture) {
+		original := "AI Researched:\nBody"
+		f.edit(func(x *repo.EntityUpdate) { x.Description = original })
+		f.db.Entity.UpdateOneID(f.item().ID).SetAiDescription("Imported text").ExecX(repo.WithoutHistory(f.Context))
+		f.snapshot()
+		f.apply(f.change(aiText, "New summary"))
+		require.Equal(f.T, original, f.item().Description)
+		require.Equal(f.T, "Imported text", f.item().AIDescription)
+		require.Equal(f.T, spec.QuestionMoveAIResearched, f.questions()[0].Kind)
+	})
+}
+
 func TestWriter_MoveAIResearchedTwoMarkersAsks(t *testing.T) {
 	for _, suffix := range []string{"AI Researched:\nMore", "## Personal notes\nMore", ""} {
 		writerTest(t, StageRecord, false, func(f *writerFixture) {

@@ -74,6 +74,14 @@ func (s *stageWrite) moveSection(p proposal, ask bool) error {
 	generated := asText(p.Value)
 	if generated == "" {
 		generated = m.Before
+	} else if m.Before != "" && !ask {
+		// New text replaces what is there. As with any other field, that
+		// needs a question unless an enrichment run on record wrote it.
+		own, err := ownsCurrent(s.tx, p.Change, m.Before)
+		if err != nil {
+			return err
+		}
+		ask = !own
 	}
 	value := composeSection(generated, m.Body)
 	p.Move = m
