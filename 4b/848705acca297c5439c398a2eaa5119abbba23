@@ -1,0 +1,38 @@
+backend/internal/ai/admission_test.go
+  s_9b7230078dc6c9::t_6c42e3bb4a3e55 191-192,199
+  s_9b7230078dc6c9::t_d1faafc536c981 1-190,193-198,200-204
+backend/internal/ai/catalog.go
+  s_9b7230078dc6c9::t_99aac538e7d5b3 211
+  s_9b7230078dc6c9::t_e38fe430742227 207
+  s_9b7230078dc6c9::t_d1faafc536c981 212-213
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_9b7230078dc6c9::t_d1faafc536c981 30-48
+backend/internal/ai/adapters.go
+  s_9b7230078dc6c9::t_d1faafc536c981 100-101
+frontend/locales/en.json
+  s_9b7230078dc6c9::t_99aac538e7d5b3 6716
+backend/internal/ai/admission.go
+  s_9b7230078dc6c9::t_d1faafc536c981 1-188
+backend/internal/data/search/embed/provider.go
+  s_9b7230078dc6c9::t_d1faafc536c981 49-51
+backend/internal/ai/transport.go
+  s_9b7230078dc6c9::t_d1faafc536c981 6,43-44,94,97-99,115-118,179-185,191-196,201-207
+backend/internal/ai/isolation_test.go
+  s_9b7230078dc6c9::t_d1faafc536c981 4,108-137,140-141,145,148-149,151,163,165-172,178-181,192,201,215-257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4b848705acca297c5439c398a2eaa5119abbba23",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
