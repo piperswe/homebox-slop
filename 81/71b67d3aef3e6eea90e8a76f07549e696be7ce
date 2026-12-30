@@ -1,0 +1,21 @@
+frontend/lib/ai-settings.ts
+  s_9b7230078dc6c9::t_036e893ee7c36c 162-164
+frontend/lib/ai-settings.test.ts
+  s_9b7230078dc6c9::t_036e893ee7c36c 360-369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8171b67d3aef3e6eea90e8a76f07549e696be7ce",
+  "prompts": {},
+  "sessions": {
+    "s_9b7230078dc6c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d071794f-99a7-4dd1-a6fe-3f229d5002cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
