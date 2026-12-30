@@ -774,12 +774,6 @@
         "language": "Lingua",
         "logout_all_confirm": "Questa operazione ti disconnetterà da tutti i dispositivi, incluso questo. Dovrai accedere nuovamente. Vuoi continuare?",
         "logout_all_devices": "Esci da tutti i dispositivi",
-        "moved_notice_body": "Promemoria, inviti, e impostazioni della valuta sono state spostate nella pagina delle collezioni.",
-        "moved_notice_description": "Queste impostazioni ora sono gestite per collezione.",
-        "moved_notice_link_invites": "Inviti per collezioni",
-        "moved_notice_link_notifiers": "Promemoria collezione",
-        "moved_notice_link_settings": "Impostazioni valuta collezione",
-        "moved_notice_title": "Stai cercando promemoria, inviti e impostazioni valuta?",
         "new_password": "Nuova Password",
         "no_api_keys": "Ancora nessuna chiave API",
         "no_notifiers": "Nessun notificatore configurato",
@@ -789,7 +783,6 @@
         "override_locale": "Sovrascrivi Data e Valuta della lingua",
         "test": "Test",
         "theme_settings": "Impostazioni Tema",
-        "theme_settings_sub": "Le impostazioni del tema sono memorizzate nella memoria locale del tuo browser. Puoi cambiare il tema \nin qualsiasi momento. Se hai problemi a impostare il tuo tema, prova a ricaricare la pagina.",
         "toast": {
             "account_deleted": "Il tuo account e' stato cancellato.",
             "api_key_created": "Chiave API creata.",
@@ -809,8 +802,7 @@
             "password_changed": "Password cambiata con successo."
         },
         "url": "URL",
-        "user_profile": "Profilo Utente",
-        "user_profile_sub": "Invita utenti e gestisci il tuo account."
+        "user_profile": "Profilo Utente"
     },
     "scanner": {
         "barcode_detected_message": "Codice a barre del prodotto rilevato",

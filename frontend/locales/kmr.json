@@ -651,12 +651,6 @@
         "example": "Mînak",
         "inactive": "Neçalak",
         "language": "Ziman",
-        "moved_notice_body": "Agahker, vexwendin û mîhengên diravê hatine veguhestin bo rûpelên komê.",
-        "moved_notice_description": "Ev mîheng niha li gorî her komê têne rêvebirin.",
-        "moved_notice_link_invites": "Vexwendinên komê",
-        "moved_notice_link_notifiers": "Agahkerên komê",
-        "moved_notice_link_settings": "Mîhengên diravê yên komê",
-        "moved_notice_title": "Li agahkeran, vexwendinan an mîhengên diravê digerî?",
         "new_password": "Şîfreya nû",
         "no_api_keys": "Hêj mifteyên API tune ne",
         "no_notifiers": "Tu agahker nehatine mîhengkirin",
@@ -666,7 +660,6 @@
         "override_locale": "Zimanê dîrok û diravê derbas bike",
         "test": "Ceribandin",
         "theme_settings": "Mîhengên tema",
-        "theme_settings_sub": "Mîhengên tema di hilanîna herêmî ya geroka te de têne tomar kirin. Tu dikarî her dem tema biguherînî. Heke di saz kirina temayê de pirsgirêk heye, geroka xwe nû bike.",
         "toast": {
             "account_deleted": "Hesabê te hate jêbirin.",
             "api_key_created": "Mifteya API hate çêkirin.",
@@ -684,8 +677,7 @@
             "password_changed": "Şîfre bi serkeftî hate guhertin."
         },
         "url": "URL",
-        "user_profile": "Profîla bikarhêner",
-        "user_profile_sub": "Bikarhêneran vexwîne û hesabê xwe bi rê ve bibe."
+        "user_profile": "Profîla bikarhêner"
     },
     "scanner": {
         "barcode_detected_message": "barkoda hilberê hate dîtin",

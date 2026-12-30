@@ -49,7 +49,7 @@
         </div>
         <p v-else-if="!settings.images" class="text-xs text-muted-foreground">
           {{ $t("components.item.product_lookup.images_off") }}
-          <NuxtLink to="/profile" class="underline" @click="closeDialog(DialogID.ProductImport)">
+          <NuxtLink to="/profile?tab=adding" class="underline" @click="closeDialog(DialogID.ProductImport)">
             {{ $t("menu.profile") }}
           </NuxtLink>
         </p>

@@ -385,10 +385,8 @@
         "notifiers_sub": "Primiți notificări pentru mementourile de întreținere viitoare",
         "test": "Test",
         "theme_settings": "Setări Temă",
-        "theme_settings_sub": "Setările temei sunt stocate în spațiul de stocare local al browserului. Poți schimba tema oricând. Dacă ai \ndificultăți la setarea temei, poți încerca să reîmprospătezi browser-ul.",
         "url": "URL",
-        "user_profile": "Profil Utilizator",
-        "user_profile_sub": "Invitați utilizatori și gestionați-vă contul."
+        "user_profile": "Profil Utilizator"
     },
     "tools": {
         "actions": "Acțiuni Inventar",

@@ -5,7 +5,6 @@
   import MdiArrowLeft from "~icons/mdi/arrow-left";
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
-  import AppLogo from "~/components/App/Logo.vue";
   import FormPassword from "~/components/Form/Password.vue";
   import PasswordScore from "~/components/global/PasswordScore.vue";
   import { PASSWORD_MIN_LENGTH, PASSWORD_RULES } from "~/lib/passwords";
@@ -15,7 +14,7 @@
   usePageTitle(() => t("index.reset_password_title"));
 
   definePageMeta({
-    layout: "empty",
+    layout: "signed-out",
   });
 
   const route = useRoute();
@@ -88,54 +87,46 @@
 </script>
 
 <template>
-  <div class="flex min-h-[var(--safe-screen-height)] flex-col items-center justify-center p-6">
-    <div class="mb-6 flex items-center gap-2 text-3xl font-bold tracking-tight">
-      HomeB
-      <AppLogo class="-mb-2 w-10" />
-      x
-    </div>
+  <Card class="sm:w-[500px]">
+    <CardHeader>
+      <CardTitle as="h1" class="flex items-center gap-2">
+        <MdiLockReset class="size-6" />
+        {{ $t("index.reset_password_title") }}
+      </CardTitle>
+    </CardHeader>
 
-    <Card class="md:w-[460px]">
-      <CardHeader>
-        <CardTitle as="h1" class="flex items-center gap-2">
-          <MdiLockReset class="size-6" />
-          {{ $t("index.reset_password_title") }}
-        </CardTitle>
-      </CardHeader>
+    <CardContent>
+      <p class="mb-4 text-sm text-muted-foreground">{{ $t("index.reset_password_subtitle") }}</p>
+      <form id="reset-password-form" @submit.prevent="submit">
+        <FormPassword
+          id="reset-password-new"
+          v-model="password"
+          :label="$t('index.set_password')"
+          name="new-password"
+          autocomplete="new-password"
+          :min-length="PASSWORD_MIN_LENGTH"
+          :passwordrules="PASSWORD_RULES"
+          :required="true"
+        />
+        <PasswordScore v-model:valid="passwordValid" :password="password" />
+      </form>
+    </CardContent>
 
-      <CardContent>
-        <p class="mb-4 text-sm text-muted-foreground">{{ $t("index.reset_password_subtitle") }}</p>
-        <form id="reset-password-form" @submit.prevent="submit">
-          <FormPassword
-            id="reset-password-new"
-            v-model="password"
-            :label="$t('index.set_password')"
-            name="new-password"
-            autocomplete="new-password"
-            :min-length="PASSWORD_MIN_LENGTH"
-            :passwordrules="PASSWORD_RULES"
-            :required="true"
-          />
-          <PasswordScore v-model:valid="passwordValid" :password="password" />
-        </form>
-      </CardContent>
-
-      <CardFooter class="flex flex-col gap-2">
-        <Button
-          form="reset-password-form"
-          type="submit"
-          class="w-full"
-          :disabled="loading || !passwordValid || !token || consumedToken === token"
-        >
-          {{ $t("index.reset_password_set") }}
-        </Button>
-        <NuxtLink to="/" class="text-sm text-muted-foreground hover:underline">
-          <span class="inline-flex items-center gap-1">
-            <MdiArrowLeft class="size-4" />
-            {{ $t("index.back_to_login") }}
-          </span>
-        </NuxtLink>
-      </CardFooter>
-    </Card>
-  </div>
+    <CardFooter class="flex flex-col gap-2">
+      <Button
+        form="reset-password-form"
+        type="submit"
+        class="w-full"
+        :disabled="loading || !passwordValid || !token || consumedToken === token"
+      >
+        {{ $t("index.reset_password_set") }}
+      </Button>
+      <NuxtLink to="/" class="text-sm text-muted-foreground hover:underline">
+        <span class="inline-flex items-center gap-1">
+          <MdiArrowLeft class="size-4" aria-hidden="true" />
+          {{ $t("index.back_to_login") }}
+        </span>
+      </NuxtLink>
+    </CardFooter>
+  </Card>
 </template>

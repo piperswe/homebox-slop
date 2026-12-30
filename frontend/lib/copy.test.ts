@@ -115,10 +115,13 @@ describe("English copy", () => {
   });
 
   it("adds and saves", () => {
-    expect(using(/^(create|submit|update)\b/i)).toBe("");
+    // Somebody without an account cannot add one to anything yet.
+    const signUp = "index.register";
+    expect(using(/^(create|submit|update)\b/i, [signUp])).toBe("");
     expect(using(/\b(submit|save changes)\b/i)).toBe("");
     expect(
       using(/\bcreat(e|ed|es|ing)\b/i, [
+        signUp,
         // The time stamp of a record or a file.
         "global.created",
         "items.created_at",

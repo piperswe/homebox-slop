@@ -1,6 +1,6 @@
-import type { Page } from "@playwright/test";
 import { expect, test } from "../playwright";
 import { pickMiddleOfMonth } from "./form-controls";
+import { reloadCollections } from "./account";
 import { setSessionCookies } from "./session";
 
 test.use({ serviceWorkers: "block" });
@@ -12,16 +12,6 @@ test.beforeEach(async ({ page }) => {
   expect(response.ok()).toBeTruthy();
   await setSessionCookies(page, await response.json());
 });
-
-/** Reads the list of collections again without leaving the page: the sidebar does when it comes back. */
-async function reloadCollections(page: Page) {
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: 600, height: size.height });
-  await expect(page.getByRole("combobox", { name: "Select collection" })).toHaveCount(0);
-  const answered = page.waitForResponse(response => new URL(response.url()).pathname === "/api/v1/groups/all");
-  await page.setViewportSize(size);
-  await answered;
-}
 
 test("cancelled password change never restores typed passwords", async ({ page }) => {
   await page.goto("/profile");
@@ -235,16 +225,19 @@ test("collection member errors and successful removal update the header and tabl
   await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
   fail = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Leave collection" })).toBeEnabled();
+  // In the header, and in the row of one's own name.
+  await expect(page.getByRole("button", { name: "Leave collection" })).toHaveCount(2);
+  const ownRow = page.getByRole("row").filter({ hasText: user.email });
+  await expect(ownRow.getByRole("button", { name: "Leave collection" })).toBeEnabled();
 
   const otherRow = page.getByRole("row", { name: /Another owner/ });
-  await otherRow.getByRole("button", { name: "Delete" }).click();
+  await otherRow.getByRole("button", { name: "Remove Another owner" }).click();
   await page.getByRole("button", { name: "Remove member" }).click();
   await expect(otherRow).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^(Delete|Leave) collection$/ })).toHaveCount(0);
-  await expect(
-    page.getByRole("row").filter({ hasText: user.email }).getByRole("button", { name: "Delete" })
-  ).toBeDisabled();
+  // The last owner cannot leave.
+  await expect(ownRow).toContainText("Owner");
+  await expect(ownRow.getByRole("button")).toHaveCount(0);
 });
 
 test("the mounted member list ignores an earlier collection's response", async ({ page }) => {
@@ -500,19 +493,20 @@ test("duplicate settings retain the current prefix and preserve trailing spaces 
   });
   expect(created.ok(), await created.text()).toBeTruthy();
   const { id } = await created.json();
-  await page.goto("/profile");
-  await page.getByRole("button", { name: "Duplicate settings", exact: true }).click();
-  const profile = page.getByRole("dialog");
+  await page.goto("/profile?tab=adding");
+  const profile = page.getByRole("tabpanel", { name: "Adding items" });
   const profileSwitch = profile.getByRole("switch", {
     name: "Enable custom prefix",
   });
-  if (!(await profileSwitch.isChecked())) await profileSwitch.click();
-  await profile.getByRole("textbox", { name: "Copy prefix" }).fill("PROFILE ");
+  // The settings of the account may arrive after the page, and change the switch once more.
+  await expect(async () => {
+    if (!(await profileSwitch.isChecked())) await profileSwitch.click();
+    await profile.getByRole("textbox", { name: "Copy prefix" }).fill("PROFILE ", { timeout: 1000 });
+  }).toPass();
   await profileSwitch.click();
   await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toBeDisabled();
   await profileSwitch.click();
   await expect(profile.getByRole("textbox", { name: "Copy prefix" })).toHaveValue("PROFILE ");
-  await page.keyboard.press("Escape");
 
   await page.route(`**/api/v1/entities/${id}/duplicate`, route =>
     route.fulfill({ status: 400, json: { error: "test stop" } })
@@ -914,8 +908,10 @@ test("template updates preserve typed custom fields and submit numeric quantity 
 });
 
 test("tag search preserves rejected text and selects only real catalog entries", async ({ page }) => {
+  // A name of its own, because the demo account keeps what an unfinished run leaves behind.
+  const fixture = `Tag chooser ${crypto.randomUUID()}`;
   const tag = await page.request.post("/api/v1/tags", {
-    data: { name: "Tag chooser fixture", description: "", color: "", icon: "" },
+    data: { name: fixture, description: "", color: "", icon: "" },
   });
   expect(tag.ok()).toBeTruthy();
   const { id } = await tag.json();
@@ -964,10 +960,11 @@ test("tag search preserves rejected text and selects only real catalog entries",
     await expect(page.getByText("Retry scoped tag", { exact: true })).toBeVisible();
     expect(calls).toEqual(["Retry scoped tag", "Retry scoped tag"]);
     expect(templatePosts).toBe(0);
-    await field.fill("Tag chooser fixture");
+    await field.fill(fixture);
     await field.press("ArrowDown");
     await field.press("Enter");
-    await expect(page.getByText("Tag chooser fixture", { exact: true })).toBeVisible();
+    // The list outside the dialog can still show the name, too.
+    await expect(page.locator("[role=dialog]").getByText(fixture, { exact: true })).toBeVisible();
   } finally {
     await page.request.delete(`/api/v1/tags/${id}`);
   }
@@ -1022,7 +1019,7 @@ test("federated credential form keeps a literal claim key and rejects trimmed du
     submissions.push(data);
     return route.fulfill({ status: 400, json: { error: "Do not persist fixture" } });
   });
-  await page.goto("/profile");
+  await page.goto("/profile?tab=api");
   await page.getByRole("button", { name: "Add federated credential" }).click();
   const dialog = page.getByRole("dialog", { name: "Add federated credential" });
   await dialog.getByRole("textbox", { name: /^Name\b/ }).fill("Claim fixture");

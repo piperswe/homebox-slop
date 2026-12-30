@@ -5,7 +5,7 @@
   import AppMoreActions from "~/components/App/MoreActions.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import DetailStatus from "~/components/Detail/Status.vue";
-  import type { DetailTab } from "~/composables/use-detail-tabs";
+  import { soloPanel, type DetailTab } from "~/composables/use-detail-tabs";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { EntityPath as PathPart } from "~~/lib/api/types/data-contracts";
@@ -440,7 +440,7 @@
           @select="selectTab"
         />
 
-        <TabsContent value="contents" class="space-y-4">
+        <TabsContent v-bind="soloPanel(detailTabs)" value="contents" class="space-y-4">
           <!-- What is under this location is a shorter list than its items, so it comes first. -->
           <section v-if="children.length" :aria-labelledby="childrenHeading">
             <BaseSectionHeader class="mb-5">
