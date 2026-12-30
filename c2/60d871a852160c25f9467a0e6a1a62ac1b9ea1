@@ -1,0 +1,35 @@
+frontend/test/e2e/inbox.enrich.browser.spec.ts
+  s_a20f59525a614f::t_022a30440f6487 1-86
+frontend/lib/navigation.ts
+  s_a20f59525a614f::t_022a30440f6487 7,46
+frontend/composables/use-inbox-count.ts
+  s_a20f59525a614f::t_022a30440f6487 1-45
+frontend/lib/inbox.test.ts
+  s_a20f59525a614f::t_022a30440f6487 1-165
+frontend/composables/use-inbox.ts
+  s_a20f59525a614f::t_022a30440f6487 1-113
+frontend/pages/inbox.vue
+  s_a20f59525a614f::t_022a30440f6487 1-102
+frontend/layouts/default.vue
+  s_a20f59525a614f::t_022a30440f6487 111-113,277,316,489,492
+frontend/test/e2e/inbox.browser.spec.ts
+  s_a20f59525a614f::t_022a30440f6487 1-126
+frontend/locales/en.json
+  s_a20f59525a614f::t_37dbd230359ff5 126-152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c260d871a852160c25f9467a0e6a1a62ac1b9ea1",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
