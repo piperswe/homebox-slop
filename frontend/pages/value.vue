@@ -57,6 +57,13 @@
     request?.abort();
     const controller = new AbortController();
     request = controller;
+    try {
+      // Without a collection the server would answer for the default one, and the report would come twice.
+      await nuxt.runWithContext(collectionPending);
+    } catch {
+      // Then the report is asked for anyway, and says itself what is wrong.
+    }
+    if (attempt !== latest) return "superseded";
     const group = tenant.value;
     // Not awaited: a failure to format must not stop the report. It is asked for
     // on every load so that a retry picks up the currency too.

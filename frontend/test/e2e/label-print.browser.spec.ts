@@ -105,6 +105,32 @@ test("a selection and a range outlive a look at another tab, and positions count
   await downloaded;
 });
 
+test("nothing can be picked, and then lost, before the collection is known", async ({ page, request }) => {
+  const account = await signIn(page, request);
+  await label(account, "Bin label");
+  await label(account, "Shelf label");
+  const collections = Promise.withResolvers<void>();
+  const asked = Promise.withResolvers<void>();
+  await page.route("**/api/v1/groups/all", async route => {
+    asked.resolve();
+    await collections.promise;
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto("/label-templates/print?tab=assets");
+  await asked.promise;
+  const panel = page.getByRole("tabpanel", { name: "Asset ID range" });
+  await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(panel.getByRole("combobox")).toHaveCount(0);
+  collections.resolve();
+  const template = panel.getByRole("combobox", { name: "Select template" });
+  await template.click();
+  await page.getByRole("option", { name: /Shelf label/ }).click();
+  await page.waitForTimeout(500);
+  await expect(template).toContainText("Shelf label");
+  await expect(page.getByRole("status").filter({ hasText: "Loading…" })).toHaveCount(0);
+});
+
 test("nothing is downloaded or printed after the page was left", async ({ page }) => {
   await demo(page);
   const id = randomUUID();

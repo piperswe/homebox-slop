@@ -579,6 +579,30 @@ test.describe("value", () => {
     await expect(status).toContainText("$450.00");
   });
 
+  test("is asked for once, when the collection is known", async ({ page }) => {
+    // A browser that has not been here before does not know yet which collection is open.
+    const collections = Promise.withResolvers<void>();
+    const asked = Promise.withResolvers<void>();
+    await page.route("**/api/v1/groups/all", async route => {
+      asked.resolve();
+      await collections.promise;
+      await route.continue().catch(() => undefined);
+    });
+    let requests = 0;
+    page.on("request", request => {
+      if (new URL(request.url()).pathname === "/api/v1/value") requests++;
+    });
+    const opened = open(page);
+    await asked.promise;
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Value");
+    await page.waitForTimeout(500);
+    expect(requests).toBe(0);
+    collections.resolve();
+    await opened;
+    await page.waitForTimeout(500);
+    expect(requests).toBe(1);
+  });
+
   test("folds what is worth nothing, and the tags that would fill a row", async ({ page }) => {
     await open(page);
     const places = page

@@ -29,6 +29,10 @@
   const auth = useAuthContext();
   const { tenant } = useGarageContext();
   const scope = computed(() => `${tenant.value}|${auth.sessionVersion}`);
+  // Until the collection is known nothing can be picked, because it would be lost at that moment.
+  const pending = collectionPending();
+  const ready = ref(!pending);
+  pending?.catch(() => false).then(() => (ready.value = true));
   const opened = ref(new Set([selectedTab.value]));
   watch(selectedTab, tab => opened.value.add(tab));
   watch(scope, () => (opened.value = new Set([selectedTab.value])), { flush: "sync" });
@@ -54,10 +58,11 @@
         :label="$t('pages.label_templates.print.title')"
         @select="selectTab"
       />
+      <p v-if="!ready" role="status" class="text-sm text-muted-foreground">{{ $t("global.loading") }}</p>
       <TabsContent v-for="(body, id) in bodies" :key="id" :value="id">
         <component
           :is="body"
-          v-if="opened.has(id)"
+          v-if="ready && opened.has(id)"
           :visible="selectedTab === id"
           @attention="selectTab(id)"
           @queue="selectTab('queue')"
