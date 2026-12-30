@@ -1,0 +1,23 @@
+backend/internal/enrich/stages/identify.go
+  s_a20f59525a614f::t_c8f892779e8501 81-84,86-88,93,100-101,185-187
+backend/internal/enrich/stages/identify_test.go
+  s_a20f59525a614f::t_c8f892779e8501 179-181,183,198
+backend/internal/enrich/tools_inventory.go
+  s_a20f59525a614f::t_c8f892779e8501 17-19,24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4769de39339268bab2a8a6b4a8e1a2faf91423c8",
+  "prompts": {},
+  "sessions": {
+    "s_a20f59525a614f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e3754925-eb30-45c9-a0ae-a6dc018e9bc5",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
