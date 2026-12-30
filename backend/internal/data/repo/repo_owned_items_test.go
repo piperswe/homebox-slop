@@ -486,3 +486,35 @@ func TestOwnedItems_NothingOwnedIsAnEmptyList(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []TotalsByOrganizer{}, byTag)
 }
+
+func TestMatchingValueAcrossPages(t *testing.T) {
+	ctx := context.Background()
+	f := newOwnedFixture(t)
+	for _, location := range []uuid.UUID{f.house, f.attic, f.garage, f.shelf} {
+		q := EntityQuery{ParentIDs: []uuid.UUID{location}, Page: 1, PageSize: 500, IncludeArchived: true}
+		all, err := tRepos.Entities.QueryByGroup(ctx, f.gid, q)
+		require.NoError(t, err)
+		want, known := OwnedValue(all.Items)
+		for _, size := range []int{1, 500} {
+			q.PageSize = size
+			q.Page = 2
+			got, ok, err := tRepos.Entities.MatchingValue(ctx, f.gid, q)
+			require.NoError(t, err)
+			assert.Equal(t, known, ok)
+			assert.InDelta(t, want, got, 1e-9)
+		}
+	}
+	room := f.location("free", uuid.Nil)
+	f.create("unknown", f.itemType, room, uuid.Nil)
+	id := f.create("zero", f.itemType, room, uuid.Nil)
+	require.NoError(t, tClient.Entity.UpdateOneID(id).SetGaragePurchasePriceKnown(true).Exec(FixtureCtx(ctx)))
+	q := EntityQuery{ParentIDs: []uuid.UUID{room}, Page: 1, PageSize: 1, OrderBy: "knownPurchasePrice"}
+	got, known, err := tRepos.Entities.MatchingValue(ctx, f.gid, q)
+	require.NoError(t, err)
+	assert.True(t, known)
+	assert.Zero(t, got)
+	first, err := tRepos.Entities.QueryByGroup(ctx, f.gid, q)
+	require.NoError(t, err)
+	require.Len(t, first.Items, 1)
+	assert.Equal(t, id, first.Items[0].ID)
+}

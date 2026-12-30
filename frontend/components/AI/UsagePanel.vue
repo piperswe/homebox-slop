@@ -11,6 +11,7 @@
     draft: AiSettings;
     members: GroupMemberSummary[];
     busy: boolean;
+    loading: boolean;
     error: string;
   }>();
   const emit = defineEmits<{ filter: [from: string, to: string, member: string] }>();
@@ -65,7 +66,8 @@
       /></label>
       <Button variant="outline" type="submit" :disabled="busy">{{ t("ai.filter") }}</Button>
     </form>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="loading" role="status">{{ t("global.loading") }}</p>
+    <p v-else-if="error" role="alert">{{ error }}</p>
     <div v-else-if="rows.length" class="overflow-auto">
       <table class="w-full text-sm">
         <thead>

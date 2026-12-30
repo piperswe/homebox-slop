@@ -611,15 +611,13 @@
   tagStore.ensureAllTagsFetched();
 
   const locationStore = useLocationStore();
-  locationStore.ensureLocationsFetched();
+  const refreshLocations = () => void locationStore.refreshRequested().catch(() => {});
 
   const entityTypeStore = useEntityTypeStore();
   entityTypeStore.ensureFetched();
 
   onMounted(() => {
     void loadCollections();
-    locationStore.refreshParents();
-    locationStore.loadTree();
 
     // Auto-open JoinModal when invitation token is in URL
     const token = route.query.token;
@@ -654,14 +652,9 @@
     tagStore.refresh();
   });
 
-  onServerEvent(ServerEvent.EntityMutation, () => {
-    locationStore.refreshChildren();
-    locationStore.refreshParents();
-    locationStore.refreshTree();
-  });
-
+  onServerEvent(ServerEvent.EntityMutation, refreshLocations);
   onServerEvent(ServerEvent.ImportMutation, () => {
-    locationStore.refreshTree();
+    refreshLocations();
     // Restore may remap IDs; stale types cannot remain usable in create forms.
     void entityTypeStore.reloadAfterImport().catch(error => console.error("Entity types refresh failed", error));
   });

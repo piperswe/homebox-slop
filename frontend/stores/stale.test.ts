@@ -204,3 +204,23 @@ test("location summary shares navigation reads but separates edits and collectio
   expect(store.tree).toEqual(["current"]);
   expect(store.treeFailed).toBe(false);
 });
+
+test("location demand survives a failure and is dropped on reset", async () => {
+  setActivePinia(createPinia());
+  pending.length = 0;
+  const store = useLocationStore();
+  await store.refreshRequested();
+  expect(pending).toHaveLength(0);
+  const initial = [store.loadParents(), store.loadParents()];
+  expect(pending).toHaveLength(1);
+  pending[0]!({ error: true, data: null });
+  await Promise.all(initial);
+  const refresh = store.refreshRequested();
+  expect(pending).toHaveLength(2);
+  pending[1]!({ error: false, data: ["updated"] });
+  await refresh;
+  expect(store.parentLocations).toEqual(["updated"]);
+  store.resetForSession();
+  await store.refreshRequested();
+  expect(pending).toHaveLength(2);
+});

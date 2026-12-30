@@ -18,9 +18,7 @@
   const locationStore = useLocationStore();
   const entityTypeStore = useEntityTypeStore();
   onPageRefresh(async () => unwrap(await tagStore.refresh()));
-  onPageRefresh(async () => unwrap(await locationStore.refreshParents()));
-  onPageRefresh(async () => unwrap(await locationStore.refreshChildren()));
-  onPageRefresh(async () => unwrap(await locationStore.refreshTree()));
+  onPageRefresh(() => locationStore.refreshRequested());
   onPageRefresh(async () => {
     // search reloads them itself, ahead of the search that needs them
     if (!route.path.startsWith("/search")) await entityTypeStore.refresh();

@@ -156,6 +156,12 @@ export type RefreshOptions = {
   storage?: CacheStorage;
 };
 
+// Query order is part of the service worker key. Match ItemsApi.getLocations.
+const locationLists = [
+  "/entities?filterChildren=true&isLocation=true&page=1&pageSize=500",
+  "/entities?filterChildren=false&includeArchived=true&isLocation=true&page=1&pageSize=500",
+];
+
 /** What browsing offline needs first, spelled the way the app asks for it. */
 const CORE = [
   "/users/self",
@@ -165,8 +171,7 @@ const CORE = [
   "/tags",
   "/entity-types",
   "/entities/tree?withItems=false",
-  "/entities?filterChildren=true&isLocation=true",
-  "/entities?filterChildren=false&isLocation=true",
+  ...locationLists,
 ];
 
 /**
@@ -221,6 +226,19 @@ export async function refreshCachedData(options: RefreshOptions): Promise<Refres
           result.removed += 1;
         } else if (response.ok && !response.headers.get("X-HB-Cache")) {
           result.refreshed += 1;
+          if (locationLists.some(path => job.url.endsWith(path))) {
+            const listing = await response.json();
+            if (!Number.isSafeInteger(listing?.total)) continue;
+            const next = new URL(job.url);
+            for (let page = 2; page <= Math.ceil(listing.total / 500); page++) {
+              next.searchParams.set("page", String(page));
+              const id = `${job.tenant ?? ""} ${next.href}`;
+              if (jobs.has(id)) continue;
+              const extra = { url: next.href, tenant: job.tenant };
+              jobs.set(id, extra);
+              queue.push(extra);
+            }
+          }
         } else {
           result.failed += 1;
         }

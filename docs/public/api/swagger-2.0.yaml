@@ -15257,9 +15257,13 @@ paths:
           type: string
         name: productBarcode
         type: array
+      - description: Compute totalPrice and totalPriceKnown over all matching pages
+        in: query
+        name: allPagesValue
+        type: boolean
       - description: 'field to order by; valid values: relevance, name, createdAt,
-          updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity,
-          insured, archived'
+          updatedAt, assetId, purchasePrice, knownPurchasePrice, estimatedMarketValue,
+          location, quantity, insured, archived'
         in: query
         name: orderBy
         type: string

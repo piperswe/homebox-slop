@@ -1133,8 +1133,14 @@
                         "in": "query"
                     },
                     {
+                        "type": "boolean",
+                        "description": "Compute totalPrice and totalPriceKnown over all matching pages",
+                        "name": "allPagesValue",
+                        "in": "query"
+                    },
+                    {
                         "type": "string",
-                        "description": "field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, estimatedMarketValue, location, quantity, insured, archived",
+                        "description": "field to order by; valid values: relevance, name, createdAt, updatedAt, assetId, purchasePrice, knownPurchasePrice, estimatedMarketValue, location, quantity, insured, archived",
                         "name": "orderBy",
                         "in": "query"
                     },
