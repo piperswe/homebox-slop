@@ -1,0 +1,80 @@
+docs/public/api/swagger-2.0.yaml
+  s_bffd706fd95e1f::t_39e5256a71641a 16073-16086
+backend/app/api/static/docs/openapi-3.yaml
+  s_bffd706fd95e1f::t_39e5256a71641a 1049-1062
+docs/public/api/swagger-2.0.json
+  s_bffd706fd95e1f::t_39e5256a71641a 1547-1570
+backend/app/api/static/docs/openapi-3.json
+  s_d982b670cf9d86::t_330c8a03d3c056 1770-1794
+docs/public/api/openapi-3.0.yaml
+  s_bffd706fd95e1f::t_39e5256a71641a 1049-1062
+docs/public/api/openapi-3.0.json
+  s_bffd706fd95e1f::t_39e5256a71641a 1770-1794
+backend/app/api/static/docs/docs.go
+  s_bffd706fd95e1f::t_39e5256a71641a 1550-1573
+backend/app/api/handlers/v1/v1_ctrl_enrich.go
+  s_bffd706fd95e1f::t_1b0fd60ed4f85c 615-620
+  s_bffd706fd95e1f::t_fd2f66d5673bb4 612-614,621-625
+backend/app/api/static/docs/swagger.yaml
+  s_bffd706fd95e1f::t_39e5256a71641a 16073-16086
+backend/app/api/static/docs/swagger.json
+  s_bffd706fd95e1f::t_39e5256a71641a 1547-1570
+backend/app/api/enrich_settings_test.go
+  s_bffd706fd95e1f::t_1379d95e48693c 167-188
+backend/app/api/routes.go
+  s_bffd706fd95e1f::t_4084d15eb014ec 231
+backend/internal/core/services/service_enrich.go
+  s_bffd706fd95e1f::t_d6483d9a668083 329-336
+backend/internal/core/services/service_enrich_archive_test.go
+  s_bffd706fd95e1f::t_ed07b0aa3f413f 25,54
+backend/internal/data/ent/enrichproductcache/enrichproductcache.go
+  s_d982b670cf9d86::t_de313f486d6ff7 1-129
+backend/internal/data/ent/enrichproductcache/where.go
+  s_d982b670cf9d86::t_8dbd24fc30ff33 1-420
+backend/internal/data/ent/hook/hook.go
+  s_d982b670cf9d86::t_07e9df8624ab15 432-443
+backend/internal/data/ent/migrate/schema.go
+  s_d982b670cf9d86::t_96cf742dd61126 1895-1930,6783,6994-6997
+backend/internal/data/ent/predicate/predicate.go
+  s_d982b670cf9d86::t_2513a496f18288 114-116
+backend/internal/data/ent/runtime/runtime.go
+  s_d982b670cf9d86::t_07c206baec2875 43,1322-1348
+backend/internal/data/ent/schema/enrich.go
+  s_bffd706fd95e1f::t_b17540a45518e9 403-424
+backend/internal/data/migrations/enrich_product_cache_test.go
+  s_bffd706fd95e1f::t_12c1a156ef25dd 1-60
+backend/internal/data/migrations/postgres/20261231000054_enrich_product_cache.sql
+  s_bffd706fd95e1f::t_c90d1acaeee503 1-14
+backend/internal/data/migrations/sqlite3/20261231000054_enrich_product_cache.sql
+  s_bffd706fd95e1f::t_4f8c7e4e8dbc4a 1-14
+backend/internal/data/repo/repo_enrich_cache.go
+  s_bffd706fd95e1f::t_b561145fb2927e 1-112
+backend/internal/data/repo/repo_enrich_cache_test.go
+  s_bffd706fd95e1f::t_dfeee1eb4d83c6 1-158
+backend/internal/data/repo/repo_enrich_claims.go
+  s_bffd706fd95e1f::t_379d9b5ebebf82 13,366-368
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b09d8753ad3fa33b0d233cd8db3dbce417d74ada",
+  "prompts": {},
+  "sessions": {
+    "s_bffd706fd95e1f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-e843-70c1-bbed-3b37ce9433af",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_d982b670cf9d86": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7dd-9ead-7722-8821-644ee3bc6ece",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
