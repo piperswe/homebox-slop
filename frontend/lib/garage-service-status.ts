@@ -48,9 +48,17 @@ export function groupServiceStatuses(
       .map((reason, index) => [JSON.stringify(reason.occurrence), index])
   );
   const placeOf = (status: GarageServicePlanProgress) => place.get(JSON.stringify(status.occurrence));
+  // Services of the same work share a group, so its place says little about each of them.
+  const dueOf = (status: GarageServicePlanProgress) =>
+    status.window?.latest || status.calendar?.due?.earliest || "9999-12-31";
   const active = statuses
     .filter(status => placeOf(status) !== undefined)
-    .sort((a, b) => (urgency[b.state] ?? 0) - (urgency[a.state] ?? 0) || placeOf(a)! - placeOf(b)!);
+    .sort(
+      (a, b) =>
+        (urgency[b.state] ?? 0) - (urgency[a.state] ?? 0) ||
+        dueOf(a).localeCompare(dueOf(b)) ||
+        placeOf(a)! - placeOf(b)!
+    );
   const count = (state: GarageScheduleState) => active.filter(status => status.state === state).length;
 
   const reviews = new Map<string, ServiceReview>();

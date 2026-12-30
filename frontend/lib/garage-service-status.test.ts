@@ -21,7 +21,7 @@ const upcoming = (...reasons: GarageServicePlanProgress[][]) =>
 const names = (rows: GarageServicePlanProgress[]) => rows.map(row => row.ruleName);
 
 describe("groupServiceStatuses", () => {
-  it("lists what is overdue, then due, then due soon, in the order of the server", () => {
+  it("lists what is overdue, then due, then due soon, and else in the order of the server", () => {
     const [soon, late, later, now, fine] = [
       status("soon", "due_soon"),
       status("late", "overdue"),
@@ -34,6 +34,19 @@ describe("groupServiceStatuses", () => {
     expect(groups.counts).toEqual({ overdue: 2, due: 1, dueSoon: 1 });
     expect(names(groups.later)).toEqual(["fine"]);
     expect(groups.reviewCount).toBe(0);
+  });
+
+  it("lists the longest overdue first, also when services share a group", () => {
+    const due = (date: string) => ({ calendar: { due: { earliest: date, latest: date } } });
+    const rows = [
+      status("December", "overdue", due("2026-12-20")),
+      status("October", "overdue", due("2026-10-21")),
+      status("by usage", "overdue"),
+      status("November", "overdue", due("2026-11-01")),
+    ];
+    const [december, october, usage, november] = rows as [(typeof rows)[0], ...typeof rows];
+    const groups = groupServiceStatuses(rows, upcoming([december, october!], [usage!, november!]));
+    expect(names(groups.attention)).toEqual(["October", "November", "December", "by usage"]);
   });
 
   it("does not ask for what is snoozed, skipped, paused or done", () => {
