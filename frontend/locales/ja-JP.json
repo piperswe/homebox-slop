@@ -1210,7 +1210,6 @@
     "theme_dark": "ダークテーマ",
     "theme_light": "ライトテーマ",
     "theme_settings": "テーマの設定",
-    "theme_settings_sub": "テーマの設定はブラウザのローカルストレージに保存されます。テーマはいつでも変更できます。うまく設定できない場合はブラウザを更新してみてください。",
     "toast": {
       "account_deleted": "アカウントを削除しました。",
       "api_key_created": "APIキーを生成しました。",

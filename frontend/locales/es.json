@@ -778,7 +778,6 @@
     "override_locale": "No Reemplazar Idioma de Fecha y Divisa",
     "test": "Probar",
     "theme_settings": "Ajustes de Tema",
-    "theme_settings_sub": "La configuración del tema se guarda en el almacenamiento local de tu navegador. Puedes cambiar el tema en cualquier momento. Si tienes\n problemas para configurar el tema, prueba a actualizar el navegador.",
     "toast": {
       "account_deleted": "Tu cuenta ha sido eliminada.",
       "api_key_created": "Clave API creada.",

@@ -696,7 +696,6 @@
         "override_locale": "날짜 및 통화 언어 재설정",
         "test": "테스트",
         "theme_settings": "테마 설정",
-        "theme_settings_sub": "테마 설정은 브라우저의 로컬 스토리지에 저장됩니다. 테마는 언제든지 변경할 수 있으며, \n설정이 정상적으로 적용되지 않을 경우 브라우저를 새로고침해 보세요.",
         "toast": {
             "account_deleted": "계정이 삭제되었습니다.",
             "api_key_created": "API 키가 생성되었습니다.",

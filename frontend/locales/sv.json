@@ -725,7 +725,6 @@
         "override_locale": "Åsidosätt datum och valutaspråk",
         "test": "Test",
         "theme_settings": "Temainställningar",
-        "theme_settings_sub": "Temainställningar sparas i din webbläsares lokala lagring. Du kan ändra tema när du vill. Om du\nhar problem att ställa in tema, pröva att ladda om din webbläsare.",
         "toast": {
             "account_deleted": "Ditt konto har raderats.",
             "api_key_created": "API-nyckel skapad.",

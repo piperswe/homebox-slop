@@ -1209,7 +1209,6 @@
         "theme_dark": "Tmavé motívy",
         "theme_light": "Svetlé motívy",
         "theme_settings": "Nastavenie motívu",
-        "theme_settings_sub": "Nastavenia motívu sú uložené v lokálnom úložisku vášho prehliadača. Tému môžete kedykoľvek zmeniť. Ak mate\n problémy s nastavením motívu, skúste obnoviť prehliadač.",
         "toast": {
             "account_deleted": "Váš účet bol odstránený.",
             "api_key_created": "API kľúč bol vytvorený.",

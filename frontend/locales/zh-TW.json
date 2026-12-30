@@ -679,7 +679,6 @@
         "override_locale": "日期和幣值語言設定",
         "test": "測試",
         "theme_settings": "主題設定",
-        "theme_settings_sub": "主題設定將儲存於本機瀏覽器中，且您可以隨時更換主題。\n若設定主題時發生問題，請嘗試重新整理頁面。",
         "toast": {
             "account_deleted": "已刪除你的帳號。",
             "failed_change_password": "無法變更密碼。",

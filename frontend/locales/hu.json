@@ -701,7 +701,6 @@
         "override_locale": "Dátum és pénznem nyelvének felülbírálása",
         "test": "Teszt",
         "theme_settings": "Téma Beállítások",
-        "theme_settings_sub": "A témabeállítások a böngésző helyi tárhelyén tárolódnak. Bármikor megváltoztathatod a témát. Ha problémába\n ütközöl a téma beállításakor, próbáld meg frissíteni az oldalt a böngésződben.",
         "toast": {
             "account_deleted": "Fiókodat sikeresen töröltük.",
             "failed_change_password": "Jelszó megváltoztatása sikertelen.",

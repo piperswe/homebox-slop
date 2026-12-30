@@ -630,7 +630,6 @@
         "override_locale": "Yliaja päivämäärä- ja valuutta-asetusten kieli",
         "test": "Testi",
         "theme_settings": "Teeman asetukset",
-        "theme_settings_sub": "Teeman asetukset tallennetaan selaimesi paikalliseen tallennustilaan. Voit vaihtaa teemaa milloin tahansa. Jos sinulla on ongelmia teeman asettamisessa, yritä päivittää sivu.",
         "toast": {
             "account_deleted": "Tilisi on poistettu.",
             "failed_change_password": "Salasanan vaihtaminen epäonnistui.",

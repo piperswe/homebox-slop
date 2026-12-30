@@ -1055,7 +1055,6 @@
         "override_locale": "Remplacer la date et la langue de la devise",
         "test": "Test",
         "theme_settings": "Paramètres du thème",
-        "theme_settings_sub": "Les paramètres du thème sont stockés dans le navigateur. Vous pouvez les changer à tout moment. Si vous\nrencontrez des problèmes, il est conseillé de rafraichir la page.",
         "toast": {
             "account_deleted": "Votre compte a été supprimé.",
             "api_key_created": "Clé API créée.",

@@ -4710,7 +4710,7 @@
       "usage": "How to use",
       "usage_help": "The response's access_token is a bearer token for the API. It expires with the workload's token, or sooner. Workload tokens can manage inventory but not your account, credentials, or collection membership."
     },
-    "theme_settings_sub": "Kept in this browser.",
+    "theme_settings_sub": "Kept with your account, so it applies on your other devices too.",
     "toast": {
       "account_deleted": "Your account has been deleted.",
       "api_key_created": "API key added.",

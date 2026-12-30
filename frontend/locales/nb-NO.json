@@ -3273,7 +3273,6 @@
       "usage": "Slik bruker du det",
       "usage_help": "Verdien access_token i svaret er et tilgangstoken av typen Bearer for API-et. Det utløper samtidig med arbeidslastens token eller tidligere. Arbeidslastens token gir tilgang til å administrere beholdningen, men ikke kontoen din, legitimasjonen eller samlingsmedlemskapene dine."
     },
-    "theme_settings_sub": "Temainnstillingene lagres lokalt i nettleseren. Du kan endre tema når som helst.\n Hvis du har problemer med å endre tema, kan du prøve å laste siden på nytt.",
     "toast": {
       "account_deleted": "Kontoen din er slettet.",
       "api_key_created": "API-nøkkelen er opprettet.",

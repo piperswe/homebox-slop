@@ -1213,7 +1213,6 @@
     "theme_dark": "Mørke temaer",
     "theme_light": "Lyse temaer",
     "theme_settings": "Temaindstillinger",
-    "theme_settings_sub": "Temaindstillinger gemmes i din browsers lokale lager og kan ændres til enhver tid. Hvis du har\n problemer med at indstille dit tema, kan du prøve at opdatere din browser.",
     "toast": {
       "account_deleted": "Din konto er blevet slettet.",
       "api_key_created": "API-nøgle oprettet.",

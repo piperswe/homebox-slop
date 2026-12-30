@@ -1162,7 +1162,6 @@
         "override_locale": "Zastąp język daty i waluty",
         "test": "Test",
         "theme_settings": "Ustawienia tematu",
-        "theme_settings_sub": "Ustawienia motywu są przechowywane w lokalnej pamięci przeglądarki. Możesz zmienić motyw w dowolnym momencie. \nJeśli masz problemy z ustawieniem motywu, spróbuj odświeżyć przeglądarkę.",
         "toast": {
             "account_deleted": "Twoje konto zostało usunięte.",
             "api_key_created": "Utworzono klucz API.",

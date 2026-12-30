@@ -137,46 +137,6 @@
           </DetailAction>
         </div>
       </BaseCard>
-      <BaseCard v-if="aiOwner" plain-title data-ai-entry>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiShieldCheckOutline class="mr-2" />
-            <span>{{ t("ai.tools_title") }}</span>
-            <template #description>{{ t("ai.tools_subtitle") }}</template>
-          </BaseSectionHeader>
-        </template>
-        <div class="divide-y border-t px-6 pb-3">
-          <DetailAction to="/collection/ai">
-            <template #title>{{ t("ai.title") }}</template>
-            {{ t("ai.summary") }}
-            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
-          </DetailAction>
-          <DetailAction to="/collection/enrichment">
-            <template #title>{{ t("enrich_settings.title") }}</template>
-            {{ t("enrich_settings.summary") }}
-            <template #button>{{ t("enrich_settings.open") }}<MdiArrowRight class="ml-2" /></template>
-          </DetailAction>
-        </div>
-      </BaseCard>
-      <BaseCard v-if="indexShown" plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiDatabase class="mr-2" />
-            <span>{{ $t("search_index.title") }}</span>
-            <template #description>{{ $t("search_index.subtitle") }}</template>
-          </BaseSectionHeader>
-        </template>
-        <div class="divide-y border-t px-6 pb-3">
-          <DetailAction to="/reports/search-index">
-            <template #title>{{ $t("search_index.title") }}</template>
-            {{ $t("search_index.description") }}
-            <template #button>
-              {{ $t("search_index.open") }}
-              <MdiArrowRight class="ml-2" />
-            </template>
-          </DetailAction>
-        </div>
-      </BaseCard>
       <BaseCard plain-title>
         <template #title>
           <BaseSectionHeader>
@@ -250,6 +210,47 @@
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-html="DOMPurify.sanitize($t('tools.actions_set.wipe_inventory_sub'))" />
             <template #button> {{ $t("tools.actions_set.wipe_inventory_button") }} </template>
+          </DetailAction>
+        </div>
+      </BaseCard>
+      <!-- These two may come or go once the server has answered. Last, so that nothing above them moves while it is pressed. -->
+      <BaseCard v-if="aiOwner" plain-title data-ai-entry>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiShieldCheckOutline class="mr-2" />
+            <span>{{ t("ai.tools_title") }}</span>
+            <template #description>{{ t("ai.tools_subtitle") }}</template>
+          </BaseSectionHeader>
+        </template>
+        <div class="divide-y border-t px-6 pb-3">
+          <DetailAction to="/collection/ai">
+            <template #title>{{ t("ai.title") }}</template>
+            {{ t("ai.summary") }}
+            <template #button>{{ t("ai.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
+          <DetailAction to="/collection/enrichment">
+            <template #title>{{ t("enrich_settings.title") }}</template>
+            {{ t("enrich_settings.summary") }}
+            <template #button>{{ t("enrich_settings.open") }}<MdiArrowRight class="ml-2" /></template>
+          </DetailAction>
+        </div>
+      </BaseCard>
+      <BaseCard v-if="indexShown" plain-title>
+        <template #title>
+          <BaseSectionHeader>
+            <MdiDatabase class="mr-2" />
+            <span>{{ $t("search_index.title") }}</span>
+            <template #description>{{ $t("search_index.subtitle") }}</template>
+          </BaseSectionHeader>
+        </template>
+        <div class="divide-y border-t px-6 pb-3">
+          <DetailAction to="/reports/search-index">
+            <template #title>{{ $t("search_index.title") }}</template>
+            {{ $t("search_index.description") }}
+            <template #button>
+              {{ $t("search_index.open") }}
+              <MdiArrowRight class="ml-2" />
+            </template>
           </DetailAction>
         </div>
       </BaseCard>
@@ -680,7 +681,7 @@
           wipeLocations: result.wipeLocations,
           wipeMaintenance: result.wipeMaintenance,
         });
-        if (session !== auth.sessionVersion) return;
+        if (session !== auth.sessionVersion || prefs.value.collectionId !== target.id) return;
 
         if (apiResult.error) {
           toast.error(t("tools.toast.failed_wipe_inventory"));

@@ -1053,7 +1053,6 @@
         "sso_confirm_description": "Aktuelles Passwort eingeben um fortzusetzen.",
         "test": "Test",
         "theme_settings": "Themes",
-        "theme_settings_sub": "Theme-Einstellungen werden im lokalen Speicher deines Browsers gespeichert. Du kannst das Theme jederzeit ändern.\nWenn du Probleme hast, dein Theme einzustellen, versuche, die Seite neu zu laden.",
         "toast": {
             "account_deleted": "Ihr Konto wurde gelöscht.",
             "api_key_created": "API-Key erstellt.",

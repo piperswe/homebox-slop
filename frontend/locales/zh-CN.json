@@ -1210,7 +1210,6 @@
         "theme_dark": "深色主题",
         "theme_light": "浅色主题",
         "theme_settings": "主题设置",
-        "theme_settings_sub": "主题设置存储在浏览器的本地存储中。您可以随时更改主题。\n如果您在设置主题时遇到问题，请尝试刷新浏览器。",
         "toast": {
             "account_deleted": "您的账户已删除。",
             "api_key_created": "API 密钥已创建。",

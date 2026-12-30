@@ -72,7 +72,7 @@
   import FormTextField from "~/components/Form/TextField.vue";
   import { Checkbox } from "@/components/ui/checkbox";
 
-  const { registerOpenDialogCallback, closeDialog, addAlert, removeAlert } = useDialog();
+  const { activeDialog, registerOpenDialogCallback, closeDialog, addAlert, removeAlert } = useDialog();
 
   const dialog = ref(false);
   const wipeTags = ref(false);
@@ -92,6 +92,11 @@
     },
     { flush: "sync" }
   );
+
+  // The page that asked may take its question back.
+  watch(activeDialog, active => {
+    if (active !== DialogID.WipeInventory) dialog.value = false;
+  });
 
   registerOpenDialogCallback(DialogID.WipeInventory, params => {
     collectionName.value = params.name;

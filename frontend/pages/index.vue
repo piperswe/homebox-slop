@@ -501,7 +501,9 @@
 
   /** Changes between the two forms. An email that was typed in one of them comes along. */
   let carriedEmail = "";
+  let formTurn = 0;
   function showRegisterForm(show: boolean) {
+    formTurn++;
     const [from, to] = show ? [email, newEmail] : [newEmail, email];
     if (from.value && from.value !== DEMO_EMAIL && from.value !== carriedEmail && from.value !== to.value) {
       to.value = from.value;
@@ -523,6 +525,7 @@
     }
 
     const address = newEmail.value;
+    const turn = formTurn;
     const { error, networkError } = await api.register({
       name: username.value,
       email: address,
@@ -540,11 +543,12 @@
 
     toast.success(t("index.toast.user_registered"));
     loading.value = false;
+    // Somebody who changed forms in the meantime may be typing there, or be filling in this one for somebody else.
+    if (turn !== formTurn && registerForm.value) return;
     password.value = "";
-    // Somebody who went back in the meantime may be typing there.
-    if (!registerForm.value) return;
     newEmail.value = "";
     username.value = "";
+    if (turn !== formTurn) return;
     email.value = address;
     carriedEmail = address;
     loginPassword.value = "";

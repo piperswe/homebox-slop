@@ -59,6 +59,7 @@
   const { selectedCollection } = useCollections();
   const prefs = useViewPreferences();
   const nuxt = useNuxtApp();
+  const auth = useAuthContext();
   const collectionId = computed(() =>
     selectedCollection.value?.id === prefs.value.collectionId ? selectedCollection.value?.id : undefined
   );
@@ -84,6 +85,11 @@
     if (activeDialog.value === DialogID.Import) closeDialog(DialogID.Import);
   });
 
+  onBeforeUnmount(() => {
+    closeDialog(DialogID.Import);
+    generation++;
+  });
+
   function setFile(e: Event) {
     const result = e.target as HTMLInputElement;
     importCsv.value = result.files?.[0];
@@ -98,9 +104,12 @@
     const id = collectionId.value;
     if (!id) return;
     const submittedGeneration = generation;
+    const session = auth.sessionVersion;
+    const current = () => session === auth.sessionVersion && prefs.value.collectionId === id;
     importLoading.value = true;
     try {
       const { error } = await (await nuxt.runWithContext(() => useUserApi(id))).items.import(importCsv.value);
+      if (!current()) return;
       if (error) {
         toast.error(t("components.app.import_dialog.toast.import_failed"));
         return;
@@ -108,7 +117,7 @@
       toast.success(t("components.app.import_dialog.toast.import_success"));
       if (submittedGeneration === generation) closeDialog(DialogID.Import);
     } catch {
-      toast.error(t("components.app.import_dialog.toast.import_failed"));
+      if (current()) toast.error(t("components.app.import_dialog.toast.import_failed"));
     } finally {
       // An old submission finishing must not reset a newly opened picker.
       if (submittedGeneration === generation) importLoading.value = false;
