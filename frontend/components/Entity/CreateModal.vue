@@ -1,16 +1,6 @@
 <template>
   <BaseModal :dialog-id="DialogID.CreateEntity">
-    <template #title>
-      <div class="flex items-center gap-2 text-nowrap">
-        <span>{{ $t("global.add") }}</span>
-        <EntitySelector
-          :selected-entity-type="selectedEntityType?.id"
-          :entity-types="subItemCreate ? entityTypes.filter(t => !t.isLocation) : entityTypes"
-          size="sm"
-          @entity-type-changed="onEntityTypeChanged"
-        />
-      </div>
-    </template>
+    <template #title>{{ title }}</template>
     <template #header-actions>
       <div class="flex flex-wrap gap-2">
         <TooltipProvider :delay-duration="0">
@@ -55,12 +45,24 @@
       </div>
     </template>
 
-    <form class="flex min-w-0 flex-col gap-2" @submit.prevent="create()">
+    <form class="flex min-w-0 flex-col gap-2" @submit.prevent="submit()" @input="queued = null">
+      <div class="flex flex-col gap-1">
+        <Label :for="typeFieldId" class="px-1">{{ $t("global.entity_type") }}</Label>
+        <EntitySelector
+          :id="typeFieldId"
+          :selected-entity-type="selectedEntityType?.id"
+          :entity-types="subItemCreate ? entityTypes.filter(t => !t.isLocation) : entityTypes"
+          @entity-type-changed="onEntityTypeChanged"
+        />
+      </div>
       <LocationSelector
         ref="locationField"
         v-model="form.location"
         :error="locationMissing ? $t('components.entity.create_modal.toast.please_select_location') : undefined"
-        @update:model-value="locationChosen = !!$event?.id"
+        @update:model-value="
+          queued = null;
+          locationChosen = !!$event?.id;
+        "
       />
 
       <!-- Template Info Display - Collapsible banner with distinct styling -->
@@ -167,6 +169,7 @@
         :is-loading="isLoading"
         :search-outcome="searchOutcome"
         :trigger-search="triggerSearch"
+        @update:model-value="queued = null"
       />
       <FormTextField
         ref="nameInput"
@@ -228,8 +231,9 @@
       />
       <div class="mt-4 flex flex-row-reverse">
         <ButtonGroup>
-          <Button :disabled="loading || preparingForm" type="submit" class="group">
-            <div class="relative mx-2">
+          <Button :disabled="loading || !!queued" type="submit" class="group">
+            <MdiLoading v-if="queued" class="mx-2 size-5 animate-spin" aria-hidden="true" />
+            <div v-else class="relative mx-2">
               <div
                 class="absolute inset-0 flex items-center justify-center transition-transform duration-300 group-hover:rotate-[360deg]"
               >
@@ -239,11 +243,14 @@
             </div>
             {{ $t("global.add") }}
           </Button>
-          <Button variant="outline" :disabled="loading || preparingForm" type="button" @click="create(false)">
+          <Button variant="outline" :disabled="loading || !!queued" type="button" @click="submit(false)">
             {{ $t("global.create_and_add") }}
           </Button>
         </ButtonGroup>
       </div>
+      <p role="status" class="text-right text-sm text-muted-foreground empty:hidden">
+        {{ queued ? $t("components.entity.create_modal.preparing") : "" }}
+      </p>
 
       <PhotoUploaderPreview
         :photos="form.photos"
@@ -259,9 +266,10 @@
   import { newUUID } from "~/lib/uuid";
   import { customFieldText } from "~/lib/custom-fields";
   import { useI18n } from "vue-i18n";
-  import { DialogID } from "@/components/ui/dialog-provider/utils";
+  import { DialogID, type DialogParamsMap } from "@/components/ui/dialog-provider/utils";
   import { toast } from "@/components/ui/sonner";
   import { Button, ButtonGroup } from "~/components/ui/button";
+  import { Label } from "~/components/ui/label";
   import BaseModal from "@/components/App/CreateModal.vue";
   import type {
     BarcodeProduct,
@@ -283,6 +291,7 @@
   import MdiFileDocumentOutline from "~icons/mdi/file-document-outline";
   import MdiChevronDown from "~icons/mdi/chevron-down";
   import MdiClose from "~icons/mdi/close";
+  import MdiLoading from "~icons/mdi/loading";
   import { AttachmentTypes } from "~~/lib/api/types/non-generated";
   import { useDialog, useDialogHotkey } from "~/components/ui/dialog-provider";
   import TagSuggestions from "~/components/Tag/Suggestions.vue";
@@ -371,7 +380,7 @@
   // A subitem starts out where its parent is. Once shown, that place stays, also
   // for another parent, until the user changes it.
   let locationFollowsParent = false;
-  const pendingLocations = ref(0);
+  const pendingDefaults = ref(0);
   let tagsChosen = false;
   let templateIntent: { id: string; explicit: boolean } | undefined;
   let templateRequestGeneration = 0;
@@ -390,21 +399,30 @@
         dialogGeneration++;
         invalidateTemplateRequest();
         initializingParent.value = false;
+        takeOver();
       }
     },
     { flush: "sync" }
   );
 
-  async function fetchTemplate(templateId: string) {
+  /**
+   * Loads a template and hands it to `apply`, or null when that failed. Nothing is applied once a
+   * newer choice took over. The form counts as loading until the template is in it.
+   */
+  async function loadTemplate(templateId: string, apply: (data: EntityTemplateOut | null) => void) {
     const request = ++templateRequestGeneration;
     templateLoading.value = true;
+    let data: EntityTemplateOut | null = null;
     try {
       const result = await api.templates.get(templateId);
-      return request === templateRequestGeneration ? result : null;
+      data = result.error ? null : result.data;
     } catch (error) {
-      if (request !== templateRequestGeneration) return null;
-      console.error("Template fetch error:", error);
-      return { data: null, error: true };
+      if (request === templateRequestGeneration) console.error("Template fetch error:", error);
+    }
+    if (request !== templateRequestGeneration) return;
+    try {
+      if (!data) defaultFailed();
+      apply(data);
     } finally {
       if (request === templateRequestGeneration) templateLoading.value = false;
     }
@@ -414,8 +432,20 @@
   const entityTypes = computed(() => entityTypeStore.allTypes);
   const selectedEntityType = ref<EntityTypeSummary | null>(null);
 
+  const typeFieldId = useId();
+  const title = computed(() => {
+    if (subItemCreate.value) return t("global.create_subitem");
+    return t(
+      selectedEntityType.value?.isLocation
+        ? "components.entity.create_modal.title_location"
+        : "components.entity.create_modal.title_item"
+    );
+  });
+
   function onEntityTypeChanged(typeId: string) {
-    if (!loading.value) void applyTypeTemplate(typeId);
+    if (loading.value) return;
+    takeOver();
+    void applyTypeTemplate(typeId);
   }
 
   async function applyTypeTemplate(typeId: string) {
@@ -435,21 +465,20 @@
     } else {
       resetTemplateSelection();
       templateIntent = { id: et.defaultTemplateId, explicit: false };
-      const result = await fetchTemplate(et.defaultTemplateId);
-      if (result && !result.error && result.data) {
-        const { data } = result;
+      const before = formText();
+      await loadTemplate(et.defaultTemplateId, data => {
+        if (!data) return;
         selectedTemplate.value = {
           id: data.id,
           name: data.name,
           description: data.description,
         } as EntityTemplateSummary;
         templateData.value = data;
-        form.quantity = data.defaultQuantity;
-        if (!importedProduct) applyTemplateText(data);
+        applyTemplateText(data, before);
         applyTemplateBarcode(data);
         applyTemplateContext(data);
         toast.success(t("components.template.toast.applied", { name: data.name }));
-      }
+      });
     }
   }
 
@@ -477,6 +506,8 @@
   let appliedBarcode: ProductBarcode | null = null;
   // The barcode text a lookup wrote into a blank field, so a later one may replace it.
   let autoBarcode = "";
+  // The quantity the form got from the current template.
+  let templateQuantity: number | null = null;
   // The barcode the form got from the current template.
   let templateBarcode = "";
   // The barcode of the product whose details are in the form.
@@ -495,9 +526,16 @@
     form.barcode = templateBarcode = barcodeOfTemplate(data?.fields);
   }
 
-  function applyTemplateText(data: EntityTemplateOut) {
-    if (data.defaultName) form.name = autoFilled.name = data.defaultName;
-    if (data.defaultDescription) form.description = autoFilled.description = data.defaultDescription;
+  const formText = () => ({ name: form.name, description: form.description, quantity: form.quantity });
+
+  /** Fills in what the user did not enter while the template was loading, since `before`. */
+  function applyTemplateText(data: EntityTemplateOut, before: ReturnType<typeof formText>) {
+    if (form.quantity === before.quantity) form.quantity = templateQuantity = data.defaultQuantity;
+    if (importedProduct) return;
+    if (data.defaultName && form.name === before.name) form.name = autoFilled.name = data.defaultName;
+    if (data.defaultDescription && form.description === before.description) {
+      form.description = autoFilled.description = data.defaultDescription;
+    }
   }
   type PhotoDraft = PhotoPreview & { barcodeCover?: true };
   type CreatePhoto = PhotoDraft & { id: string };
@@ -528,6 +566,28 @@
     return tags.value.find(tag => tag.id === tagId.value)?.id;
   }
 
+  /** Adds the tag whose page this is. The list of tags may come after the dialog. */
+  async function applyPageTag() {
+    const id = tagId.value;
+    if (!id) return;
+    const draft = draftGeneration;
+    if (tagStore.allTags === null) {
+      pendingDefaults.value++;
+      try {
+        // A second time when the first list was for a collection that is not the current one.
+        for (let tries = 0; tries < 2 && tagStore.allTags === null; tries++) await tagStore.ensureAllTagsFetched();
+      } catch (error) {
+        console.error("Tags fetch error:", error);
+      } finally {
+        pendingDefaults.value--;
+      }
+      if (draft === draftGeneration && tagStore.allTags === null) defaultFailed();
+    }
+    if (draft !== draftGeneration || tagsChosen || tagId.value !== id) return;
+    const tag = routeTag();
+    if (tag && !form.tags.includes(tag)) form.tags = [...form.tags, tag];
+  }
+
   /**
    * Fills in a location the user did not choose. The page, a parent or a template
    * can name one before the list is here, so check again that it still applies.
@@ -535,14 +595,15 @@
   async function applyDefaultLocation(id: string, applies: () => boolean) {
     const draft = draftGeneration;
     if (locationsStore.Locations === null) {
-      pendingLocations.value++;
+      pendingDefaults.value++;
       try {
         await locationsStore.ensureLocationsFetched();
       } catch (error) {
         console.error("Locations fetch error:", error);
       } finally {
-        pendingLocations.value--;
+        pendingDefaults.value--;
       }
+      if (draft === draftGeneration && locationsStore.Locations === null) defaultFailed();
     }
     if (draft !== draftGeneration || locationChosen || !applies()) return;
     const found = locations.value.find(location => location.id === id);
@@ -564,6 +625,7 @@
 
   async function handleTemplateSelected(template: EntityTemplateSummary | null) {
     if (loading.value) return;
+    takeOver();
     if (!template) {
       clearTemplate();
       return;
@@ -574,28 +636,27 @@
     showTemplateDetails.value = false;
 
     templateIntent = { id: template.id, explicit: true };
-    const result = await fetchTemplate(template.id);
-    if (!result) return;
-    if (result.error || !result.data) {
-      resetTemplateSelection();
-      toast.error(t("components.template.toast.load_failed"));
-      return;
-    }
+    const before = formText();
+    await loadTemplate(template.id, data => {
+      if (!data) {
+        resetTemplateSelection();
+        toast.error(t("components.template.toast.load_failed"));
+        return;
+      }
 
-    // Store template data for display and item creation.
-    const { data } = result;
-    templateData.value = data;
+      // Store template data for display and item creation.
+      templateData.value = data;
 
-    // Pre-fill form with template defaults
-    form.quantity = data.defaultQuantity;
-    if (!importedProduct) applyTemplateText(data);
-    applyTemplateBarcode(data);
-    applyTemplateContext(data);
+      // Pre-fill form with template defaults
+      applyTemplateText(data, before);
+      applyTemplateBarcode(data);
+      applyTemplateContext(data);
 
-    // Save template ID to localStorage for persistence
-    localStorage.setItem(LAST_TEMPLATE_KEY, template.id);
+      // Save template ID to localStorage for persistence
+      localStorage.setItem(LAST_TEMPLATE_KEY, template.id);
 
-    toast.success(t("components.template.toast.applied", { name: data.name }));
+      toast.success(t("components.template.toast.applied", { name: data.name }));
+    });
   }
 
   async function restoreLastTemplate() {
@@ -603,29 +664,28 @@
     if (!lastTemplateId) return;
 
     templateIntent = { id: lastTemplateId, explicit: true };
-    const result = await fetchTemplate(lastTemplateId);
-    if (!result) return;
-    if (result.error || !result.data) {
-      // Template might have been deleted, clear the stored ID
-      templateIntent = undefined;
-      if (localStorage.getItem(LAST_TEMPLATE_KEY) === lastTemplateId) localStorage.removeItem(LAST_TEMPLATE_KEY);
-      return;
-    }
+    const before = formText();
+    await loadTemplate(lastTemplateId, data => {
+      if (!data) {
+        // Template might have been deleted, clear the stored ID
+        templateIntent = undefined;
+        if (localStorage.getItem(LAST_TEMPLATE_KEY) === lastTemplateId) localStorage.removeItem(LAST_TEMPLATE_KEY);
+        return;
+      }
 
-    // Set the template. A restored template reflects the user's last explicit
-    // choice, so treat it as user-selected for override purposes.
-    const { data } = result;
-    selectedTemplate.value = {
-      id: data.id,
-      name: data.name,
-      description: data.description,
-    } as EntityTemplateSummary;
-    templateData.value = data;
-    templateUserSelected.value = true;
-    form.quantity = data.defaultQuantity;
-    applyTemplateText(data);
-    applyTemplateBarcode(data);
-    applyTemplateContext(data);
+      // Set the template. A restored template reflects the user's last explicit
+      // choice, so treat it as user-selected for override purposes.
+      selectedTemplate.value = {
+        id: data.id,
+        name: data.name,
+        description: data.description,
+      } as EntityTemplateSummary;
+      templateData.value = data;
+      templateUserSelected.value = true;
+      applyTemplateText(data, before);
+      applyTemplateBarcode(data);
+      applyTemplateContext(data);
+    });
   }
 
   function resetTemplateSelection() {
@@ -635,11 +695,13 @@
     templateData.value = null;
     templateUserSelected.value = false;
     showTemplateDetails.value = false;
-    form.quantity = 1;
+    if (form.quantity === templateQuantity) form.quantity = 1;
+    templateQuantity = null;
     applyTemplateBarcode(null);
   }
 
   function clearTemplate() {
+    takeOver();
     resetTemplateSelection();
     localStorage.removeItem(LAST_TEMPLATE_KEY);
   }
@@ -650,13 +712,42 @@
     parentId: string;
     locationId: string | null;
   } | null>(null);
+  // From opening the dialog until its defaults are in, or the user made a choice of their own.
+  const opening = ref(false);
   const preparingForm = computed(
     () =>
+      opening.value ||
       templateLoading.value ||
       initializingParent.value ||
-      pendingLocations.value > 0 ||
+      pendingDefaults.value > 0 ||
       (!!form.parentId && !selectedEntityType.value?.isLocation && inheritedLocation.value?.parentId !== form.parentId)
   );
+
+  // "Add" was pressed before the form was ready: it is done then, once.
+  const queued = ref<{ close: boolean } | null>(null);
+  watch(
+    preparingForm,
+    preparing => {
+      const add = queued.value;
+      if (preparing || !add) return;
+      queued.value = null;
+      if (activeDialog.value === DialogID.CreateEntity) void create(add.close);
+    },
+    { flush: "post" }
+  );
+
+  /** Something the form should start with did not load: the user has to look before it is added. */
+  function defaultFailed() {
+    if (!queued.value) return;
+    queued.value = null;
+    toast.error(t("components.entity.create_modal.toast.defaults_failed"));
+  }
+
+  /** The user decides something themselves: nothing waits for the defaults any more. */
+  function takeOver() {
+    opening.value = false;
+    queued.value = null;
+  }
 
   async function childInheritedLocation(details: EntityOut): Promise<string | null> {
     try {
@@ -762,153 +853,166 @@
   onMounted(() => {
     const cleanup = registerOpenDialogCallback(DialogID.CreateEntity, async params => {
       const dialog = ++dialogGeneration;
-      const draft = params.baseType === "item" && !!params.draft;
-      const incoming = params.baseType === "item" && !!(params.product || params.barcode);
-      const previousTypeId = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value?.id : null;
-      // A lookup started from this form keeps what is in it.
-      if (draft) {
-        invalidateTemplateRequest();
-      } else {
-        draftGeneration++;
-        resetDraft();
-        locationChosen = false;
-        form.location = null;
-        locationMissing.value = false;
-      }
-      const openingTemplateRequest = templateRequestGeneration;
-      initializingParent.value = false;
-      // Coming back from a lookup, the form is still the same subitem, or not one.
-      if (!draft) {
-        subItemCreate.value = false;
-        parent.value = {};
-        resolvedParent.value = null;
-        form.parentId = null;
-        parentPending = params.baseType === "item" && !!params.subItem;
-        locationFollowsParent = parentPending;
-      }
-      importedProduct ||= incoming;
-      // A confirmed cover stays with its draft until another product takes over.
-      const otherProduct =
-        params.baseType === "item" &&
-        (!!params.product || (!!params.barcode && !!importedFor && params.barcode.code !== importedFor));
-      if (!draft || otherProduct) {
-        const oldCover = form.photos.findIndex(photo => photo.barcodeCover);
-        if (oldCover !== -1) deletePhotoAt(oldCover);
-      }
-
-      // The collection may have just been restored, assigning new type IDs.
+      queued.value = null;
+      opening.value = true;
       try {
-        await entityTypeStore.ensureFetched();
-      } catch (error) {
-        console.error("Entity types fetch error:", error);
+        await prepare(params, dialog);
+      } finally {
+        if (dialog === dialogGeneration) opening.value = false;
       }
-      if (dialog !== dialogGeneration) return;
-
-      // Before any template, whose loading the user may cut short. A draft keeps
-      // the location it has.
-      const pageLocation = String(locationId.value ?? "");
-      if (pageLocation && !(draft && form.location?.id)) {
-        void applyDefaultLocation(pageLocation, () => locationId.value === pageLocation);
-      }
-
-      if (params.baseType === "item") {
-        const keptType = entityTypes.value.find(type => type.id === previousTypeId);
-        selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
-
-        if (!draft) subItemCreate.value = params.subItem;
-
-        if (parentPending && itemId.value) {
-          const itemIdRead = typeof itemId.value === "string" ? (itemId.value as string) : itemId.value[0]!;
-          initializingParent.value = true;
-          const result = await api.items.get(itemIdRead).catch(error => {
-            if (dialog === dialogGeneration) console.error("Parent item fetch error:", error);
-            return null;
-          });
-          if (dialog !== dialogGeneration) return;
-          initializingParent.value = false;
-          parentPending = false;
-          if (!result || result.error || !result.data) {
-            toast.error(t("components.entity.create_modal.toast.failed_load_parent"));
-            return;
-          }
-
-          // Do not replace a parent already chosen while the default was loading.
-          if (!parent.value?.id) {
-            const { data } = result;
-            resolvedParent.value = data;
-            // Its location follows in resolveParent.
-            parent.value = data;
-          }
-        } else if (draft && form.parentId && inheritedLocation.value?.parentId !== form.parentId) {
-          // Leaving for the lookup dropped the answer about the chosen parent.
-          void resolveParent(parent.value);
-        }
-
-        // Leaving for the lookup cancelled a template still loading.
-        if (draft && templateIntent && !templateData.value) {
-          await restoreDraftTemplate(templateIntent);
-          if (dialog !== dialogGeneration) return;
-        }
-
-        if (params.product) {
-          // Only blank fields are filled; manufacturer, model and custom fields
-          // travel into the create payload with them (#1578).
-          const merged = mergeBlankOnly(form, params.product, autoFilled);
-          Object.assign(form, merged.form);
-          autoFilled = merged.auto;
-          importedFor = params.barcode?.code ?? "";
-
-          if (params.attachImage && params.product.imageBase64) {
-            appendPhotos([
-              {
-                photoName: "product_view.jpg",
-                barcodeCover: true,
-                fileBase64: params.product.imageBase64,
-                primary: form.photos.length === 0,
-                file: dataURLtoFile(params.product.imageBase64, "product_view.jpg"),
-              },
-            ]);
-          }
-        }
-
-        if (params.barcode && applyBarcode(params.barcode) && !params.product) {
-          // Another product's details must not travel under this barcode.
-          if (importedFor && importedFor !== params.barcode.code) {
-            const cleared = mergeBlankOnly(form, NO_PRODUCT, autoFilled);
-            Object.assign(form, cleared.form);
-            autoFilled = cleared.auto;
-            importedFor = "";
-          }
-        }
-
-        if (!params.product && !draft && openingTemplateRequest === templateRequestGeneration) {
-          // A saved template must not override a newer deliberate choice.
-          const restoring = restoreLastTemplate();
-          const restoreRequest = templateRequestGeneration;
-          await restoring;
-          if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
-
-          // The first item type is already selected by the time the picker opens.
-          // Selecting that same option doesn't fire a change event, so initialize
-          // its default template here when no explicit saved template was restored.
-          const initialType = selectedEntityType.value;
-          if (!templateUserSelected.value && initialType?.defaultTemplateId) {
-            const applying = applyTypeTemplate(initialType.id);
-            const applyRequest = templateRequestGeneration;
-            await applying;
-            if (dialog !== dialogGeneration || applyRequest !== templateRequestGeneration) return;
-          }
-        }
-      } else {
-        selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
-      }
-
-      const tag = routeTag();
-      if (tag && !draft && !tagsChosen && !form.tags.includes(tag)) form.tags = [...form.tags, tag];
     });
 
     onUnmounted(cleanup);
   });
+
+  type OpenParams = DialogParamsMap[DialogID.CreateEntity];
+
+  async function prepare(params: OpenParams, dialog: number) {
+    const draft = params.baseType === "item" && !!params.draft;
+    const incoming = params.baseType === "item" && !!(params.product || params.barcode);
+    const previousTypeId = draft && !selectedEntityType.value?.isLocation ? selectedEntityType.value?.id : null;
+    // A lookup started from this form keeps what is in it.
+    if (draft) {
+      invalidateTemplateRequest();
+    } else {
+      draftGeneration++;
+      resetDraft();
+      locationChosen = false;
+      form.location = null;
+      locationMissing.value = false;
+      void applyPageTag();
+    }
+    // On a phone the keyboard would cover most of the form.
+    focused.value = window.matchMedia("(min-width: 768px)").matches;
+    const openingTemplateRequest = templateRequestGeneration;
+    initializingParent.value = false;
+    // Coming back from a lookup, the form is still the same subitem, or not one.
+    if (!draft) {
+      subItemCreate.value = false;
+      parent.value = {};
+      resolvedParent.value = null;
+      form.parentId = null;
+      parentPending = params.baseType === "item" && !!params.subItem;
+      locationFollowsParent = parentPending;
+    }
+    importedProduct ||= incoming;
+    // A confirmed cover stays with its draft until another product takes over.
+    const otherProduct =
+      params.baseType === "item" &&
+      (!!params.product || (!!params.barcode && !!importedFor && params.barcode.code !== importedFor));
+    if (!draft || otherProduct) {
+      const oldCover = form.photos.findIndex(photo => photo.barcodeCover);
+      if (oldCover !== -1) deletePhotoAt(oldCover);
+    }
+
+    // The collection may have just been restored, assigning new type IDs.
+    try {
+      await entityTypeStore.ensureFetched();
+    } catch (error) {
+      console.error("Entity types fetch error:", error);
+    }
+    if (dialog !== dialogGeneration) return;
+
+    // Before any template, whose loading the user may cut short. A draft keeps
+    // the location it has.
+    const pageLocation = String(locationId.value ?? "");
+    if (pageLocation && !(draft && form.location?.id)) {
+      void applyDefaultLocation(pageLocation, () => locationId.value === pageLocation);
+    }
+
+    if (params.baseType === "item") {
+      const keptType = entityTypes.value.find(type => type.id === previousTypeId);
+      selectedEntityType.value = keptType || entityTypes.value.find(t => !t.isLocation) || null;
+
+      if (!draft) subItemCreate.value = params.subItem;
+
+      if (parentPending && itemId.value) {
+        const itemIdRead = typeof itemId.value === "string" ? (itemId.value as string) : itemId.value[0]!;
+        initializingParent.value = true;
+        const result = await api.items.get(itemIdRead).catch(error => {
+          if (dialog === dialogGeneration) console.error("Parent item fetch error:", error);
+          return null;
+        });
+        if (dialog !== dialogGeneration) return;
+        initializingParent.value = false;
+        parentPending = false;
+        if (!result?.data || result.error) queued.value = null;
+        if (!result || result.error || !result.data) {
+          toast.error(t("components.entity.create_modal.toast.failed_load_parent"));
+          return;
+        }
+
+        // Do not replace a parent already chosen while the default was loading.
+        if (!parent.value?.id) {
+          const { data } = result;
+          resolvedParent.value = data;
+          // Its location follows in resolveParent.
+          parent.value = data;
+        }
+      } else if (draft && form.parentId && inheritedLocation.value?.parentId !== form.parentId) {
+        // Leaving for the lookup dropped the answer about the chosen parent.
+        void resolveParent(parent.value);
+      }
+
+      // Leaving for the lookup cancelled a template still loading.
+      if (draft && templateIntent && !templateData.value) {
+        await restoreDraftTemplate(templateIntent);
+        if (dialog !== dialogGeneration) return;
+      }
+
+      if (params.product) {
+        // Only blank fields are filled; manufacturer, model and custom fields
+        // travel into the create payload with them (#1578).
+        const merged = mergeBlankOnly(form, params.product, autoFilled);
+        Object.assign(form, merged.form);
+        autoFilled = merged.auto;
+        importedFor = params.barcode?.code ?? "";
+
+        if (params.attachImage && params.product.imageBase64) {
+          appendPhotos([
+            {
+              photoName: "product_view.jpg",
+              barcodeCover: true,
+              fileBase64: params.product.imageBase64,
+              primary: form.photos.length === 0,
+              file: dataURLtoFile(params.product.imageBase64, "product_view.jpg"),
+            },
+          ]);
+        }
+      }
+
+      if (params.barcode && applyBarcode(params.barcode) && !params.product) {
+        // Another product's details must not travel under this barcode.
+        if (importedFor && importedFor !== params.barcode.code) {
+          const cleared = mergeBlankOnly(form, NO_PRODUCT, autoFilled);
+          Object.assign(form, cleared.form);
+          autoFilled = cleared.auto;
+          importedFor = "";
+        }
+      }
+
+      if (!params.product && !draft && openingTemplateRequest === templateRequestGeneration) {
+        // A saved template must not override a newer deliberate choice.
+        const restoring = restoreLastTemplate();
+        const restoreRequest = templateRequestGeneration;
+        await restoring;
+        if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
+
+        // The first item type is already selected by the time the picker opens.
+        // Selecting that same option doesn't fire a change event, so initialize
+        // its default template here when no explicit saved template was restored.
+        const initialType = selectedEntityType.value;
+        if (!templateUserSelected.value && initialType?.defaultTemplateId) {
+          const applying = applyTypeTemplate(initialType.id);
+          const applyRequest = templateRequestGeneration;
+          await applying;
+          if (dialog !== dialogGeneration || applyRequest !== templateRequestGeneration) return;
+        }
+      }
+    } else {
+      selectedEntityType.value = entityTypes.value.find(t => t.isLocation) || null;
+    }
+  }
 
   function applyBarcode(barcode: ProductBarcode) {
     const replaceable = !form.barcode.trim() || form.barcode === autoBarcode || form.barcode === templateBarcode;
@@ -925,32 +1029,34 @@
 
   /** Reloads a template for a kept draft, without undoing anything the user did. */
   async function restoreDraftTemplate(intent: { id: string; explicit: boolean }) {
-    const result = await fetchTemplate(intent.id);
-    // Null means a newer choice replaced this request.
-    if (!result) return;
-    if (result.error || !result.data) {
-      selectedTemplate.value = null;
-      templateData.value = null;
-      templateUserSelected.value = false;
-      return;
-    }
-    const { data } = result;
-    selectedTemplate.value = { id: data.id, name: data.name, description: data.description } as EntityTemplateSummary;
-    templateUserSelected.value = intent.explicit;
-    templateData.value = data;
-    if (intent.explicit) localStorage.setItem(LAST_TEMPLATE_KEY, data.id);
-    applyTemplateContext(data);
-    if (form.quantity === 1) form.quantity = data.defaultQuantity;
-    applyTemplateBarcode(data);
-    if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
-    if (!form.description.trim() && data.defaultDescription) {
-      form.description = autoFilled.description = data.defaultDescription;
-    }
+    await loadTemplate(intent.id, data => {
+      if (!data) {
+        selectedTemplate.value = null;
+        templateData.value = null;
+        templateUserSelected.value = false;
+        return;
+      }
+      selectedTemplate.value = { id: data.id, name: data.name, description: data.description } as EntityTemplateSummary;
+      templateUserSelected.value = intent.explicit;
+      templateData.value = data;
+      if (intent.explicit) localStorage.setItem(LAST_TEMPLATE_KEY, data.id);
+      applyTemplateContext(data);
+      if (form.quantity === 1) form.quantity = templateQuantity = data.defaultQuantity;
+      applyTemplateBarcode(data);
+      if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
+      if (!form.description.trim() && data.defaultDescription) {
+        form.description = autoFilled.description = data.defaultDescription;
+      }
+    });
   }
 
-  async function create(close = true) {
-    if (preparingForm.value) return;
+  function submit(close = true) {
+    if (shift?.value) close = false;
+    if (preparingForm.value) queued.value = { close };
+    else void create(close);
+  }
 
+  async function create(close: boolean) {
     // An empty entityTypeId serializes to "" and fails UUID unmarshalling on the
     // backend, so block creation up front rather than firing a doomed request.
     if (!selectedEntityType.value?.id || !entityTypes.value.some(type => type.id === selectedEntityType.value?.id)) {
@@ -994,8 +1100,6 @@
     }
 
     loading.value = true;
-
-    if (shift?.value) close = false;
 
     const dialog = dialogGeneration;
     const draft = draftGeneration;
@@ -1131,8 +1235,7 @@
         closeDialog(DialogID.CreateEntity);
         await navigateTo(isLocation ? `/location/${data.id}` : `/item/${data.id}`);
       } else if (!isLocation && chosenType) {
-        const tag = routeTag();
-        if (tag) form.tags = [tag];
+        await applyPageTag();
         await restoreLastTemplate();
         if (dialog === dialogGeneration && !templateUserSelected.value && chosenType.defaultTemplateId) {
           await applyTypeTemplate(chosenType.id);

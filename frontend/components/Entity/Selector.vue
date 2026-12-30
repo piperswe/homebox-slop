@@ -1,7 +1,7 @@
 <template>
   <Select :model-value="selectedEntityType" @update:model-value="id => onEntityTypeChanged(id as string)">
-    <SelectTrigger :aria-label="$t('global.entity_type')" :class="{ 'h-7 p-1': size === 'sm' }">
-      <SelectValue :class="{ 'text-xl': size === 'sm' }" :placeholder="$t('components.entity.selector.placeholder')" />
+    <SelectTrigger :id="id" :aria-label="$t('global.entity_type')">
+      <SelectValue :placeholder="$t('components.entity.selector.placeholder')" />
     </SelectTrigger>
     <SelectContent>
       <SelectItem v-for="type in entityTypes" :key="type.id" :value="type.id">
@@ -25,6 +25,7 @@
     entityTypes: EntityTypeSummary[];
     selectedEntityType?: string;
     onEntityTypeChanged: (id: string) => void;
-    size?: "sm" | "md";
+    /** For a label beside it. */
+    id?: string;
   }>();
 </script>
