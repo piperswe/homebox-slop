@@ -605,8 +605,7 @@
             "failed_to_delete": "Jêbirina tomarê bi ser neket",
             "failed_to_update": "Nûkirina tomarê bi ser neket"
         },
-        "total_cost": "Hemû mesref",
-        "total_entries": "Hemû tomar"
+        "total_cost": "Hemû mesref"
     },
     "menu": {
         "collection": "Kom",
@@ -687,12 +686,6 @@
         "url": "URL",
         "user_profile": "Profîla bikarhêner",
         "user_profile_sub": "Bikarhêneran vexwîne û hesabê xwe bi rê ve bibe."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Etîketên destpêkê derbas bike",
-            "title": "Çêkerê etîketan"
-        }
     },
     "scanner": {
         "barcode_detected_message": "barkoda hilberê hate dîtin",

@@ -5,7 +5,7 @@
   import MdiDelete from "~icons/mdi/delete";
   import MdiEdit from "~icons/mdi/edit";
   import MdiContentDuplicate from "~icons/mdi/content-duplicate";
-  import { Button, ButtonGroup } from "@/components/ui/button";
+  import { Button } from "@/components/ui/button";
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import Markdown from "~/components/global/Markdown.vue";
@@ -52,7 +52,7 @@
     <div :class="{ 'p-6': entry.description }">
       <Markdown :source="entry.description" />
     </div>
-    <ButtonGroup class="flex flex-wrap justify-end p-4">
+    <div class="grid grid-cols-2 gap-2 p-4 sm:flex sm:flex-wrap sm:justify-end">
       <template v-if="entry.appointmentId">
         <Button
           v-if="!hideComplete"
@@ -103,6 +103,6 @@
           {{ $t("maintenance.list.delete") }}
         </Button>
       </template>
-    </ButtonGroup>
+    </div>
   </BaseCard>
 </template>

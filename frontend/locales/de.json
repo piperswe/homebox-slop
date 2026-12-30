@@ -978,8 +978,7 @@
             "failed_to_delete": "Eintrag konnte nicht gelöscht werden",
             "failed_to_update": "Fehler beim Aktualisieren des Eintrags"
         },
-        "total_cost": "Gesamtkosten",
-        "total_entries": "Gesamteinträge"
+        "total_cost": "Gesamtkosten"
     },
     "menu": {
         "collection": "Sammlung",
@@ -1089,9 +1088,7 @@
             "errors": {
                 "too_many": "Es können maximal {max} Etiketten auf einmal generiert werden"
             },
-            "print_pdf": "Drucken",
-            "skip_first_labels": "Erste Labels überspringen",
-            "title": "Etikettengenerator"
+            "print_pdf": "Drucken"
         }
     },
     "scanner": {

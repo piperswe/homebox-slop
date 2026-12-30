@@ -670,8 +670,7 @@
             "failed_to_delete": "Αποτυχία διαγραφής καταχώρησης",
             "failed_to_update": "Αποτυχία ενημέρωσης καταχώρησης"
         },
-        "total_cost": "Συνολικό κόστος",
-        "total_entries": "Συνολικές καταχωρήσεις"
+        "total_cost": "Συνολικό κόστος"
     },
     "menu": {
         "collection": "Συλλογή",
@@ -755,12 +754,6 @@
         "url": "URL",
         "user_profile": "Προφίλ χρήστη",
         "user_profile_sub": "Προσκαλέστε χρήστες και διαχειριστείτε τον λογαριασμό σας."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Παράλειψη πρώτων ετικετών",
-            "title": "Γεννήτρια ετικετών"
-        }
     },
     "scanner": {
         "barcode_detected_message": "ανιχνεύθηκε barcode προϊόντος",

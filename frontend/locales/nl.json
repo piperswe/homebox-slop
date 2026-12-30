@@ -790,8 +790,7 @@
             "failed_to_delete": "Kan invoer niet verwijderen",
             "failed_to_update": "Kan invoer niet bijwerken"
         },
-        "total_cost": "Totale kosten",
-        "total_entries": "Totaal aantal invoeren"
+        "total_cost": "Totale kosten"
     },
     "menu": {
         "collection": "Collectie",
@@ -877,12 +876,6 @@
         "url": "URL",
         "user_profile": "Gebruikersprofiel",
         "user_profile_sub": "Nodig gebruikers uit, en beheer je account."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Eerste labels overslaan",
-            "title": "Label Generator"
-        }
     },
     "scanner": {
         "barcode_detected_message": "productbarcode gedetecteerd",

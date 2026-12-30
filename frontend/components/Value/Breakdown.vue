@@ -20,6 +20,15 @@
 
   const max = computed(() => props.groups.reduce((max, group) => Math.max(max, group.value ?? 0), 0));
 
+  // Rows without a bar say little, and there can be many of them. When there is nothing else they are all there is.
+  const worthless = computed(() => props.groups.filter(group => !group.value));
+  const folded = computed(() => worthless.value.length > 0 && worthless.value.length < props.groups.length);
+  const open = ref(false);
+  const shown = computed(() =>
+    folded.value && !open.value ? props.groups.filter(group => group.value) : props.groups
+  );
+  const listId = useId();
+
   const label = (group: ValueGroup) => {
     if (!group.id) return props.emptyLabel;
     return group.direct ? t("value.direct_items", { name: group.label }) : group.label;
@@ -34,13 +43,12 @@
     </div>
     <p class="mb-3 text-sm text-muted-foreground">{{ hint }}</p>
     <p v-if="groups.length === 0" class="text-sm">{{ $t("value.no_match") }}</p>
-    <ul class="flex flex-col gap-2">
+    <ul
+      :id="listId"
+      class="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)_auto]"
+    >
       <!-- On a phone the bar goes under the name, so long paths stay readable. -->
-      <li
-        v-for="group in groups"
-        :key="group.id"
-        class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(0,2fr)_3fr_auto]"
-      >
+      <li v-for="group in shown" :key="group.id" class="col-span-full grid grid-cols-subgrid items-center gap-y-1">
         <component
           :is="group.selectable ? 'button' : 'span'"
           :type="group.selectable ? 'button' : undefined"
@@ -65,5 +73,16 @@
         <span class="text-right text-sm font-medium tabular-nums">{{ money(group.value) }}</span>
       </li>
     </ul>
+    <Button
+      v-if="folded"
+      class="mt-3"
+      size="sm"
+      variant="outline"
+      :aria-expanded="open"
+      :aria-controls="listId"
+      @click="open = !open"
+    >
+      {{ open ? $t("value.hide_worthless") : $t("value.show_worthless", { count: worthless.length }) }}
+    </Button>
   </div>
 </template>

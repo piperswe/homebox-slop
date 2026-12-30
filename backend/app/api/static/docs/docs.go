@@ -25918,17 +25918,33 @@ const docTemplate = `{
                 "id": {
                     "type": "string"
                 },
+                "imageId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "insured": {
                     "type": "boolean"
                 },
                 "lifetimeWarranty": {
                     "type": "boolean"
                 },
+                "locationId": {
+                    "description": "LocationID is where the item is kept, also when it is inside another item.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "name": {
                     "type": "string"
                 },
                 "quantity": {
                     "type": "number"
+                },
+                "thumbnailId": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "value": {
                     "type": "number"
@@ -25948,6 +25964,13 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.CoverageItem"
+                    }
+                },
+                "locations": {
+                    "description": "Locations are all of the collection's, so that an item's path can be told.",
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ValueLocation"
                     }
                 }
             }
@@ -29593,6 +29616,10 @@ const docTemplate = `{
         "repo.GarageWarrantyOverview": {
             "type": "object",
             "properties": {
+                "timeZone": {
+                    "description": "TimeZone is where Today is, so that a page left open knows when the next day begins there.",
+                    "type": "string"
+                },
                 "today": {
                     "type": "string"
                 },

@@ -28,13 +28,13 @@ This page tracks what the label template system does today and what is planned. 
 
 ### Printing
 - One **Print label** split button on items and locations: quick print with the default template, the full dialog, PNG
-  download. The legacy built-in QR label (`LabelMaker.vue`) is gone; the Asset ID Labels page renders a template
+  download. The legacy built-in QR label (`LabelMaker.vue`) is gone; the tab “Asset ID range” of the print page renders a template
   over an asset ID range (`POST /v1/label-templates/{id}/render-assets`).
 - Print dialog with template cards, per-entity copies and three destinations: **Label printer** (only when the server
   has `HBOX_LABEL_MAKER_PRINT_COMMAND` set, disabled for sheet templates), **This browser** (print window) and
   **Download** (PNG, or PDF for several labels or sheets).
-- Bulk print from any item list, including a bulk Quick print; batch print page for items or locations with print
-  order, copies, sheet options (skip first, cut guides, paper size) and a first-sheet preview.
+- Bulk print from any item list, including a bulk Quick print; one page to print labels of items or locations with print
+  order, copies, sheet options (start position, cut guides, paper size) and a first-sheet preview.
 - **P-touch (this browser)**: tape templates print straight from the browser to a Brother PT-D610BT over WebUSB
   (`ptouch-wasm/`, `frontend/lib/ptouch/`). The server has no IPP/CUPS/Brother support; server-side printing goes
   through the configured print command.

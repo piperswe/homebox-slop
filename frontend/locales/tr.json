@@ -678,8 +678,7 @@
       "failed_to_delete": "Kayıt silinemedi",
       "failed_to_update": "Kayıt güncellenemedi"
     },
-    "total_cost": "Toplam Maliyet",
-    "total_entries": "Toplam Kayıt"
+    "total_cost": "Toplam Maliyet"
   },
   "menu": {
     "collection": "Koleksiyon",
@@ -759,12 +758,6 @@
     "url": "URL",
     "user_profile": "Kullanıcı Profili",
     "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
-  },
-  "reports": {
-    "label_generator": {
-      "skip_first_labels": "İlk Etiketleri Atla",
-      "title": "Etiket Oluşturucu"
-    }
   },
   "scanner": {
     "barcode_detected_message": "ürün barkodu algılandı",

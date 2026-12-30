@@ -49,7 +49,7 @@
           :to="{ path: linkBase, query: tab.id === 'overview' ? {} : { tab: tab.id } }"
           :class="tabClass"
         >
-          {{ $t(tab.label) }}
+          {{ $t(tab.label) }}{{ tab.count ? ` (${tab.count})` : "" }}
         </NuxtLink>
       </template>
       <TabsList v-else ref="list" :aria-label="label" class="contents">
@@ -62,7 +62,7 @@
           @keydown.enter="emit('select', tab.id)"
           @keydown.space="emit('select', tab.id)"
         >
-          {{ $t(tab.label) }}
+          {{ $t(tab.label) }}{{ tab.count ? ` (${tab.count})` : "" }}
         </TabsTrigger>
       </TabsList>
       <slot :tab-class="tabClass" />

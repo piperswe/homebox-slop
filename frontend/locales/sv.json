@@ -670,8 +670,7 @@
             "failed_to_delete": "Det gick inte att ta bort posten",
             "failed_to_update": "Det gick inte att uppdatera posten"
         },
-        "total_cost": "Total kostnad",
-        "total_entries": "Totalt antal inlämningar"
+        "total_cost": "Total kostnad"
     },
     "menu": {
         "collection": "Samling",
@@ -752,12 +751,6 @@
         "url": "URL",
         "user_profile": "Användarprofil",
         "user_profile_sub": "Bjud in användare och hantera ditt konto."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Hoppa över första etiketterna",
-            "title": "Etikett Generator"
-        }
     },
     "scanner": {
         "barcode_detected_message": "produktstreckkod upptäckt",

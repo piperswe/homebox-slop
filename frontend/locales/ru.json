@@ -690,8 +690,7 @@
             "failed_to_delete": "Не удалось удалить запись",
             "failed_to_update": "Ошибка обновления записи"
         },
-        "total_cost": "Общая стоимость",
-        "total_entries": "Всего записей"
+        "total_cost": "Общая стоимость"
     },
     "menu": {
         "collection": "Коллекция",
@@ -772,12 +771,6 @@
         "url": "URL",
         "user_profile": "Профиль пользователя",
         "user_profile_sub": "Приглашайте пользователей и управляйте своим аккаунтом."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Пропустить первые метки",
-            "title": "Генератор этикеток"
-        }
     },
     "scanner": {
         "barcode_detected_message": "обнаружен штрих-код продукта",

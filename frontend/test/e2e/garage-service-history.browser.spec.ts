@@ -1872,5 +1872,5 @@ test("leaves the global page and an ordinary item's Maintenance tab as they were
   await expect(page.getByText("Oil the hinges")).toBeVisible();
   await page.getByRole("button", { name: "Completed", exact: true }).click();
   await expect(page.getByText("Cleaned")).toBeVisible();
-  await expect(page.getByText("Total entries")).toBeVisible();
+  await expect(page.getByTestId("maintenance-list-stats")).toBeVisible();
 });

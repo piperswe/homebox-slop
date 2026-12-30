@@ -490,7 +490,6 @@
                     "label": "Štítek",
                     "layers": "Vrstvy"
                 },
-                "text_toolbar_hint": "Vyberte textový prvek, abyste mohli upravit jeho formátování",
                 "title": "Upravit šablonu štítku",
                 "toast": {
                     "test_print_failed": "Zkušební tisk se nezdařil",
@@ -1085,8 +1084,7 @@
             "failed_to_delete": "Nepodařilo se odstranit záznam",
             "failed_to_update": "Nepodařilo se aktualizovat záznam"
         },
-        "total_cost": "Náklady celkem",
-        "total_entries": "Záznamů celkem"
+        "total_cost": "Náklady celkem"
     },
     "menu": {
         "collection": "Sbírka",
@@ -1104,13 +1102,10 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_many": "Stáhnout PDF, {count} listů",
-                "action_download_pdf_one": "Stáhnout PDF, 1 list",
                 "action_download_png": "Stáhnout PNG",
                 "action_print_browser": "Vytisknout {count} štítků",
                 "clear_selection": "Vymazat výběr",
                 "create_template": "Nejprve si vytvořte šablonu",
-                "description": "Vyberte šablonu a více položek a vytiskněte štítky hromadně.",
                 "deselect_all": "Zrušit výběr všeho",
                 "direct_print_failed": "Tisk štítků se nezdařil",
                 "direct_print_success": "Odesláno {count} štítků do tiskárny",
@@ -1140,19 +1135,14 @@
                 "select_all": "Vybrat vše",
                 "select_items": "2. Vyberte položky",
                 "select_items_description": "Vyhledejte a vyberte položky, pro které chcete vytisknout štítky.",
-                "select_template": "1. Vyberte šablonu",
                 "select_template_description": "Vyberte šablonu štítku, kterou chcete použít pro tisk.",
                 "selected_count": "{count} vybraných",
                 "send_to_printer": "Odeslat {count} do tiskárny",
-                "sheet_count_many": "{count} listů",
-                "sheet_count_one": "1 list",
                 "sheet_preview": "První list · {per} za list · {sheets} list(y)",
                 "sheets_need_pdf": "listy musí být v PDF",
                 "show_cut_guides": "Zobrazit vodítka pro řezání (u předem nařezaných listů tuto funkci deaktivujte)",
                 "single_image": "Jeden obrázek",
-                "skip_first": "Přeskočit první",
-                "summary": "{labels} štítků z {count} vybraných · {template}",
-                "title": "Hromadný tisk štítků"
+                "summary": "{labels} štítků z {count} vybraných · {template}"
             },
             "empty_hint": "Šablona je návrh štítku: text, datová pole a čárové kódy rozmístěné na štítku dané velikosti. Spolu s ní se tisknou položky a umístění.",
             "import_json": "Importovat JSON",
@@ -1302,9 +1292,7 @@
             "print_tip": "Při tisku nastavte měřítko na 100 % a okraje na „žádné“ a nejprve vytiskněte zkušební stránku.",
             "range_hint": "Funkce „Přeskočit“ ponechá na začátku mnoho pozic pro štítky prázdných, aby bylo možné znovu použít částečně spotřebovaný list.",
             "range_title": "ID majetku",
-            "sheet_capacity": "Tento list šablony obsahuje {count} štítků.",
-            "skip_first_labels": "Přeskočit první etikety",
-            "title": "Generátor etiket"
+            "sheet_capacity": "Tento list šablony obsahuje {count} štítků."
         }
     },
     "scanner": {

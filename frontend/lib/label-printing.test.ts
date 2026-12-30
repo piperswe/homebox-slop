@@ -5,6 +5,7 @@ import {
   labelSheetInfo,
   labelSkipCount,
   latestLabelRequest,
+  packedPageCapacity,
   printLabelInBrowser,
 } from "./label-printing";
 
@@ -58,6 +59,19 @@ describe("label sheet and copy options", () => {
     expect(labelSkipCount(29, 6)).toBe(5);
     expect(labelSkipCount(3.5, 6)).toBe(3);
     expect(labelSkipCount(5, 0)).toBe(0);
+  });
+});
+
+describe("packedPageCapacity", () => {
+  // The same numbers as TestPackedPageCapacity in backend/pkgs/labelmaker/pdf_renderer_test.go.
+  it.each([
+    [66.7, 25.4, 0, 0, "Letter", 16],
+    [66.7, 25.4, 0, 25, "Letter", 14],
+    [66.7, 25.4, 0, 0, "A4", 18],
+    [62, 29, -5, 0, "Letter", 21],
+    [250, 300, 0, 0, "Letter", 1],
+  ] as const)("%f × %f mm, moved by %f and %f mm, on %s: %i", (width, height, offsetX, offsetY, page, capacity) => {
+    expect(packedPageCapacity({ width, height, offsetX, offsetY }, page)).toBe(capacity);
   });
 });
 
@@ -166,5 +180,63 @@ describe("browser label printing", () => {
     popup.closed = true;
     vi.advanceTimersByTime(500);
     expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:print");
+  });
+
+  describe("when the page is left", () => {
+    function printer() {
+      vi.useFakeTimers();
+      const popup = {
+        closed: false,
+        location: { href: "about:blank", replace: vi.fn() },
+        print: vi.fn(),
+        close: vi.fn(() => void (popup.closed = true)),
+        addEventListener: vi.fn(),
+        onload: undefined as (() => void) | undefined,
+      };
+      vi.stubGlobal("window", { open: () => popup });
+      vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:print");
+      const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+      return { popup, revoke, leaving: new AbortController() };
+    }
+
+    it("closes the empty window, and labels that arrive later are not shown", async () => {
+      const { popup, leaving } = printer();
+      const pending = deferred<Blob>();
+      const printing = printLabelInBrowser(() => pending.promise, leaving.signal);
+      leaving.abort();
+      expect(popup.close).toHaveBeenCalledTimes(1);
+      pending.resolve(blob);
+      await expect(printing).rejects.toThrow(/aborted/);
+      expect(popup.location.replace).not.toHaveBeenCalled();
+    });
+
+    it("does not print labels that have not been shown yet", async () => {
+      const { popup, revoke, leaving } = printer();
+      await printLabelInBrowser(async () => blob, leaving.signal);
+      leaving.abort();
+      expect(popup.close).toHaveBeenCalledTimes(1);
+      expect(revoke).toHaveBeenCalledExactlyOnceWith("blob:print");
+      popup.location.href = "blob:print";
+      popup.onload?.();
+      expect(popup.print).not.toHaveBeenCalled();
+    });
+
+    it("leaves a window alone that shows its labels", async () => {
+      const { popup, leaving } = printer();
+      await printLabelInBrowser(async () => blob, leaving.signal);
+      popup.location.href = "blob:print";
+      popup.onload?.();
+      leaving.abort();
+      expect(popup.print).toHaveBeenCalledTimes(1);
+      expect(popup.close).not.toHaveBeenCalled();
+    });
+
+    it("leaves a window alone whose viewer never said that it has loaded", async () => {
+      const { popup, leaving } = printer();
+      await printLabelInBrowser(async () => blob, leaving.signal);
+      vi.advanceTimersByTime(10_000);
+      leaving.abort();
+      expect(popup.close).not.toHaveBeenCalled();
+    });
   });
 });
