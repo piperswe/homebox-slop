@@ -93,7 +93,6 @@
                     "headers": "Stolpci",
                     "page": "Stran",
                     "rows_per_page": "vrstic na stran",
-                    "table_settings": "Nastavitve tabele",
                     "view_item": "Ogled predmeta"
                 }
             }
@@ -200,7 +199,6 @@
             }
         },
         "edit_details": "Uredi podrobnosti",
-        "field_selector": "Izbirnik polj",
         "field_value": "Vrednost polja",
         "first": "Prvi",
         "include_archive": "Vključi arhivirane predmete",
@@ -217,9 +215,6 @@
         "no_attachments": "Ni najdenih prilog",
         "no_results": "Ni najdenih predmetov",
         "notes": "Opombe",
-        "only_with_photo": "Samo elementi s fotografijo",
-        "only_without_photo": "Samo predmeti brez fotografije",
-        "options": "Možnosti",
         "order_by": "Razvrsti po",
         "pages": "Stran { page } od { totalPages }",
         "parent_item": "Matični produkt",

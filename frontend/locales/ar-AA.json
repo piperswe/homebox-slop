@@ -196,12 +196,10 @@
                 "table": {
                     "dropdown": {
                         "actions": "الإجراءات",
-                        "change_location": "تغيير الموقع",
                         "change_location_success": "تم تغيير الموقع",
                         "change_tags": "تغيير الوسوم",
                         "change_tags_success": "تم تغيير الوسوم",
                         "create_maintenance_item": "إنشاء إدخال صيانة للعنصر",
-                        "create_maintenance_selected": "إنشاء إدخال صيانة للعناصر المحددة",
                         "create_maintenance_success": "تم إنشاء إدخالات الصيانة",
                         "delete_confirmation": "هل أنت متأكد من رغبتك في حذف العناصر المحددة؟ لا يمكن التراجع عن هذا الإجراء.",
                         "delete_item": "حذف العنصر",
@@ -215,15 +213,12 @@
                         "open_menu": "فتح القائمة",
                         "open_multi_tab_warning": "لأسباب أمنية، لا تسمح المتصفحات افتراضيًا بفتح عدة علامات تبويب دفعة واحدة. لتغيير ذلك، يُرجى اتباع التوثيق:",
                         "toggle_expand": "تبديل التوسيع",
-                        "view_item": "عرض العنصر",
-                        "view_items": "عرض العناصر"
+                        "view_item": "عرض العنصر"
                     },
                     "headers": "العناوين",
                     "page": "الصفحة",
                     "quick_actions": "تفعيل الإجراءات السريعة والتحديد",
                     "rows_per_page": "الصفوف في كل صفحة",
-                    "selected_rows": "تم تحديد {selected} من {total} صف.",
-                    "table_settings": "إعدادات الجدول",
                     "view_item": "عرض العنصر"
                 }
             }
@@ -460,7 +455,6 @@
         },
         "edit_details": "تعديل التفاصيل",
         "field": "الحقل",
-        "field_selector": "محدد الحقل",
         "field_value": "قيمة الحقل",
         "first": "الأول",
         "include_archive": "تضمين العناصر المؤرشفة",
@@ -473,14 +467,10 @@
         "manufacturer": "الشركة المصنعة",
         "model_number": "رقم الطراز",
         "name": "الاسم",
-        "negate_tags": "استبعاد الوسوم المحددة",
         "next_page": "الصفحة التالية",
         "no_attachments": "لم يتم العثور على مرفقات",
         "no_results": "لم يتم العثور على عناصر",
         "notes": "ملاحظات",
-        "only_with_photo": "العناصر التي تحتوي على صورة فقط",
-        "only_without_photo": "العناصر التي لا تحتوي على صورة فقط",
-        "options": "الخيارات",
         "order_by": "ترتيب حسب",
         "pages": "الصفحة { page } من { totalPages }",
         "parent_item": "العنصر الأب",

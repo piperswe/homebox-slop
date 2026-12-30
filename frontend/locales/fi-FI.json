@@ -203,12 +203,10 @@
                 "table": {
                     "dropdown": {
                         "actions": "Toiminnot",
-                        "change_location": "Vaihda sijaintia",
                         "change_location_success": "Sijainti muutettu",
                         "change_tags": "Muuta tunnisteita",
                         "change_tags_success": "Tunnisteita muutettu",
                         "create_maintenance_item": "Luo ylläpitomerkintä esineelle",
-                        "create_maintenance_selected": "Luo ylläpitomerkintä valituille esineille",
                         "create_maintenance_success": "Ylläpitomerkinnät luotu",
                         "delete_confirmation": "Haluatko varmasti poistaa valitut esineet? Tätä toimintoa ei voi perua.",
                         "delete_item": "Poista esine",
@@ -222,15 +220,12 @@
                         "open_menu": "Avaa valikko",
                         "open_multi_tab_warning": "Turvallisuussyistä selaimet eivät salli useiden välilehtien avaamista kerralla oletuksena. Jos haluat muuttaa tätä, noudata ohjeita:",
                         "toggle_expand": "Laajenna",
-                        "view_item": "Näytä esine",
-                        "view_items": "Näytä esineet"
+                        "view_item": "Näytä esine"
                     },
                     "headers": "Otsikko",
                     "page": "Sivu",
                     "quick_actions": "Ota pikatoiminnot ja valinta käyttöön",
                     "rows_per_page": "Rivejä sivua kohti",
-                    "selected_rows": "{selected}/{total} riviä valittu.",
-                    "table_settings": "Taulukon asetukset",
                     "view_item": "Näytä esine"
                 }
             }
@@ -446,7 +441,6 @@
         },
         "edit_details": "Muokkaa tietoja",
         "field": "Kenttä",
-        "field_selector": "Kentän valitsin",
         "field_value": "Kentän arvo",
         "first": "Ensimmäinen",
         "include_archive": "Sisällytä arkistoidut esineet",
@@ -459,14 +453,10 @@
         "manufacturer": "Valmistaja",
         "model_number": "Mallinumero",
         "name": "Nimi",
-        "negate_tags": "Käännä valittu tunniste",
         "next_page": "Seuraava sivu",
         "no_attachments": "Liitteitä ei löytynyt",
         "no_results": "Esineitä ei löytynyt",
         "notes": "Muistiinpanot",
-        "only_with_photo": "Vain esineet, joissa on valokuva",
-        "only_without_photo": "Vain esineet ilman valokuvaa",
-        "options": "Valinnat",
         "order_by": "Lajittele",
         "pages": "Sivu { page } / { totalPages }",
         "parent_item": "Yläesine",

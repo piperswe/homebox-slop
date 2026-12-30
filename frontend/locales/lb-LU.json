@@ -112,12 +112,10 @@
                 "table": {
                     "dropdown": {
                         "actions": "Aktiounen",
-                        "change_location": "Plaz änneren",
                         "change_location_success": "Plaz geännert",
                         "change_tags": "Tags änneren",
                         "change_tags_success": "Tags geännert",
                         "create_maintenance_item": "Neien Maintenance Antrag fir Artikel",
-                        "create_maintenance_selected": "Neien Maintenance Antrag fir ausgewielten Artikelen",
                         "create_maintenance_success": "Maintenance Anträg gemaach",
                         "delete_confirmation": "Bass de sécher datt s de déi ausgewielten Artikele läsche wëlls ? Dëst kann net réckgängeg gemaach ginn.",
                         "delete_item": "Artikel läschen",
@@ -130,14 +128,11 @@
                         "error_duplicating": "Fehler beim Duplizéieren vum Artikel",
                         "open_menu": "Menü opmaachen",
                         "open_multi_tab_warning": "Aus Sécherheetsgrënn erlaben d'Browser net datt verschidde Tabs gläichzäiteg opgemaach ginn, fir dëst ze änneren befollegt w.e.g. d'Dokumentatioun:",
-                        "view_item": "Artikel uweisen",
-                        "view_items": "Artikelen uweisen"
+                        "view_item": "Artikel uweisen"
                     },
                     "page": "Säit",
                     "quick_actions": "Schnell Aktiounen & Auswiel aktivéieren",
                     "rows_per_page": "Reien pro Säit",
-                    "selected_rows": "{selected} vun {total} Reien ausgewielt.",
-                    "table_settings": "Tabellastellungen",
                     "view_item": "Artikel uweisen"
                 }
             }

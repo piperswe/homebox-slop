@@ -456,7 +456,10 @@
       "datasheet": "Use “Datasheet” for a dedicated specification sheet. “Technical reference” covers broader material.",
       "invoice": "An invoice requests payment. A receipt records payment.",
       "inspection_report": "An inspection documents findings. Service history records work performed."
-    }
+    },
+    "filter_items": "Filter by attachment",
+    "apply_filter": "Apply filter",
+    "clear_filter": "Clear filter"
   },
   "box_finder": {
     "close": "Close",
@@ -1040,8 +1043,7 @@
           "results_changed": "The results changed. Select them again.",
           "select_all_matching": "Select all {count} matching",
           "select_page": "Select page",
-          "selected": "{count} selected",
-          "tag": "Tag"
+          "selected": "{count} selected"
         },
         "selectable": {
           "card": "Card",
@@ -1050,7 +1052,8 @@
           "select_all": "Select all",
           "select_card": "Select card",
           "select_row": "Select row",
-          "table": "Table"
+          "table": "Table",
+          "select_page": "Select all on this page"
         },
         "table": {
           "dropdown": {
@@ -1061,12 +1064,10 @@
             "archive_selected": "Archive selected items",
             "archive_success": "{count, plural, one {Archived # entry} other {Archived # entries}}",
             "bulk_failed": "{failed} of {total} failed",
-            "change_location": "Change location",
             "change_location_success": "Location changed",
             "change_tags": "Change tags",
             "change_tags_success": "Tags changed",
             "create_maintenance_item": "Add maintenance entry",
-            "create_maintenance_selected": "Add maintenance entry to selected items",
             "create_maintenance_success": "Maintenance entries added",
             "delete_confirmation": "Are you sure you want to delete the selected items? This action cannot be undone.",
             "delete_count_confirmation": "{count, plural, one {Delete # entry? This action cannot be undone.} other {Delete # entries? This action cannot be undone.}}",
@@ -1088,13 +1089,12 @@
             "restore_success": "{count, plural, one {Restored # entry} other {Restored # entries}}",
             "toggle_expand": "Expand or collapse",
             "view_item": "View item",
-            "view_items": "View items",
-            "print_labels_selected": "Print labels for selected items",
             "print_label_item": "Print label",
-            "quick_print_selected": "Quick print selected",
             "quick_print_item": "Quick print",
             "quick_print_success": "Labels sent to printer",
-            "quick_print_failed": "Failed to print labels"
+            "quick_print_failed": "Failed to print labels",
+            "open_tabs": "Open in new tabs",
+            "print_labels": "Print labels"
           },
           "headers": "Headers",
           "page": "Page",
@@ -1102,10 +1102,12 @@
           "pagination_top": "Pagination (top)",
           "quick_actions": "Quick actions and selection",
           "rows_per_page": "Rows per page",
-          "selected_rows": "{selected} of {total} rows selected.",
-          "table_settings": "Table settings",
-          "view_item": "View item"
-        }
+          "view_item": "View item",
+          "first_page": "First page",
+          "last_page": "Last page",
+          "page_number": "Page {page}"
+        },
+        "list_settings": "List settings"
       },
       "product_lookup": {
         "duplicate_field": "An item can hold only one product barcode field and one raw value field.",
@@ -1146,7 +1148,6 @@
         "local_error": "Your inventory could not be searched completely. Check your connection and try again.",
         "location": "Location",
         "none": "No matching item found.",
-        "open": "Product UPC",
         "searching_local": "Searching your inventory…",
         "searching_providers": "Looking the product up…",
         "title": "Do I already own this?",
@@ -3584,7 +3585,6 @@
       "modified": "Modified",
       "archived": "Archived"
     },
-    "quick_links": "Quick links",
     "server": {
       "checking": "Checking…",
       "custom": "Custom name",
@@ -3967,7 +3967,6 @@
     },
     "edit_details": "Edit details",
     "field": "Field",
-    "field_selector": "Field selector",
     "field_value": "Field value",
     "first": "First",
     "include_archive": "Include archived items",
@@ -3987,18 +3986,13 @@
     "match_all_tags": "Require all selected tags",
     "model_number": "Model number",
     "name": "Name",
-    "negate_tags": "Negate selected tags",
     "next_page": "Next page",
     "no_attachments": "No attachments found",
     "no_results": "No items found",
     "no_saved_searches": "No saved searches",
     "notes": "Notes",
     "notify_warranty_expiration": "Notify 30 days before expiration",
-    "only_with_photo": "Only items with photo",
-    "only_without_photo": "Only items without photo",
-    "options": "Options",
     "order_by": "Order by",
-    "order_direction": "Order direction",
     "own_location": "own location",
     "pages": "Page { page } of { totalPages }",
     "parent_item": "Parent item",
@@ -4021,7 +4015,7 @@
     "receipts": "Receipts",
     "remove_field_filter": "Remove filter {name}",
     "reset_search": "Reset search",
-    "results": "{ total } results",
+    "results": "{ total } result | { total } results",
     "saved_search_name": "Save search as…",
     "saved_searches": "Saved searches",
     "select_field": "Select a field",
@@ -4107,7 +4101,14 @@
       "hint": "Drag over the object to focus the search.",
       "whole": "Whole photo",
       "too_large": "Choose an image smaller than {size} MiB."
-    }
+    },
+    "count": "{count} item | {count} items",
+    "more_filters": "More filters",
+    "exclude_tags": "Exclude the selected tags",
+    "filter_custom_fields": "Filter by custom fields",
+    "with_photo": "With photo",
+    "without_photo": "Without photo",
+    "order_direction_is": "Order direction: {direction}"
   },
   "languages": {
     "af-ZA": "Afrikaans",

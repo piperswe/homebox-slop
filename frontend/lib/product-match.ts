@@ -1,4 +1,5 @@
 import type { BarcodeProduct, EntitySummary } from "./api/types/data-contracts";
+import { compareNames } from "./list-controls";
 
 /** "exact" is reserved for a stored barcode; fuzzy matching yields the others. */
 export type MatchConfidence = "exact" | "likely" | "possible";
@@ -103,7 +104,7 @@ const RANK: Record<MatchConfidence, number> = {
 };
 
 export function sortMatches(matches: InventoryMatch[]): InventoryMatch[] {
-  return [...matches].sort((a, b) => RANK[a.confidence] - RANK[b.confidence] || a.item.name.localeCompare(b.item.name));
+  return [...matches].sort((a, b) => RANK[a.confidence] - RANK[b.confidence] || compareNames(a.item.name, b.item.name));
 }
 
 /** Every item any provider's product resembles, at its best confidence. */

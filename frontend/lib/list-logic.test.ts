@@ -8,12 +8,17 @@ import {
   filterChips,
   insuredParam,
   parseFieldParams,
+  photoChoice,
+  photoParams,
   assetLookup,
   restoredTypes,
   searchedAssetId,
   searchedTypeIds,
+  withPaths,
   type SearchFilterState,
 } from "./search-filters";
+import { readSearchRoute } from "./search-route";
+import { flatTags } from "./tag-path";
 
 describe("alphabet", () => {
   it("files names by their first letter, ignoring case and accents", () => {
@@ -161,8 +166,7 @@ const noFilters: SearchFilterState = {
   entityTypes: [],
   includeArchived: false,
   insured: "all",
-  onlyWithPhoto: false,
-  onlyWithoutPhoto: false,
+  photo: "all",
   negateTags: false,
   matchAllTags: false,
   fields: [],
@@ -185,6 +189,7 @@ describe("filter chips", () => {
       entityTypes: [{ id: "4", name: "Item" }],
       includeArchived: true,
       insured: "no",
+      photo: "without",
       matchAllTags: true,
       fields: [
         ["Color", "red"],
@@ -198,6 +203,7 @@ describe("filter chips", () => {
       "tag:3",
       "entityType:4",
       "insured",
+      "photo",
       "includeArchived",
       "matchAllTags",
       "field:0",
@@ -206,6 +212,33 @@ describe("filter chips", () => {
 
   it("shows the image instead of the text it overrides", () => {
     expect(filterChips({ ...noFilters, query: "drill", image: true }).map(c => c.key)).toEqual(["image"]);
+  });
+
+  it("reads the photo choice from the two flags of an address and writes them back", () => {
+    const flags = (onlyWithPhoto: boolean, onlyWithoutPhoto: boolean) => ({ onlyWithPhoto, onlyWithoutPhoto });
+    expect(photoChoice(flags(false, false))).toBe("all");
+    expect(photoChoice(flags(true, false))).toBe("with");
+    expect(photoChoice(flags(false, true))).toBe("without");
+    // Old links can hold both.
+    expect(photoChoice(flags(true, true))).toBe("with");
+    expect(photoChoice(readSearchRoute({ onlyWithPhoto: "true", onlyWithoutPhoto: "true" }))).toBe("with");
+    expect(photoParams("all")).toEqual(flags(false, false));
+    expect(photoParams("with")).toEqual(flags(true, false));
+    expect(photoParams("without")).toEqual(flags(false, true));
+  });
+
+  it("names a choice by its path where another option has the same name", () => {
+    const options = [
+      { id: "1", name: "Shelf", treeString: "Shed > Shelf" },
+      { id: "2", name: "shelf", treeString: "Attic > shelf" },
+      { id: "3", name: "Garage", treeString: "House > Garage" },
+    ];
+    const chosen = [
+      { id: "1", name: "Shelf" },
+      { id: "3", name: "Garage" },
+      { id: "4", name: "Gone" },
+    ];
+    expect(withPaths(chosen, options).map(entry => entry.name)).toEqual(["Shed > Shelf", "Garage", "Gone"]);
   });
 
   it("maps the insured choice to the API parameter", () => {
@@ -219,6 +252,29 @@ describe("filter chips", () => {
       ["b", "2"],
     ]);
     expect(parseFieldParams(undefined)).toEqual([]);
+  });
+});
+
+describe("tag paths", () => {
+  it("sorts by path in natural order and ends at a tag that contains itself", () => {
+    const tags = [
+      { id: "s10", name: "Set 10", parentId: "t" },
+      { id: "s2", name: "Set 2", parentId: "t" },
+      { id: "t", name: "Tools" },
+      { id: "c", name: "Cables", parentId: null },
+      { id: "x", name: "Loop A", parentId: "y" },
+      { id: "y", name: "Loop B", parentId: "x" },
+      { id: "o", name: "Orphan", parentId: "gone" },
+    ];
+    expect(flatTags(tags).map(tag => tag.treeString)).toEqual([
+      "Cables",
+      "Loop A > Loop B",
+      "Loop B > Loop A",
+      "Orphan",
+      "Tools",
+      "Tools > Set 2",
+      "Tools > Set 10",
+    ]);
   });
 });
 

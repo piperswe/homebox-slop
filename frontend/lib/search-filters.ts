@@ -14,14 +14,13 @@ export type SearchFilterState = {
   entityTypes: Named[];
   includeArchived: boolean;
   insured: string;
-  onlyWithPhoto: boolean;
-  onlyWithoutPhoto: boolean;
+  photo: string;
   negateTags: boolean;
   matchAllTags: boolean;
   fields: [string, string][];
 };
 
-export type ToggleFilter = "includeArchived" | "onlyWithPhoto" | "onlyWithoutPhoto" | "negateTags" | "matchAllTags";
+export type ToggleFilter = "includeArchived" | "negateTags" | "matchAllTags";
 
 export type FilterChip =
   | { key: string; type: "query"; text: string }
@@ -33,10 +32,11 @@ export type FilterChip =
       text: string;
     }
   | { key: string; type: "insured"; insured: "yes" | "no" }
+  | { key: string; type: "photo"; photo: "with" | "without" }
   | { key: string; type: "toggle"; toggle: ToggleFilter }
   | { key: string; type: "field"; index: number; name: string; value: string };
 
-const TOGGLES: ToggleFilter[] = ["includeArchived", "onlyWithPhoto", "onlyWithoutPhoto", "negateTags", "matchAllTags"];
+const TOGGLES: ToggleFilter[] = ["includeArchived", "negateTags", "matchAllTags"];
 
 export function filterChips(state: SearchFilterState): FilterChip[] {
   const chips: FilterChip[] = [];
@@ -60,6 +60,10 @@ export function filterChips(state: SearchFilterState): FilterChip[] {
 
   if (state.insured === "yes" || state.insured === "no") {
     chips.push({ key: "insured", type: "insured", insured: state.insured });
+  }
+
+  if (state.photo === "with" || state.photo === "without") {
+    chips.push({ key: "photo", type: "photo", photo: state.photo });
   }
 
   for (const toggle of TOGGLES) {
@@ -117,6 +121,27 @@ export function restoredTypes<T extends Named>(ids: string[], all: T[], missingN
 /** The `insured` API parameter; undefined leaves it unfiltered. */
 export function insuredParam(filter: string): boolean | undefined {
   return filter === "yes" ? true : filter === "no" ? false : undefined;
+}
+
+/**
+ * Addresses and saved searches hold the choice as two flags, from when it was two
+ * switches. With both set the first wins, as it did then.
+ */
+export function photoChoice(flags: { onlyWithPhoto: boolean; onlyWithoutPhoto: boolean }): string {
+  return flags.onlyWithPhoto ? "with" : flags.onlyWithoutPhoto ? "without" : "all";
+}
+
+export function photoParams(choice: string) {
+  return { onlyWithPhoto: choice === "with", onlyWithoutPhoto: choice === "without" };
+}
+
+/** Names the chosen entries by their path where another option has the same name. */
+export function withPaths(chosen: Named[], options: (Named & { treeString: string })[]): Named[] {
+  return chosen.map(({ id, name }) => {
+    const option = options.find(other => other.id === id);
+    const twin = options.some(other => other.id !== id && other.name.toLowerCase() === name.toLowerCase());
+    return { id, name: (twin && option?.treeString) || name };
+  });
 }
 
 /** Reads the `fields` URL parameter, which holds "name=value" once or many times. */

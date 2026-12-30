@@ -255,12 +255,10 @@
                 "table": {
                     "dropdown": {
                         "actions": "Accions",
-                        "change_location": "Canviar la ubicació",
                         "change_location_success": "Ubicació modificada",
                         "change_tags": "Modificar etiquetes",
                         "change_tags_success": "Etiquetes modificades",
                         "create_maintenance_item": "Crear entrada de manteniment per a l'article",
-                        "create_maintenance_selected": "Crear entrada de manteniment per als elements seleccionats",
                         "create_maintenance_success": "Entrades de manteniment creades",
                         "delete_confirmation": "N'estàs segur que vols suprimir els elements seleccionats? Aquesta acció no es pot desfer.",
                         "delete_item": "Esborrar element",
@@ -274,21 +272,16 @@
                         "open_menu": "Obrir el menú",
                         "open_multi_tab_warning": "Per raons de seguretat, els navegadors no permeten obrir diferents pestanyes a la vegada de forma predeterminada. Per cambiar-ho, segueix la documentació:",
                         "print_label_item": "Imprimir etiqueta",
-                        "print_labels_selected": "Imprimir etiqueta per elements seleccionats",
                         "quick_print_failed": "Error en imprimir etiquetes",
                         "quick_print_item": "Impressió ràpida",
-                        "quick_print_selected": "Impressió ràpida de seleccionats",
                         "quick_print_success": "Etiquetes enviades a l'impressora",
                         "toggle_expand": "Alternar Expandir",
-                        "view_item": "Veure element",
-                        "view_items": "Veure elements"
+                        "view_item": "Veure element"
                     },
                     "headers": "Capçaleres",
                     "page": "Pàgina",
                     "quick_actions": "Habilitar Accions Ràpides i Selecció",
                     "rows_per_page": "Files per pàgina",
-                    "selected_rows": "{selected} de {total} files seleccionades.",
-                    "table_settings": "Configuració de la Taula",
                     "view_item": "Veure Article"
                 }
             }
@@ -552,7 +545,6 @@
         "details": "Detalls",
         "drag_and_drop": "Arrossegueu i deixeu anar fitxers aquí o feu clic per seleccionar fitxers",
         "edit_details": "Edita els detalls",
-        "field_selector": "Selector del camp",
         "field_value": "Valor del camp",
         "first": "Primer",
         "include_archive": "Inclou els articles arxivats",
@@ -568,7 +560,6 @@
         "next_page": "Pàgina següent",
         "no_results": "No s'ha trobat cap element",
         "notes": "Notes",
-        "options": "Opcions",
         "order_by": "Ordena per",
         "pages": "Pàgina { page } de { totalPages }",
         "parent_item": "Article pare",

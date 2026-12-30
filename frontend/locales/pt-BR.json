@@ -255,12 +255,10 @@
                 "table": {
                     "dropdown": {
                         "actions": "Ações",
-                        "change_location": "Trocar localização",
                         "change_location_success": "Localização alterada",
                         "change_tags": "Alterar Tags",
                         "change_tags_success": "Tags Alteradas",
                         "create_maintenance_item": "Criar entrada de manutenção para o item",
-                        "create_maintenance_selected": "Criar entrada de manutenção para itens selecionados",
                         "create_maintenance_success": "Entradas de manutenção criadas",
                         "delete_confirmation": "Tem certeza de que deseja deletar os itens selecionados? Esta ação não pode ser desfeita.",
                         "delete_item": "Deletar item",
@@ -273,17 +271,13 @@
                         "error_duplicating": "Erro ao duplicar item",
                         "open_menu": "Abrir menu",
                         "open_multi_tab_warning": "Por razões de segurança, os navegadores não permitem que várias guias sejam abertas de uma só vez por padrão. Para alterar isso, siga a documentação:",
-                        "quick_print_selected": "Impressão rápida dos itens selecionados",
                         "toggle_expand": "Expandir",
-                        "view_item": "Ver item",
-                        "view_items": "Ver Items"
+                        "view_item": "Ver item"
                     },
                     "headers": "Cabeçalhos",
                     "page": "Página",
                     "quick_actions": "Ativar ações e seleção rápidas",
                     "rows_per_page": "Linhas por página",
-                    "selected_rows": "{selected} de {total} linhas selecionadas.",
-                    "table_settings": "Configurações da Tabela",
                     "view_item": "Visualizar item"
                 }
             }
@@ -511,7 +505,6 @@
         },
         "edit_details": "Detalhes da Edição",
         "field": "Campo",
-        "field_selector": "Seletor de Campo",
         "field_value": "Valor do Campo",
         "first": "Primeiro",
         "include_archive": "Incluir itens arquivados",
@@ -524,14 +517,10 @@
         "manufacturer": "Fabricante",
         "model_number": "Modelo",
         "name": "Nome",
-        "negate_tags": "Inverter Tags Selecionadas",
         "next_page": "Próxima página",
         "no_attachments": "Nenhum anexo encontrado",
         "no_results": "Nenhum Item Encontrado",
         "notes": "Anotações",
-        "only_with_photo": "Somente itens com foto",
-        "only_without_photo": "Somente itens sem foto",
-        "options": "Opções",
         "order_by": "Ordenar Por",
         "pages": "Página { page } de { totalPages }",
         "parent_item": "Item Pai",

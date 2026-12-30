@@ -255,12 +255,10 @@
                 "table": {
                     "dropdown": {
                         "actions": "Ações",
-                        "change_location": "Alterar Localização",
                         "change_location_success": "Localização alterada",
                         "change_tags": "Alterar as marcações",
                         "change_tags_success": "Alterar etiquetas",
                         "create_maintenance_item": "Criar entrada de manutenção para o item",
-                        "create_maintenance_selected": "Criar entrada de manutenção para itens selecionados",
                         "create_maintenance_success": "Criadas as Entradas de Manutenção",
                         "delete_confirmation": "Tem a certeza de que pretende eliminar o(s) item(s) selecionado(s)? Esta ação não pode ser desfeita.",
                         "delete_item": "Eliminar Item",
@@ -274,21 +272,16 @@
                         "open_menu": "Abrir menu",
                         "open_multi_tab_warning": "Por razões de segurança, os navegadores não permitem que vários separadores sejam abertos de uma só vez por padrão. Para alterar isso, siga a documentação:",
                         "print_label_item": "Imprimir etiqueta",
-                        "print_labels_selected": "Imprimr as etiquetas dos item seleccionados",
                         "quick_print_failed": "A impressão de etiquetas falhou",
                         "quick_print_item": "Imprimir rapidamente",
-                        "quick_print_selected": "Seleccionada a impressão rápida",
                         "quick_print_success": "As etiquetas foram enviadas para a impressora",
                         "toggle_expand": "Alternar Expandir",
-                        "view_item": "Ver item",
-                        "view_items": "Ver items"
+                        "view_item": "Ver item"
                     },
                     "headers": "Cabeçalhos",
                     "page": "Página",
                     "quick_actions": "Ativar Ações Rápidas e Seleção",
                     "rows_per_page": "Linhas por página",
-                    "selected_rows": "{selected} de {total} linha(s) selecionada(s).",
-                    "table_settings": "Definições da Tabela",
                     "view_item": "Ver item"
                 }
             }
@@ -423,7 +416,6 @@
             "view_image": "Ver Imagem"
         },
         "edit_details": "Editar Detalhes",
-        "field_selector": "Seletor de Campo",
         "field_value": "Valor do Campo",
         "first": "Primeiro",
         "include_archive": "Incluir Itens Arquivados",
@@ -440,9 +432,6 @@
         "no_attachments": "Sem anexos encontrados",
         "no_results": "Nenhum Item Encontrado",
         "notes": "Notas",
-        "only_with_photo": "Apenas itens com foto",
-        "only_without_photo": "Apenas itens sem foto",
-        "options": "Opções",
         "order_by": "Ordenar Por",
         "pages": "Página { page } de { totalPages }",
         "parent_item": "Item Principal",

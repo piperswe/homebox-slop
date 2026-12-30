@@ -255,12 +255,10 @@
         "table": {
           "dropdown": {
             "actions": "Eylemler",
-            "change_location": "Bölge Değiştir",
             "change_location_success": "Bölge Değişti",
             "change_tags": "Etiketleri Değiştir",
             "change_tags_success": "Etiketler Değiştirildi",
             "create_maintenance_item": "Ürün için Bakım Girişi Oluştur",
-            "create_maintenance_selected": "Seçili Ürünler için Bakım Girişi Oluştur",
             "create_maintenance_success": "Bakım Kayıtları Oluşturuldu",
             "delete_confirmation": "Seçili öğeleri silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
             "delete_item": "Ürünü Sil",
@@ -274,15 +272,12 @@
             "open_menu": "Menüyü aç",
             "open_multi_tab_warning": "Güvenlik sebepleri nedeniyle bir browserda birden fazla sekme açılması yasak. Bunu değiştirmek için dokümantasyona bakın:",
             "toggle_expand": "Genişletmeyi Aç/Kapat",
-            "view_item": "Ürünü göster",
-            "view_items": "Ürünleri göster"
+            "view_item": "Ürünü göster"
           },
           "headers": "Başlıklar",
           "page": "Sayfa",
           "quick_actions": "Hızlı İşlemleri ve Seçimi Etkinleştir",
           "rows_per_page": "Sayfa başına satır sayısı",
-          "selected_rows": "{total} satırdan {selected} tanesi seçildi.",
-          "table_settings": "Tablo Ayarları",
           "view_item": "Ürünü Göster"
         }
       }
@@ -525,7 +520,6 @@
     },
     "edit_details": "Detayları Düzenle",
     "field": "Alan",
-    "field_selector": "Alan Seçici",
     "field_value": "Alan Değeri",
     "first": "Birinci",
     "include_archive": "Arşivlenen Öğeleri Dahil Et",
@@ -539,15 +533,11 @@
     "match_all_tags": "Seçili Tüm Etiketler Gerekli",
     "model_number": "Model Numarası",
     "name": "İsim",
-    "negate_tags": "Seçili Etiketleri Hariç Tut",
     "next_page": "Sonraki Sayfa",
     "no_attachments": "Ek bulunamadı",
     "no_results": "Öğe Bulunamadı",
     "no_saved_searches": "Kayıtlı arama yok",
     "notes": "Notlar",
-    "only_with_photo": "Sadece fotoğraflı öğeler",
-    "only_without_photo": "Sadece fotoğrafsız öğeler",
-    "options": "Seçenekler",
     "order_by": "Sıralama ölçütü",
     "pages": "Sayfa { page }/{ totalPages }",
     "parent_item": "Ana Öğe",

@@ -5,57 +5,19 @@
   import type { Table as TableType } from "@tanstack/vue-table";
   import MdiLoading from "~icons/mdi/loading";
   import MdiSelectSearch from "~icons/mdi/select-search";
-  import { Checkbox } from "@/components/ui/checkbox";
-  import DropdownAction from "./data-table-dropdown.vue";
-  import { getSelectedItems, isSelectionPending } from "~/lib/item-selection";
+  import { isSelectionPending } from "~/lib/item-selection";
 
   const preferences = useViewPreferences();
 
-  const props = defineProps<{
+  defineProps<{
     table: TableType<EntitySummary>;
     locationFlatTree?: FlatTreeItem[];
     loading?: boolean;
     browse?: ItemBrowseView;
   }>();
-
-  defineEmits<{
-    (e: "refresh"): void;
-  }>();
-
-  const selectedCount = computed(() => getSelectedItems(props.table).length);
 </script>
 
 <template>
-  <Teleport v-if="!browse" to="#selectable-subtitle" defer>
-    <Checkbox
-      class="size-6 p-0 coarse:m-2.5"
-      :model-value="
-        table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? 'indeterminate' : false
-      "
-      :aria-label="$t('components.item.view.selectable.select_all')"
-      :disabled="isSelectionPending(table) || table.getRowModel().rows.length === 0"
-      @update:model-value="table.toggleAllPageRowsSelected(!!$event)"
-    />
-
-    <div class="grow" />
-
-    <div :class="['relative inline-flex items-center', selectedCount === 0 ? 'pointer-events-none opacity-50' : '']">
-      <DropdownAction
-        :multi="{ columns: table.getAllColumns() }"
-        view="card"
-        :table="table"
-        @refresh="$emit('refresh')"
-      />
-
-      <span v-if="selectedCount > 0" class="absolute -right-1 -top-1 flex size-4">
-        <span
-          class="pointer-events-none relative flex size-4 items-center justify-center whitespace-nowrap rounded-full bg-primary p-1 text-xs text-primary-foreground"
-        >
-          {{ String(selectedCount) }}
-        </span>
-      </span>
-    </div>
-  </Teleport>
   <div
     v-if="loading"
     role="status"

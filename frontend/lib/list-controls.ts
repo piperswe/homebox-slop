@@ -27,6 +27,9 @@ const collator = new Intl.Collator(undefined, {
   sensitivity: "base",
 });
 
+/** Natural order, "Box 2" before "Box 10", as the server lists names. */
+export const compareNames = (a: string, b: string) => collator.compare(a, b);
+
 function fold(value: string): string {
   return value
     .normalize("NFD")
@@ -44,7 +47,7 @@ export function prepareTree<T extends ListNode<T>>(nodes: T[], options: PrepareO
         return order;
       }
     }
-    return collator.compare(a.name, b.name);
+    return compareNames(a.name, b.name);
   }
 
   function walk(list: T[], query: string): PreparedNode<T>[] {
@@ -88,7 +91,7 @@ export function entriesByName<T extends ListNode<T>>(nodes: T[]): NamedEntry[] {
     }
   }
   walk(nodes, []);
-  return entries.sort((a, b) => collator.compare(a.name, b.name));
+  return entries.sort((a, b) => compareNames(a.name, b.name));
 }
 
 type TypedNode<T> = ListNode<T> & { type: string };
