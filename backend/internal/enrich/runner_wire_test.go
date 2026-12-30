@@ -86,12 +86,25 @@ func PostgresRunnerDB(t *testing.T) *ent.Client { return writerDB(t, true) }
 // AcceptanceRuntime shares the migrated inventory database with the AI ledger.
 // Publish after inventory setup so the approvals belong to the actual collection.
 func AcceptanceRuntime(t *testing.T, op string, retry bool) (*ent.Client, *aitest.Provider, func(ai.Scope) *ai.Runtime) {
+	return gateRuntime(t, op, retry, false)
+}
+
+func ReceiptRuntime(t *testing.T) (*ent.Client, *aitest.Provider, func(ai.Scope) *ai.Runtime) {
+	return gateRuntime(t, "responses", false, true)
+}
+
+func gateRuntime(t *testing.T, op string, retry, receipts bool) (*ent.Client, *aitest.Provider, func(ai.Scope) *ai.Runtime) {
 	driver := "sqlite3"
 	if os.Getenv("TEST_POSTGRES_URL") != "" {
 		driver = postgresDialect
 	}
 	w := wireDatabase(t, driver, op)
-	w.settings.Assignments[ai.FeatureEnrichWarranty] = ai.Assignment{Mode: ai.ModeDisabled}
+	if receipts {
+		w.settings.Assignments[ai.FeatureEnrichPurchase] = ai.Assignment{Mode: ai.ModeAssigned, Profile: "fast", Data: []string{"name", "manufacturer", "modelNumber", "receipts", "purchaseDate", "purchaseSeller", "purchasePrice"}}
+		w.provider.Stages = map[string][]aitest.Step{}
+	} else {
+		w.settings.Assignments[ai.FeatureEnrichWarranty] = ai.Assignment{Mode: ai.ModeDisabled}
+	}
 	w.settings.Profiles[0].Vision = true
 	w.settings.Connections[0].Prices = map[string]ai.Price{"m": {Request: new(int64(10)), ImageTokens: new(int64(26000)), InputPerMillion: new(int64(0)), OutputPerMillion: new(int64(0))}}
 	a := w.settings.Assignments[ai.FeatureEnrichDefault]

@@ -22,7 +22,10 @@ function uses(pattern: RegExp) {
 describe("button variants", () => {
   it("keeps the solid red for the final button of a confirmation", () => {
     // ModalConfirm takes its colour from the question. Use destructive-outline to open one.
-    expect(uses(/variant="(destructive"|[^"]*'destructive')/)).toEqual({ "components/WipeInventoryDialog.vue": 1 });
+    expect(uses(/variant="(destructive"|[^"]*'destructive')/)).toEqual({
+      "components/Receipt/Detail.vue": 1, // Final confirmation after opening the inline warning.
+      "components/WipeInventoryDialog.vue": 1,
+    });
   });
 
   it("uses the dark secondary button over a camera picture only", () => {
