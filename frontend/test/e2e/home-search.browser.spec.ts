@@ -265,8 +265,8 @@ test.describe("Search", () => {
       shared[0],
       "Expand or collapse",
       ...shared.slice(1),
-      "Download table as CSV",
-      "Download table as JSON",
+      "Download as CSV",
+      "Download as JSON",
     ]);
 
     // One line on a wide screen, beside the sidebar and not over it.
@@ -297,7 +297,7 @@ test.describe("Search", () => {
     await expect(bar(page).getByRole("button", { name: "Delete" })).toBeDisabled();
     await bar(page).getByRole("button", { name: "More" }).click();
     const download = page.waitForEvent("download");
-    await page.getByRole("menuitem", { name: "Download table as JSON" }).click();
+    await page.getByRole("menuitem", { name: "Download as JSON" }).click();
     const json = JSON.parse(await readFile(await (await download).path(), "utf8"));
     expect(json.data.map((row: { name: string }) => row.name)).toEqual(["Test box 1", "Test box 2", "Test box 10"]);
     await reconnect(page);

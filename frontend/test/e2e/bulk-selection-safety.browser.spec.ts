@@ -167,7 +167,7 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   // The exports are the last entries. Delete has its own button in the bar.
   await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
   await page.getByRole("menu").press("End");
-  await expect(page.getByRole("menuitem", { name: "Download table as JSON" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Download as JSON" })).toBeFocused();
   await page.keyboard.press("Enter");
   const json = JSON.parse(await readFile(await (await downloadJSON).path(), "utf8"));
   expect(json.headers.slice(0, 3)).toEqual(["name", "quantity", "location"]);
@@ -177,7 +177,7 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   const downloadCSV = page.waitForEvent("download");
   await page.getByRole("menu").press("End");
   await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("menuitem", { name: "Download table as CSV" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Download as CSV" })).toBeFocused();
   await page.keyboard.press("Enter");
   const csv = await readFile(await (await downloadCSV).path(), "utf8");
   expect(csv.split("\n")[0]).toMatch(/^"name","quantity","location"/);
@@ -216,7 +216,7 @@ test("detail paging retains manual selections and exports across pages", async (
   await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "More" }).click();
   await page.context().setOffline(true);
   const download = page.waitForEvent("download", { timeout: 8000 });
-  await page.getByRole("menuitem", { name: "Download table as JSON" }).click();
+  await page.getByRole("menuitem", { name: "Download as JSON" }).click();
   const json = JSON.parse(await readFile(await (await download).path(), "utf8"));
   expect(json.data.map((row: { name: string }) => row.name).sort()).toEqual([
     "Selection fixture 00",
