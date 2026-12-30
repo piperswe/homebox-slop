@@ -44,10 +44,10 @@ describe("live location tree", () => {
     expect(tree.value).toEqual([loc("keller")]);
   });
 
-  test("a failed first load yields an empty tree", async () => {
+  test("a failed first load stays distinct from an empty tree", async () => {
     const { tree, refresh } = setup(async () => null);
     await refresh();
-    expect(tree.value).toEqual([]);
+    expect(tree.value).toBeNull();
   });
 
   test("changes during a load trigger exactly one follow-up load", async () => {
@@ -88,4 +88,27 @@ describe("live location tree", () => {
     expect(load).toHaveBeenCalledTimes(3);
     expect(tree.value).toEqual([loc("keller", [loc("led")])]);
   });
+});
+
+test("reset discards the queued reload and cannot overwrite a new collection or a quick re-show", async () => {
+  const old = deferred<TreeItem[]>();
+  const current = deferred<TreeItem[]>();
+  const load = vi
+    .fn<(signal: AbortSignal) => Promise<TreeItem[]>>()
+    .mockReturnValueOnce(old.promise)
+    .mockReturnValueOnce(current.promise);
+  const live = createLiveTree(load, () => {});
+  const first = live.refresh();
+  void live.refresh();
+  live.reset();
+  expect(load.mock.calls[0]![0].aborted).toBe(true);
+  const second = live.refresh();
+  old.resolve([loc("former")]);
+  await first;
+  expect(live.tree.value).toBeNull();
+  expect(live.failed.value).toBe(false);
+  current.resolve([loc("current")]);
+  await second;
+  expect(live.tree.value).toEqual([loc("current")]);
+  expect(load).toHaveBeenCalledTimes(2);
 });

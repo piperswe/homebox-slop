@@ -6264,6 +6264,11 @@ export interface TreeItem {
    * the tree but not counted. Locations only.
    */
   containedItemCount?: number | null;
+  /**
+   * HasListedItems includes archived, sold and disposed items at any depth,
+   * even when item nodes are omitted. Locations only.
+   */
+  hasListedItems?: boolean | null;
   icon?: string | null;
   id: string;
   name: string;

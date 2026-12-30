@@ -275,3 +275,21 @@ test("the home-screen icons are served", async ({ page }) => {
     expect(response.headers()["content-type"]).toContain(type);
   }
 });
+
+test("pulling to refresh hidden items only reloads the location summary", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Touch input uses the Chrome DevTools protocol");
+  await signIn(page);
+  const trees: string[] = [];
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/entities/tree")) trees.push(url.searchParams.get("withItems") ?? "");
+  });
+  await page.goto("/locations?showItems=false");
+  await expect(page.getByRole("tree")).toBeVisible();
+  const pull = await puller(page);
+  const refreshed = page.waitForResponse(response => response.url().includes("/entities/tree?withItems=false"));
+  await pull();
+  await refreshed;
+  expect(trees.length).toBeGreaterThan(1);
+  expect(new Set(trees)).toEqual(new Set(["false"]));
+});

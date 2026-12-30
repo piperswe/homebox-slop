@@ -34563,6 +34563,12 @@
                         "x-omitempty": true,
                         "nullable": true
                     },
+                    "hasListedItems": {
+                        "description": "HasListedItems includes archived, sold and disposed items at any depth,\neven when item nodes are omitted. Locations only.",
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "icon": {
                         "type": "string",
                         "x-omitempty": true,

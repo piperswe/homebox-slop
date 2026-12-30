@@ -20,7 +20,7 @@
   import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
   import AlphabetJumpRail from "@/components/global/AlphabetJumpRail.vue";
   import ListControls from "@/components/global/ListControls.vue";
-  import { countNodes, countTreeItems, onlyLocations, prepareTree, type ListSort } from "~/lib/list-controls";
+  import { countNodes, countTreeItems, treeStateKey, prepareTree, type ListSort } from "~/lib/list-controls";
   import { showAlphabetRail } from "~/lib/list-settings";
 
   const { t } = useI18n();
@@ -34,47 +34,85 @@
 
   usePageTitle(() => t("menu.locations"));
 
-  const api = useUserApi();
-
-  const { tree, refresh, failed } = createLiveTree(
-    async () => {
-      const { data, error } = await api.items.getTree({
-        withItems: true,
-      });
-      return error ? null : data;
-    },
-    onChange => onServerEvent(ServerEvent.EntityMutation, onChange)
-  );
-  refresh();
-  onPageRefresh(async () => {
-    await refresh();
-    if (failed.value) {
-      throw new Error("failed to reload the location tree");
-    }
-  });
-
   const locationTreeId = "locationTree";
   const showItemsKey = "showItems";
 
   const treeState = useTreeState(locationTreeId);
   const showItems = useShowItems(locationTreeId);
 
+  const route = useRouter();
+  const { query } = route.currentRoute.value;
+  const expanded = parseTreeState(query[locationTreeId]);
+  if (expanded) treeState.value = expanded;
+  if (query[showItemsKey] === "true" || query[showItemsKey] === "false") {
+    showItems.value = query[showItemsKey] === "true";
+  }
+
+  const locations = useLocationStore();
+  const ready = computed(() => locations.tree !== null || locations.treeFailed);
+  const enabled = computed(() => showItems.value && ready.value);
+  const full = createLiveTree(
+    async signal => {
+      const { data, error } = await locations.client.items.getTree({ withItems: true }, signal);
+      return error || !Array.isArray(data) ? null : data;
+    },
+    reload => {
+      const changed = () => {
+        if (enabled.value) reload();
+      };
+      onServerEvent(ServerEvent.EntityMutation, changed);
+      onServerEvent(ServerEvent.ImportMutation, changed);
+    }
+  );
+
+  // The layout also loads the summary. Share that request on a direct visit,
+  // and keep the previous summary visible while revalidating on navigation.
+  watch(
+    () => locations.generation,
+    () => void locations.loadTree(),
+    { immediate: true }
+  );
+  watch(
+    [enabled, () => locations.generation],
+    ([active], _, onCleanup) => {
+      if (!active) return;
+      void full.refresh();
+      onCleanup(full.reset);
+    },
+    { immediate: true }
+  );
+
+  onPageRefresh(async () => {
+    if (!enabled.value) return;
+    await full.refresh();
+    if (full.failed.value) throw new Error("failed to reload the location tree");
+  });
+
+  const tree = computed(() => (showItems.value ? (full.tree.value ?? locations.tree) : locations.tree));
+  const failed = computed(() => (showItems.value ? full.failed.value : locations.treeFailed));
+  const loading = computed(() => !failed.value && (!tree.value || (showItems.value && !full.tree.value)));
+  function retry() {
+    if (locations.treeFailed) void locations.loadTree();
+    if (enabled.value) void full.refresh();
+  }
+
   // Kept across visits, like the tree's expanded state.
   const listQuery = useState("locations.query", () => "");
   const listSort = useState<ListSort>("locations.sort", () => "name");
   const hideEmpty = useState("locations.hideEmpty", () => false);
 
-  // Counted over the whole tree, so hiding items doesn't empty every location,
-  // nor does it hide one that only holds archived items.
+  // Older cached summaries lack the flag. Keep unknown locations visible.
   const listed = computed(() => countTreeItems(tree.value ?? []));
   const shownTree = computed(() => {
     if (!tree.value) return null;
-    return prepareTree(showItems.value ? tree.value : onlyLocations(tree.value), {
+    return prepareTree(tree.value, {
       query: listQuery.value,
       sort: listSort.value,
       hideEmpty: hideEmpty.value,
       count: node => node.containedItemCount ?? 0,
-      isEmpty: node => !listed.value.get(node.id),
+      isEmpty: node =>
+        node.hasListedItems === false ||
+        (node.hasListedItems == null && tree.value === full.tree.value && !listed.value.get(node.id)),
       isEntry: node => node.type === "location",
     });
   });
@@ -88,22 +126,6 @@
   );
   const list = ref<HTMLElement | null>(null);
   const { available, jumpTo } = useTreeRail(() => shownTree.value ?? [], treeState, list);
-
-  const route = useRouter();
-
-  onMounted(() => {
-    // set tree state from query params
-    const query = route.currentRoute.value.query;
-
-    if (query && query[locationTreeId]) {
-      const data = parseTreeState(query[locationTreeId]);
-      if (data) treeState.value = data;
-    }
-
-    if (query[showItemsKey] === "true" || query[showItemsKey] === "false") {
-      showItems.value = query[showItemsKey] === "true";
-    }
-  });
 
   function syncTreeState() {
     const { query, hash } = route.currentRoute.value;
@@ -121,6 +143,9 @@
   watch(showItems, syncTreeState);
 
   let pendingExpandAll = false;
+  watch([showItems, () => locations.generation, failed], () => {
+    pendingExpandAll = false;
+  });
   watch(tree, () => {
     if (pendingExpandAll) openAll();
   });
@@ -134,20 +159,15 @@
 
   function openItemChildren(items: TreeItem[]) {
     for (const item of items) {
-      if (item.children.length > 0) {
-        treeState.value[item.id.replace(/-/g, "").substring(0, 8)] = true;
+      if (item.children.length > 0 || (item.type === "location" && !full.tree.value && item.hasListedItems !== false)) {
+        treeState.value[treeStateKey(item.id)] = true;
         openItemChildren(item.children);
       }
     }
   }
 
   function openAll() {
-    if (!tree.value) {
-      pendingExpandAll = true;
-      return;
-    }
-    pendingExpandAll = false;
-
+    pendingExpandAll = loading.value;
     openItemChildren(tree.value ?? []);
   }
 </script>
@@ -228,8 +248,15 @@
     <p v-if="shownTree?.length" class="mb-2 text-sm text-muted-foreground">{{ $t("locations.count_hint") }}</p>
     <BaseCard>
       <div ref="list" class="p-2">
+        <div v-if="failed" role="alert" class="flex items-center gap-2 p-2 text-sm">
+          {{ $t(showItems ? "locations.items_error" : "locations.load_error") }}
+          <Button variant="outline" size="sm" @click="retry">{{ $t("global.retry") }}</Button>
+        </div>
+        <p v-else-if="loading" role="status" class="p-2 text-sm text-muted-foreground">
+          {{ tree ? $t("locations.loading_items") : $t("global.loading") }}
+        </p>
         <LocationTreeRoot
-          v-if="shownTree"
+          v-if="shownTree && (shownTree.length || (!loading && !failed))"
           :locs="shownTree"
           :tree-id="locationTreeId"
           :show-items="showItems"

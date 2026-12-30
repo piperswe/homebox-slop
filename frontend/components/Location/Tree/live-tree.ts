@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import type { TreeItem } from "~~/lib/api/types/data-contracts";
 
 /**
@@ -11,18 +11,31 @@ import type { TreeItem } from "~~/lib/api/types/data-contracts";
  * refreshes are coalesced: a change that arrives mid-load triggers exactly one
  * more load afterwards, and a slow, older response can never overwrite a newer one.
  */
-export function createLiveTree(load: () => Promise<TreeItem[] | null>, subscribe: (onChange: () => void) => void) {
-  const tree = ref<TreeItem[] | null>(null);
+export function createLiveTree(
+  load: (signal: AbortSignal) => Promise<TreeItem[] | null>,
+  subscribe: (onChange: () => void) => void
+) {
+  const tree = shallowRef<TreeItem[] | null>(null);
 
   // whether the latest load failed (the last good tree stays on screen)
   const failed = ref(false);
 
   let pending: Promise<void> | null = null;
   let again = false;
+  let controller: AbortController | null = null;
 
-  async function readTree() {
+  function reset() {
+    controller?.abort();
+    controller = null;
+    pending = null;
+    again = false;
+    tree.value = null;
+    failed.value = false;
+  }
+
+  async function readTree(signal: AbortSignal) {
     try {
-      return await load();
+      return await load(signal);
     } catch {
       return null;
     }
@@ -34,20 +47,21 @@ export function createLiveTree(load: () => Promise<TreeItem[] | null>, subscribe
       return pending;
     }
 
+    controller = new AbortController();
+    const { signal } = controller;
     pending = (async () => {
       try {
         do {
           again = false;
-          const data = await readTree();
+          const data = await readTree(signal);
+          if (signal.aborted) return;
           failed.value = data === null;
           if (data) {
             tree.value = data;
-          } else if (tree.value === null) {
-            tree.value = [];
           }
         } while (again);
       } finally {
-        pending = null;
+        if (!signal.aborted) pending = null;
       }
     })();
 
@@ -58,5 +72,5 @@ export function createLiveTree(load: () => Promise<TreeItem[] | null>, subscribe
     void refresh();
   });
 
-  return { tree, refresh, failed };
+  return { tree, refresh, failed, reset };
 }

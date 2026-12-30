@@ -4011,6 +4011,9 @@ type TreeItem struct {
 	// any location inside it. Archived, sold and disposed items are listed in
 	// the tree but not counted. Locations only.
 	ContainedItemCount *int `json:"containedItemCount,omitempty" extensions:"x-nullable,x-omitempty"`
+	// HasListedItems includes archived, sold and disposed items at any depth,
+	// even when item nodes are omitted. Locations only.
+	HasListedItems *bool `json:"hasListedItems,omitempty" extensions:"x-nullable,x-omitempty"`
 }
 
 type TreeQuery struct {
@@ -4155,10 +4158,24 @@ func buildTree(rows []*ent.Entity, places placement, counts map[uuid.UUID]int) [
 			node.Color, node.Icon = lo.EmptyableToPtr(et.Color), lo.EmptyableToPtr(et.Icon)
 			if et.IsLocation {
 				n := counts[e.ID]
+				node.HasListedItems = new(bool)
 				node.Type, node.ContainedItemCount = string(EntityPathTypeLocation), &n
 			}
 		}
 		nodes[e.ID] = node
+	}
+
+	// Placement includes all items even in a locations-only response. Stop at
+	// the first marked ancestor: its entire path is already marked, and this
+	// also bounds the walk for cycles in legacy data.
+	for id, location := range places.location {
+		if node := nodes[id]; node != nil && node.HasListedItems != nil {
+			continue
+		}
+		for parent := nodes[location]; parent != nil && parent.HasListedItems != nil && !*parent.HasListedItems; parent = nodes[location] {
+			*parent.HasListedItems = true
+			location = places.location[location]
+		}
 	}
 
 	itemParent := make(map[uuid.UUID]uuid.UUID, len(rows))

@@ -613,8 +613,8 @@ export class ItemsApi extends BaseAPI {
     } as { data: EntitySummary[]; error: any; status: number };
   }
 
-  getTree(tq: TreeQuery = { withItems: false }) {
-    return this.http.get<TreeItem[]>({ url: route("/entities/tree", tq) });
+  getTree(tq: TreeQuery = { withItems: false }, signal?: AbortSignal) {
+    return this.http.get<TreeItem[]>({ url: route("/entities/tree", tq), signal });
   }
 
   createLocation(body: EntityCreate) {
