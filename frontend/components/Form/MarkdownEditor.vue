@@ -56,7 +56,7 @@
       </div>
 
       <div class="col-span-1 flex items-center justify-start gap-2 md:col-span-3 md:justify-end">
-        <label :for="`${id}-preview`" class="text-xs text-foreground/70">{{ $t("global.preview") }}</label>
+        <label :for="`${id}-preview`" class="text-xs text-muted-foreground">{{ $t("global.preview") }}</label>
         <Checkbox :id="`${id}-preview`" v-model="showPreview" />
       </div>
     </div>

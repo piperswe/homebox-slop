@@ -484,20 +484,6 @@
     }
   });
 
-  const isEvilAccentTheme = useIsThemeInList([
-    "bumblebee",
-    "corporate",
-    "forest",
-    "pastel",
-    "wireframe",
-    "black",
-    "dracula",
-    "autumn",
-    "acid",
-  ]);
-  const isEvilForegroundTheme = useIsThemeInList(["homebox", "light", "aqua", "fantasy", "autumn", "night"]);
-  const isLofiTheme = useIsThemeInList(["lofi"]);
-
   const username = ref("");
   const email = ref("");
   const password = ref("");
@@ -709,13 +695,7 @@
       </svg>
     </div>
     <div class="relative z-10">
-      <header
-        class="mx-auto p-4 sm:flex sm:items-end sm:p-6 lg:p-14"
-        :class="{
-          'text-accent': !isEvilAccentTheme,
-          'text-white': isLofiTheme,
-        }"
-      >
+      <header class="mx-auto p-4 text-primary-foreground sm:flex sm:items-end sm:p-6 lg:p-14">
         <div class="z-10">
           <h1 class="mt-1 flex text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
             <span class="contents" aria-hidden="true">
@@ -725,13 +705,7 @@
             </span>
             <span class="sr-only">HomeBox</span>
           </h1>
-          <p
-            class="ml-1 text-lg"
-            :class="{
-              'text-foreground': !isEvilForegroundTheme,
-              'text-white': isLofiTheme,
-            }"
-          >
+          <p class="ml-1 text-lg">
             {{ $t("index.tagline") }}
           </p>
         </div>
@@ -793,7 +767,7 @@
               <TooltipContent>{{ $t("global.read_docs") }}</TooltipContent>
             </Tooltip>
 
-            <LanguageSelector class="z-10 text-primary" :expanded="false" />
+            <LanguageSelector class="z-10 text-foreground" :expanded="false" />
           </div>
         </TooltipProvider>
       </header>

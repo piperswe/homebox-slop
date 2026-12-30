@@ -207,7 +207,7 @@
             </DropdownMenuItem>
             <template v-if="template.isOwner">
               <DropdownMenuSeparator />
-              <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="handleDelete">
+              <DropdownMenuItem v-write-guard variant="destructive" @click="handleDelete">
                 {{ $t("components.label_template.card.delete") }}
               </DropdownMenuItem>
             </template>

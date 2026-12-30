@@ -376,7 +376,7 @@
           <Breadcrumb v-if="location?.parent">
             <BreadcrumbList>
               <BreadcrumbItem>
-                <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
                   <NuxtLink :to="`/location/${location.parent.id}`">
                     {{ location.parent.name }}
                   </NuxtLink>

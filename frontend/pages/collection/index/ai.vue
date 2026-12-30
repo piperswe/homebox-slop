@@ -1590,7 +1590,7 @@
     outline: 2px solid hsl(var(--destructive) / 0.4);
   }
   [data-ai-settings] :deep(p[role="alert"]) {
-    color: hsl(var(--destructive));
+    color: hsl(var(--destructive-text));
   }
   [data-ai-settings] :deep(h3),
   [data-ai-settings] :deep(h4) {

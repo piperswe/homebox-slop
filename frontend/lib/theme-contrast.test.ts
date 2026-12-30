@@ -76,6 +76,21 @@ describe.each(themes.map(theme => theme.value))("%s theme", theme => {
     expect(contrast(token("destructive-foreground"), over(destructive, 0.9, background))).toBeGreaterThanOrEqual(4.1);
   });
 
+  it("keeps error and delete text readable", () => {
+    const text = token("destructive-text");
+    const tinted = {
+      "destructive/10 on card": over(token("destructive"), 0.1, surfaces.card),
+      "destructive/10 on the page": over(token("destructive"), 0.1, surfaces["background-accent"]),
+    };
+    for (const [name, surface] of Object.entries({ ...surfaces, ...tinted })) {
+      expect(contrast(text, surface), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("keeps the label of a primary button readable", () => {
+    expect(contrast(token("primary-foreground"), token("primary"))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it("shows a switch and its thumb in both states", () => {
     const outlineOff = token("muted-foreground");
     const outlineOn = over(foreground, 0.6, token("primary"));

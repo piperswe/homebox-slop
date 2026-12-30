@@ -80,7 +80,8 @@ const DEFAULT_PREFERENCES: LocationViewPreferences = {
   showEmptyItemFields: false,
   editorAdvancedView: false,
   itemDisplayView: "card",
-  theme: "homebox",
+  // New browsers follow the device. A stored theme, "homebox" included, stays.
+  theme: "system",
   systemLightTheme: DEFAULT_SYSTEM_LIGHT_THEME,
   systemDarkTheme: DEFAULT_SYSTEM_DARK_THEME,
   dateFormat: "locale-default",

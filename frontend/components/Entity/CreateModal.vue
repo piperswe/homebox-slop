@@ -114,7 +114,7 @@
         <!-- Collapsible details section -->
         <div v-if="showTemplateDetails" class="mt-3 border-t border-primary/20 pt-3">
           <div class="flex flex-col gap-2 text-xs text-muted-foreground">
-            <p v-if="templateData.description" class="text-foreground/80">
+            <p v-if="templateData.description" class="text-muted-foreground">
               {{ templateData.description }}
             </p>
             <div class="grid grid-cols-2 gap-x-4 gap-y-1">

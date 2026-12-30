@@ -1546,7 +1546,7 @@
           <Breadcrumb v-if="fullpath && fullpath.length > 0">
             <BreadcrumbList>
               <BreadcrumbItem v-for="(part, idx) in fullpath" :key="part.id">
-                <BreadcrumbLink v-if="idx < fullpath.length - 1" as-child class="text-foreground/70 hover:underline">
+                <BreadcrumbLink v-if="idx < fullpath.length - 1" as-child class="text-muted-foreground hover:underline">
                   <NuxtLink :to="`/${part.type}/${part.id}`">
                     {{ part.name }}
                   </NuxtLink>
@@ -1560,13 +1560,13 @@
           </Breadcrumb>
           <div
             v-if="ownLocationPath && ownLocationPath.length > 0"
-            class="flex flex-wrap items-center gap-1 text-sm text-foreground/70"
+            class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
           >
             <MdiMapMarkerOutline class="size-4 shrink-0" />
             <Breadcrumb :aria-label="$t('items.location')">
               <BreadcrumbList>
                 <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
-                  <BreadcrumbLink as-child class="text-foreground/70 hover:underline">
+                  <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
                     <NuxtLink :to="`/${part.type}/${part.id}`">
                       {{ part.name }}
                     </NuxtLink>
@@ -1651,7 +1651,7 @@
                 {{ item.archived ? $t("items.restore_from_archive") : $t("items.archive") }}
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem v-write-guard class="text-destructive focus:text-destructive" @click="deleteItem">
+              <DropdownMenuItem v-write-guard variant="destructive" @click="deleteItem">
                 <MdiDelete class="mr-2 size-4" />
                 {{ $t("global.delete") }}
               </DropdownMenuItem>
@@ -1902,7 +1902,7 @@
                   <NuxtLink v-if="item.location" :to="`/location/${item.location.id}`" class="hover:underline">
                     {{ detail.text }}
                   </NuxtLink>
-                  <span v-if="item.location && hasParentItem" class="ml-1 text-foreground/70">
+                  <span v-if="item.location && hasParentItem" class="ml-1 text-muted-foreground">
                     ({{ hasOwnLocation ? $t("items.own_location") : $t("items.location_from_parent") }})
                   </span>
                 </template>

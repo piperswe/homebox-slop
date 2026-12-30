@@ -135,7 +135,7 @@
       >
         <MdiMagnifyPlusOutline aria-hidden="true" />
       </Button>
-      <span class="ml-2 text-foreground/70">
+      <span class="ml-2 text-muted-foreground">
         {{ $t("components.item.pdf_viewer.page_count", { count: pdf.numPages }) }}
       </span>
     </div>

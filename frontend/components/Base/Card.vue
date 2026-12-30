@@ -23,7 +23,7 @@
         <slot v-else-if="!plainTitle" name="title" />
       </component>
       <div>
-        <p v-if="$slots.subtitle" class="mt-1 max-w-2xl text-sm text-foreground/70">
+        <p v-if="$slots.subtitle" class="mt-1 max-w-2xl text-sm text-muted-foreground">
           <slot name="subtitle" />
         </p>
         <template v-if="$slots['title-actions']">

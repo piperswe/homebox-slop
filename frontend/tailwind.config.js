@@ -95,6 +95,14 @@ export default {
         "sidebar-border": "hsl(var(--sidebar-border))",
         "sidebar-ring": "hsl(var(--sidebar-ring))",
       },
+      // As text the red needs other values than as a fill: --destructive-text. On a
+      // highlighted row it takes the row's text colour (--row-foreground, main.css).
+      textColor: {
+        destructive: {
+          DEFAULT: "hsl(var(--row-foreground, var(--destructive-text)))",
+          foreground: "hsl(var(--destructive-foreground))",
+        },
+      },
       borderRadius: {
         xl: "calc(var(--radius) + 4px)",
         lg: "var(--radius)",

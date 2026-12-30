@@ -119,7 +119,7 @@
             <CommandItem v-if="showClear" value="clear-selection" @select="clearSelection">
               <X :class="cn('mr-2 h-4 w-4')" />
               <div class="flex w-full">
-                <span class="text-destructive">{{ $t("components.template.selector.clear") }}</span>
+                <span>{{ $t("components.template.selector.clear") }}</span>
               </div>
             </CommandItem>
           </CommandList>
