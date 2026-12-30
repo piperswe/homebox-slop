@@ -992,6 +992,7 @@
     },
     "search": {
       "filter": {
+        "search_in": "Search in {filter}",
         "search_placeholder": "Search…"
       }
     },
@@ -3837,7 +3838,6 @@
     "loading_items": "Loading items…",
     "items_error": "Could not load items. Search results may be incomplete.",
     "load_error": "Could not load locations.",
-    "hide_items": "Hide items",
     "no_results": "No locations found",
     "show_items": "Show items",
     "toast": {

@@ -34,10 +34,9 @@
 
   let current: Element | null | undefined;
   function revealCurrent() {
-    const found = row.value?.querySelector('[aria-selected="true"], [aria-current]');
-    if (found === current) return measure();
-    current = found;
-    reveal(found);
+    // Also when it is the same one: an entry that arrives later can push it out of view.
+    current = row.value?.querySelector('[aria-selected="true"], [aria-current]');
+    reveal(current);
   }
 
   onMounted(revealCurrent);

@@ -168,7 +168,7 @@ test("aligns item toolbar labels and hit areas on desktop and mobile", async ({ 
   await page.goto(path);
   await expect(tabs.getByRole("tab").first()).toHaveAttribute("aria-selected", "true");
   await expect(last).not.toBeInViewport({ ratio: 0.95 });
-  await page.goto(`${path}?tab=contents`);
+  await page.goto(`${path}?tab=history`);
   await expect(last).toHaveAttribute("aria-selected", "true");
   await expect(last).toBeInViewport({ ratio: 0.95 });
   await expect(last).not.toBeFocused();
@@ -209,7 +209,8 @@ test("switches item tabs by keyboard, keeps URL history, and opens old financial
   await expect(bar.getByRole("tab", { name: "Maintenance" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Edit", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Details", exact: true })).toHaveCount(0);
-  expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // The row of tabs may scroll, the page does not.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
   await page.goto(`${path}#purchase-details`);
   await expect(tabs.getByRole("tab", { name: "Ownership" })).toHaveAttribute("aria-selected", "true");

@@ -7,12 +7,14 @@
    * The ⋮ button of a page header, for the actions beside the main ones. Put Delete
    * last, after a separator, as a `variant="destructive"` entry.
    */
+  // A class is for the button.
+  defineOptions({ inheritAttrs: false });
 </script>
 
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger as-child>
-      <Button variant="outline" size="icon" :aria-label="$t('global.more_actions')">
+      <Button v-bind="$attrs" variant="outline" size="icon" :aria-label="$t('global.more_actions')">
         <MdiDotsVertical class="size-5" />
       </Button>
     </DropdownMenuTrigger>

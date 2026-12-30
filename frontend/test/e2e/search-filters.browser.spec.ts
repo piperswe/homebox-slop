@@ -142,6 +142,30 @@ test.describe("search filters and jumping to a letter", () => {
     }
   });
 
+  test("the A–Z button gives way to the bar for selected items, and to a tap elsewhere", async ({ page }) => {
+    await page.goto("/search?orderBy=name");
+    const button = page.getByRole("button", { name: "Jump by letter, A–Z" });
+    await letters(page);
+    const query = page.getByRole("searchbox", { name: "Search" });
+    await query.tap();
+    await expect(page.getByRole("dialog", { name: "Jump by letter" })).toHaveCount(0);
+    await expect(query).toBeFocused();
+    await letters(page);
+    await page.keyboard.press("Escape");
+    await expect(button).toBeFocused();
+
+    // Room for both on a tall screen, not on a short one.
+    await page.getByRole("checkbox", { name: "Select card" }).first().tap();
+    const bar = page.getByRole("region", { name: "Selected items" });
+    await expect(bar).toBeVisible();
+    await page.locator("[data-list-row]").nth(3).scrollIntoViewIfNeeded();
+    await expect(button).toBeVisible();
+    await page.setViewportSize({ width: 568, height: 320 });
+    await expect(button).toBeHidden();
+    await bar.getByRole("button", { name: "Clear selection", exact: true }).tap();
+    await expect(button).toBeVisible();
+  });
+
   test("a letter wins over a page just chosen", async ({ page }) => {
     await page.goto("/search?orderBy=name");
     await expect(names(page).first()).toHaveText("a-thing 10");

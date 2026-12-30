@@ -91,7 +91,7 @@
         >
       </fieldset>
       <div class="flex flex-wrap items-center gap-2">
-        <Button :disabled="busy || !!why" @click="emit('run', [...chosen], feature)">{{
+        <Button variant="outline" :disabled="busy || !!why" @click="emit('run', [...chosen], feature)">{{
           t(chosen.length > 1 ? "ai.compare" : "ai.probe")
         }}</Button>
         <small>{{ why || t("ai.test.asks_first") }}</small>

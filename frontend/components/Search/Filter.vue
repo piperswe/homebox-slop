@@ -11,7 +11,12 @@
       class="z-40 flex max-h-[--reka-popover-content-available-height] max-w-[--reka-popover-content-available-width] flex-col p-0"
     >
       <div class="shrink-0 p-4 shadow-sm">
-        <Input v-model="search" type="text" :placeholder="$t('components.search.filter.search_placeholder')" />
+        <Input
+          v-model="search"
+          type="text"
+          :placeholder="$t('components.search.filter.search_placeholder')"
+          :aria-label="$t('components.search.filter.search_in', { filter: label })"
+        />
       </div>
       <div class="max-h-72 min-h-0 divide-y overflow-y-auto">
         <Label
@@ -20,7 +25,7 @@
           class="flex cursor-pointer justify-between gap-2 px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
         >
           <div class="min-w-0 break-words">
-            <span>{{ $t(v.name) }}</span>
+            <span>{{ v.name }}</span>
             <span v-if="v.treeString && v.treeString !== v.name" class="ml-auto text-xs">{{ v.treeString }}</span>
           </div>
           <Checkbox
@@ -36,7 +41,7 @@
           class="flex cursor-pointer justify-between gap-2 px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
         >
           <div class="min-w-0 break-words">
-            <div>{{ $t(v.name) }}</div>
+            <div>{{ v.name }}</div>
             <div v-if="v.treeString && v.treeString !== v.name" class="ml-auto text-xs">
               {{ v.treeString }}
             </div>
@@ -49,7 +54,6 @@
 </template>
 
 <script setup lang="ts">
-  import { useI18n } from "vue-i18n";
   import MdiChevronDown from "~icons/mdi/chevron-down";
   import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
   import { Button } from "@/components/ui/button";
@@ -71,7 +75,6 @@
     }[];
   };
 
-  const { t } = useI18n();
   const search = ref("");
   const searchFold = computed(() => search.value.trim().toLowerCase());
 
@@ -87,7 +90,7 @@
 
   const selected = useVModel(props, "modelValue", emit);
   const matches = (option: Props["options"][number]) =>
-    [option.name, t(option.name), option.treeString ?? ""].some(text => text.toLowerCase().includes(searchFold.value));
+    [option.name, option.treeString ?? ""].some(text => text.toLowerCase().includes(searchFold.value));
 
   const selectedView = computed(() => selected.value.filter(matches));
   const unselected = computed(() =>

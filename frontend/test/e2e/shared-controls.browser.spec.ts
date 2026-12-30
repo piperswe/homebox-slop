@@ -61,9 +61,9 @@ async function fixture(page: Page) {
   return { location, item, many, tag, template };
 }
 
-/** The solid primary buttons of the page itself. One that shows a chosen state is not an action. */
-const primaries = (page: Page) =>
-  page.locator("#main-content").evaluate(main => {
+/** The solid primary buttons of a page or dialog. One that shows a chosen state is not an action. */
+const primaries = (page: Page, area = page.locator("#main-content")) =>
+  area.evaluate(main => {
     const probe = document.body.appendChild(document.createElement("div"));
     probe.className = "bg-primary";
     const primary = getComputedStyle(probe).backgroundColor;
@@ -115,6 +115,58 @@ test("each view has at most one primary button", async ({ page }) => {
   }
 });
 
+test("the primary button moves on with the steps of a dialog or page", async ({ page }) => {
+  await registerAndLogin(page);
+  await fixture(page);
+  await page.route("**/api/v1/products/search-from-barcode*", route =>
+    route.fulfill({
+      json: ["Test lamp", "Test lamp, white"].map(name => ({
+        barcode: "4006381333931",
+        imageBase64: "",
+        imageURL: "",
+        item: { name, quantity: 1 },
+        manufacturer: "",
+        modelNumber: "",
+        notes: "",
+        search_engine_name: "example.com",
+      })),
+    })
+  );
+  await page.goto("/search");
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Item", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Enter barcode" }).click();
+  const dialog = page.getByRole("dialog", { name: "Import product" });
+  await expect(dialog).toBeVisible();
+  const consent = dialog.getByRole("button", { name: "Enable product lookups" });
+  await expect(consent).toBeVisible();
+  await expect.poll(() => primaries(page, dialog)).toEqual(["Search product"]);
+  await consent.click();
+  await expect(consent).toHaveCount(0);
+  await dialog.getByRole("textbox").fill("4006381333931");
+  await dialog.getByRole("button", { name: "Search product" }).click();
+  await expect(dialog.getByText("Test lamp, white")).toBeVisible();
+  await expect.poll(() => primaries(page, dialog)).toEqual(["Import selected"]);
+
+  await page.goto("/quick-add");
+  await page.getByLabel("Base name").fill("Test box");
+  await page.getByRole("combobox", { name: "Parent location" }).click();
+  await page.getByRole("option", { name: "Test shed" }).click();
+  await page.getByRole("button", { name: "Start session" }).click();
+  const photo = page.getByTestId("quick-add-library");
+  await expect(photo).toBeAttached();
+  await expect.poll(() => primaries(page)).toEqual([expect.stringMatching(/^Take photo/)]);
+  await photo.setInputFiles({
+    name: "photo.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "base64"
+    ),
+  });
+  await expect.poll(() => primaries(page)).toEqual(["Save item"]);
+});
+
 const colours = (button: Locator) =>
   button.evaluate(element => {
     const of = (name: string) => {
@@ -136,6 +188,7 @@ test("delete looks the same everywhere: red text, then solid red in the confirma
   const ids = await fixture(page);
 
   for (const path of [
+    "/templates",
     `/item/${ids.item}`,
     `/location/${ids.location}`,
     `/tag/${ids.tag}`,
@@ -148,6 +201,7 @@ test("delete looks the same everywhere: red text, then solid red in the confirma
     const remove = entries.last();
     await expect(remove).toHaveText("Delete");
     await page.mouse.move(0, 0);
+    await expect(main.getByRole("button", { name: "Delete", exact: true })).toHaveCount(0);
     await remove.evaluate(element => element.blur());
     await expect.poll(() => colours(remove), path).toEqual({ text: "red", fill: "other" });
     await remove.focus();
@@ -215,10 +269,20 @@ test("cards say what matters in words, and a quantity only when it is not one", 
   });
   expect(update.ok()).toBe(true);
 
+  // None left, or half of one, is not the same as one.
+  for (const [name, quantity] of [
+    ["Test batteries", 0],
+    ["Test cheese", 0.5],
+  ] as const) {
+    await post(page, "/entities", { name, quantity, parentId: current.parent.id });
+  }
+
   await page.goto("/search?q=Test&orderBy=name");
   const card = (name: string) =>
     page.locator("[data-list-row]").filter({ has: page.getByRole("heading", { name, exact: true }) });
   await expect(card("Test screws").getByTestId("card-quantity")).toHaveText("Quantity:×48");
+  await expect(card("Test batteries").getByTestId("card-quantity")).toHaveText("Quantity:×0");
+  await expect(card("Test cheese").getByTestId("card-quantity")).toHaveText("Quantity:×0.5");
   await expect(card("Test drill")).toBeVisible();
   await expect(card("Test drill").getByTestId("card-quantity")).toHaveCount(0);
   await expect(card("Test drill").getByText("Insured", { exact: true })).toBeVisible();
@@ -281,6 +345,13 @@ test("fields and file links have names of their own", async ({ page }) => {
         .map(input => input.placeholder)
     );
     expect(unnamed, path).toEqual([]);
+  }
+
+  await page.goto("/search");
+  for (const filter of ["Locations", "Tags", "Item types"]) {
+    await page.locator("#main-content").getByRole("button", { name: filter }).click();
+    await expect(page.getByRole("textbox", { name: `Search in ${filter}`, exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
   }
 });
 
@@ -348,6 +419,36 @@ test.describe("on a phone", () => {
     await tapEdge(page, archived, 0, 1);
     await expect(archived).toBeChecked({ checked: was });
     await expect(above).toBeChecked({ checked: before });
+
+    // The button beside a checkbox works up to its own edge.
+    const names = () => dialog.getByRole("checkbox").evaluateAll(boxes => boxes.map(b => b.getAttribute("aria-label")));
+    const order = await names();
+    const row = page
+      .locator("div")
+      .filter({ has: page.getByRole("checkbox", { name: "Location", exact: true }) })
+      .last();
+    const box = (await row.getByRole("button", { name: "Move down" }).boundingBox())!;
+    await page.touchscreen.tap(box.x + box.width - 2, box.y + box.height / 2);
+    const at = order.indexOf("Location");
+    await expect.poll(async () => (await names()).indexOf("Location")).toBe(at + 1);
+    await expect(above).toBeChecked({ checked: before });
+  });
+
+  test("a confirmation taller than the screen can still be cancelled", async ({ page }) => {
+    await registerAndLogin(page);
+    // The test server is a demo, which cannot be wiped.
+    const status = await (await page.request.get("/api/v1/status")).json();
+    await page.route("**/api/v1/status", route => route.fulfill({ json: { ...status, demo: false } }));
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto("/collection/tools");
+    await page.getByRole("button", { name: "Wipe inventory", exact: true }).tap();
+    const dialog = page.getByRole("alertdialog", { name: /Wipe inventory/ });
+    await expect(dialog).toBeVisible();
+    await expect.poll(async () => (await dialog.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+    const { y, height } = (await dialog.boundingBox())!;
+    expect(y + height).toBeLessThanOrEqual(320);
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).tap();
+    await expect(dialog).toBeHidden();
   });
 
   test("tabs stay on one line, and the current one is in view", async ({ page }) => {

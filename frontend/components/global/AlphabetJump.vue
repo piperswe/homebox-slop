@@ -20,15 +20,22 @@
   const open = ref(false);
   const trigger = ref<InstanceType<typeof Button> | null>(null);
 
-  // Half way up the screen, but not over the controls above the list.
+  // Half way up the screen, but not over the controls above the list. The bar for
+  // selected items leaves no room for it on a short screen.
+  const HEIGHT = 44;
   const top = ref("50%");
+  const covered = ref(false);
   function place() {
-    const start = (props.list?.querySelector("[data-list-row]") ?? props.list)?.getBoundingClientRect().top;
-    top.value = start === undefined ? "50%" : `clamp(50% - 1.375rem, ${Math.round(start) + 8}px, 100% - 9rem)`;
+    const start = (props.list?.querySelector("[data-list-row]") ?? props.list)?.getBoundingClientRect().top ?? 0;
+    const y = Math.max((innerHeight - HEIGHT) / 2, Math.min(start + 8, innerHeight - 3 * HEIGHT));
+    const bar = props.list?.querySelector("[data-bulk-bar]");
+    top.value = `${Math.round(y)}px`;
+    covered.value = !!bar && y + HEIGHT > bar.getBoundingClientRect().top;
   }
   onMounted(place);
   useEventListener("scroll", place, { passive: true });
   useEventListener("resize", place, { passive: true });
+  // Loading rows and opening the bar both change its size.
   useResizeObserver(() => props.list, place);
 
   function choose(letter: string) {
@@ -36,10 +43,15 @@
     emit("jump", letter);
   }
 
-  // Taking the focus back must not scroll away from where the jump went.
+  // Taking the focus back must not scroll away from where the jump went. A tap
+  // elsewhere keeps the focus that it gave.
+  let leftOutside = false;
+  watch(open, now => {
+    if (now) leftOutside = false;
+  });
   function closed(event: Event) {
     event.preventDefault();
-    (trigger.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true });
+    if (!leftOutside) (trigger.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true });
   }
 </script>
 
@@ -50,6 +62,7 @@
         ref="trigger"
         variant="outline"
         class="fixed right-0 z-30 size-11 rounded-r-none border-r-0 p-0 text-xs shadow-md md:hidden"
+        :class="{ invisible: covered }"
         :style="{ top }"
         :aria-label="$t('components.global.alphabet_rail.open')"
       >
@@ -62,6 +75,7 @@
       :collision-padding="8"
       class="max-h-[--reka-popover-content-available-height] w-auto overflow-y-auto p-2 md:hidden"
       :aria-label="$t('components.global.alphabet_rail.label')"
+      @interact-outside="leftOutside = true"
       @close-auto-focus="closed"
     >
       <div class="flex items-center justify-between pl-2">

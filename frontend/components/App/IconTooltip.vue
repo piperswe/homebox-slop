@@ -82,6 +82,9 @@
     },
     { capture: true }
   );
+  // Leaving the page sends no further event to it.
+  useEventListener(document.documentElement, "mouseleave", hide);
+  useEventListener(window, "blur", hide);
   onBeforeUnmount(hide);
 </script>
 

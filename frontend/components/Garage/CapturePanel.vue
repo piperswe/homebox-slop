@@ -451,9 +451,13 @@
             >{{ t("capture.more_documents") }}</Button
           >
           <Button type="button" variant="outline" :disabled="!file" @click="upload">{{ t("capture.upload") }}</Button>
-          <Button type="button" :disabled="!attachmentId" @click="prepare">{{
-            t(task === "csv" ? "capture.dry_run" : "capture.preview")
-          }}</Button>
+          <Button
+            type="button"
+            :variant="preview?.token ? 'outline' : 'default'"
+            :disabled="!attachmentId"
+            @click="prepare"
+            >{{ t(task === "csv" ? "capture.dry_run" : "capture.preview") }}</Button
+          >
           <Button v-if="task === 'csv'" type="button" variant="outline" @click="downloadTemplate">{{
             t("capture.template")
           }}</Button>

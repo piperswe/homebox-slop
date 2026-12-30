@@ -6,6 +6,8 @@
   import MdiContentCopy from "~icons/mdi/content-copy";
   import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
+  import AppMoreActions from "~/components/App/MoreActions.vue";
+  import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
   import { utf8Length } from "~/lib/utils";
   import type { EntityTemplateSummary, EntityTemplateCreate } from "~/lib/api/types/data-contracts";
 
@@ -131,16 +133,12 @@
       >
         <MdiContentCopy class="size-4" />
       </Button>
-      <Button
-        v-write-guard
-        size="icon"
-        variant="destructive-outline"
-        class="size-8"
-        :title="$t('components.template.card.delete')"
-        @click="handleDelete"
-      >
-        <MdiDelete class="size-4" />
-      </Button>
+      <AppMoreActions class="size-8">
+        <DropdownMenuItem v-write-guard variant="destructive" @click="handleDelete">
+          <MdiDelete class="mr-2 size-5" aria-hidden="true" />
+          {{ $t("global.delete") }}
+        </DropdownMenuItem>
+      </AppMoreActions>
     </CardFooter>
   </Card>
 </template>

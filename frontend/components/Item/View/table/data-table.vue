@@ -297,6 +297,7 @@
                 </Button>
                 <Checkbox
                   :id="colId"
+                  class="coarse:ml-3.5"
                   :model-value="table.getColumn(colId)?.getIsVisible()"
                   @update:model-value="toggleHeader(colId)"
                 />
