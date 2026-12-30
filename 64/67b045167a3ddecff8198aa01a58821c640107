@@ -1,0 +1,62 @@
+docs/public/api/swagger-2.0.json
+  s_631257e369edb4::t_b5aa260a1c93d2 16237-16240,16370-16373
+backend/internal/ai/usage.go
+  s_631257e369edb4::t_b5aa260a1c93d2 6,13,33,277-281,285-327
+  s_631257e369edb4::t_bd19f4bb4e9f60 328
+backend/app/api/static/docs/openapi-3.json
+  s_631257e369edb4::t_b5aa260a1c93d2 17674-17677,17807-17810
+docs/public/api/openapi-3.0.yaml
+  s_631257e369edb4::t_b5aa260a1c93d2 10749-10752,10842-10845
+backend/internal/ai/tools.go
+  s_631257e369edb4::t_b5aa260a1c93d2 1-253
+backend/internal/ai/transport.go
+  s_631257e369edb4::t_b5aa260a1c93d2 8,235-241,296,321-328,332-377,420-425
+backend/app/api/static/docs/openapi-3.yaml
+  s_631257e369edb4::t_b5aa260a1c93d2 10749-10752,10842-10845
+docs/public/api/openapi-3.0.json
+  s_631257e369edb4::t_b5aa260a1c93d2 17674-17677,17807-17810
+backend/internal/ai/tools_test.go
+  s_631257e369edb4::t_b5aa260a1c93d2 1-271,273-284
+  s_631257e369edb4::t_6396043b0d2118 272
+backend/app/api/static/docs/swagger.yaml
+  s_631257e369edb4::t_b5aa260a1c93d2 489-492,582-585
+docs/public/api/swagger-2.0.yaml
+  s_631257e369edb4::t_b5aa260a1c93d2 489-492,582-585
+backend/app/api/static/docs/swagger.json
+  s_631257e369edb4::t_b5aa260a1c93d2 16237-16240,16370-16373
+backend/app/api/static/docs/docs.go
+  s_631257e369edb4::t_b5aa260a1c93d2 16240-16243,16373-16376
+backend/internal/ai/tools_chat.go
+  s_631257e369edb4::t_b5aa260a1c93d2 1-104
+backend/internal/ai/destinations.go
+  s_631257e369edb4::t_b5aa260a1c93d2 62-63,143,149
+  s_631257e369edb4::t_e7c0b30d3e8f87 150-151
+backend/internal/ai/adapters.go
+  s_631257e369edb4::t_b5aa260a1c93d2 82-83,87-96,102
+backend/internal/ai/tools_chat_test.go
+  s_631257e369edb4::t_b5aa260a1c93d2 1-447
+backend/internal/ai/destinations_test.go
+  s_631257e369edb4::t_b5aa260a1c93d2 42-56
+backend/internal/ai/images_test.go
+  s_631257e369edb4::t_3a312be432f506 344,356
+backend/internal/ai/probe_test.go
+  s_631257e369edb4::t_1559fb3ab17d10 101
+backend/internal/ai/problem_test.go
+  s_631257e369edb4::t_6491eccb908425 74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6467b045167a3ddecff8198aa01a58821c640107",
+  "prompts": {},
+  "sessions": {
+    "s_631257e369edb4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c442-e545-76d3-90fa-90ba54902e57",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
