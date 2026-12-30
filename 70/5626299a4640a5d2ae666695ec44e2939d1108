@@ -1,0 +1,23 @@
+frontend/composables/use-detail-contents.ts
+  s_f462841e287d38::t_210751a7cb9652 37-38,77,102,132-134
+frontend/pages/location/[id]/index/index.vue
+  s_f462841e287d38::t_10ccd2cf12cc5d 69,280-281,284
+frontend/pages/tag/[id].vue
+  s_f462841e287d38::t_9253ca1c460f65 53,264-265,268
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "705626299a4640a5d2ae666695ec44e2939d1108",
+  "prompts": {},
+  "sessions": {
+    "s_f462841e287d38": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4c8-779a-7eb0-9b31-03bdf992d6ea",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
