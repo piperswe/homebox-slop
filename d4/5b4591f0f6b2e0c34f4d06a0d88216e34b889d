@@ -1,0 +1,99 @@
+backend/internal/enrich/stages/cable.go
+  s_e2d9685f003a36::t_6854e59513c07e 16
+  s_e2d9685f003a36::t_ba360cd6093033 1-15,17-34
+backend/internal/enrich/agent_tools.go
+  s_e2d9685f003a36::t_2c3f3f1e598b54 164
+backend/internal/data/repo/repo_cables.go
+  s_e2d9685f003a36::t_8f8918f76ca174 268-286,289,293,298,300,305-312,315-317,319-324,327-330,332
+  s_e2d9685f003a36::t_0773c49634bb44 565-569
+backend/app/api/static/docs/docs.go
+  s_a0cda5135fb091::t_5768e37511cac2 38549,38560
+backend/app/api/static/docs/openapi-3.json
+  s_a0cda5135fb091::t_959f78e750f0a5 40619,40630
+backend/app/api/static/docs/openapi-3.yaml
+  s_a0cda5135fb091::t_aa6ef8039e2002 26425,26435
+backend/app/api/static/docs/swagger.json
+  s_a0cda5135fb091::t_534fd39ae53d9c 38546,38557
+backend/app/api/static/docs/swagger.yaml
+  s_a0cda5135fb091::t_b488b72471c29e 14415,14426
+backend/internal/ai/requirements.go
+  s_e2d9685f003a36::t_bf785a78b2520b 54
+backend/internal/ai/requirements_enrich_test.go
+  s_e2d9685f003a36::t_5590eacb94d2ef 40
+backend/internal/core/inbox/source_enrichment.go
+  s_e2d9685f003a36::t_65d35abd6e27aa 6,31-53
+backend/internal/core/services/service_enrich_reads.go
+  s_e2d9685f003a36::t_d2a35f22efe07b 6,321-323,368-375
+backend/internal/data/repo/item_history_detail_hooks.go
+  s_e2d9685f003a36::t_0111f523910eb0 605-608
+backend/internal/data/repo/item_history_hooks.go
+  s_e2d9685f003a36::t_0a52b9396ab7bc 101-108,176-182,189
+backend/internal/data/repo/repo_enrich_questions.go
+  s_e2d9685f003a36::t_86781b0549d4c5 130-135
+backend/internal/enrich/cable_inputs.go
+  s_e2d9685f003a36::t_1550e7afa91be1 1-114
+backend/internal/enrich/rules_cable.go
+  s_e2d9685f003a36::t_dd53d87aa40b1e 1-61
+backend/internal/enrich/rules_cable_test.go
+  s_e2d9685f003a36::t_03a638e38e87a4 1-93
+backend/internal/enrich/runner.go
+  s_e2d9685f003a36::t_00ae7c12c75ad3 98-100,286-288,299-301,631-656
+backend/internal/enrich/spec/outcome.go
+  s_e2d9685f003a36::t_2ef5e87c017433 26,33
+backend/internal/enrich/stages/cable_test.go
+  s_e2d9685f003a36::t_447ff0a077ec3c 1-15
+backend/internal/enrich/stages/instructions/cable.md
+  s_e2d9685f003a36::t_e653d7d8874969 1-2
+backend/internal/enrich/stages/schema.go
+  s_e2d9685f003a36::t_8374f5831d7415 19
+backend/internal/enrich/tools.go
+  s_e2d9685f003a36::t_efe7cd640368e6 36-37,110-111
+backend/internal/enrich/types.go
+  s_e2d9685f003a36::t_77ba0e433d8a6a 143
+backend/internal/enrich/writer.go
+  s_e2d9685f003a36::t_ff983500fafb4b 75,112-118
+backend/internal/enrich/writer_evidence.go
+  s_e2d9685f003a36::t_be4288a5abab39 17
+backend/internal/enrich/writer_profile.go
+  s_e2d9685f003a36::t_43f30e0550c39c 1-284
+backend/internal/enrich/writer_questions.go
+  s_e2d9685f003a36::t_83268265dad680 30-31,166-171,205-206
+backend/internal/enrich/writer_undo.go
+  s_e2d9685f003a36::t_3510528d650422 76-78,83-85
+docs/public/api/openapi-3.0.json
+  s_a0cda5135fb091::t_148c3bf0f4cef8 40619,40630
+docs/public/api/openapi-3.0.yaml
+  s_a0cda5135fb091::t_a3c98481476fe6 26425,26435
+docs/public/api/swagger-2.0.json
+  s_a0cda5135fb091::t_b4e568c9b64749 38546,38557
+docs/public/api/swagger-2.0.yaml
+  s_a0cda5135fb091::t_9aa36c76bf737e 14415,14426
+frontend/components/Enrich/QuestionCard.vue
+  s_a0cda5135fb091::t_efe71b8518bdaf 75-88
+frontend/locales/en.json
+  s_e2d9685f003a36::t_70e2549a3997bb 7146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d45b4591f0f6b2e0c34f4d06a0d88216e34b889d",
+  "prompts": {},
+  "sessions": {
+    "s_a0cda5135fb091": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a21a0217-a6f5-4a1e-955e-fe2608fbb524",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_e2d9685f003a36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8be-7327-7753-9d80-300c0880ccd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
