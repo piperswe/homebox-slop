@@ -1,5 +1,5 @@
 <template>
-  <form class="flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-sm" @submit.prevent="start">
+  <form class="flex flex-col gap-4 rounded-lg border bg-card p-4 shadow-sm" novalidate @submit.prevent="start">
     <fieldset :disabled="locked" class="flex min-w-0 flex-col gap-4">
       <div class="flex flex-col gap-1">
         <Label for="quick-add-name" class="px-1">{{ $t("pages.quick_add.base_name") }}</Label>
@@ -8,8 +8,15 @@
           :model-value="config.baseName"
           :placeholder="$t('pages.quick_add.base_name_placeholder')"
           autocomplete="off"
-          @update:model-value="value => quickAdd.configure({ baseName: String(value) })"
+          v-bind="described('name')"
+          @update:model-value="
+            value => {
+              changed.name = true;
+              quickAdd.configure({ baseName: String(value) });
+            }
+          "
         />
+        <FieldMessage id="quick-add-name-message" :message="message('name')" />
       </div>
 
       <div class="flex flex-col gap-1">
@@ -21,11 +28,23 @@
           inputmode="numeric"
           min="0"
           step="1"
-          @update:model-value="setNumber"
+          v-bind="described('number')"
+          @update:model-value="
+            value => {
+              changed.number = true;
+              setNumber(value);
+            }
+          "
         />
+        <FieldMessage id="quick-add-number-message" :message="message('number')" />
       </div>
 
-      <LocationSelector v-model="location" />
+      <LocationSelector
+        ref="locationField"
+        v-model="location"
+        :error="message('location') || undefined"
+        @update:model-value="changed.location = true"
+      />
 
       <TagSelector
         :model-value="config.tagIds"
@@ -40,25 +59,19 @@
       />
     </fieldset>
 
-    <p v-if="problem" id="quick-add-problem" class="text-sm text-muted-foreground">
-      {{ $t(`pages.quick_add.problem.${problem}`) }}
-    </p>
-    <p v-else class="text-sm">
+    <p v-if="!problems.name && !problems.number" class="text-sm">
       {{ $t("pages.quick_add.next_item", { name: nextName }) }}
     </p>
 
-    <Button
-      type="submit"
-      size="lg"
-      :disabled="locked || !!problem"
-      :aria-describedby="problem ? 'quick-add-problem' : undefined"
-    >
+    <Button type="submit" size="lg" :disabled="locked">
       {{ $t("pages.quick_add.start") }}
     </Button>
   </form>
 </template>
 
 <script setup lang="ts">
+  import { useI18n } from "vue-i18n";
+  import FieldMessage from "~/components/Form/FieldMessage.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import TagSelector from "~/components/Tag/Selector.vue";
@@ -71,13 +84,34 @@
   import { useTagStore } from "~/stores/tags";
 
   const props = defineProps<{ quickAdd: QuickAdd }>();
-  const { config, problem, nextName, locked } = props.quickAdd;
+  const { config, problems, nextName, locked } = props.quickAdd;
+  const { t } = useI18n();
 
   const tagStore = useTagStore();
 
   const { location, number, setNumber } = useQuickAddFields(props.quickAdd);
 
-  function start() {
-    if (!locked.value && !problem.value) props.quickAdd.setActive(true);
+  type Field = "name" | "number" | "location";
+  const locationField = useTemplateRef("locationField");
+  // A field says what is wrong once the user changed it, or tried to start.
+  const changed = reactive<Record<Field, boolean>>({ name: false, number: false, location: false });
+  const message = (field: Field) => {
+    const problem = changed[field] && problems.value[field];
+    return problem ? t(`pages.quick_add.problem.${problem}`) : "";
+  };
+  const described = (field: Field) =>
+    message(field) ? { "aria-invalid": true, "aria-describedby": `quick-add-${field}-message` } : {};
+
+  async function start() {
+    if (locked.value) return;
+    const first = (["name", "number", "location"] as const).find(field => problems.value[field]);
+    if (!first) {
+      props.quickAdd.setActive(true);
+      return;
+    }
+    changed.name = changed.number = changed.location = true;
+    await nextTick();
+    if (first === "location") locationField.value?.focus();
+    else document.getElementById(`quick-add-${first}`)?.focus();
   }
 </script>

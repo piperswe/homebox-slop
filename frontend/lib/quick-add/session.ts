@@ -69,12 +69,20 @@ const bytes = (value: string) => new TextEncoder().encode(value).length;
 
 export const itemName = (baseName: string, number: number) => `${baseName.trim()} ${number}`;
 
+/** What is wrong with each field of the settings. */
+export function sessionProblems(config: SessionConfig) {
+  const problems: { name?: SessionProblem; number?: SessionProblem; location?: SessionProblem } = {};
+  const { baseName, nextNumber } = config;
+  if (!Number.isInteger(nextNumber) || nextNumber < 0 || nextNumber > MAX_NUMBER) problems.number = "number";
+  if (!baseName.trim()) problems.name = "name_required";
+  else if (!problems.number && bytes(itemName(baseName, nextNumber)) > MAX_NAME_BYTES) problems.name = "name_too_long";
+  if (!config.locationId) problems.location = "location";
+  return problems;
+}
+
 export function sessionProblem(config: SessionConfig): SessionProblem | null {
-  if (!config.baseName.trim()) return "name_required";
-  if (!Number.isInteger(config.nextNumber) || config.nextNumber < 0 || config.nextNumber > MAX_NUMBER) return "number";
-  if (bytes(itemName(config.baseName, config.nextNumber)) > MAX_NAME_BYTES) return "name_too_long";
-  if (!config.locationId) return "location";
-  return null;
+  const { name, number, location } = sessionProblems(config);
+  return name ?? number ?? location ?? null;
 }
 
 export function buildItemPayload(config: SessionConfig, entityTypeId: string, tagIds: string[]): EntityCreate {
