@@ -1,0 +1,45 @@
+backend/internal/enrich/manifest.go
+  s_1c10855ae5d7e4::t_f781b80c3d2667 1-49
+  s_1c10855ae5d7e4::t_996d027b4448d8 50-53
+backend/internal/enrich/retrieved.go
+  s_1c10855ae5d7e4::t_f781b80c3d2667 196-201
+  s_1c10855ae5d7e4::t_378911e947acb8 202-204
+backend/internal/enrich/graph.go
+  s_1c10855ae5d7e4::t_f781b80c3d2667 41-42
+backend/internal/enrich/types.go
+  s_1c10855ae5d7e4::t_f781b80c3d2667 131-132
+  s_1c10855ae5d7e4::t_88cb165caa25dc 133-135
+backend/internal/enrich/writer_files.go
+  s_1c10855ae5d7e4::t_f781b80c3d2667 1-51,57,59-60,64,67,73,81-85,103,106-227,229-230,244-262,264-278,280-326,328-369
+  s_1c10855ae5d7e4::t_996d027b4448d8 228,231-243,263,279,327
+  s_1c10855ae5d7e4::t_406b150055f103 52-56,58,61-63,65-66,68-72,74-80,86-102,104-105
+backend/internal/enrich/stages/files_test.go
+  s_1c10855ae5d7e4::t_0882e764f7e54e 1-43,45-69,72,87,97
+  s_1c10855ae5d7e4::t_727be6bce3ae99 44,70-71,73-86,88-96
+backend/internal/enrich/file_inputs.go
+  s_1c10855ae5d7e4::t_de097d7030dcd4 1-45
+backend/internal/enrich/stages/files.go
+  s_1c10855ae5d7e4::t_79b28623cc1659 1-128
+backend/internal/enrich/stages/instructions/documents.md
+  s_1c10855ae5d7e4::t_c16ec219da932e 1-4
+backend/internal/enrich/stages/instructions/drivers.md
+  s_1c10855ae5d7e4::t_795fba7c8a2e32 1-6
+backend/internal/enrich/stages/record.go
+  s_1c10855ae5d7e4::t_2585bb675ff92c 37-38,100-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cecc93080ea52cd45ae54c894472826e0294020d",
+  "prompts": {},
+  "sessions": {
+    "s_1c10855ae5d7e4": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7f0-be39-7793-b39f-5fd3eb7bfbee",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
