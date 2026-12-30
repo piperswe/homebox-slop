@@ -168,7 +168,7 @@ func (w *Writer) applyFiles(ctx context.Context, s *stageWrite, res Result) (Dec
 		}
 		if replan && !retried(run, s.def.Stage) {
 			queued = true
-			return tx.SaveStage(string(s.def.Stage), repo.EnrichStageUpdate{State: string(StateQueued), Reason: "inputs_changed", Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision)})
+			return s.queueInputRetry()
 		}
 		return s.finish(run, retry(reason))
 	})
@@ -199,6 +199,7 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 	if err := s.claim(ctx, plan, blobs); err != nil {
 		return err
 	}
+	queued, published := false, false
 	err = w.store.ApplyFiles(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
 		s.tx = tx
 		run, err := tx.Run()
@@ -212,8 +213,13 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		if err != nil {
 			return err
 		}
-		if s.inputChanged(res) && !retried(run, d.Stage) {
-			return errReplan
+		if s.inputChanged(res) {
+			// Replanning attachments cannot refresh the evaluated identity.
+			if retried(run, d.Stage) {
+				return s.finish(run, retry("The item changed while its files were researched"))
+			}
+			queued = true
+			return s.queueInputRetry()
 		}
 		if !rc.DryRun && plan.State != StateRetry {
 			for _, v := range digests {
@@ -248,6 +254,7 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 				if err := s.publish(blobs, locked.Manifest); err != nil {
 					return err
 				}
+				published = true
 			}
 			for i := range s.decision.Files {
 				s.decision.Files[i].Handle = ""
@@ -255,7 +262,10 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		}
 		return s.finish(run, res)
 	})
-	if err == nil {
+	if err == nil && queued {
+		return ErrStaleInput
+	}
+	if err == nil && published {
 		clear(blobs)
 	}
 	return err

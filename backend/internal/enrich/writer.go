@@ -78,7 +78,7 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 		if s.inputChanged(res) {
 			if !retried(run, def.Stage) {
 				queued = true
-				return tx.SaveStage(string(def.Stage), repo.EnrichStageUpdate{State: string(StateQueued), Reason: "inputs_changed", Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision)})
+				return s.queueInputRetry()
 			}
 			s.stale = true
 		}
@@ -94,6 +94,13 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 		return Decision{}, ErrStaleInput
 	}
 	return s.decision, nil
+}
+
+func (s *stageWrite) queueInputRetry() error {
+	return s.tx.SaveStage(string(s.def.Stage), repo.EnrichStageUpdate{
+		State: string(StateQueued), Reason: "inputs_changed",
+		Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision),
+	})
 }
 
 func retried(run repo.EnrichRun, stage Stage) bool {

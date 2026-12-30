@@ -108,3 +108,78 @@ func TestWriterFiles_OppositeOrdersFinish(t *testing.T) {
 		require.Equal(f.T, 2, f.db.AttachmentCleanupJob.Query().CountX(ctx))
 	})
 }
+
+func TestWriterFiles_ModelChangesDuringResearch(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		again, dry bool
+	}{
+		{"once", false, false}, {"twice", true, false}, {"dry", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			withDriver(t, tc.dry, func(f *writerFixture, r Result) {
+				f.Identity = &Identity{Brand: "Brand", Level: exactLevel, Model: "X10"}
+				r.Platforms = []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: fileTestArchived, Handle: r.Files[0].Handle}}
+				const support = "https://example.com/support"
+				f.Retrieved.Linkable(support)
+				r.Files = append(r.Files, FileProposal{Category: testDriverCategory, Title: "Support", Source: Evidence{URL: support}})
+				edit := func(model string) {
+					f.db.Entity.UpdateOneID(f.EntityID).SetModelNumber(model).ExecX(repo.WithoutHistory(f.Context))
+				}
+				stage := func() repo.EnrichStageRow {
+					run, err := f.Repos.Enrich.Run(f.Context, f.GroupID, f.RunID)
+					require.NoError(f.T, err)
+					for _, row := range run.Stages {
+						if row.Stage == string(StageDrivers) {
+							return row
+						}
+					}
+					f.Fatal("missing drivers stage")
+					return repo.EnrichStageRow{}
+				}
+				plans := 0
+				settle := f.def.Settle
+				f.def.Settle = func(rc *RunContext, res Result, p *FilePlan) {
+					plans++
+					settle(rc, res, p)
+				}
+				edit("X10")
+				_, err := f.Apply(f.Context, f.RunContext, f.def, f.in, r)
+				require.ErrorIs(f.T, err, ErrStaleInput)
+				require.Equal(f.T, "inputs_changed", stage().Reason)
+				require.Equal(f.T, "queued", stage().State)
+				require.Empty(f.T, f.item().Attachments)
+				require.Equal(f.T, 1, plans, "first input change should queue without restaging")
+				f.snapshot()
+				if tc.again {
+					edit("X100")
+				}
+				d := f.result(r)
+				if !tc.again {
+					require.Equal(f.T, "verified", stage().State)
+					require.Len(f.T, f.item().Attachments, 3)
+					require.True(f.T, d.Files[1].Link)
+					require.Equal(f.T, 1, f.db.EnrichProductCache.Query().CountX(f.Context))
+					return
+				}
+				require.Equal(f.T, "retry", stage().State)
+				require.Equal(f.T, "The item changed while its files were researched", stage().Reason)
+				require.Empty(f.T, d.Files)
+				require.Empty(f.T, d.Platforms)
+				require.Empty(f.T, f.item().Attachments)
+				require.Zero(f.T, f.db.EnrichProductCache.Query().CountX(f.Context))
+				jobs := f.db.AttachmentCleanupJob.Query().AllX(f.Context)
+				if tc.dry {
+					require.Empty(f.T, jobs)
+				} else {
+					require.Len(f.T, jobs, 2)
+				}
+				for _, job := range jobs {
+					require.Nil(f.T, job.ClaimToken)
+				}
+				require.NoError(f.T, f.Repos.Attachments.CleanupFiles(f.Context, time.Now()))
+				require.Zero(f.T, f.db.AttachmentCleanupJob.Query().CountX(f.Context))
+			})
+		})
+	}
+}

@@ -17,6 +17,7 @@ const fileTestManual = "manual"
 const fileTestArchived = "archived"
 const fileTestLinux = "linux"
 const testDriverCategory = "driver"
+const exactLevel = "exact"
 
 func driverFixture(t *testing.T, name string) (Definition, *RunContext, Result) {
 	t.Helper()
@@ -253,7 +254,7 @@ func TestDocuments_UnverifiedDomainDownloadsOnlyFromArchives(t *testing.T) {
 func TestProductCache_FullItemDoesNotPoisonEmptyItem(t *testing.T) {
 	withDriver(t, false, func(f *writerFixture, r Result) {
 		f.Settings.MaxItemBytes = 10
-		f.Identity = &Identity{Brand: "Brand", Level: "exact", Model: "X10"}
+		f.Identity = &Identity{Brand: "Brand", Level: exactLevel, Model: "X10"}
 		f.result(Result{State: StateSearchExhausted})
 		require.Equal(f.T, 1, f.db.EnrichProductCache.Query().CountX(f.Context))
 		f.Settings.MaxItemBytes = 1
@@ -376,7 +377,7 @@ func TestDrivers_ManifestRefusesLicenseKey(t *testing.T) {
 func TestWriterFiles_MissingCachedCopyRollsBack(t *testing.T) {
 	writerTest(t, StageDrivers, false, func(f *writerFixture) {
 		f.def, _ = Lookup(StageDrivers)
-		f.Identity = &Identity{Level: "exact", Brand: "Fixture", Model: "X10"}
+		f.Identity = &Identity{Level: exactLevel, Brand: "Fixture", Model: "X10"}
 		f.Settings.TrustedDomains = []string{fileTestHost}
 		f.FromCache = &ProductFindings{State: StateVerified, Files: []CachedFile{{Category: testDriverCategory, URL: testFileURL, SHA256: strings.Repeat("a", 64), Size: 8}}, Platforms: []spec.PlatformStatus{{Platform: fileTestLinux, Architecture: "any", Status: "built_in"}}}
 		d := f.result(Result{State: StateVerified})
