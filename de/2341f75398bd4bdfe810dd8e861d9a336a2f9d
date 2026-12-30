@@ -1,0 +1,19 @@
+backend/internal/enrich/acceptance_files_test.go
+  s_e13969511f2467::t_9e2f11181aa9b9 1-354
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "de2341f75398bd4bdfe810dd8e861d9a336a2f9d",
+  "prompts": {},
+  "sessions": {
+    "s_e13969511f2467": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7fe-a467-7972-a2f3-27d55dc4e8c3",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
