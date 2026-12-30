@@ -1,0 +1,89 @@
+.github/workflows/partial-backend.yaml
+  s_93ad40ea3dcf93::t_d60cb9a2c33d35 135-137
+backend/app/api/static/docs/docs.go
+  s_93ad40ea3dcf93::t_94c5f35320a483 15570-15577,16144-16151,16411-16427
+backend/app/api/static/docs/openapi-3.json
+  s_93ad40ea3dcf93::t_15dab8b0f98171 17004-17011,17578-17585,17845-17861
+backend/app/api/static/docs/openapi-3.yaml
+  s_93ad40ea3dcf93::t_742334861d090d 10296-10303,10689-10698,10875-10885
+backend/app/api/static/docs/swagger.json
+  s_93ad40ea3dcf93::t_6e61d13fcce6a1 15567-15574,16141-16148,16408-16424
+backend/app/api/static/docs/swagger.yaml
+  s_93ad40ea3dcf93::t_2d19c299002d05 37-42,427-433,612-622
+backend/internal/ai/admin.go
+  s_93ad40ea3dcf93::t_729d335cd7ddd4 5,69-71,77-83,106-111
+backend/internal/ai/admission_test.go
+  s_93ad40ea3dcf93::t_333ebdfecebb26 191-192,199
+backend/internal/ai/catalog.go
+  s_93ad40ea3dcf93::t_e2ef0970855b0c 138-142,205-213,216-217
+backend/internal/ai/destinations.go
+  s_93ad40ea3dcf93::t_afb637ccfecbee 8,27-29
+backend/internal/ai/problem.go
+  s_93ad40ea3dcf93::t_4507c452495d8f 91
+backend/internal/ai/problem_test.go
+  s_93ad40ea3dcf93::t_a6082449b6f31c 251-258
+backend/internal/ai/publication.go
+  s_93ad40ea3dcf93::t_743f3e9d488fa9 44-47,224-241,318-321
+backend/internal/ai/review_test.go
+  s_93ad40ea3dcf93::t_441fe2764d73bb 114-125,140-144
+backend/internal/ai/store.go
+  s_93ad40ea3dcf93::t_00aaba02016490 226-227,236
+backend/internal/ai/usage.go
+  s_93ad40ea3dcf93::t_ab844069ee36d8 161-164
+docs/public/api/openapi-3.0.json
+  s_93ad40ea3dcf93::t_b0170071a7243c 17004-17011,17578-17585,17845-17861
+docs/public/api/openapi-3.0.yaml
+  s_93ad40ea3dcf93::t_096cebe146b4d9 10296-10303,10689-10698,10875-10885
+docs/public/api/swagger-2.0.json
+  s_93ad40ea3dcf93::t_81eb80cfabf2b3 15567-15574,16141-16148,16408-16424
+docs/public/api/swagger-2.0.yaml
+  s_93ad40ea3dcf93::t_1229aa3e3687f3 37-42,427-433,612-622
+docs/src/content/docs/en/quick-start/configure/ai.mdx
+  s_93ad40ea3dcf93::t_c9f4fbf066e6ad 7,75,87
+docs/superpowers/evidence/ai-settings-followup/README.md
+  s_93ad40ea3dcf93::t_457f714d739242 1-14
+frontend/components/AI/ActionBar.vue
+  s_93ad40ea3dcf93::t_f5b741d38173b6 18-19,53-58,76-78,80
+frontend/components/AI/ProfileFields.vue
+  s_93ad40ea3dcf93::t_1ded3982bf5011 141-142,156-165
+frontend/components/AI/ReviewPanel.vue
+  s_93ad40ea3dcf93::t_e5a4f8445dd8d5 15-16,29-30,65-67
+frontend/components/AI/TestPanel.vue
+  s_93ad40ea3dcf93::t_1ff4c5a51d8c51 24,123,131,140-142
+frontend/components/AI/UsagePanel.vue
+  s_93ad40ea3dcf93::t_559c787e9964c8 28-43,81-84,86-90
+frontend/components/Collection/CreateModal.vue
+  s_93ad40ea3dcf93::t_f44c489e7408a0 104-108
+frontend/components/Collection/JoinModal.vue
+  s_93ad40ea3dcf93::t_ce3a9a279afe90 132-136
+frontend/components/Collection/Selector.vue
+  s_93ad40ea3dcf93::t_394d6e446c1e17 136,138-142
+frontend/composables/use-collections.ts
+  s_93ad40ea3dcf93::t_47270f61e3a9a8 1,19-36
+frontend/lib/ai-settings.test.ts
+  s_93ad40ea3dcf93::t_52e50504ebc6e3 6,326,348-428
+frontend/lib/ai-settings.ts
+  s_93ad40ea3dcf93::t_4ce986364ea5e6 3-11,88-93,148,169-214,233-236,323-325
+frontend/locales/en.json
+  s_93ad40ea3dcf93::t_94d072c99f0843 6402,6421,6427,6594,6625,6631,6727-6730,6764-6767,6851-6854,6952-6954,7029,7033,7038,7048,7051-7054,7058-7059,7061,7093,7109-7130
+frontend/pages/collection/index/ai.vue
+  s_93ad40ea3dcf93::t_37d11eaf0dd813 218-225,318-320,322,411-422,487,496,631-633,635,639,653-659,794-802,893-894,905,920,936-944,1015-1017,1034,1036-1043,1122,1218,1399-1410,1522
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_93ad40ea3dcf93::t_11dacda25bf1a1 526-531,533,535-540,542-543,628-688
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e0caca597715935ae76b3acfbe1754491d1bdfde",
+  "prompts": {},
+  "sessions": {
+    "s_93ad40ea3dcf93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6a3a8cd-b7f3-42ec-844f-609f31ff88b3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
