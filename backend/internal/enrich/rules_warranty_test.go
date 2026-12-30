@@ -127,6 +127,21 @@ func TestWarrantyRule_StaleDate(t *testing.T) {
 	})
 }
 
+func TestWarrantyRule_ModelChangedBeforeTheAnswer(t *testing.T) {
+	writerTest(t, StageWarranty, false, func(f *writerFixture) {
+		f.edit(func(x *repo.EntityUpdate) {
+			x.PurchaseDate = types.DateFromString("2024-02-29")
+			x.WarrantyExpires = types.DateFromString("2026-01-01")
+		})
+		require.Len(f.T, f.result(warrantyFixture(f, true)).Asked, 1)
+		// The coverage was researched for the old model.
+		f.db.Entity.UpdateOneID(f.EntityID).SetModelNumber("X20").ExecX(repo.WithoutHistory(f.Context))
+		_, err := f.Answer(f.Context, f.GroupID, f.uid, f.questions()[0].ID, repo.AnswerInput{Choice: applyChoice})
+		require.ErrorIs(f.T, err, ErrProposalChanged)
+		require.False(f.T, f.item().LifetimeWarranty)
+	})
+}
+
 func TestWarrantyRule_ModelChangedAfterIdentify(t *testing.T) {
 	writerTest(t, StageWarranty, false, func(f *writerFixture) {
 		f.edit(func(x *repo.EntityUpdate) { x.PurchaseDate = types.DateFromString("2024-02-29") })
