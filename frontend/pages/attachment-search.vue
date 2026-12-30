@@ -20,7 +20,7 @@
   usePageTitle(() => t("attachment_catalog.search_attachments"));
   const auth = useAuthContext();
   let scope = 0;
-  const tenant = useViewPreferences();
+  const collection = useCurrentCollection();
   const catalog = shallowRef<AttachmentCatalog>();
   const form = reactive({
     query: "",
@@ -65,7 +65,7 @@
   }
 
   watch(
-    [() => tenant.value.collectionId, () => auth.sessionVersion],
+    [collection, () => auth.sessionVersion],
     async () => {
       const ticket = ++scope;
       generation++;

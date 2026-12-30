@@ -1329,8 +1329,7 @@
     "invalid_url": "バーコードのURLが正しくありません",
     "permission_denied": "カメラへのアクセスが拒否されました。設定でカメラへのアクセスを許可してください",
     "select_video_source": "カメラを選択",
-    "title": "スキャナー",
-    "unsupported": "Media Stream APIはHTTPSでないと利用できません"
+    "title": "スキャナー"
   },
   "tools": {
     "actions": "インベントリの操作",

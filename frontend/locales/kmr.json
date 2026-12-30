@@ -714,8 +714,7 @@
         "invalid_url": "URL-a barkodê nederbasdar e",
         "permission_denied": "Destûra kamerayê hate redkirin; ji kerema xwe di mîhengên gerokê de destûra gihîştina kamerayê bide",
         "select_video_source": "Çavkaniyek vîdeoyê hilbijêre",
-        "title": "Scanner",
-        "unsupported": "API ya Media Stream bê HTTPS nayê piştgirîkirin"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Moda AR",

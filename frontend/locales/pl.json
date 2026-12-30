@@ -1241,8 +1241,7 @@
         "invalid_url": "Nieprawidłowy URL kodu kreskowego",
         "permission_denied": "Odmowa dostępu do aparatu, zezwól na dostęp do aparatu w ustawieniach przeglądarki",
         "select_video_source": "Wybierz źródło wideo",
-        "title": "Skaner",
-        "unsupported": "Media Stream API nie jest obsługiwany bez HTTPS"
+        "title": "Skaner"
     },
     "scanner_ar": {
         "ar_mode": "Tryb AR",

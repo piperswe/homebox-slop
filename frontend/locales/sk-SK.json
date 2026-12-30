@@ -1328,8 +1328,7 @@
         "invalid_url": "Neplatná URL adresa čiarového kódu",
         "permission_denied": "Prístup k kamere bol zamietnutý, povoľte prístup k kamere v nastaveniach prehliadača",
         "select_video_source": "Vyberte zdroj videa",
-        "title": "Skener",
-        "unsupported": "Media Stream API nie je podporované bez protokolu HTTPS"
+        "title": "Skener"
     },
     "scanner_ar": {
         "ar_mode": "Režim AR",

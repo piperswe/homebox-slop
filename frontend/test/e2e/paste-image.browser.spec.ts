@@ -948,6 +948,13 @@ test.describe("subitem locations", () => {
       } finally {
         release.resolve();
       }
+      if (lookupFails) {
+        // Where the item would be is a guess then, so the user has to say so once more.
+        await expect(page.getByText("Not everything this form starts with could be loaded")).toBeVisible();
+        await expect(create).toBeEnabled();
+        expect(posts).toEqual([]);
+        await create.click();
+      }
       const response = (await submitted)!;
       expect(response.status()).toBe(201);
       expect(posts).toHaveLength(1);

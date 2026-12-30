@@ -114,6 +114,15 @@ export function useQuickPrint() {
   const isQuickPrintAvailable = computed(
     () => labelPrinting.value && !!defaultTemplate.value && mediaKnown.value && !defaultIsSheet.value
   );
+  /** The message that says why there is no printing with one click, once that is known. */
+  const quickPrintHint = computed(() => {
+    if (isQuickPrintAvailable.value) return null;
+    const key = "components.label_template.print_button.";
+    if (!labelPrinting.value) return key + "server_print_hint";
+    if (!defaultTemplate.value) return key + "no_defaults";
+    if (mediaKnown.value) return key + "sheet_default";
+    return presetsPending.value ? null : key + "unknown_label";
+  });
 
   /**
    * Quick print items using the default template.
@@ -151,6 +160,7 @@ export function useQuickPrint() {
     labelPrinting,
     defaultTemplateId,
     isQuickPrintAvailable,
+    quickPrintHint,
     quickPrintItems,
     quickPrintLocations,
   };

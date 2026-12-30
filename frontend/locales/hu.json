@@ -748,8 +748,7 @@
         "invalid_url": "Érvénytelen vonalkód URL",
         "permission_denied": "A kamera engedélye megtagadva, engedélyezd a kamerához való hozzáférést a böngésző beállításaiban",
         "select_video_source": "Videóforrás kiválasztása",
-        "title": "Szkenner",
-        "unsupported": "A Media Stream API nem támogatott HTTPS nélkül"
+        "title": "Szkenner"
     },
     "tools": {
         "actions": "Készletműveletek",

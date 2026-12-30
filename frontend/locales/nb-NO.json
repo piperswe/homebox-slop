@@ -3416,7 +3416,6 @@
     "title": "Skanner",
     "torch_off": "Slå av lyset",
     "torch_on": "Slå på lyset",
-    "unsupported": "Media Stream API krever HTTPS",
     "barcode_find_owned": "Har jeg allerede dette produktet?",
     "feedback": {
       "empty": "Fant ingen strekkode",

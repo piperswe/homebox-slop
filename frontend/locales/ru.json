@@ -799,8 +799,7 @@
         "invalid_url": "Недействительный URL штрих-кода",
         "permission_denied": "Доступ к камере запрещён, пожалуйста, разрешите доступ к камере в настройках браузера",
         "select_video_source": "Выберите видеоисточник",
-        "title": "Сканер",
-        "unsupported": "Media Stream API не поддерживается без HTTPS"
+        "title": "Сканер"
     },
     "scanner_ar": {
         "ar_mode": "Режим AR",

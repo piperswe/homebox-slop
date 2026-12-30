@@ -729,8 +729,7 @@
         "invalid_url": "無效的條碼網址",
         "permission_denied": "無法存取相機，請於瀏覽器設定中允許存取相機",
         "select_video_source": "請選擇影像輸入裝置",
-        "title": "掃描",
-        "unsupported": "不支援非HTTPS協議使用媒體串流API"
+        "title": "掃描"
     },
     "tags": {
         "no_results": "找不到標籤",

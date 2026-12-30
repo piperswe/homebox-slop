@@ -97,7 +97,7 @@ test("on a phone the add dialog opens without the keyboard", async ({ page, requ
 });
 
 test.describe("adding before the form is ready", () => {
-  async function withTemplate(page: Page, request: APIRequestContext) {
+  async function withTemplate(page: Page, request: APIRequestContext, visit = true) {
     const data = await setup(page, request);
     const shelf = await data.location("Shelf");
     const template = await data.post("/templates", {
@@ -110,7 +110,7 @@ test.describe("adding before the form is ready", () => {
       fields: [],
     });
     await page.addInitScript(id => localStorage.setItem("homebox:lastUsedTemplate", id), template.id as string);
-    await page.goto("/profile");
+    if (visit) await page.goto("/profile");
     return { ...data, shelf, url: new RegExp(`/api/v1/templates/${template.id}$`) };
   }
 
@@ -171,6 +171,74 @@ test.describe("adding before the form is ready", () => {
     expect(sent).toEqual([]);
   });
 
+  test("choosing a tag takes it back too", async ({ page, request }) => {
+    const { post, url } = await withTemplate(page, request, false);
+    await post("/tags", { name: "Camping", description: "", color: "" });
+    const sent = additions(page);
+    const template = await hold(page, url);
+    await page.goto("/profile");
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("My bottle");
+    await dialog.getByPlaceholder("Select tags").click();
+    await expect(page.getByRole("option", { name: "Camping" })).toBeVisible();
+    const add = page.locator('[role="dialog"] button[type="submit"]');
+    await add.dispatchEvent("click");
+    await expect(add).toBeDisabled();
+    await page.getByRole("option", { name: "Camping" }).click();
+    await expect(add).toBeEnabled();
+    template.release();
+    await expect(page.getByText("Using template: Bottle")).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  test("what was entered while the parent of a subitem loads is kept", async ({ page, request }) => {
+    const { item, shelf, url } = await withTemplate(page, request, false);
+    const parent = await item("Box", { parentId: shelf });
+    const sent = additions(page);
+    await page.goto(`/item/${parent}`);
+    await expect(page.getByRole("heading", { name: "Box", exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    const lookup = await hold(page, new RegExp(`/api/v1/entities/${parent}$`));
+    const template = page.waitForRequest(url);
+    await page.getByRole("button", { name: "Add subitem" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add subitem" });
+    await lookup.asked;
+    await dialog.getByLabel(/^Item name/).fill("Lid");
+    await dialog.getByLabel(/^Item quantity/).fill("2");
+    await dialog.getByLabel(/^Item description/).fill("Of the box");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    expect(sent).toEqual([]);
+    lookup.release();
+    await template;
+    await expect(page.getByRole("heading", { name: "Lid", exact: true })).toBeVisible();
+    expect(sent).toMatchObject([{ name: "Lid", quantity: 2, description: "Of the box", parentId: parent }]);
+  });
+
+  test("a barcode brought by a lookup is not lost when another template is chosen", async ({ page, request }) => {
+    const { post, url } = await withTemplate(page, request);
+    await post("/templates", { name: "Jar", defaultQuantity: 1, defaultTagIds: [], fields: [] });
+    const sent = additions(page);
+    const template = await hold(page, url);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("Jam");
+    await dialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
+    const lookup = page.getByRole("dialog", { name: "Import product" });
+    await lookup.getByLabel("Product's barcode").fill("4006381333931");
+    await lookup.getByRole("button", { name: "Use barcode only" }).click();
+    // The first template is asked for again, and never arrives.
+    await dialog.getByRole("combobox", { name: "Apply a template" }).click();
+    await page.getByRole("option", { name: "Jar" }).click();
+    await expect(dialog.getByText("Using template: Jar")).toBeVisible();
+    await expect(dialog.getByLabel("Product barcode (optional)")).toHaveValue("4006381333931");
+    await choosePlace(page, dialog, "Shelf");
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent).toMatchObject([{ name: "Jam", productBarcode: "4006381333931" }]);
+    template.release();
+  });
+
   test("nothing is added when a default does not load", async ({ page, request }) => {
     const { url } = await withTemplate(page, request);
     const sent = additions(page);
@@ -208,6 +276,40 @@ test("an item added on a tag's page has the tag, also when the tags come late", 
   expect(sent).toMatchObject([{ name: "Tent", parentId: shelf, tagIds: [tag.id] }]);
 });
 
+test("a tag that is newer than the list of tags is added too", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const shelf = await data.location("Shelf");
+  const tag = await data.post("/tags", { name: "Camping", description: "", color: "" });
+  let fresh = false;
+  await page.route(/\/api\/v1\/tags(\?.*)?$/, route =>
+    route.request().method() !== "GET" || fresh ? route.fallback() : route.fulfill({ json: [] })
+  );
+  await page.goto(`/tag/${tag.id}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  fresh = true;
+  const sent = additions(page);
+  const dialog = await openAdd(page, "Item");
+  await dialog.getByLabel(/^Item name/).fill("Tent");
+  await choosePlace(page, dialog, "Shelf");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent).toMatchObject([{ name: "Tent", parentId: shelf, tagIds: [tag.id] }]);
+});
+
+test("a cancelled item leaves nothing behind for the next one", async ({ page, request }) => {
+  await setup(page, request);
+  await openProfile(page);
+  for (const round of [1, 2]) {
+    const dialog = await openAdd(page, "Item");
+    const quantity = dialog.getByLabel(/^Item quantity/);
+    await expect(quantity, `round ${round}`).toHaveValue("1");
+    await quantity.fill("7");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  }
+});
+
 async function choosePlace(page: Page, dialog: Locator, name: string) {
   await dialog.getByRole("combobox", { name: "Parent location" }).click();
   await page.getByPlaceholder("Search locations").fill(name);
@@ -232,6 +334,45 @@ test("an item type dialog opened right after loading stays open", async ({ page,
   await expect(dialog).toBeHidden();
   const types = (await data.get("/entity-types")) as { name: string }[];
   expect(types.filter(type => type.name === "Tool")).toHaveLength(1);
+});
+
+test("a file opened right after loading can be deleted", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.item("Drill");
+  const saved = await request.post(`${APP}/entities/${id}/attachments`, {
+    headers: data.headers,
+    multipart: {
+      file: { name: "manual.txt", mimeType: "text/plain", buffer: Buffer.from("Tighten to 20 Nm") },
+      type: "manual",
+      name: "manual.txt",
+    },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+  const groups = await hold(page, /\/api\/v1\/groups\/all$/);
+  await page.goto("/attachment-search");
+  await groups.asked;
+  await page.getByRole("button", { name: "View text file" }).click();
+  const dialog = page.getByRole("dialog", { name: "manual.txt" });
+  await expect(dialog).toBeVisible();
+  groups.release();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("homebox/active-collection"))).toBeTruthy();
+  await dialog.getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete attachment" }).click();
+  await expect(page.getByText("Attachment deleted")).toBeVisible();
+  expect((await data.get(`/entities/${id}`)).attachments).toEqual([]);
+});
+
+test("the print menu says why there is no printing with one click", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.item("Drill");
+  await page.route("**/api/v1/status", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), labelPrinting: true } });
+  });
+  await page.goto(`/item/${id}`);
+  await page.getByRole("button", { name: "More print options" }).click();
+  await expect(page.getByText("To print with one click, set a default template.")).toBeVisible();
+  await expect(page.getByText("not set up to print")).toHaveCount(0);
 });
 
 test("the item header names the item once and shows its controls", async ({ page, request }) => {
@@ -388,9 +529,12 @@ test("a list opened right away in an add dialog stays open", async ({ page, requ
     // Long enough for the menu that opened the dialog to be gone.
     await page.waitForTimeout(400);
     await expect(search).toHaveAttribute("placeholder", /./);
+    // Escape closes the list first, and only then the dialog.
     await page.keyboard.press("Escape");
+    await expect(search).toHaveCount(0);
+    await expect(dialog.getByRole("combobox", { name: list })).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(dialog).toBeHidden();
   }
 });
 
@@ -413,11 +557,26 @@ test("the quick menu finds a page by its name", async ({ page, request }) => {
   await setup(page, request);
   await openProfile(page);
   await page.keyboard.press("Control+Backquote");
+  await expect(page.getByRole("dialog", { name: "Quick menu" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Quick menu" })).toBeHidden();
+  await page.keyboard.press("Control+Backquote");
   const menu = page.getByRole("dialog", { name: "Quick menu" });
   await menu.getByPlaceholder("Search pages and actions").fill("warran");
   await expect(menu.getByRole("option")).toHaveText(["Warranties"]);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/warranties$/);
+});
+
+test("Quick add names a problem once its field was left", async ({ page, request }) => {
+  await setup(page, request);
+  await page.goto("/quick-add");
+  const name = page.getByLabel("Base name");
+  await expect(name).not.toHaveAttribute("aria-invalid", "true");
+  await name.focus();
+  await page.keyboard.press("Tab");
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByLabel("Next number")).not.toHaveAttribute("aria-invalid", "true");
 });
 
 test("Quick add says what is missing where it is missing", async ({ page, request }) => {

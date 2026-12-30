@@ -745,8 +745,7 @@
         "invalid_url": "Código de barras inválido",
         "permission_denied": "Permissão de câmera negada, permita o acesso à câmera nas configurações do seu navegador",
         "select_video_source": "Escolha uma fonte de vídeo",
-        "title": "Scanner",
-        "unsupported": "A API do Fluxo de Mídia não é suportada sem o protocolo HTTPS"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Modo RA",

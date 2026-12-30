@@ -1329,8 +1329,7 @@
         "invalid_url": "非法的条形码地址",
         "permission_denied": "相机权限被拒绝，请在浏览器设置中允许访问相机",
         "select_video_source": "选择摄像头",
-        "title": "扫描器",
-        "unsupported": "媒体流API只在HTTPS环境下支持"
+        "title": "扫描器"
     },
     "scanner_ar": {
         "ar_mode": "AR模式",

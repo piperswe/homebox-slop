@@ -409,8 +409,7 @@
         "invalid_url": "Neveljaven URL naslov v črtni kodi",
         "permission_denied": "Dovoljenje za kamero je zavrnjeno. Dovolite dostop do kamere v nastavitvah brskalnika",
         "select_video_source": "Izberi kamero / video vir",
-        "title": "Optični bralnik",
-        "unsupported": "API za pretok medijev ni na voljo brez HTTPS"
+        "title": "Optični bralnik"
     },
     "tools": {
         "actions": "Dejanja inventarja",

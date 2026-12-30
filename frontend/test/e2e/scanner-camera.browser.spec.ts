@@ -626,6 +626,12 @@ test.describe("scanner camera", () => {
     await openScannerButton(page);
     await expectMessage(page, PERMISSION_DENIED);
     await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
+
+    // Once it is allowed, the same camera starts without closing the scanner.
+    await page.evaluate(() => window.__hbCameraStub?.setMode("allow"));
+    await scannerDialog(page).getByRole("button", { name: "Try again" }).click();
+    await expect(scannerDialog(page).getByRole("alert")).toHaveCount(0);
+    await expectSingleLivePreview(page);
   });
 
   test("missing mediaDevices shows the unsupported message", async ({ page }) => {

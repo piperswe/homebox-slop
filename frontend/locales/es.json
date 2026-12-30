@@ -835,8 +835,7 @@
     "invalid_url": "URL de código de barras inválido",
     "permission_denied": "Permiso de cámara denegado, por favor, permite el acceso a la cámara en la configuración de tu navegador",
     "select_video_source": "Elige una fuente de vídeo",
-    "title": "Escaner",
-    "unsupported": "La API Media Stream no se puede utilizar sin HTTPS"
+    "title": "Escaner"
   },
   "scanner_ar": {
     "ar_mode": "Modo RA",

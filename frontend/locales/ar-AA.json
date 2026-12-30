@@ -714,8 +714,7 @@
         "invalid_url": "رابط الباركود غير صالح",
         "permission_denied": "تم رفض إذن الكاميرا، يُرجى السماح بالوصول إلى الكاميرا من إعدادات المتصفح",
         "select_video_source": "اختر مصدر فيديو",
-        "title": "الماسح",
-        "unsupported": "واجهة Media Stream API غير مدعومة دون HTTPS"
+        "title": "الماسح"
     },
     "scanner_ar": {
         "ar_mode": "وضع الواقع المعزز",

@@ -840,8 +840,7 @@
         "invalid_url": "URL del codice a barre non valido",
         "permission_denied": "Autorizzazione della fotocamera negata, consenti l'accesso alla fotocamera nelle impostazioni del browser",
         "select_video_source": "Scegli una fonte video",
-        "title": "Scanner",
-        "unsupported": "L'API del flusso multimediale non è supportata senza HTTPS"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Modalità RA",

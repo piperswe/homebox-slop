@@ -1332,8 +1332,7 @@
     "invalid_url": "Ugyldig stregkode-URL",
     "permission_denied": "Kameratilladelse nægtet. Tillad adgang til kameraet i dine browserindstillinger",
     "select_video_source": "Vælg en videokilde",
-    "title": "Skanner",
-    "unsupported": "Media Stream API understøttes ikke uden HTTPS"
+    "title": "Skanner"
   },
   "scanner_ar": {
     "ar_mode": "AR tilstand",

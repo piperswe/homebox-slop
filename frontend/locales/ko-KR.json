@@ -750,8 +750,7 @@
         "invalid_url": "유효하지 않은 바코드 URL입니다",
         "permission_denied": "카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라 접근을 허용해 주세요",
         "select_video_source": "카메라를 선택해 주세요",
-        "title": "스캐너",
-        "unsupported": "HTTPS 미지원: 미디어 접근 불가"
+        "title": "스캐너"
     },
     "scanner_ar": {
         "ar_mode": "AR 모드",

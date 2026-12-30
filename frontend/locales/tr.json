@@ -786,8 +786,7 @@
     "invalid_url": "Geçersiz barkod URL'si",
     "permission_denied": "Kamera izni reddedildi, lütfen tarayıcı ayarlarınızda kameraya erişime izin verin",
     "select_video_source": "Video kaynağı seçin",
-    "title": "Tarayıcı",
-    "unsupported": "Media Stream API, HTTPS olmadan desteklenmez"
+    "title": "Tarayıcı"
   },
   "tools": {
     "actions": "Envanter İşlemleri",

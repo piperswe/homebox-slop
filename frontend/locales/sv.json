@@ -779,8 +779,7 @@
         "invalid_url": "Ogiltig streckkods-URL",
         "permission_denied": "Kameratillstånd nekas, vänligen tillåt åtkomst till kameran i din webbläsares inställningar",
         "select_video_source": "Välj en videokälla",
-        "title": "Skanner",
-        "unsupported": "Media Stream API stöds inte utan HTTPS"
+        "title": "Skanner"
     },
     "scanner_ar": {
         "ar_mode": "AR-läge",

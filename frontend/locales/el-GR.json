@@ -782,8 +782,7 @@
         "invalid_url": "Μη έγκυρο URL barcode",
         "permission_denied": "Απαγορεύτηκε η πρόσβαση στην κάμερα, παρακαλούμε επιτρέψτε την πρόσβαση στις ρυθμίσεις του περιηγητή σας",
         "select_video_source": "Επιλέξτε πηγή βίντεο",
-        "title": "Σαρωτής",
-        "unsupported": "Το Media Stream API δεν υποστηρίζεται χωρίς HTTPS"
+        "title": "Σαρωτής"
     },
     "scanner_ar": {
         "ar_mode": "Λειτουργία AR",

@@ -636,8 +636,7 @@
         "invalid_url": "URL de código de barras inválido",
         "permission_denied": "Permissão da câmara negada. Permita o acesso à câmara nas definições do navegador",
         "select_video_source": "Escolha uma fonte de vídeo",
-        "title": "Leitor",
-        "unsupported": "A API Media Stream não é suportada sem HTTPS"
+        "title": "Leitor"
     },
     "tools": {
         "actions": "Ações de Inventário",

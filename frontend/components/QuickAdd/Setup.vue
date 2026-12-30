@@ -9,6 +9,7 @@
           :placeholder="$t('pages.quick_add.base_name_placeholder')"
           autocomplete="off"
           v-bind="described('name')"
+          @blur="changed.name = true"
           @update:model-value="
             value => {
               changed.name = true;
@@ -29,6 +30,7 @@
           min="0"
           step="1"
           v-bind="described('number')"
+          @blur="changed.number = true"
           @update:model-value="
             value => {
               changed.number = true;
@@ -93,7 +95,7 @@
 
   type Field = "name" | "number" | "location";
   const locationField = useTemplateRef("locationField");
-  // A field says what is wrong once the user changed it, or tried to start.
+  // A field says what is wrong once the user changed or left it, or tried to start.
   const changed = reactive<Record<Field, boolean>>({ name: false, number: false, location: false });
   const message = (field: Field) => {
     const problem = changed[field] && problems.value[field];

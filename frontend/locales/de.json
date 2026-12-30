@@ -1116,8 +1116,7 @@
         "invalid_url": "Ungültige Barcode-URL",
         "permission_denied": "Kameraberechtigung verweigert, bitte erlauben Sie den Zugriff auf die Kamera in Ihren Browsereinstellungen",
         "select_video_source": "Wählen Sie eine Videoquelle",
-        "title": "Der Scanner",
-        "unsupported": "Media Stream API wird nicht unterstützt ohne HTTPS/SSL"
+        "title": "Der Scanner"
     },
     "scanner_ar": {
         "ar_mode": "AR Modus",

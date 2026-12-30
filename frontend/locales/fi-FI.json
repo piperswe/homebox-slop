@@ -680,8 +680,7 @@
         "invalid_url": "Virheellinen viivakoodin URL",
         "permission_denied": "Kameran käyttöoikeus evätty. Hyväksy kameran käyttö selaimessasi",
         "select_video_source": "Valitse videolähde",
-        "title": "Skanneri",
-        "unsupported": "Media Stream API ei ole tuettu ilman HTTPS:ää"
+        "title": "Skanneri"
     },
     "tags": {
         "no_results": "Tunnisteita ei löytynyt",

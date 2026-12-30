@@ -795,8 +795,7 @@
         "invalid_url": "Невалиден URL адрес на баркода",
         "permission_denied": "Достъпът до камерата е отказан. Разрешете го в настройките на браузъра",
         "select_video_source": "Изберете видеоизточник",
-        "title": "Скенер",
-        "unsupported": "Media Stream API не се поддържа без HTTPS"
+        "title": "Скенер"
     },
     "scanner_ar": {
         "ar_mode": "AR режим",

@@ -1657,7 +1657,9 @@
         "sent": "Label sent to the printer",
         "server_print_hint": "This server is not set up to print, so there is no printing with one click. Whoever runs it can turn that on.",
         "set_default": "Set a default template…",
-        "change_default": "Change the default template…"
+        "change_default": "Change the default template…",
+        "sheet_default": "There is no printing with one click, because “{template}” prints whole sheets.",
+        "unknown_label": "There is no printing with one click, because the label size of “{template}” is not known."
       },
       "ptouch_error": {
         "wrong_tape": "The printer has {loaded} mm tape, but this template needs {needed} mm.",
