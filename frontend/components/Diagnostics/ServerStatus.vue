@@ -7,6 +7,8 @@
   import { PROBES, type ProbeResult, runProbe } from "~~/lib/diagnostics/probe";
   import { type ServerNamePreference, serverDisplayName } from "~~/lib/overview/server-name";
 
+  const emit = defineEmits<{ checked: [result: ProbeResult] }>();
+
   // Kept on this device only: it is about what a screenshot of it shows.
   const preference = useLocalStorage<ServerNamePreference>(
     "homebox/overview-server-name",
@@ -29,6 +31,7 @@
     if (attempt !== latest) return;
     result.value = next;
     checking.value = false;
+    emit("checked", next);
   }
 
   onMounted(check);

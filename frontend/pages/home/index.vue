@@ -9,12 +9,10 @@
   import BaseCard from "@/components/Base/Card.vue";
   import Subtitle from "~/components/global/Subtitle.vue";
   import StatCard from "~/components/global/StatCard/StatCard.vue";
-  import ItemCard from "~/components/Item/Card.vue";
   import LocationCard from "~/components/Location/Card.vue";
   import TagChip from "~/components/Tag/Chip.vue";
   import Table from "~/components/Item/View/Table.vue";
-  import QuickLinks from "~/components/Home/QuickLinks.vue";
-  import ServerStatus from "~/components/Home/ServerStatus.vue";
+  import RecentItems from "~/components/Home/RecentItems.vue";
   import { Button } from "@/components/ui/button";
   import { RECENT_MODES, type RecentMode } from "~~/lib/overview/recent";
 
@@ -48,7 +46,6 @@
   <div>
     <BaseContainer class="flex flex-col gap-4">
       <AppPageHeader :title="$t('menu.home')" class="mb-0" />
-      <QuickLinks />
 
       <section>
         <Subtitle> {{ $t("home.quick_statistics") }} </Subtitle>
@@ -63,8 +60,6 @@
           />
         </div>
       </section>
-
-      <ServerStatus />
 
       <section>
         <Subtitle> {{ $t(`home.recently_${recentMode}`) }} </Subtitle>
@@ -84,12 +79,11 @@
         <p v-if="itemTable.loading" class="ml-2 text-sm">{{ $t("global.loading") }}</p>
         <p v-else-if="itemTable.unavailable" class="ml-2 text-sm">{{ $t("offline.not_cached") }}</p>
         <p v-else-if="itemTable.items.length === 0" class="ml-2 text-sm">{{ $t("items.no_results") }}</p>
-        <BaseCard v-else-if="breakpoints.lg">
+        <!-- Beside the sidebar, the table has room for its columns only from here on. -->
+        <BaseCard v-else-if="breakpoints.xl">
           <Table :items="itemTable.items" />
         </BaseCard>
-        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <ItemCard v-for="item in itemTable.items" :key="item.id" :item="item" />
-        </div>
+        <RecentItems v-else :items="itemTable.items" />
       </section>
 
       <section>

@@ -11,6 +11,7 @@
   import BaseCard from "@/components/Base/Card.vue";
   import BaseSectionHeader from "@/components/Base/SectionHeader.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
+  import ServerStatus from "~/components/Diagnostics/ServerStatus.vue";
   import CopyReportButton from "~/components/App/CopyReportButton.vue";
   import { apiLog } from "~~/lib/diagnostics/api-log";
   import { buildReport, PROBES, runProbe, type ProbeResult } from "~~/lib/diagnostics/probe";
@@ -66,10 +67,6 @@
   // This page is where the version is found, so it shows without running the checks,
   // without a session, and with a dash when the server does not answer.
   const server = ref<ProbeResult["server"]>();
-  onMounted(async () => {
-    const status = PROBES.find(probe => probe.key === "status");
-    if (status) server.value = (await runProbe(status)).server;
-  });
   const commitUrl = computed(() =>
     /^[\da-f]{7,40}$/.test(server.value?.commit ?? "")
       ? "https://github.com/piperswe/homebox-slop/commit/" + server.value?.commit
@@ -88,6 +85,8 @@
     >
       <template #description>{{ $t("diagnostics.subtitle") }}</template>
     </AppPageHeader>
+
+    <ServerStatus @checked="result => (server = result.server)" />
 
     <BaseCard>
       <div class="flex flex-col gap-3 p-4">
