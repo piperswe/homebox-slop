@@ -1,0 +1,25 @@
+backend/app/api/handlers/v1/v1_ctrl_receipts.go
+  s_69562ed811976b::t_514ed77c796c00 22,29
+backend/internal/core/receipts/admit/receipt.go
+  s_69562ed811976b::t_aebddab05da932 17,20
+backend/internal/core/receipts/validate.go
+  s_69562ed811976b::t_9a66369f7f6bc0 13,24
+backend/internal/data/repo/repo_receipts.go
+  s_69562ed811976b::t_6eae985f56a88a 27,34-36,38-39,42,49,68,195,235,279,346,358
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dd7a6186a9f298e280f23a3316c68291c87d107c",
+  "prompts": {},
+  "sessions": {
+    "s_69562ed811976b": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c841-1f4a-79e3-b263-9ff1b8a6ce67",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
