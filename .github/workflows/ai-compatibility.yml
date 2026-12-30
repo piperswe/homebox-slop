@@ -43,7 +43,42 @@ jobs:
           HOMEBOX_WRITE_PROVIDER_MANIFEST=1 go test -count=1 -run '^TestProviderManifest$' ./internal/ai
           python3 ../.github/scripts/ai-compatibility.py "$RUNNER_TEMP/previous.json" "$manifest" >> "$GITHUB_STEP_SUMMARY"
           git diff --exit-code -- "$manifest"
+
+  fixtures:
+    name: Offline compatibility fixtures (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@8e8c483db84b4bee98b60c0593521ed34d9990e8
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28
+        with:
+          install_args: go
       - name: Run offline compatibility fixtures
-        if: always()
         working-directory: backend
-        run: go test -race -count=1 ./internal/ai/... ./internal/core/decisions ./internal/data/search/embed
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          # The AI package sets up a database for most of its tests and passes
+          # the package timeout under the race detector, so its top-level
+          # tests are spread over four jobs. The first also runs the rest.
+          ai=./internal/ai
+          tests=$(go test -race -list . "$ai")
+          pattern=$(printf '%s\n' "$tests" | grep -E '^(Test|Example|Fuzz)[[:alnum:]_]*$' |
+            LC_ALL=C sort | awk -v shard="$SHARD" '(NR-1)%4 == shard-1' | paste -sd '|' -)
+          if [[ -z "$pattern" ]]; then
+            echo "No tests selected for the fixtures shard" >&2
+            exit 1
+          fi
+          if [[ "$SHARD" == 1 ]]; then
+            ai_path=$(go list "$ai")
+            others=()
+            while IFS= read -r package; do
+              others+=("$package")
+            done < <(go list ./internal/ai/... ./internal/core/decisions ./internal/data/search/embed | grep -vxF "$ai_path")
+            go test -race -count=1 "${others[@]}"
+          fi
+          go test -race -count=1 -timeout=20m -run "^($pattern)$" "$ai"
