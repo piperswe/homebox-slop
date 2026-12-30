@@ -1,0 +1,23 @@
+backend/internal/enrich/writer.go
+  s_31dce819d1ff65::t_67c014a711650f 116-125,129
+backend/internal/enrich/runner.go
+  s_31dce819d1ff65::t_67c014a711650f 260-271,279-282
+backend/internal/enrich/runner_test.go
+  s_31dce819d1ff65::t_a056464d714d5f 42,98-106,335-350
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c238650605c329644cf7e0994e75a3caef783880",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
