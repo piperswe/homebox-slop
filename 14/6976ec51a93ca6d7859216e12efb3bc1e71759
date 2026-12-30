@@ -1,0 +1,46 @@
+backend/app/api/recurring.go
+  s_b59a2f4c1dfecd::t_4391886626b97f 24-28
+backend/internal/data/repo/repo_enrich_batches.go
+  s_b59a2f4c1dfecd::t_ac1d3414f6378b 440-443
+backend/internal/enrich/runner_test.go
+  s_b59a2f4c1dfecd::t_3fd3ff2284ffc8 1-30,32-45,47-96,101-234,236-242,244-258,260-290,292-301,303-308,310-321,323-379,424,443
+  s_b59a2f4c1dfecd::t_25f5a8d5a07a51 46,235,243,259,291,309,322,392,394,404,407,431-441,480-481
+  s_b59a2f4c1dfecd::t_4391886626b97f 31,97-100,302,380-391,393,395-403,405-406,408-423,445-446,462
+  s_b59a2f4c1dfecd::t_fcaa1691d0f025 447,449,465,468-479,482-494
+  s_b59a2f4c1dfecd::t_d5ac5db1d98bcb 425-430,442,444,448,450-461,463-464,466-467
+backend/internal/enrich/models.go
+  s_b59a2f4c1dfecd::t_ac1d3414f6378b 1-88
+backend/internal/enrich/projection.go
+  s_b59a2f4c1dfecd::t_ac1d3414f6378b 96-98,105
+backend/internal/enrich/runner.go
+  s_b59a2f4c1dfecd::t_25f5a8d5a07a51 29,38,41,44,46,58,71,78-79,100,105,111,115-116,118,124,126,135,138,141,149,152,156,162,168,186,192,197,200-202,212,227,233,236-239,241-436
+  s_b59a2f4c1dfecd::t_4391886626b97f 10,240
+  s_b59a2f4c1dfecd::t_a6c1aef84eb9b7 1-9,11-28,30-37,39-40,42-43,45,47-57,59-70,72-77,80-99,101-104,106-110,112-114,117,119-123,125,127-134,136-137,139-140,142-148,150-151,153-155,157-161,163-167,169-185,187-191,193-196,198-199,203-211,213-226,228-232,234-235
+backend/internal/data/repo/repo_enrich_claims.go
+  s_b59a2f4c1dfecd::t_ac1d3414f6378b 416-457
+backend/app/api/main.go
+  s_b59a2f4c1dfecd::t_4391886626b97f 17-18,308-311
+  s_b59a2f4c1dfecd::t_afce5e132bc6c5 312
+backend/internal/enrich/graph.go
+  s_b59a2f4c1dfecd::t_ac1d3414f6378b 12,41-43
+backend/internal/enrich/stages/identify.go
+  s_b59a2f4c1dfecd::t_ac1d3414f6378b 29
+backend/internal/enrich/runner_wire_test.go
+  s_b59a2f4c1dfecd::t_233300938f20ff 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "146976ec51a93ca6d7859216e12efb3bc1e71759",
+  "prompts": {},
+  "sessions": {
+    "s_b59a2f4c1dfecd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c4e3-f176-77e2-920b-ad9b9a554472",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
