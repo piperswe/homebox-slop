@@ -225,6 +225,8 @@ describe("filter chips", () => {
     expect(photoParams("all")).toEqual(flags(false, false));
     expect(photoParams("with")).toEqual(flags(true, false));
     expect(photoParams("without")).toEqual(flags(false, true));
+    // The offline copy of a search is found by its whole address, so the order counts.
+    expect(Object.keys(photoParams("all"))).toEqual(["onlyWithoutPhoto", "onlyWithPhoto"]);
   });
 
   it("names a choice by its path where another option has the same name", () => {

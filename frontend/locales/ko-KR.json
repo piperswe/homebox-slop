@@ -248,6 +248,7 @@
                         "change_tags": "태그 변경",
                         "change_tags_success": "태그가 변경되었습니다",
                         "create_maintenance_item": "품목 정비 내역 생성",
+                        "create_maintenance_selected": "선택한 품목의 정비 내역 생성",
                         "create_maintenance_success": "정비 내역이 생성되었습니다",
                         "delete_confirmation": "선택한 품목을 삭제하시겠습니까? 삭제된 내역은 되돌릴 수 없습니다.",
                         "delete_item": "품목 삭제",

@@ -256,6 +256,7 @@
                         "change_tags": "Newid Tagiau",
                         "change_tags_success": "Newidwyd y Tagiau",
                         "create_maintenance_item": "Creu Cofnod Cynnal a Chadw ar gyfer yr Eitem",
+                        "create_maintenance_selected": "Creu Cofnod Cynnal a Chadw ar gyfer yr Eitemau a Ddewisiwyd",
                         "create_maintenance_success": "Crewyd Cofnodion Cynnal a Chadw",
                         "delete_confirmation": "Ydych chi'n siwr eich fod am dileu yr eitemau a ddewisiwyd? Nid ydych yn gallu dad-wneud y weithred hyn.",
                         "delete_item": "Dileu Eitem",

@@ -259,6 +259,7 @@
                         "change_tags": "Ändra taggar",
                         "change_tags_success": "Taggar ändrade",
                         "create_maintenance_item": "Skapa underhållspost för objekt",
+                        "create_maintenance_selected": "Skapa underhållspost för valda objekt",
                         "create_maintenance_success": "Underhållspost (er) skapade",
                         "delete_confirmation": "Är du säker på att du vill ta bort de valda objekten? Denna åtgärd kan inte ångras.",
                         "delete_item": "Radera objekt",

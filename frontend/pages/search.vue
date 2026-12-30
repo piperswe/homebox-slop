@@ -198,6 +198,28 @@
     orderBy.value = state.orderBy;
     orderDirection.value = state.orderDirection;
     fieldTuples.value = parseFieldParams(state.fields);
+    restoredForm = formKey();
+  }
+
+  // What the form held when it was filled from the address. Its watchers rest while
+  // that goes on, so a change made meanwhile is only seen by comparing.
+  let restoredForm = "";
+  let restoredChoices = "";
+  function formKey() {
+    return JSON.stringify([
+      query.value,
+      includeArchived.value,
+      negateTags.value,
+      matchAllTags.value,
+      insured.value,
+      photo.value,
+      orderBy.value,
+      orderDirection.value,
+      completeFields(),
+    ]);
+  }
+  function choicesKey() {
+    return JSON.stringify([locIDs.value, tagIDs.value, entityTypeIDs.value]);
   }
 
   async function restoreFilters(state: SearchRouteState, sequence: number) {
@@ -222,6 +244,7 @@
     selectedLocations.value = locationsStore.locationsWithArchived.filter(l => state.loc.includes(l.id));
     selectedTags.value = tags.value.filter(l => state.tag.includes(l.id));
     selectedEntityTypes.value = restoredTypes(state.entityTypeIds, entityTypes.value, t("items.deleted_type"));
+    restoredChoices = choicesKey();
     await Promise.all(fieldTuples.value.filter(([name, value]) => name && value).map(([name]) => fetchValues(name)));
   }
 
@@ -266,6 +289,10 @@
     restoreTask = hydration;
     return hydration.then(async () => {
       if (restoreTask !== hydration || left || restoreFailed) return false;
+      if (formKey() !== restoredForm || choicesKey() !== restoredChoices) {
+        page.value = 1;
+        return search();
+      }
       // Browser back/forward and link navigation already supplied the URL.
       // Do not push another history entry while reading its filters.
       return search({ syncUrl: false });
@@ -1324,7 +1351,8 @@
         disable-sort
         @refresh="async () => search()"
       >
-        <template #order>
+        <!-- Similar images come by their likeness, whatever the order. -->
+        <template v-if="!queryImage" #order>
           <Select v-model="orderBy">
             <SelectTrigger class="h-9 w-auto min-w-0 gap-2 coarse:h-11" :aria-label="$t('items.order_by')">
               <SelectValue />

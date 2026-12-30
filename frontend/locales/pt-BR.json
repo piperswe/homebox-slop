@@ -259,6 +259,7 @@
                         "change_tags": "Alterar Tags",
                         "change_tags_success": "Tags Alteradas",
                         "create_maintenance_item": "Criar entrada de manutenção para o item",
+                        "create_maintenance_selected": "Criar entrada de manutenção para itens selecionados",
                         "create_maintenance_success": "Entradas de manutenção criadas",
                         "delete_confirmation": "Tem certeza de que deseja deletar os itens selecionados? Esta ação não pode ser desfeita.",
                         "delete_item": "Deletar item",

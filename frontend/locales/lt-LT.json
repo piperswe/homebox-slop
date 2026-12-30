@@ -259,6 +259,7 @@
                         "change_tags": "Pakeisti žymes",
                         "change_tags_success": "Žymės pakeistos",
                         "create_maintenance_item": "Sukurti elemento priežiūros įrašą",
+                        "create_maintenance_selected": "Sukurti pasirinktų elementų priežiūros įrašą",
                         "create_maintenance_success": "Sukurti priežiūros įrašai",
                         "delete_confirmation": "Ar tikrai norite ištrinti pasirinktus elementus? Šio veiksmo atšaukti negalima.",
                         "delete_item": "Ištrinti daiktą",

@@ -207,6 +207,7 @@
                         "change_tags": "Muuta tunnisteita",
                         "change_tags_success": "Tunnisteita muutettu",
                         "create_maintenance_item": "Luo ylläpitomerkintä esineelle",
+                        "create_maintenance_selected": "Luo ylläpitomerkintä valituille esineille",
                         "create_maintenance_success": "Ylläpitomerkinnät luotu",
                         "delete_confirmation": "Haluatko varmasti poistaa valitut esineet? Tätä toimintoa ei voi perua.",
                         "delete_item": "Poista esine",

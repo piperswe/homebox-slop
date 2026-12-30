@@ -116,6 +116,7 @@
                         "change_tags": "Tags änneren",
                         "change_tags_success": "Tags geännert",
                         "create_maintenance_item": "Neien Maintenance Antrag fir Artikel",
+                        "create_maintenance_selected": "Neien Maintenance Antrag fir ausgewielten Artikelen",
                         "create_maintenance_success": "Maintenance Anträg gemaach",
                         "delete_confirmation": "Bass de sécher datt s de déi ausgewielten Artikele läsche wëlls ? Dëst kann net réckgängeg gemaach ginn.",
                         "delete_item": "Artikel läschen",

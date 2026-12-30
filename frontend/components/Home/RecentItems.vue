@@ -17,7 +17,9 @@
 
   const facts = (item: EntitySummary) => [
     cardSubtitle(item, preferences.value.itemCardSubtitle, true),
-    (item.location ?? item.parent)?.name,
+    item.parent?.name,
+    // A place of its own, away from the item it belongs to.
+    item.location && item.location.id !== item.parent?.id && item.location.name,
     !item.entityType?.isLocation && item.quantity !== 1 && `×${item.quantity}`,
     item.insured && t("global.insured"),
   ];

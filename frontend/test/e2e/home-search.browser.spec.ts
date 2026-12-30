@@ -169,7 +169,8 @@ test.describe("Home", () => {
     await page.goto("/diagnostics");
     const card = page.getByTestId("server-status");
     await expect(card).toContainText(/Online · \d+ ms/);
-    await expect(page.getByText("Server version")).toBeVisible();
+    const { build } = await (await page.request.get("/api/v1/status")).json();
+    await expect(page.getByText(build.version, { exact: true }).first()).toBeVisible();
     // The name on a screenshot can be another one, on this device.
     await card.getByRole("button", { name: "Server name settings" }).click();
     await card.getByRole("radio", { name: "Custom name" }).check();
@@ -199,6 +200,15 @@ test.describe("Search", () => {
     await main(page).getByRole("button", { name: "Page 2", exact: true }).first().click();
     await expect(count(page)).toHaveText("14 items · Page 2 of 2");
     await expect(names(page)).toHaveText(["Test box 13", "Test box 14"]);
+    const pages = main(page)
+      .getByRole("navigation", { name: /pagination/i })
+      .first();
+    await expect(pages.getByRole("button", { name: "Last page" })).toBeDisabled();
+    await pages.getByRole("button", { name: "First page" }).click();
+    await expect(count(page)).toHaveText("14 items · Page 1 of 2");
+    await expect(pages.getByRole("button", { name: "First page" })).toBeDisabled();
+    await pages.getByRole("button", { name: "Last page" }).click();
+    await expect(count(page)).toHaveText("14 items · Page 2 of 2");
 
     // Page numbers only where there is another page, and no second count below.
     await page.goto("/search?orderBy=name&q=Test%20box%2014");
@@ -456,9 +466,11 @@ test.describe("Search", () => {
   test("one box filters by attachment, and one button asks whether you own it", async ({ page }) => {
     await registerAndLogin(page);
     await page.goto("/search");
-    await expect(main(page).getByText("Search attachments")).toHaveCount(0);
+    const box = main(page).locator("summary", { hasText: "Filter by attachment" });
+    await expect(box).toBeVisible();
+    await expect(main(page).locator("summary")).toHaveCount(1);
     await expect(main(page).getByRole("link", { name: "Browse attachments" })).toBeHidden();
-    await main(page).locator("summary", { hasText: "Filter by attachment" }).click();
+    await box.click();
     await expect(main(page).getByRole("button", { name: "Apply filter" })).toBeVisible();
     await expect(main(page).getByRole("link", { name: "Browse attachments" })).toHaveAttribute(
       "href",
@@ -467,6 +479,47 @@ test.describe("Search", () => {
     await expect(page.getByText("Product UPC")).toHaveCount(0);
     await main(page).getByRole("button", { name: "Do I already own this?" }).click();
     await expect(page.getByRole("dialog", { name: "Do I already own this?" })).toBeVisible();
+  });
+
+  test("a copy that is ready after the selection was cleared still shows", async ({ page }) => {
+    await registerAndLogin(page);
+    for (const n of [1, 2]) await post(page, "/entities", { name: `Test box ${n}`, quantity: 1 });
+    await page.goto("/search?orderBy=name&q=Test%20box");
+    await rows(page).first().getByRole("checkbox").click();
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    const requested = page.waitForRequest(/\/duplicate$/);
+    await page.route(/\/duplicate$/, async route => {
+      await held;
+      await route.continue();
+    });
+    await bar(page).getByRole("button", { name: "More" }).click();
+    await page.getByRole("menuitem", { name: "Duplicate" }).click();
+    await requested;
+    await bar(page).getByRole("button", { name: "Clear selection" }).click();
+    await expect(bar(page)).toBeHidden();
+    release();
+    await expect(count(page)).toHaveText("3 items");
+    await expect(rows(page)).toHaveCount(3);
+  });
+
+  test("a choice made while the filters of an address are still loading ends up in the address", async ({ page }) => {
+    await registerAndLogin(page);
+    for (let n = 1; n <= 13; n++) await post(page, "/entities", { name: `Test box ${n}`, quantity: 1 });
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    await page.route("**/api/v1/tags", async route => {
+      await held;
+      await route.continue();
+    });
+    await page.goto("/search?q=Test&orderBy=name&page=2");
+    await main(page).getByRole("button", { name: "Order direction: Ascending" }).click();
+    await expect(main(page).getByRole("button", { name: "Order direction: Descending" })).toBeVisible();
+    release();
+    await expect(names(page).first()).toHaveText("Test box 13");
+    await expect(page).toHaveURL(/orderDirection=desc/);
+    await expect(page).not.toHaveURL(/[?&]page=/);
+    await expect(rows(page)).toHaveCount(12);
   });
 
   test("Back twice in a row ends at the results of that address", async ({ page }) => {

@@ -259,6 +259,7 @@
             "change_tags": "Etiketleri Değiştir",
             "change_tags_success": "Etiketler Değiştirildi",
             "create_maintenance_item": "Ürün için Bakım Girişi Oluştur",
+            "create_maintenance_selected": "Seçili Ürünler için Bakım Girişi Oluştur",
             "create_maintenance_success": "Bakım Kayıtları Oluşturuldu",
             "delete_confirmation": "Seçili öğeleri silmek istediğinize emin misiniz? Bu işlem geri alınamaz.",
             "delete_item": "Ürünü Sil",

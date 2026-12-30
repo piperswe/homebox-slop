@@ -252,6 +252,7 @@
                         "change_tags": "修改標籤",
                         "change_tags_success": "標籤已修改",
                         "create_maintenance_item": "為物品新增維修紀錄",
+                        "create_maintenance_selected": "為選擇的物品新增維修紀錄",
                         "create_maintenance_success": "已新增維修紀錄",
                         "delete_confirmation": "是否確認刪除已選擇的物品？此作業將無法復原。",
                         "delete_item": "刪除物品",

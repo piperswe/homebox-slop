@@ -131,8 +131,9 @@ export function photoChoice(flags: { onlyWithPhoto: boolean; onlyWithoutPhoto: b
   return flags.onlyWithPhoto ? "with" : flags.onlyWithoutPhoto ? "without" : "all";
 }
 
+/** In this order: the offline copy of a search is found by its whole address. */
 export function photoParams(choice: string) {
-  return { onlyWithPhoto: choice === "with", onlyWithoutPhoto: choice === "without" };
+  return { onlyWithoutPhoto: choice === "without", onlyWithPhoto: choice === "with" };
 }
 
 /** Names the chosen entries by their path where another option has the same name. */

@@ -1068,6 +1068,7 @@
             "change_tags": "Change tags",
             "change_tags_success": "Tags changed",
             "create_maintenance_item": "Add maintenance entry",
+            "create_maintenance_selected": "Add maintenance entry",
             "create_maintenance_success": "Maintenance entries added",
             "delete_confirmation": "Are you sure you want to delete the selected items? This action cannot be undone.",
             "delete_count_confirmation": "{count, plural, one {Delete # entry? This action cannot be undone.} other {Delete # entries? This action cannot be undone.}}",
@@ -1089,12 +1090,12 @@
             "restore_success": "{count, plural, one {Restored # entry} other {Restored # entries}}",
             "toggle_expand": "Expand or collapse",
             "view_item": "View item",
+            "print_labels_selected": "Print labels",
             "print_label_item": "Print label",
             "quick_print_item": "Quick print",
             "quick_print_success": "Labels sent to printer",
             "quick_print_failed": "Failed to print labels",
-            "open_tabs": "Open in new tabs",
-            "print_labels": "Print labels"
+            "open_tabs": "Open in new tabs"
           },
           "headers": "Headers",
           "page": "Page",

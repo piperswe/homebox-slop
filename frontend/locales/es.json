@@ -259,6 +259,7 @@
             "change_tags": "Cambiar Etiquetas",
             "change_tags_success": "Etiquetas Cambiadas",
             "create_maintenance_item": "Crear entrada de mantenimiento para el elemento",
+            "create_maintenance_selected": "Crear entrada de mantenimiento para los elementos seleccionados",
             "create_maintenance_success": "Entradas de mantenimiento creadas",
             "delete_confirmation": "¿Está seguro de que desea eliminar los elementos seleccionados? Esta acción no se puede deshacer.",
             "delete_item": "Borrar elemento",

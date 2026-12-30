@@ -58,17 +58,21 @@
     multi?: boolean;
     view: "table" | "card";
     table: Table<EntitySummary>;
+    /**
+     * Listens to `@refresh`. Called as a function: an action can end after the menu is
+     * gone with its row or the bar, and a component that is gone emits nothing.
+     */
+    onRefresh?: () => void;
   }>();
 
   const emit = defineEmits<{
     (e: "expand"): void;
-    (e: "refresh"): void;
   }>();
 
   const resetSelection = () => {
     props.table.resetRowSelection();
     props.table.resetExpanded();
-    emit("refresh");
+    props.onRefresh?.();
   };
 
   const openMultiTab = async (items: SelectionItem[]) => {
@@ -236,7 +240,11 @@
           )
         "
       >
-        {{ t("components.item.view.table.dropdown.create_maintenance_item") }}
+        {{
+          multi
+            ? t("components.item.view.table.dropdown.create_maintenance_selected")
+            : t("components.item.view.table.dropdown.create_maintenance_item")
+        }}
       </DropdownMenuItem>
       <!-- duplicate -->
       <DropdownMenuItem
@@ -266,7 +274,7 @@
       >
         {{
           multi
-            ? t("components.item.view.table.dropdown.print_labels")
+            ? t("components.item.view.table.dropdown.print_labels_selected")
             : t("components.item.view.table.dropdown.print_label_item")
         }}
       </DropdownMenuItem>

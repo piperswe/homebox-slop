@@ -83,8 +83,7 @@
                 }
             }
         },
-        "location": {
-        },
+        "location": {},
         "quick_menu": {
             "no_results": "ไม่พบผลลัพธ์"
         }

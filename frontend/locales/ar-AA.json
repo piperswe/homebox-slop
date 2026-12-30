@@ -200,6 +200,7 @@
                         "change_tags": "تغيير الوسوم",
                         "change_tags_success": "تم تغيير الوسوم",
                         "create_maintenance_item": "إنشاء إدخال صيانة للعنصر",
+                        "create_maintenance_selected": "إنشاء إدخال صيانة للعناصر المحددة",
                         "create_maintenance_success": "تم إنشاء إدخالات الصيانة",
                         "delete_confirmation": "هل أنت متأكد من رغبتك في حذف العناصر المحددة؟ لا يمكن التراجع عن هذا الإجراء.",
                         "delete_item": "حذف العنصر",
