@@ -39,3 +39,18 @@ func TestHouseholdDestinations(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestEnrichmentPriceOnConnection(t *testing.T) {
+	c := Connection{Provider: protocolOpenAI, Endpoint: "https://example.com/v1", Source: sourceSecret}
+	for _, n := range []int64{-1, 0, 1, 26000, 1 << 20, 1<<20 + 1} {
+		c.Prices = map[string]Price{"m": {ImageTokens: &n, InputPerMillion: testRate(1000000), OutputPerMillion: testRate(1000000)}}
+		target, err := (Options{}).target(uuid.New(), c)
+		if n < 1 || n > 1<<20 {
+			require.ErrorIs(t, err, ErrInvalid)
+			continue
+		}
+		require.NoError(t, err)
+		require.Equal(t, c.Prices, target.Prices)
+		require.Subset(t, target.Features, EnrichAssignable())
+	}
+}

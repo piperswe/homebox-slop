@@ -214,6 +214,74 @@ test("owners can set up, review and correct AI settings without outbound calls",
   await expect(dialog).toHaveCount(0);
   expect(outbound).toEqual([]);
 
+  await button("Model profiles").click();
+  await button("Add profile").click();
+  await choose(page.getByRole("combobox", { name: /^Used for/ }).last(), "chat/completions");
+  await page
+    .getByLabel(/^Model ID/)
+    .last()
+    .fill("private/agent");
+  await page.getByLabel("Name", { exact: true }).last().fill("Agent");
+  await page.getByLabel("Allow photo input").last().check();
+  await button("Usage and costs").click();
+  const pricing = page.getByRole("group", { name: /private\/agent/ });
+  await pricing.getByLabel(/million input tokens/).fill("1");
+  await pricing.getByLabel(/million output tokens/).fill("2");
+  await pricing.getByLabel(/Maximum input tokens/).fill("26000");
+  await pricing.getByLabel(/one request/).fill("0.00002");
+  await button("Save draft").click();
+  await expect(status).toHaveText(/Draft saved/);
+  await expect(pricing.getByLabel(/Maximum input tokens/)).toHaveValue("26000");
+  await expect(pricing.getByLabel(/million input tokens/)).toHaveValue("1");
+  await expect(pricing.getByLabel(/million output tokens/)).toHaveValue("2");
+
+  await pricing.evaluate(element => element.scrollIntoView({ block: "center" }));
+  await pricing.screenshot({ path: info.outputPath("enrichment-pricing.png") });
+  await button("Assignments").click();
+  // Enrichment has a group of its own: the default first, then the nine stages.
+  await expect(page.getByRole("heading", { name: "Enrichment", exact: true })).toBeVisible();
+  const enrichment = page.locator("[data-ai-enrichment]");
+  await expect(enrichment).toHaveCount(10);
+  await expect(enrichment.getByRole("heading")).toHaveText([
+    "Enrichment default",
+    "Enrichment: Identify",
+    "Enrichment: Record",
+    "Enrichment: Documents",
+    "Enrichment: Drivers",
+    "Enrichment: Purchase",
+    "Enrichment: Warranty",
+    "Enrichment: Value",
+    "Enrichment: Cable profile",
+    "Enrichment: Garage",
+  ]);
+  // The default is off until assigned; a stage follows it unless set otherwise.
+  expect(await offered(enrichment.first().getByRole("combobox", { name: /^This feature is/ }))).toEqual([
+    "disabled",
+    "assigned",
+  ]);
+  const identify = enrichment.nth(1);
+  expect(await offered(identify.getByRole("combobox", { name: /^This feature is/ }))).toEqual([
+    "default",
+    "disabled",
+    "assigned",
+  ]);
+  await expect(identify.getByText("The enrichment default is off, so this stage does not run.")).toBeVisible();
+  await choose(identify.getByRole("combobox", { name: /^This feature is/ }), "assigned");
+  await expect(identify.getByRole("combobox", { name: /^Retry with/ })).toBeVisible();
+  await expect(identify.getByLabel("Photos")).toBeDisabled();
+  await choose(identify.getByLabel("Default profile"), { label: /^Agent · private\/agent/ });
+  await expect(identify.getByLabel("Photos")).toBeEnabled();
+  await identify.getByLabel("Name", { exact: true }).check();
+  await identify.getByLabel("Photos").check();
+  await expect(identify.getByText(/cannot send photos/)).toHaveCount(0);
+  await identify.scrollIntoViewIfNeeded();
+  await identify.screenshot({ path: info.outputPath("enrichment-assignments.png") });
+  await button("Save draft").click();
+  await expect(status).toHaveText(/Draft saved/);
+  await choose(identify.getByRole("combobox", { name: /^This feature is/ }), "default");
+  await button("Save draft").click();
+  await expect(status).toHaveText(/Draft saved/);
+
   // Disabling says what it destroys before it does it.
   await button("Connections").click();
   const first = page.locator("[data-ai-connection]").first();

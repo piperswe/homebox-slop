@@ -4,7 +4,7 @@
   import { Button } from "~/components/ui/button";
   import { Card } from "~/components/ui/card";
   import { toggled } from "~/lib/form-select";
-  import { describeBlocker, describeChange, type Place } from "~/lib/ai-settings";
+  import { featureKey, describeBlocker, describeChange, type Place } from "~/lib/ai-settings";
   import type { AiImpact, AiSettings } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -22,7 +22,7 @@
   const approved = ref<string[]>([]);
   const clear = ref(false);
   const confirmDisabled = ref(false);
-  const label = (f: string) => t("ai.features." + f);
+  const label = (f: string) => t("ai.features." + featureKey(f));
   const blockers = computed(() => props.impact.blocked.map(code => describeBlocker(code, props.draft, t, te)));
   const changes = computed(() =>
     (props.impact.changes ?? []).map(c =>

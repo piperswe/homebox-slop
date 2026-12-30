@@ -88,7 +88,7 @@ var problems = map[string]string{
 	"test.consent":                  "A test needs your confirmation.",
 }
 
-var problemParams = []string{"min", "max", "expects", "option", "revision", "reason"}
+var problemParams = []string{"min", "max", "expects", "option", "revision", "reason", "seconds", "limit", "requests"}
 
 func problem(base error, code, path string, params ...string) *Problem {
 	p := &Problem{Code: code, Path: path, base: base}
@@ -101,6 +101,8 @@ func problem(base error, code, path string, params ...string) *Problem {
 	return p
 }
 
+// A code with no fixed sentence keeps the sentence of the error it names,
+// which then holds only numbers produced here.
 func (p *Problem) Error() string {
 	if s, ok := problems[p.Code]; ok {
 		return s

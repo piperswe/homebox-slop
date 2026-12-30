@@ -3,12 +3,14 @@ package ai
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"math"
 	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 )
 
 // Allowance is derived from the trusted assignment, not accepted by the API.
@@ -28,6 +30,7 @@ type Allowance struct {
 	Price         Price
 	MaxInput      int64
 	MaxOutput     int64
+	boundedTurn   bool
 }
 
 // Reservation binds metering and settlement to the original UTC period.
@@ -274,7 +277,56 @@ func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed 
 	if err != nil {
 		return err
 	}
+	if r.overrun(paid) {
+		if err := r.suspend(ctx, tx); err != nil {
+			return err
+		}
+	}
 	return tx.Commit()
+}
+
+func (r *Reservation) overrun(paid bill) bool {
+	return r.allowance.boundedTurn && r.priced && paid.known && paid.cost > r.maximum
+}
+
+const suspendedStatus = "suspended"
+
+// Withdraw enrichment evidence in the settlement transaction. Other replicas
+// see the change on dispatch and through the in-flight revocation watcher.
+func (r *Reservation) suspend(ctx context.Context, tx *sql.Tx) error {
+	a := r.allowance
+	log.Warn().Str("group", a.Scope.Group.String()).Str("profile", a.Profile).Str("feature", a.Feature).Msg("AI provider exceeded its reservation, suspending enrichment until retested")
+	rows, err := tx.QueryContext(ctx, "SELECT scope,evidence FROM ai_probes WHERE group_id=$1 AND profile_id=$2", a.Scope.Group, a.Profile)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	updates := map[string]string{}
+	for rows.Next() {
+		var scope, raw string
+		if err := rows.Scan(&scope, &raw); err != nil {
+			return err
+		}
+		var e Evidence
+		if json.Unmarshal([]byte(raw), &e) != nil || !enrichFeature(e.Feature) || e.Status != supportedStatus {
+			continue
+		}
+		e.Status = suspendedStatus
+		next, err := json.Marshal(e)
+		if err != nil {
+			return err
+		}
+		updates[scope] = string(next)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for scope, evidence := range updates {
+		if _, err := tx.ExecContext(ctx, "UPDATE ai_probes SET evidence=$1 WHERE group_id=$2 AND profile_id=$3 AND scope=$4", evidence, a.Scope.Group, a.Profile, scope); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Usage returns at most ninety UTC days. An empty principal aggregates all
