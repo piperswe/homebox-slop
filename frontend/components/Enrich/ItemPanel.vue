@@ -4,7 +4,7 @@
   import { Badge } from "~/components/ui/badge";
   import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
   import type { EnrichRun, EnrichUndoReport, ItemStatus } from "~/lib/api/types/data-contracts";
-  import { read, problem, cost, progressed } from "./shared";
+  import { read, problem, cost, progressed, stageFiles } from "./shared";
   import QuestionCard from "./QuestionCard.vue";
   import TranscriptViewer from "./TranscriptViewer.vue";
   const props = defineProps<{ itemId: string }>();
@@ -18,6 +18,7 @@
   const selected = computed(() => (typeof route.query.run === "string" ? route.query.run : ""));
   const status = shallowRef<ItemStatus>();
   const run = computed(() => status.value?.run);
+  const stages = computed(() => run.value?.Stages?.map(row => ({ ...row, files: stageFiles(row) })));
   const preview = computed(() =>
     run.value?.Stages?.some(row => (row.Decision as { simulated?: boolean } | null)?.simulated)
   );
@@ -112,6 +113,7 @@
     return attempts.value.filter(a => a.Stage === stage);
   }
   function reason(code: string) {
+    if (code === "not_selected") return t("enrich.not_selected");
     if (code === "stage_off") return t("enrich.stage_off");
     return code;
   }
@@ -177,7 +179,7 @@
     <p v-else-if="!run">{{ t("enrich.empty") }}</p>
     <template v-if="run">
       <div class="divide-y">
-        <details v-for="row in run.Stages" :key="row.Stage" data-testid="enrichment-stage" class="py-2">
+        <details v-for="row in stages" :key="row.Stage" data-testid="enrichment-stage" class="py-2">
           <summary class="cursor-pointer">
             <span
               class="inline-grid w-[92%] grid-cols-[1fr_auto] items-baseline gap-1 align-top sm:grid-cols-[9rem_10rem_1fr]"
@@ -186,9 +188,53 @@
               <Badge class="w-fit" :variant="row.State === 'waiting' ? 'default' : 'secondary'">{{
                 t(preview && row.State === "waiting" ? "enrich.preview_waiting" : "enrich.state." + row.State)
               }}</Badge>
-              <span class="col-span-full text-sm text-muted-foreground sm:col-auto">{{ reason(row.Reason) }}</span>
+              <span class="col-span-full text-sm text-muted-foreground sm:col-auto">
+                <span v-if="row.files">{{ t("enrich.file_counts", row.files.counts) }}</span>
+                <span v-else>{{ reason(row.Reason) }}</span>
+              </span>
             </span>
           </summary>
+          <div v-if="row.files" class="space-y-2 px-4 pt-2 text-sm">
+            <p v-if="row.Reason && !attemptFor(row.Stage).some(attempt => attempt.Reason === row.Reason)">
+              {{ reason(row.Reason) }}
+            </p>
+            <div v-for="(file, index) in row.files.links" :key="index">
+              <a
+                v-if="file.url && /^https?:\/\//i.test(file.url)"
+                class="underline"
+                :href="file.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                >{{ file.title || file.url }}</a
+              >
+              <span v-else>{{ file.title }}</span>
+              <p class="text-muted-foreground">{{ file.blocker }}</p>
+            </div>
+            <div v-if="row.files.platforms.length" class="overflow-x-auto">
+              <table class="w-full whitespace-nowrap text-left" :aria-label="t('enrich.stage.drivers')">
+                <thead class="text-muted-foreground">
+                  <tr>
+                    <th
+                      v-for="key in ['platform', 'architecture', 'version', 'status']"
+                      :key="key"
+                      scope="col"
+                      class="py-2 pr-3 font-medium"
+                    >
+                      {{ t("enrich.driver." + key) }}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(target, index) in row.files.platforms" :key="index" class="border-t">
+                    <td class="py-2 pr-3">{{ t("enrich.driver." + target.platform) }}</td>
+                    <td class="pr-3">{{ t("enrich.driver." + target.architecture) }}</td>
+                    <td class="pr-3">{{ target.version || "—" }}</td>
+                    <td>{{ t("enrich.driver." + target.status) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
           <p v-if="!attemptFor(row.Stage).length" class="p-2 text-sm">{{ t("enrich.no_attempts") }}</p>
           <div
             v-for="(attempt, i) in attemptFor(row.Stage)"

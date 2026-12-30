@@ -106,7 +106,7 @@
     return t("enrich.results", {
       applied: data?.applied ?? 0,
       questions: questions.value.filter(q => q.RunID === row.ID).length,
-      files: data?.files ?? 0,
+      attachments: t("enrich.file_counts", { files: data?.files ?? 0, links: data?.links ?? 0 }),
     });
   }
   function changePage(n: number) {
