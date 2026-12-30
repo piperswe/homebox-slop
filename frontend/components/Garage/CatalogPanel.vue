@@ -645,7 +645,7 @@
               {{ t("garage.catalog.days") }}
               <span v-if="limit.amount">· {{ limit.amount }} {{ limit.unit }}</span>
             </p>
-            <ScheduleStatusList :statuses="change.oldStatus" />
+            <ScheduleStatusList :statuses="change.oldStatus" open />
           </div>
           <p>
             {{ t("garage.catalog.effective") }} ·
@@ -656,7 +656,7 @@
             {{ t("garage.catalog.days") }}
             <span v-if="limit.amount">· {{ limit.amount }} {{ limit.unit }}</span>
           </p>
-          <ScheduleStatusList :statuses="change.newStatus" />
+          <ScheduleStatusList :statuses="change.newStatus" open />
           <p v-if="change.needsDecisionChoice">
             {{ t("garage.catalog.choose_decisions") }}
           </p>

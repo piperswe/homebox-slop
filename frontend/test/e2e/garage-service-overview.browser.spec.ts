@@ -1,0 +1,213 @@
+import { expect, test, type APIRequestContext, type Page } from "../playwright";
+import { choose, offered } from "./form-controls";
+import { addService, setupGarage } from "./garage-fixture";
+import { setSessionCookies } from "./session";
+
+test.use({ serviceWorkers: "block" });
+
+type Kind = "overdue" | "today" | "soon" | "fine" | "review";
+const operations = [
+  ["engine_oil.replace", "fluid_exchanged"],
+  ["brake_fluid.replace", "fluid_exchanged"],
+  ["coolant.replace", "fluid_exchanged"],
+  ["vehicle.inspect", "inspection_recorded"],
+] as const;
+
+/** A vehicle whose plans have services in the given states. */
+async function garageCar(request: APIRequestContext, page: Page) {
+  const { session, headers } = await setupGarage(request, "UTC");
+  const send = async (method: "post" | "put", path: string, data: object) => {
+    const response = await request[method](path, { headers, data: { requestKey: crypto.randomUUID(), ...data } });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBeTruthy();
+    return response.json();
+  };
+  const { id } = await send("post", "/api/v1/entities", { name: "Long plan car", quantity: 1 });
+  const root = `/api/v1/entities/${id}`;
+  await send("put", `${root}/vehicle`, { kind: "automobile", expectedRevision: 0 });
+  const read = async () => (await request.get(`${root}/schedules`, { headers })).json();
+  const today = (await read()).today as string;
+  const day = (offset: number) =>
+    new Date(Date.parse(`${today}T00:00:00Z`) + offset * 86_400_000).toISOString().slice(0, 10);
+  const since = (offset: number, limit: object) => ({
+    baseline: { earliest: day(offset), latest: day(offset) },
+    baselinePhase: "subsequent",
+    limits: [{ variant: "subsequent", ...limit }],
+  });
+  const rules: Record<Kind, object> = {
+    overdue: since(-100, { days: 90 }),
+    today: since(-90, { days: 90 }),
+    soon: since(-80, { days: 90, leadDays: 30 }),
+    fine: since(-10, { days: 900, leadDays: 30 }),
+    review: { limits: [{ variant: "subsequent", months: 12 }] },
+  };
+  let made = 0;
+  return {
+    id,
+    root,
+    today,
+    day,
+    read,
+    post: (path: string, data: object) => send("post", root + path, data),
+    async plan(name: string, services: Partial<Record<Kind, number>>, basis = "preventive") {
+      const plan = await send("post", `${root}/schedules`, { name, basis, enabled: true });
+      for (const [kind, count] of Object.entries(services) as [Kind, number][])
+        for (let index = 1; index <= count; index++) {
+          const [operation, effect] = operations[made++ % operations.length]!;
+          await send("post", `${root}/schedules/${plan.id}/rules`, {
+            name: `${kind} ${index}`,
+            target: { operation, effect },
+            operationRevision: 1,
+            mode: "rolling",
+            confirmed: true,
+            ...rules[kind],
+          });
+        }
+      return plan;
+    },
+    async open() {
+      await setSessionCookies(page, session);
+      await page.goto(`/garage/${id}?tab=service`);
+      await expect(page.getByTestId("service-history").getByRole("heading", { name: "Service history" })).toBeVisible();
+    },
+  };
+}
+
+const servicesOf = (page: Page) => page.getByTestId("service-status");
+const namesOf = async (page: Page) =>
+  (await servicesOf(page).locator("summary .font-medium").allInnerTexts()).map(text => text.trim());
+/** Where the history begins, from the top of the page. */
+const historyStart = (page: Page) =>
+  page
+    .getByTestId("service-history")
+    .getByRole("heading", { name: "Service history" })
+    .evaluate(heading => heading.getBoundingClientRect().bottom + window.scrollY);
+
+test("a plan of many services keeps the history in view and says first what is due", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const car = await garageCar(request, page);
+  await car.plan("Factory plan", { fine: 9, review: 4, soon: 3, today: 1, overdue: 3 }, "manufacturer");
+  await car.plan("Winter care", { fine: 4 });
+  await car.post("/maintenance", { name: "Wash and wax", scheduledDate: car.day(5), description: "", cost: "0" });
+  const { statuses } = await car.read();
+  const booked = statuses.find((status: { ruleName: string }) => status.ruleName === "overdue 1");
+  await car.post("/appointments", {
+    name: "Spring booking",
+    scheduledDate: car.day(3),
+    notes: "",
+    targets: [booked.occurrence],
+  });
+  await car.open();
+  const services = servicesOf(page);
+  await expect(services.getByTestId("service-summary")).toHaveText(
+    "24 services in 2 plans · 3 overdue · 1 due · 3 due soon · 4 need your input"
+  );
+  await expect(page.getByText("Spring booking")).toBeVisible();
+  await expect(page.getByText("Wash and wax")).toBeVisible();
+  const shown = await namesOf(page);
+  expect(shown).toHaveLength(5);
+  expect(shown.slice(0, 3).every(name => name.startsWith("overdue"))).toBe(true);
+  expect(shown[3]).toBe("today 1");
+  expect(shown[4]).toMatch(/^soon/);
+  await expect(services.getByRole("listitem").filter({ hasText: "today 1" })).toContainText("Due today");
+  // What cannot be shown is counted, and the same reason is given once.
+  await expect(services.getByRole("button", { name: "2 more services are due or due soon" })).toBeVisible();
+  await expect(services.getByText(/Last service date unknown/)).toHaveCount(1);
+  expect(await historyStart(page)).toBeLessThan(900);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => historyStart(page)).toBeLessThan(2 * 844);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("the full list has every service, once, and can be limited to one of two plans of the same name", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000);
+  const car = await garageCar(request, page);
+  await car.plan("Yearly care", { overdue: 1, fine: 3 });
+  const second = await car.plan("Yearly care", { review: 3, soon: 1 });
+  await car.open();
+  const services = servicesOf(page);
+  await services.getByRole("button", { name: /^3 services · Last service date unknown/ }).click();
+  const toggle = services.getByRole("button", { name: "Show fewer", exact: true });
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const every = await namesOf(page);
+  expect(every).toHaveLength(8);
+  expect([...every].sort()).toEqual(
+    ["fine 1", "fine 2", "fine 3", "overdue 1", "review 1", "review 2", "review 3", "soon 1"].sort()
+  );
+  await expect(services.getByText(/Last service date unknown/).locator("visible=true")).toHaveCount(1);
+
+  const filter = services.getByRole("combobox", { name: "Filter plans" });
+  const { plans } = await car.read();
+  expect(await offered(filter)).toEqual(["", ...plans.map((plan: { id: string }) => plan.id)]);
+  const labels = await offered(filter, "label");
+  expect(new Set(labels).size).toBe(3);
+  await choose(filter, second.id);
+  await expect.poll(async () => (await namesOf(page)).sort()).toEqual(["review 1", "review 2", "review 3", "soon 1"]);
+  // The whole plan is counted again in the short list.
+  await toggle.click();
+  await expect(services.getByTestId("service-summary")).toContainText("8 services in 2 plans");
+  expect(await namesOf(page)).toEqual(["overdue 1", "soon 1"]);
+
+  // A rule can be added to either.
+  await addService(page, "Add rule");
+  const target = page.getByRole("combobox", { name: "Plan for this rule" });
+  const choices = await offered(target, "label");
+  expect(choices).toHaveLength(2);
+  expect(new Set(choices).size).toBe(2);
+});
+
+test("a service is snoozed in its own row", async ({ page, request }) => {
+  const car = await garageCar(request, page);
+  await car.plan("Factory plan", { overdue: 2, fine: 5 });
+  await car.open();
+  const services = servicesOf(page);
+  const row = services.getByRole("listitem").filter({ hasText: "overdue 2" });
+  await expect(services.getByRole("button", { name: "Snooze or skip" }).locator("visible=true")).toHaveCount(0);
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Snooze or skip" }).click();
+  const action = row.getByRole("combobox", { name: "What to do" });
+  await expect(action).toBeFocused();
+  await row.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(row.getByRole("button", { name: "Snooze or skip" })).toBeFocused();
+  await row.getByRole("button", { name: "Snooze or skip" }).click();
+  await row.getByLabel("Snooze until", { exact: true }).fill(car.day(20));
+  await row.getByRole("button", { name: "Save", exact: true }).click();
+  // It is not due any more, and is still in the full list.
+  await expect(row).toHaveCount(0);
+  await expect(services.getByTestId("service-summary")).toHaveText("7 services in 1 plan · 1 overdue");
+  await services.getByRole("button", { name: "Show all 7" }).click();
+  await expect(row).toContainText("Snoozed until");
+  const { statuses } = await car.read();
+  expect(statuses.filter((status: { decision?: unknown }) => status.decision)).toHaveLength(1);
+});
+
+test("a small plan is a plain list, and no plan says how to begin", async ({ page, request }) => {
+  const car = await garageCar(request, page);
+  await car.open();
+  const upcoming = page.getByTestId("service-upcoming");
+  await expect(upcoming.getByText("Add a rule to see service intervals and condition here.")).toBeVisible();
+  await car.plan("Basics", { fine: 2, soon: 1 });
+  for (let index = 1; index <= 5; index++)
+    await car.post("/maintenance", {
+      name: `Task ${index}`,
+      scheduledDate: car.day(index),
+      description: "",
+      cost: "0",
+    });
+  await page.reload();
+  const services = servicesOf(page);
+  await expect.poll(() => namesOf(page)).toHaveLength(3);
+  const [first, ...others] = await namesOf(page);
+  expect([first, ...others.sort()]).toEqual(["soon 1", "fine 1", "fine 2"]);
+  await expect(services.getByRole("button", { name: /^Show/ })).toHaveCount(0);
+  await expect(services.getByTestId("service-summary")).toHaveCount(0);
+  const tasks = upcoming.getByRole("heading", { name: /^Task / });
+  await expect(tasks).toHaveCount(3);
+  await upcoming.getByRole("button", { name: "Show 2 more tasks" }).click();
+  await expect(tasks).toHaveCount(5);
+});

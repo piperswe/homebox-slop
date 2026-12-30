@@ -166,6 +166,8 @@
         ]
       : [{ past: false, rows: rows.value }]
   );
+  /** On a vehicle's tab nothing booked is said in one line, below the tasks. */
+  const empty = computed(() => props.vehicle && nothingListed.value && !error.value && !loadFailed.value);
   const editing = computed(() => !!draft.value && props.canWrite && !!current.value && !props.projectionLimited);
   const bookable = computed(() => new Set(candidates.value.map(status => key(status.occurrence))));
   let followed: typeof props.log;
@@ -416,8 +418,8 @@
 </script>
 
 <template>
-  <section class="space-y-3 border-t pt-4" data-testid="service-appointments">
-    <div class="flex flex-wrap items-center justify-between gap-2">
+  <section class="space-y-3" :class="{ 'border-t pt-4': !empty }" data-testid="service-appointments">
+    <div v-if="!empty" class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-semibold">{{ t("garage.appointments.title") }}</h3>
       <Button v-if="canBook && !draft && !vehicle" type="button" size="sm" variant="outline" @click="edit()">
         {{ t("garage.appointments.book") }}

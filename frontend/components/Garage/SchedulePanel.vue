@@ -7,6 +7,7 @@
   import { Input } from "~/components/ui/input";
   import CatalogPanel from "~/components/Garage/CatalogPanel.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
+  import ServiceStatusOverview from "~/components/Garage/ServiceStatusOverview.vue";
   import AppointmentsPanel from "~/components/Garage/AppointmentsPanel.vue";
   import ScheduleRuleForm from "~/components/Garage/ScheduleRuleForm.vue";
   import ScheduleContextForm from "~/components/Garage/ScheduleContextForm.vue";
@@ -41,6 +42,7 @@
     type ScheduleConditionDraft,
     type ScheduleContextDraft,
   } from "~/lib/garage-schedules";
+  import { schedulePlanLabels, serviceStatusKey } from "~/lib/garage-service-status";
   import { withReason } from "~/lib/request-error";
 
   const emit = defineEmits<{ changed: []; logOutdated: [] }>();
@@ -53,7 +55,12 @@
     vehicle?: boolean;
     log?: { readAt: number; today: string; log: MaintenanceEntryWithDetails[] };
   }>();
-  const slots = defineSlots<{ tasks?: () => unknown; history?: () => unknown; setup?: () => unknown }>();
+  const slots = defineSlots<{
+    add?: () => unknown;
+    tasks?: () => unknown;
+    history?: () => unknown;
+    setup?: () => unknown;
+  }>();
   const { t, locale } = useI18n();
   const api = useUserApi();
   const readMeters = useDetailMeters();
@@ -77,7 +84,7 @@
   const loadError = ref(false);
   const busy = ref(false);
   const error = ref("");
-  const basisFilter = ref("");
+  const planFilter = ref("");
   const basisOptions = computed(() =>
     Object.values(GarageServicePlanBasis).map(basis => ({
       value: basis,
@@ -87,7 +94,7 @@
   const canWrite = computed(() => !!data.value?.canWrite && !readOnly.value);
   const plans = computed(() =>
     (data.value?.plans ?? []).filter(
-      plan => data.value?.projectionLimited || !basisFilter.value || plan.basis === basisFilter.value
+      plan => data.value?.projectionLimited || !planFilter.value || plan.id === planFilter.value
     )
   );
   const statuses = computed(() =>
@@ -95,6 +102,8 @@
   );
   // Off the vehicle's tab, the panel also names what a failed load left out.
   const shown = computed(() => !props.vehicle || !!data.value?.enabled);
+  /** On a wide screen the services take no height from the tasks, so that the history stays in view. */
+  const sideBySide = computed(() => !!props.vehicle && !!statuses.value.length && !data.value?.projectionLimited);
   const catalog = ref<InstanceType<typeof CatalogPanel>>();
   const appointments = ref<InstanceType<typeof AppointmentsPanel>>();
   const setup = ref<HTMLElement>();
@@ -118,7 +127,22 @@
         vehicle: props.vehicle,
       }
   );
-  const planNames = computed(() => Object.fromEntries((data.value?.plans ?? []).map(plan => [plan.id, plan.name])));
+  const planNames = computed(() =>
+    schedulePlanLabels(data.value?.plans ?? [], plan => [...planFacts(plan), ...planExtent(plan)])
+  );
+  const planOptions = computed(() =>
+    (data.value?.plans ?? []).map(plan => ({ value: plan.id, label: planNames.value[plan.id]! }))
+  );
+  watch(planOptions, options => {
+    if (!options.some(option => option.value === planFilter.value)) planFilter.value = "";
+  });
+  /** A rule is added to a plan of a kind, also when its name is the only one. */
+  const rulePlanOptions = computed(() => {
+    const labels = schedulePlanLabels(data.value?.plans ?? [], planExtent, plan =>
+      [plan.name, ...planFacts(plan)].join(" · ")
+    );
+    return (data.value?.plans ?? []).map(plan => ({ value: plan.id, label: labels[plan.id]! }));
+  });
   const ruleNames = computed(() =>
     Object.fromEntries((data.value?.plans ?? []).flatMap(plan => plan.rules.map(rule => [rule.id, rule.name])))
   );
@@ -132,6 +156,21 @@
     return [
       t(`garage.schedules.basis.${plan.basis}`),
       t(plan.enabled ? "garage.schedules.enabled" : "garage.schedules.paused"),
+    ];
+  }
+
+  /** What is left to tell plans apart that are also of the same kind. */
+  function planExtent(plan: SchedulePlanView) {
+    const { from, through } = plan;
+    return [
+      from && through
+        ? fmtDateRange(from, through)
+        : from
+          ? t("garage.schedules.plan_from", { date: fmtDate(from) })
+          : through
+            ? t("garage.schedules.plan_until", { date: fmtDate(through) })
+            : "",
+      t("garage.schedules.rules_number", plan.rules.length),
     ];
   }
 
@@ -963,15 +1002,18 @@
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
         <h2 class="text-lg font-semibold">{{ t(vehicle ? "service_log.upcoming" : "garage.schedules.title") }}</h2>
-        <label v-if="!vehicle && !data?.projectionLimited" class="flex items-center gap-2 text-sm"
+        <label
+          v-if="!vehicle && !data?.projectionLimited && planOptions.length > 1"
+          class="flex items-center gap-2 text-sm"
           >{{ t("garage.schedules.filter_plans") }}
           <FormSelect
-            v-model="basisFilter"
-            :options="[{ value: '', label: t('garage.schedules.all_plans') }, ...basisOptions]"
+            v-model="planFilter"
+            :options="[{ value: '', label: t('garage.schedules.all_plans') }, ...planOptions]"
           />
         </label>
+        <slot name="add" />
       </div>
-      <p v-if="error && !errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
+      <p v-if="error && !errorInSetup && !occurrence" role="alert" class="text-sm text-destructive">{{ error }}</p>
       <div v-if="loadError" class="flex flex-wrap items-center gap-2">
         <p role="alert" class="text-sm text-destructive">{{ t("garage.load_error") }}</p>
         <Button type="button" variant="outline" size="sm" @click="load">{{ t("garage.retry") }}</Button>
@@ -981,136 +1023,151 @@
       <p v-if="data?.projectionLimited" role="alert" class="text-sm text-destructive">
         {{ t("garage.schedules.projection_limited") }}
       </p>
-      <slot name="tasks" />
       <CatalogPanel v-if="!vehicle && catalogProps" v-bind="catalogProps" @saved="catalogSaved" />
-      <AppointmentsPanel
-        v-if="data?.enabled && session"
-        ref="appointments"
-        :key="`${session}:${data.groupId}:${itemId}`"
-        :item-id="itemId"
-        :group-id="data.groupId"
-        :today="data.today"
-        :statuses="data.statuses"
-        :statuses-read-at="dataReadAt"
-        :statuses-asked-at="askedAt"
-        :statuses-loading="loading"
-        :projection-limited="!!data.projectionLimited"
-        :role-names="roleNames"
-        :can-write="canWrite"
-        :vehicle="vehicle"
-        :log="log"
-        @outdated="what => (what === 'log' ? emit('logOutdated') : void load())"
-      />
-      <details v-if="shown && !data?.projectionLimited" :open="vehicle ? !!data?.statuses.length : statuses.length > 0">
-        <summary class="cursor-pointer font-medium">{{ t("garage.schedules.component_status") }}</summary>
-        <label v-if="vehicle && data?.statuses.length" class="mt-3 flex items-center gap-2 text-sm"
-          >{{ t("garage.schedules.filter_plans") }}
-          <FormSelect
-            v-model="basisFilter"
-            :options="[{ value: '', label: t('garage.schedules.all_plans') }, ...basisOptions]"
-          />
-        </label>
-        <ScheduleStatusList
-          v-if="statuses.length"
-          :statuses="statuses"
-          :item-id="itemId"
-          :plan-names="planNames"
-          :rule-names="ruleNames"
-          :role-names="roleNames"
-          :context-names="contextNames"
-          :can-write="canWrite"
-          @select="selectOccurrence"
-          @undo="undoSkip"
-        />
-        <p v-else class="mt-2 text-sm text-muted-foreground">
-          {{ t(vehicle && data?.plans.length ? "garage.schedules.no_plan_status" : "garage.schedules.no_status") }}
-        </p>
-      </details>
-      <form
-        v-if="occurrence && canWrite && !data?.projectionLimited"
-        class="grid gap-2 rounded border p-3"
-        @submit.prevent="saveOccurrence"
-      >
-        <h3 class="font-medium">{{ ruleNames[occurrence.ruleId] }}</h3>
-        <label class="grid gap-1"
-          >{{ t("garage.schedules.action") }}
-          <FormSelect v-model="occurrenceDecision" :options="decisionOptions" />
-        </label>
-        <template v-if="occurrenceDecision === 'snooze'">
-          <label v-if="meters?.meters.length" class="grid gap-1">
-            {{ t("garage.appointments.snooze_until") }}
-            <FormSelect
-              v-model="snoozeBy"
-              :options="[
-                { value: 'date', label: t('garage.appointments.snooze_day') },
-                { value: 'reading', label: t('garage.appointments.snooze_reading') },
-              ]"
-            />
-          </label>
-          <label v-if="snoozeBy === 'date'" class="grid gap-1">
-            {{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required />
-          </label>
-          <template v-else>
-            <label class="grid gap-1">
-              {{ t("service_log.meter") }}
-              <FormSelect
-                v-model="untilMeter"
-                required
-                :options="[
-                  { value: '', label: t('garage.appointments.select_meter'), disabled: true },
-                  ...(meters?.meters ?? []).map(meter => ({ value: meter.id, label: meter.name })),
-                ]"
-              />
-            </label>
-            <label v-if="snoozeMeter" class="grid gap-1">
-              {{ t("garage.appointments.snooze_total", { unit: snoozeMeter.displayUnit }) }}
-              <Input v-model="untilQuantity" type="text" inputmode="decimal" required />
-            </label>
-          </template>
-        </template>
-        <label v-if="occurrenceDecision === 'skip'" class="grid gap-1"
-          >{{ t("garage.schedules.reason_label") }}<Input v-model="reason" required maxlength="800"
-        /></label>
-        <label v-if="occurrenceDecision === 'complete'" class="grid gap-1"
-          >{{ t("garage.schedules.qualifying_work") }}
-          <FormSelect
-            v-model="lineId"
-            required
-            :options="[
-              {
-                value: '',
-                label: t(historyLoading && !history ? 'service_log.loading' : 'garage.schedules.select_work'),
-                disabled: true,
-              },
-              ...candidateLines.map(line => ({ value: line.id, label: line.label })),
-            ]"
-          />
-        </label>
-        <template v-if="occurrenceDecision === 'complete'">
-          <p v-if="historyLoading" role="status" :class="loading ? 'sr-only' : 'text-sm text-muted-foreground'">
-            {{ t("service_log.loading") }}
-          </p>
-          <p v-if="historyError" role="alert" class="text-sm text-destructive">{{ t("service_log.load_error") }}</p>
-          <Button
-            v-if="historyError || moreWork"
-            type="button"
-            variant="outline"
-            class="w-fit"
-            :disabled="loading || historyLoading"
-            @click="loadHistory()"
+      <div :class="sideBySide ? 'grid gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:gap-6' : 'space-y-4'">
+        <template v-if="shown && !data?.projectionLimited">
+          <ServiceStatusOverview
+            v-if="statuses.length"
+            data-testid="service-status"
+            :statuses="statuses"
+            :upcoming="data?.upcoming ?? []"
+            :plan-options="vehicle ? planOptions : undefined"
+            :item-id="itemId"
+            :plan-names="planNames"
+            :rule-names="ruleNames"
+            :role-names="roleNames"
+            :context-names="contextNames"
+            :can-write="canWrite"
+            open-single
+            :selected="occurrence && serviceStatusKey(occurrence)"
+            @select="selectOccurrence"
+            @undo="undoSkip"
           >
-            {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
-          </Button>
+            <template #editor>
+              <form
+                v-if="occurrence"
+                class="grid gap-2 rounded border p-3"
+                :aria-label="ruleNames[occurrence.ruleId]"
+                @submit.prevent="saveOccurrence"
+              >
+                <p v-if="error && !errorInSetup" role="alert" class="text-sm text-destructive">{{ error }}</p>
+                <label class="grid gap-1"
+                  >{{ t("garage.schedules.action") }}
+                  <FormSelect v-model="occurrenceDecision" :options="decisionOptions" />
+                </label>
+                <template v-if="occurrenceDecision === 'snooze'">
+                  <label v-if="meters?.meters.length" class="grid gap-1">
+                    {{ t("garage.appointments.snooze_until") }}
+                    <FormSelect
+                      v-model="snoozeBy"
+                      :options="[
+                        { value: 'date', label: t('garage.appointments.snooze_day') },
+                        { value: 'reading', label: t('garage.appointments.snooze_reading') },
+                      ]"
+                    />
+                  </label>
+                  <label v-if="snoozeBy === 'date'" class="grid gap-1">
+                    {{ t("garage.schedules.until") }}<Input v-model="untilDate" type="date" required />
+                  </label>
+                  <template v-else>
+                    <label class="grid gap-1">
+                      {{ t("service_log.meter") }}
+                      <FormSelect
+                        v-model="untilMeter"
+                        required
+                        :options="[
+                          { value: '', label: t('garage.appointments.select_meter'), disabled: true },
+                          ...(meters?.meters ?? []).map(meter => ({ value: meter.id, label: meter.name })),
+                        ]"
+                      />
+                    </label>
+                    <label v-if="snoozeMeter" class="grid gap-1">
+                      {{ t("garage.appointments.snooze_total", { unit: snoozeMeter.displayUnit }) }}
+                      <Input v-model="untilQuantity" type="text" inputmode="decimal" required />
+                    </label>
+                  </template>
+                </template>
+                <label v-if="occurrenceDecision === 'skip'" class="grid gap-1"
+                  >{{ t("garage.schedules.reason_label") }}<Input v-model="reason" required maxlength="800"
+                /></label>
+                <label v-if="occurrenceDecision === 'complete'" class="grid gap-1"
+                  >{{ t("garage.schedules.qualifying_work") }}
+                  <FormSelect
+                    v-model="lineId"
+                    required
+                    :options="[
+                      {
+                        value: '',
+                        label: t(historyLoading && !history ? 'service_log.loading' : 'garage.schedules.select_work'),
+                        disabled: true,
+                      },
+                      ...candidateLines.map(line => ({ value: line.id, label: line.label })),
+                    ]"
+                  />
+                </label>
+                <template v-if="occurrenceDecision === 'complete'">
+                  <p v-if="historyLoading" role="status" :class="loading ? 'sr-only' : 'text-sm text-muted-foreground'">
+                    {{ t("service_log.loading") }}
+                  </p>
+                  <p v-if="historyError" role="alert" class="text-sm text-destructive">
+                    {{ t("service_log.load_error") }}
+                  </p>
+                  <Button
+                    v-if="historyError || moreWork"
+                    type="button"
+                    variant="outline"
+                    class="w-fit"
+                    :disabled="loading || historyLoading"
+                    @click="loadHistory()"
+                  >
+                    {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+                  </Button>
+                </template>
+                <div class="flex gap-2">
+                  <Button
+                    type="submit"
+                    :disabled="
+                      busy || (occurrenceDecision === 'complete' && !candidateLines.some(line => line.id === lineId))
+                    "
+                    >{{ t("global.save") }}</Button><Button type="button" variant="ghost" @click="closeEditors">{{
+                    t("global.cancel")
+                  }}</Button>
+                </div>
+              </form>
+            </template>
+          </ServiceStatusOverview>
+          <div v-else>
+            <h3 class="font-semibold">{{ t("garage.schedules.component_status") }}</h3>
+            <p class="mt-1 text-sm text-muted-foreground">
+              {{ t(vehicle && data?.plans.length ? "garage.schedules.no_plan_status" : "garage.schedules.no_status") }}
+            </p>
+          </div>
         </template>
-        <div class="flex gap-2">
-          <Button
-            type="submit"
-            :disabled="busy || (occurrenceDecision === 'complete' && !candidateLines.some(line => line.id === lineId))"
-            >{{ t("global.save") }}</Button><Button type="button" variant="ghost" @click="closeEditors">{{
-            t("global.cancel")
-          }}</Button>
+        <div
+          class="min-w-0 space-y-4"
+          :class="{ 'border-t pt-4 xl:border-l xl:border-t-0 xl:pl-6 xl:pt-0': sideBySide }"
+        >
+          <slot name="tasks" />
+          <AppointmentsPanel
+            v-if="data?.enabled && session"
+            ref="appointments"
+            :key="`${session}:${data.groupId}:${itemId}`"
+            :item-id="itemId"
+            :group-id="data.groupId"
+            :today="data.today"
+            :statuses="data.statuses"
+            :statuses-read-at="dataReadAt"
+            :statuses-asked-at="askedAt"
+            :statuses-loading="loading"
+            :projection-limited="!!data.projectionLimited"
+            :role-names="roleNames"
+            :can-write="canWrite"
+            :vehicle="vehicle"
+            :log="log"
+            @outdated="what => (what === 'log' ? emit('logOutdated') : void load())"
+          />
         </div>
-      </form>
+      </div>
     </section>
     <slot name="history" />
     <component
@@ -1247,12 +1304,7 @@
         <div v-if="ruleDraft && canWrite" data-setup-editor :inert="savingDraft" class="space-y-3">
           <label v-if="vehicle && !ruleEditId && data" class="grid gap-1">
             {{ t("garage.schedules.rule_plan") }}
-            <FormSelect
-              v-model="rulePlanId"
-              :options="
-                data.plans.map(plan => ({ value: plan.id, label: [plan.name, ...planFacts(plan)].join(' · ') }))
-              "
-            />
+            <FormSelect v-model="rulePlanId" :options="rulePlanOptions" />
           </label>
           <ScheduleRuleForm
             v-model="ruleDraft"
@@ -1274,6 +1326,7 @@
             :plan-names="previewPlanNames"
             :role-names="roleNames"
             :context-names="previewContextNames"
+            open
           />
         </section>
         <section v-if="revisionHistory" class="space-y-2 rounded border p-3">

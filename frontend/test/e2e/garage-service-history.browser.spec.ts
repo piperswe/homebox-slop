@@ -454,16 +454,16 @@ test("does not move a button away while the work to link is read again", async (
   await car.post("/schedules/events", { name: "Track weekend", kind: "track", date: today, timeZone: "UTC" });
   await open(page, car);
   const upcoming = upcomingOf(page);
-  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
-  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  await upcoming.getByRole("button", { name: "Snooze, skip or link completed work" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "What to do" }), "complete");
   await expect(upcoming.getByRole("button", { name: "Load older service records" })).toBeEnabled();
   await expectHeldButton(page, car, "service-history");
 
   // Before the first answer the list says that it is loading.
   const held = await holdAnswers(page, car, "service-history");
   await page.reload();
-  await upcoming.getByRole("button", { name: "Manage occurrence" }).click();
-  await choose(upcoming.getByRole("combobox", { name: "Occurrence action" }), "complete");
+  await upcoming.getByRole("button", { name: "Snooze, skip or link completed work" }).click();
+  await choose(upcoming.getByRole("combobox", { name: "What to do" }), "complete");
   const work = upcoming.getByRole("combobox", { name: "Qualifying service line" });
   await expect(work).toHaveText(/^Loading/);
   held.release();
@@ -544,7 +544,8 @@ test("filters only the history, and tasks can still be completed and deleted", a
       .filter({ hasText: name });
   await task("Finish me").getByRole("button", { name: "Complete", exact: true }).click();
   await expect(task("Finish me")).toHaveCount(0);
-  await task("Delete me").getByRole("button", { name: "Delete", exact: true }).click();
+  await task("Delete me").getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete", exact: true }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete maintenance entry", exact: true }).click();
   await expect(task("Delete me")).toHaveCount(0);
   await expect(upcomingOf(page).getByText("No tasks planned.")).toBeVisible();
@@ -1223,7 +1224,7 @@ test.describe("bookings", () => {
     await book("Oil booked elsewhere", "Engine oil");
     await returnToPage(page);
     // While it is read again, a loading line moves the buttons.
-    await expect(upcoming.getByText("Second plan", { exact: true })).toBeVisible();
+    await expect(upcoming.getByText(/Second plan$/)).toBeVisible();
     await expect(upcoming.getByRole("status")).toHaveCount(0);
     await upcoming
       .getByRole("listitem")
