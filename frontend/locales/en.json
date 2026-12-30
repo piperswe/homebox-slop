@@ -6587,6 +6587,7 @@
     "escalate": "Retry with",
     "escalate_help": "Choose a stronger model for one retry if the first attempt does not finish the stage.",
     "no_escalation": "No retry model",
+    "token_priced": "{profile} cannot run this feature under the monthly spending limit while {model} has token rates. Only enrichment can use token rates under a limit. On the “Usage and costs” tab, give {model} a fixed request price and clear its token rates, or set the limit to 0.",
     "photos_unbounded": "{profile} cannot send photos under a spending limit. On the “Usage and costs” tab, set a fixed request price for {model} or enter both token rates and a maximum token count per image.",
     "inputPerMillion": "Cost per million input tokens (US$)",
     "outputPerMillion": "Cost per million output tokens (US$)",

@@ -601,6 +601,18 @@
       return bounded ? [] : [p];
     });
   }
+  // Profiles a monthly limit stops: outside enrichment a generation request is
+  // bounded by a fixed request price alone, so an input rate leaves it unbounded.
+  function tokenPriced(f: string) {
+    const a = draft.value?.assignments[f];
+    if (a?.mode !== "assigned" || !(draft.value?.monthlyMicros ?? 0)) return [];
+    return [a.profile, ...a.alternatives].flatMap(id => {
+      const p = draft.value?.profiles.find(p => p.id === id);
+      if (!p || (p.operation !== "chat/completions" && p.operation !== "responses")) return [];
+      const price = draft.value?.connections.find(c => c.id === p.connection)?.prices?.[p.model];
+      return price?.inputPerMillion != null ? [p] : [];
+    });
+  }
   const dataLabel = (k: string) => t("ai.fields." + k);
   const needs = (operations: string[]) => operations.map(op => words("operations", op)).join(t("ai.or"));
   const endpointOf = (p: AiProfile) => draft.value?.connections.find(c => c.id === p.connection)?.endpoint ?? "";
@@ -1374,6 +1386,11 @@
                 <template v-if="enrichment(r.feature)">
                   <p v-for="p in unboundedPhotos(r.feature)" :key="p.id" role="status">
                     {{ t("ai.photos_unbounded", { profile: p.name, model: p.model }) }}
+                  </p>
+                </template>
+                <template v-else>
+                  <p v-for="p in tokenPriced(r.feature)" :key="p.id" role="status" data-ai-token-priced>
+                    {{ t("ai.token_priced", { profile: p.name, model: p.model }) }}
                   </p>
                 </template>
               </template>
