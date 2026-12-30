@@ -1,0 +1,83 @@
+backend/internal/enrich/acceptance_value_test.go
+  s_38887ab993c6cb::t_dc18477441706d 19-115
+  s_38887ab993c6cb::t_e7c0a7a29bf2b1 1-18,116-251
+backend/internal/enrich/rules_value_test.go
+  s_38887ab993c6cb::t_3318434b3fcf0b 26,28,31-36,45-49,52-53,57,64-65,72,88,103-141
+  s_38887ab993c6cb::t_736c056908cc67 1-25,27,29-30,37-44,50-51,54-56,58-63,66-71,73-87,89-102
+backend/internal/enrich/runner.go
+  s_38887ab993c6cb::t_dc18477441706d 12-13,282-286,293-305,411-415,437-448,451-455,494,499,548,562,607-609,626-628
+  s_38887ab993c6cb::t_f4302a392ac896 629
+backend/internal/enrich/writer_value.go
+  s_38887ab993c6cb::t_dc18477441706d 1-313
+backend/internal/data/repo/repo_enrich_value.go
+  s_38887ab993c6cb::t_ca8436ff3d3302 1-253
+backend/internal/enrich/agent_tools.go
+  s_38887ab993c6cb::t_dc18477441706d 143-146
+  s_38887ab993c6cb::t_3a89f7b0d90049 81-83,123,142,147-149,159-165,203-225
+backend/internal/enrich/types.go
+  s_38887ab993c6cb::t_c9ec4c8ad5aa1c 143-145
+  s_38887ab993c6cb::t_5e16c3266f2f47 9-10,80,104-107,141-142,146-147
+backend/internal/enrich/stages/value.go
+  s_38887ab993c6cb::t_dc18477441706d 15-22
+  s_38887ab993c6cb::t_30576934245298 1-14,23
+backend/internal/enrich/writer_questions.go
+  s_38887ab993c6cb::t_dc18477441706d 30-31,144-145,150-154,173-180,184,207-208
+backend/internal/core/inbox/inbox_test.go
+  s_38887ab993c6cb::t_ca8436ff3d3302 41-48
+backend/internal/core/inbox/source_enrichment.go
+  s_38887ab993c6cb::t_ca8436ff3d3302 25-34
+backend/internal/ai/requirements.go
+  s_38887ab993c6cb::t_45292c7aee4f86 53
+backend/internal/ai/requirements_enrich_test.go
+  s_38887ab993c6cb::t_fd0f62755163ed 39
+backend/internal/data/repo/repo_enrich_files.go
+  s_38887ab993c6cb::t_2f65dd398f7bb3 100,105
+backend/internal/data/repo/repo_enrich_write.go
+  s_38887ab993c6cb::t_e79c2f5604f007 38,43,46,57-61,89-93,185-188
+backend/internal/enrich/agent.go
+  s_38887ab993c6cb::t_0f374a71a054f2 258-261,264
+backend/internal/enrich/fingerprint.go
+  s_38887ab993c6cb::t_8c3fa0ad084d66 36-37
+backend/internal/enrich/graph.go
+  s_38887ab993c6cb::t_d5520f97032605 45
+backend/internal/enrich/rules_purchase.go
+  s_38887ab993c6cb::t_2644cb38ad2b62 205-215,227
+backend/internal/enrich/rules_purchase_test.go
+  s_38887ab993c6cb::t_32042e89f0a805 164-191
+backend/internal/enrich/rules_value.go
+  s_38887ab993c6cb::t_08c0c25b142d1f 1-182
+backend/internal/enrich/stages/identify.go
+  s_38887ab993c6cb::t_6879bc0f336738 11,229
+backend/internal/enrich/stages/identify_test.go
+  s_38887ab993c6cb::t_211c45ecd5c5c8 12,246,248
+backend/internal/enrich/stages/instructions/value.md
+  s_38887ab993c6cb::t_bc904bf81dc25a 1-6
+backend/internal/enrich/stages/schema.go
+  s_38887ab993c6cb::t_f85ed60b27635f 18
+backend/internal/enrich/stages/value_test.go
+  s_38887ab993c6cb::t_8246d08d6f4a7e 1-28
+backend/internal/enrich/value_inputs.go
+  s_38887ab993c6cb::t_42a8cdfe8e47b2 1-88
+backend/internal/enrich/writer.go
+  s_38887ab993c6cb::t_aa950a27969380 70-72,94-96
+backend/internal/enrich/writer_fields.go
+  s_38887ab993c6cb::t_083642a67fc47d 180-183
+frontend/locales/en.json
+  s_38887ab993c6cb::t_beb290b3a49101 7041-7043
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb538728df440e76410eb741465332a06115bcb0",
+  "prompts": {},
+  "sessions": {
+    "s_38887ab993c6cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c880-764e-72d1-a6c5-28fc9d39c9ea",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
