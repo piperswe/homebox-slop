@@ -986,7 +986,7 @@ func (e *EmbeddingEngine) reindexAllDetailed(ctx context.Context, worker *indexW
 		}
 		err := worker.runGroup(ctx, gid, e.ReindexGroup)
 		if err != nil {
-			res.err = preferIndexError(res.err, err)
+			res.err = PreferIndexError(res.err, err)
 			res.failed = append(res.failed, groupFailure{gid: gid, err: err})
 			if indexRateLimited(err) {
 				res.rateLimited = true
@@ -1011,7 +1011,7 @@ func (e *EmbeddingEngine) reindexAllPhotosDetailed(ctx context.Context, worker *
 		}
 		err := worker.runGroup(ctx, gid, e.reindexGroupPhotos)
 		if err != nil {
-			res.err = preferIndexError(res.err, err)
+			res.err = PreferIndexError(res.err, err)
 			res.failed = append(res.failed, groupFailure{gid: gid, err: err})
 			if indexRateLimited(err) {
 				res.rateLimited = true
@@ -1110,7 +1110,7 @@ func (e *EmbeddingEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) error
 	e.ReportIndexBatch(ctx, false, processed, len(entities))
 	batches := (len(toEmbed) + batchSize - 1) / batchSize
 	var firstErr error
-	RunIndexJobs(ctx, e.indexConcurrency, batches, func(i int) indexBatch {
+	DrainIndexJobs(ctx, e.indexConcurrency, batches, func(i int) indexBatch {
 		start := i * batchSize
 		chunk := toEmbed[start:min(start+batchSize, len(toEmbed))]
 		vecs, err := e.embedIndexBatch(ctx, chunk)
@@ -1118,11 +1118,11 @@ func (e *EmbeddingEngine) ReindexGroup(ctx context.Context, gid uuid.UUID) error
 	}, func(batch indexBatch) bool {
 		if batch.err != nil {
 			log.Warn().Err(batch.err).Str("group_id", gid.String()).Int("batch_start", batch.start).Int("batch_size", len(batch.chunk)).Msg("embedding reindex: batch failed")
-			firstErr = preferIndexError(firstErr, batch.err)
-			return !indexRateLimited(batch.err)
+			firstErr = PreferIndexError(firstErr, batch.err)
+			return !indexRateLimited(batch.err) && !embed.HaltsIndexing(batch.err)
 		}
 		if err := e.storeIndexBatch(ctx, gid, batch); err != nil {
-			firstErr = preferIndexError(firstErr, err)
+			firstErr = PreferIndexError(firstErr, err)
 		} else {
 			processed += len(batch.chunk)
 			e.ReportIndexBatch(ctx, false, processed, len(entities))
@@ -1154,8 +1154,14 @@ func indexRateLimited(err error) bool {
 	return embed.IsRateLimited(err) && embed.RetryAt(err).After(time.Now())
 }
 
-func preferIndexError(current, next error) error {
-	if current == nil || embed.RetryAt(next).After(embed.RetryAt(current)) {
+// PreferIndexError keeps the error that decides what happens to the run. One
+// that halts indexing is never replaced, because retrying would repeat work
+// that was paid for.
+func PreferIndexError(current, next error) error {
+	if embed.HaltsIndexing(current) {
+		return current
+	}
+	if current == nil || embed.HaltsIndexing(next) || embed.RetryAt(next).After(embed.RetryAt(current)) {
 		return next
 	}
 	return current
@@ -1211,7 +1217,7 @@ func (e *EmbeddingEngine) storeIndexBatch(ctx context.Context, gid uuid.UUID, ba
 			return e.upsertEmbedding(ctx, item.id, gid, item.hash, v)
 		}); err != nil {
 			log.Warn().Err(err).Str("entity_id", item.id.String()).Msg("embedding reindex: upsert failed")
-			firstErr = preferIndexError(firstErr, err)
+			firstErr = PreferIndexError(firstErr, err)
 		}
 	}
 	return firstErr
