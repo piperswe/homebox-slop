@@ -179,6 +179,31 @@ func loadPlacement(ctx context.Context, db *ent.Client, gid uuid.UUID) (placemen
 	return p, rows.Err()
 }
 
+// of is where an entity is kept, or nil when it has no location.
+func (p placement) of(id uuid.UUID) *uuid.UUID {
+	if location, ok := p.location[id]; ok {
+		return &location
+	}
+	return nil
+}
+
+// locations lists every location of a collection with the one around it, archived ones too.
+func (p placement) locations(ctx context.Context, db *ent.Client, gid uuid.UUID) ([]ValueLocation, error) {
+	rows, err := db.Entity.Query().
+		Where(entity.HasGroupWith(group.ID(gid)), entity.HasEntityTypeWith(entitytype.IsLocation(true))).
+		Order(ent.Asc(entity.FieldName), ent.Asc(entity.FieldID)).
+		Select(entity.FieldName).
+		All(ctx)
+	if err != nil {
+		return []ValueLocation{}, err
+	}
+	out := make([]ValueLocation, 0, len(rows))
+	for _, row := range rows {
+		out = append(out, ValueLocation{ID: row.ID, ParentID: p.of(row.ID), Name: row.Name})
+	}
+	return out, nil
+}
+
 // ownedCounts returns how many owned item records each location holds, with
 // everything in the locations inside it. A location that holds none is absent.
 func (p placement) ownedCounts(ctx context.Context, db *ent.Client, gid uuid.UUID) (map[uuid.UUID]int, error) {

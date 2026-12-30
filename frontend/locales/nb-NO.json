@@ -859,7 +859,6 @@
           "rows": "Rader",
           "title": "Arkoppsett"
         },
-        "text_toolbar_hint": "Velg et tekstelement for å endre formateringen",
         "tools": {
           "title": "Verktøy",
           "select": "Velg",
@@ -989,8 +988,7 @@
       }
     },
     "overview": {
-      "retry": "Prøv igjen",
-      "show_more": "Vis flere ({count})"
+      "retry": "Prøv igjen"
     }
   },
   "diagnostics": {
@@ -2657,7 +2655,6 @@
       "insured": "Forsikret verdi",
       "items": "{count, plural, =1 {1 objekt} other {# objekter}}",
       "percent": "Forsikrede objekter",
-      "percent_hint": "Andel av objektene",
       "total": "Samlet verdi",
       "total_hint": "Anslått markedsverdi, ellers kjøpspris",
       "uninsured": "Uforsikret verdi"
@@ -2937,7 +2934,6 @@
     "modal": {
       "estimated_cost": "Anslått kostnad",
       "actual_cost": "Faktisk kostnad",
-      "legacy_cost": "Tidligere kostnad",
       "completed_date": "Fullføringsdato",
       "cost": "Kostnad",
       "delete_confirmation": "Vil du slette denne oppføringen?",
@@ -2954,7 +2950,6 @@
       "failed_to_update": "Kunne ikke oppdatere oppføringen"
     },
     "total_cost": "Total kostnad",
-    "total_entries": "Totalt antall oppføringer",
     "urgency": {
       "completed": "Fullført",
       "overdue": "Frist overskredet",
@@ -3095,9 +3090,6 @@
       "title": "Etikettmaler",
       "no_templates": "Ingen etikettmaler ennå. Opprett en for å lage egendefinerte etiketter.",
       "batch": {
-        "title": "Skriv ut flere etiketter",
-        "description": "Velg en mal og flere objekter for å skrive ut etikettene samlet.",
-        "select_template": "1. Velg mal",
         "select_template_description": "Velg en etikettmal for utskriften.",
         "no_templates": "Ingen tilgjengelige maler.",
         "create_template": "Opprett en mal først",
@@ -3129,7 +3121,6 @@
         "item_count": "{count} objekter",
         "preview_hint": "Velg objekter og en mal for å forhåndsvise den første etiketten eller det første arket.",
         "sheet_preview": "Første ark · {per} per ark · {sheets} ark",
-        "skip_first": "Hopp over de første",
         "download_pdf": "Last ned PDF",
         "download_png": "Last ned PNG",
         "sheets_need_pdf": "Ark krever PDF",
@@ -3139,18 +3130,13 @@
         "nothing_selected": "Ingenting valgt ennå.",
         "clear_selection": "Fjern valget",
         "action_download_png": "Last ned PNG",
-        "action_print_browser": "Skriv ut {count} etiketter",
-        "sheet_count_one": "1 ark",
-        "sheet_count_many": "{count} ark",
-        "action_download_pdf_one": "Last ned PDF, 1 ark",
-        "action_download_pdf_many": "Last ned PDF, {count} ark"
+        "action_print_browser": "Skriv ut {count} etiketter"
       },
       "subtitle": "{count} totalt · {shared} delt med samlingen",
       "new_template": "Ny mal",
       "import_json": "Importer JSON",
       "empty_hint": "En mal angir etikettens størrelse og hvordan tekst, datafelter og strekkoder plasseres. Malen brukes til å skrive ut etiketter for objekter og lokasjoner.",
       "queue": {
-        "title": "Utskriftskø",
         "open": "Utskriftskø ({count})",
         "description": "Etiketter med samme tapebredde skrives ut i én jobb for å redusere antall kassettbytter.",
         "empty": "Køen er tom. Legg til etiketter fra et objekt, en lokasjon eller masseutskrift.",
@@ -3371,9 +3357,7 @@
       "print_tip": "Sett skaleringen til 100 % og margene til null, og skriv ut en testside først.",
       "range_hint": "Hopp over etikettplasser i starten for å bruke resten av et påbegynt ark.",
       "range_title": "Asset-ID-er",
-      "sheet_capacity": "Arket i denne malen har plass til {count} etiketter.",
-      "skip_first_labels": "Hopp over de første etikettene",
-      "title": "Etikettgenerator"
+      "sheet_capacity": "Arket i denne malen har plass til {count} etiketter."
     }
   },
   "scanner": {
@@ -3562,14 +3546,11 @@
     "inventory": "Beholdningsdetaljer",
     "load_failed": "Kunne ikke laste inn verdirapporten.",
     "location_hint": "Summene omfatter alle underlokasjoner. Velg en rad for å se detaljene.",
-    "next": "Neste",
     "no_estimates": "Ingen objekter har en anslått markedsverdi eller kjøpspris ennå.",
     "no_location": "Ingen lokasjon",
     "no_match": "Ingen objekter samsvarer med søket.",
-    "page_of": "Side {page} av {pages}",
     "parent_location": "Overordnet lokasjon",
     "parent_tag": "Overordnet merkelapp",
-    "previous": "Forrige",
     "retry": "Prøv igjen",
     "search": "Søk etter objekter",
     "table": {

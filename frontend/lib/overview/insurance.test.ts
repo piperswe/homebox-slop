@@ -51,10 +51,12 @@ describe("insuranceSummary", () => {
 
 test("filterInsurance filters by tab and name, then sorts", () => {
   const names = (tab: "all" | "insured" | "uninsured", q: string, sort: "desc" | "asc" | "name") =>
-    filterInsurance(items, { tab, q, sort }).map(i => i.name);
+    filterInsurance(items, { tab, q, sort }, id => (id === "attic" ? "House > Attic" : "")).map(i => i.name);
   expect(names("all", "", "desc")).toEqual(["Sofa", "Camera", "Mug"]);
   expect(names("uninsured", "", "asc")).toEqual(["Mug", "Sofa"]);
   expect(names("insured", "", "name")).toEqual(["Camera"]);
   expect(names("all", " SOF ", "name")).toEqual(["Sofa"]);
   expect(items.map(i => i.name)).toEqual(["Camera", "Sofa", "Mug"]);
+  items[2]!.locationId = "attic";
+  expect(names("all", "house > att", "name")).toEqual(["Mug"]);
 });

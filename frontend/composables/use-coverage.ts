@@ -1,15 +1,21 @@
-import type { CoverageItem, GarageWarrantyOverview } from "~~/lib/api/types/data-contracts";
+import type { CoverageItem, GarageWarrantyOverview, ValueLocation } from "~~/lib/api/types/data-contracts";
 import { ServerEvent, onServerEvent } from "@/composables/use-server-events";
 import { fmtMoney, fmtPlainMoney } from "./use-formatters";
 import { loadCurrencyDecimals } from "./utils";
 import type { MoneyAmount } from "~~/lib/money";
+import { dayChanged } from "~~/lib/overview/dates";
+import { midnightTimer } from "~~/lib/overview/midnight";
 
 /** The owned items behind the insurance and warranty overviews. */
 export function useCoverage(includeGarage = false) {
   const nuxt = useNuxtApp();
   const { tenant, session, readOnly } = useGarageContext();
   const items = shallowRef<CoverageItem[] | null>(null);
+  /** Every location of the collection, for the paths of the items. */
+  const locations = shallowRef<ValueLocation[]>([]);
   const failed = ref(false);
+  /** Only the Garage warranties are missing. */
+  const garageFailed = ref(false);
   const money = shallowRef<(value: MoneyAmount) => string>(fmtPlainMoney);
   const { today, refresh: refreshToday } = useToday();
   const garage = shallowRef<GarageWarrantyOverview | null>(null);
@@ -43,6 +49,7 @@ export function useCoverage(includeGarage = false) {
       );
     }
     refreshToday();
+    const asked = new Date();
     const [report, structured] = await Promise.allSettled([
       api.coverage.get(group, signal),
       includeGarage ? api.coverage.warranties(group, signal) : undefined,
@@ -55,14 +62,27 @@ export function useCoverage(includeGarage = false) {
       structured.status === "fulfilled" && structured.value && !structured.value.error && !structured.value.fromCache
         ? structured.value.data
         : null;
-    if (reportData) items.value = reportData.items;
-    if (garageData) garage.value = garageData;
-    failed.value = !reportData || (includeGarage && !garageData);
-    return failed.value ? "failed" : "ok";
+    // The two belong together: an item can be in both, and is then counted from the Garage. So an earlier
+    // answer of one never stands next to a new one of the other.
+    failed.value = !reportData;
+    garageFailed.value = !!reportData && includeGarage && !garageData;
+    if (reportData) {
+      items.value = reportData.items;
+      // A server of an older version does not send them.
+      locations.value = reportData.locations ?? [];
+      garage.value = garageData;
+    }
+    if (garageData) {
+      collectionDay.schedule(garageData.timeZone);
+      // The day ended there while the two were on their way, so what they say of it is out of date.
+      if (dayChanged(garageData.timeZone, asked, new Date())) return newDay();
+    }
+    return failed.value || garageFailed.value ? "failed" : "ok";
   }
 
   function cancelReload() {
     clearTimeout(pendingReload);
+    clearTimeout(retry);
     active?.abort();
   }
 
@@ -79,13 +99,30 @@ export function useCoverage(includeGarage = false) {
     () => {
       cancelReload();
       items.value = null;
+      locations.value = [];
       garage.value = null;
       failed.value = false;
+      garageFailed.value = false;
       money.value = fmtPlainMoney;
       reload();
     },
     { flush: "sync" }
   );
+  // The server judges the Garage warranties by the day in the time zone of the collection, which can begin at another
+  // time than the one here.
+  const collectionDay = midnightTimer(() => void newDay());
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  async function newDay(): Promise<"ok" | "failed" | "superseded"> {
+    clearTimeout(retry);
+    if (!mounted || readOnly.value) return "superseded";
+    const outcome = await load();
+    if (outcome === "failed" && mounted) retry = setTimeout(() => void newDay(), 60_000);
+    return outcome;
+  }
+  onUnmounted(() => {
+    collectionDay.dispose();
+    clearTimeout(retry);
+  });
   watch(
     readOnly,
     offline => {
@@ -108,5 +145,5 @@ export function useCoverage(includeGarage = false) {
     cancelReload();
   });
 
-  return { items, failed, money, today, load, garage };
+  return { items, locations, failed, garageFailed, money, today, load, garage };
 }

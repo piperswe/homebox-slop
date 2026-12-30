@@ -375,8 +375,7 @@
             "failed_to_delete": "Gagal menghapus data",
             "failed_to_update": "Gagal memperbarui entri"
         },
-        "total_cost": "Total biaya",
-        "total_entries": "Total Entri"
+        "total_cost": "Total biaya"
     },
     "menu": {
         "create_location": "Lokasi",

@@ -34,15 +34,18 @@ export type InventoryRow = SortableValue & {
   fromPurchasePrice: boolean;
 };
 
-export type Index = {
-  items: ValueItem[];
+export type LocationIndex = {
   locations: Map<string, ValueLocation>;
-  tags: Map<string, ValueTag>;
   /** Root first. */
   locationChain: (id: string | null | undefined) => string[];
   locationPath: (id: string | null | undefined) => string;
   /** The names of that path, for text that is not for the screen. */
   locationNames: (id: string | null | undefined) => string[];
+};
+
+export type Index = LocationIndex & {
+  items: ValueItem[];
+  tags: Map<string, ValueTag>;
   /** The tag first, then its ancestors. */
   tagChain: (id: string) => string[];
   /** Locations that have others in them. */
@@ -65,20 +68,21 @@ export function valueParent(map: Map<string, { parentId?: string | null }> | und
   return last && !map.get(last)?.parentId ? (ancestors[1] ?? "") : "";
 }
 
-export function buildIndex(report: ValueReport): Index {
-  const locations = new Map(report.locations.map(l => [l.id, l]));
-  const tags = new Map(report.tags.map(t => [t.id, t]));
+export function indexLocations(list: ValueLocation[]): LocationIndex {
+  const locations = new Map(list.map(l => [l.id, l]));
   const locationChain = (id: string | null | undefined) => chain(locations, id).reverse();
   const locationNames = (id: string | null | undefined) => locationChain(id).map(l => locations.get(l)!.name);
+  return { locations, locationChain, locationPath: id => joinPath(locationNames(id)), locationNames };
+}
+
+export function buildIndex(report: ValueReport): Index {
+  const tags = new Map(report.tags.map(t => [t.id, t]));
   const tagChain = (id: string) => chain(tags, id);
 
   return {
+    ...indexLocations(report.locations),
     items: report.items,
-    locations,
     tags,
-    locationChain,
-    locationPath: id => joinPath(locationNames(id)),
-    locationNames,
     tagChain,
     parentLocations: new Set(report.locations.flatMap(l => (l.parentId ? [l.parentId] : []))),
   };

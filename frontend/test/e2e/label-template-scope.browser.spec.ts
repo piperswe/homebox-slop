@@ -270,7 +270,7 @@ test("label generator retries template loads and preserves a manually selected r
     );
   }
 
-  await page.goto("/reports/label-generator");
+  await page.goto("/label-templates/print?tab=assets");
   const alert = page.getByRole("alert");
   await expect(alert.getByText("Could not load label templates.")).toBeVisible();
   unavailable.delete("label-templates");
@@ -285,19 +285,19 @@ test("label generator retries template loads and preserves a manually selected r
 
   const start = page.getByLabel("First asset ID");
   const end = page.getByLabel("Last asset ID");
-  const skip = page.getByLabel("Skip first labels");
+  const position = page.getByLabel("Start at label position");
   await start.fill("5");
   await expect(end).toHaveValue("34");
-  await skip.fill("0.5");
-  await expect(page.getByText(/Skipped labels must be a whole number between 0 and 29/)).toBeVisible();
+  await position.fill("1.5");
+  await expect(page.getByText(/position of the first label must be a whole number between 1 and 30/)).toBeVisible();
   await expect(end).toHaveValue("34");
   await expect(download).toBeDisabled();
-  await skip.fill("30");
+  await position.fill("31");
   await expect(download).toBeDisabled();
-  await skip.fill("1");
+  await position.fill("2");
   await expect(end).toHaveValue("33");
   await end.fill("65");
-  await skip.fill("4");
+  await position.fill("5");
   await start.fill("6");
   await expect(end).toHaveValue("65");
   await expect(download).toBeEnabled();

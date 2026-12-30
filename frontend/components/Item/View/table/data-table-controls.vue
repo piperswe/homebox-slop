@@ -2,17 +2,9 @@
   import type { Table as TableType } from "@tanstack/vue-table";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
 
-  import Button from "~/components/ui/button/Button.vue";
+  import AppPager from "~/components/App/Pager.vue";
   import { Checkbox } from "~/components/ui/checkbox";
   import { Label } from "~/components/ui/label";
-  import {
-    Pagination,
-    PaginationEllipsis,
-    PaginationFirst,
-    PaginationLast,
-    PaginationList,
-    PaginationListItem,
-  } from "@/components/ui/pagination";
   import type { Pagination as PaginationType } from "../pagination";
   import { isSelectionPending } from "~/lib/item-selection";
 
@@ -56,39 +48,18 @@
       />
       {{ $t("components.item.view.selectable.select_page") }}
     </Label>
-    <Pagination
+    <AppPager
       v-if="paged"
-      v-slot="{ page }"
       class="mx-auto sm:mr-0"
       :aria-label="
         position === 'bottom'
           ? $t('components.item.view.table.pagination_bottom')
           : $t('components.item.view.table.pagination_top')
       "
-      :items-per-page="externalPagination ? externalPagination.pageSize : table.getState().pagination.pageSize"
+      :page-size="externalPagination ? externalPagination.pageSize : table.getState().pagination.pageSize"
       :total="externalPagination ? externalPagination.totalSize : dataLength"
-      :sibling-count="2"
       :page="externalPagination ? externalPagination.page : table.getState().pagination.pageIndex + 1"
-      @update:page="val => setPage(val)"
-    >
-      <PaginationList v-slot="{ items: pageItems }" class="flex items-center gap-1">
-        <PaginationFirst :aria-label="$t('components.item.view.table.first_page')" />
-        <template v-for="(item, index) in pageItems">
-          <PaginationListItem
-            v-if="item.type === 'page'"
-            :key="index"
-            :value="item.value"
-            :aria-label="$t('components.item.view.table.page_number', { page: item.value })"
-            as-child
-          >
-            <Button class="size-10 p-0" :variant="item.value === page ? 'default' : 'outline'">
-              {{ item.value }}
-            </Button>
-          </PaginationListItem>
-          <PaginationEllipsis v-else :key="item.type" :index="index" />
-        </template>
-        <PaginationLast :aria-label="$t('components.item.view.table.last_page')" />
-      </PaginationList>
-    </Pagination>
+      @update:page="setPage"
+    />
   </div>
 </template>

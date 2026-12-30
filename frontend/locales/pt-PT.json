@@ -565,8 +565,7 @@
             "failed_to_delete": "Falha ao eliminar entrada",
             "failed_to_update": "Falha ao atualizar entrada"
         },
-        "total_cost": "Custo Total",
-        "total_entries": "Total de Entradas"
+        "total_cost": "Custo Total"
     },
     "menu": {
         "create_location": "Localização",
@@ -612,11 +611,6 @@
         "url": "URL",
         "user_profile": "Perfil de Utilizador",
         "user_profile_sub": "Convide utilizadores e faça a gestão da sua conta."
-    },
-    "reports": {
-        "label_generator": {
-            "title": "Gerador de Etiquetas"
-        }
     },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",

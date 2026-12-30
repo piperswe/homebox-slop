@@ -23,7 +23,11 @@ it("names the browser tab on every page, in one way", () => {
     "item/[id]/index.vue",
     "item/[id]/index/maintenance.vue",
     "items.vue",
+    // The addresses of the pages that "Print labels" replaced send you there.
+    "label-templates/batch.vue",
+    "label-templates/queue.vue",
     "label/[id].vue",
     "location/[id]/index.vue",
+    "reports/label-generator.vue",
   ]);
 });

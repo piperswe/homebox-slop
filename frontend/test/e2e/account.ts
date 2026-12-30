@@ -24,6 +24,7 @@ export async function signIn(page: Page, request: APIRequestContext) {
   const typeId = (isLocation: boolean) => types.find(type => type.isLocation === isLocation)!.id;
   return {
     call,
+    headers,
     get: (id: string) => call<EntityOut>("get", `/entities/${id}`),
     location: async (name: string, parentId?: string) =>
       (await call<EntityOut>("post", "/entities", { name, quantity: 1, entityTypeId: typeId(true), parentId })).id,

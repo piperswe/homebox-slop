@@ -670,8 +670,7 @@
             "failed_to_delete": "Не вдалося видалити запис",
             "failed_to_update": "Не вдалося оновити запис"
         },
-        "total_cost": "Загальна сума",
-        "total_entries": "Всього записів"
+        "total_cost": "Загальна сума"
     },
     "menu": {
         "collection": "Колекція",
@@ -756,12 +755,6 @@
         "url": "URL-адреса",
         "user_profile": "Профіль користувача",
         "user_profile_sub": "Запросіть користувачів і керуйте своїм обліковим записом."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Пропустити перші мітки",
-            "title": "Генератор міток"
-        }
     },
     "scanner": {
         "barcode_detected_message": "розпізнано штрих-код товару",

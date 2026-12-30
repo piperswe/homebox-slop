@@ -605,8 +605,7 @@
             "failed_to_delete": "فشل حذف الإدخال",
             "failed_to_update": "فشل تحديث الإدخال"
         },
-        "total_cost": "إجمالي التكلفة",
-        "total_entries": "إجمالي الإدخالات"
+        "total_cost": "إجمالي التكلفة"
     },
     "menu": {
         "collection": "المجموعة",
@@ -687,12 +686,6 @@
         "url": "الرابط",
         "user_profile": "الملف الشخصي للمستخدم",
         "user_profile_sub": "ادعُ المستخدمين وأدر حسابك."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "تخطي التسميات الأولى",
-            "title": "مولّد التسميات"
-        }
     },
     "scanner": {
         "barcode_detected_message": "تم اكتشاف باركود المنتج",

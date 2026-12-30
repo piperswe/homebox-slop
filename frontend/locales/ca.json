@@ -647,8 +647,7 @@
             "failed_to_delete": "No s'ha pogut suprimir l'entrada",
             "failed_to_update": "No s'ha pogut actualitzar l'entrada"
         },
-        "total_cost": "Cost total",
-        "total_entries": "Nombre d'entrades"
+        "total_cost": "Cost total"
     },
     "menu": {
         "create_location": "Ubicació",

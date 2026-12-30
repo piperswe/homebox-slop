@@ -28,12 +28,16 @@ export function insuranceSummary(items: CoverageItem[]) {
   };
 }
 
-export function filterInsurance(items: CoverageItem[], { tab, q, sort }: InsuranceFilters): CoverageItem[] {
+export function filterInsurance(
+  items: CoverageItem[],
+  { tab, q, sort }: InsuranceFilters,
+  locationPath: (id: string | null | undefined) => string
+): CoverageItem[] {
   const query = q.trim().toLocaleLowerCase();
   const byName = (a: CoverageItem, b: CoverageItem) => compareNames(a.name, b.name);
   return items
     .filter(item => tab === "all" || item.insured === (tab === "insured"))
-    .filter(item => item.name.toLocaleLowerCase().includes(query))
+    .filter(item => `${item.name} ${locationPath(item.locationId)}`.toLocaleLowerCase().includes(query))
     .sort((a, b) => {
       if (sort === "name") return byName(a, b);
       return (sort === "desc" ? b.value - a.value : a.value - b.value) || byName(a, b);
