@@ -976,8 +976,7 @@
             "failed_to_delete": "Échec de suppression de l'entrée",
             "failed_to_update": "Échec de mise à jour de l'entrée"
         },
-        "total_cost": "Coût total",
-        "total_entries": "Nombre d'entrées"
+        "total_cost": "Coût total"
     },
     "menu": {
         "collection": "Collection",

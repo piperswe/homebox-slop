@@ -17,13 +17,13 @@
         />
         <FormTextField v-model="entry.name" autofocus :label="$t('maintenance.modal.entry_name')" />
         <DatePicker
-          v-model="entry.completedDate"
-          :label="$t('maintenance.modal.completed_date')"
+          v-model="entry.scheduledDate"
+          :label="$t('maintenance.modal.scheduled_date')"
           :describedby="dateNeeded ? dateMessageId : undefined"
         />
         <DatePicker
-          v-model="entry.scheduledDate"
-          :label="$t('maintenance.modal.scheduled_date')"
+          v-model="entry.completedDate"
+          :label="$t('maintenance.modal.completed_date')"
           :describedby="dateNeeded ? dateMessageId : undefined"
         />
         <p v-if="dateNeeded" :id="dateMessageId" role="alert" class="text-sm text-destructive">
@@ -40,7 +40,12 @@
           :label="$t('maintenance.modal.actual_cost')"
           @update:model-value="actualTouched = true"
         />
-        <FormTextField v-if="showLegacyCost" v-model="entry.cost" :label="$t('maintenance.modal.cost')" />
+        <template v-if="showLegacyCost">
+          <FormTextField v-model="entry.cost" :label="$t('maintenance.modal.cost')" :aria-describedby="costHintId" />
+          <p :id="costHintId" class="text-sm text-muted-foreground">
+            {{ $t(`maintenance.modal.cost_hints.${costHint}`) }}
+          </p>
+        </template>
 
         <p v-if="validationError" role="alert" class="text-sm text-destructive">{{ validationError }}</p>
         <p v-if="unknownCount" role="alert" class="text-sm text-destructive">
@@ -87,6 +92,10 @@
   const estimateTouched = ref(false);
   const actualTouched = ref(false);
   const showLegacyCost = ref(false);
+  /** The old amount is known to be money that was spent, not maybe an estimate. */
+  const costCounted = ref(false);
+  const costHintId = useId();
+  const costHint = computed(() => (entry.actualCost.trim() ? "replaced" : costCounted.value ? "counted" : "uncounted"));
   /** The collection to choose an item from; null where the caller has chosen. */
   const itemCollection = ref<string | null>(null);
   let invocation: { controller: AbortController; group: string; sessionVersion: number } | undefined;
@@ -257,6 +266,7 @@
           entry.description = params.maintenanceEntry.description;
           entry.cost = params.maintenanceEntry.cost;
           showLegacyCost.value = Number(entry.cost) !== 0;
+          costCounted.value = params.maintenanceEntry.legacyCostEligible;
           entry.estimatedCost = params.maintenanceEntry.estimatedCost?.toString() ?? "";
           entry.actualCost = params.maintenanceEntry.actualCost?.toString() ?? "";
           entry.itemIds = null;

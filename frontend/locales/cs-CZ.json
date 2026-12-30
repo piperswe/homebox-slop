@@ -1085,8 +1085,7 @@
             "failed_to_delete": "Nepodařilo se odstranit záznam",
             "failed_to_update": "Nepodařilo se aktualizovat záznam"
         },
-        "total_cost": "Náklady celkem",
-        "total_entries": "Záznamů celkem"
+        "total_cost": "Náklady celkem"
     },
     "menu": {
         "collection": "Sbírka",

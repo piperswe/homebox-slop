@@ -641,8 +641,7 @@
             "failed_to_delete": "항목 삭제에 실패했습니다",
             "failed_to_update": "항목 업데이트에 실패했습니다"
         },
-        "total_cost": "총액",
-        "total_entries": "총 항목 수"
+        "total_cost": "총액"
     },
     "menu": {
         "collection": "컬렉션",

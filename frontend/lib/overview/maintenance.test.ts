@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { maintenanceUrgency, urgencyCounts } from "./maintenance";
+import { hasUncountedCost, maintenanceUrgency, urgencyCounts } from "./maintenance";
 
 const today = "2026-12-24";
 const entry = (completedDate: string, scheduledDate: string) => ({ completedDate, scheduledDate });
@@ -44,4 +44,11 @@ test("uses the browser date east of UTC when the collection calendar is disabled
   const entry = { completedDate: "2026-12-26", scheduledDate: "2026-12-24", effectiveStatus: "scheduled", today: "" };
   expect(maintenanceUrgency(entry, "2026-12-26")).toBe("completed");
   expect(urgencyCounts([entry], "2026-12-26")).toEqual({ completed: 1, overdue: 0, upcoming: 0, unscheduled: 0 });
+});
+
+test("names only the old amounts that no total counts", () => {
+  expect(hasUncountedCost({ cost: "60", legacyCostEligible: false })).toBe(true);
+  expect(hasUncountedCost({ cost: "60", legacyCostEligible: true })).toBe(false);
+  expect(hasUncountedCost({ cost: "0", legacyCostEligible: false })).toBe(false);
+  expect(hasUncountedCost({ cost: "60", legacyCostEligible: false, serviceCost: {} })).toBe(false);
 });

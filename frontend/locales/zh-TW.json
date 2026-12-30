@@ -640,8 +640,7 @@
             "failed_to_delete": "刪除紀錄失敗",
             "failed_to_update": "更新紀錄失敗"
         },
-        "total_cost": "總金額",
-        "total_entries": "紀錄數"
+        "total_cost": "總金額"
     },
     "menu": {
         "collection": "收藏",

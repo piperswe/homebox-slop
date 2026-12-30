@@ -1088,8 +1088,7 @@
       "failed_to_delete": "Kunne ikke slette posten",
       "failed_to_update": "Kunne ikke opdatere posten"
     },
-    "total_cost": "Samlede omkostninger",
-    "total_entries": "Samlet antal poster"
+    "total_cost": "Samlede omkostninger"
   },
   "menu": {
     "collection": "Samling",

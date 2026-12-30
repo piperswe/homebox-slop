@@ -6,6 +6,7 @@
   import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
   import { Badge } from "@/components/ui/badge";
   import DateTime from "~/components/global/DateTime.vue";
+  import { hasUncountedCost } from "~~/lib/overview/maintenance";
   import Currency from "~/components/global/Currency.vue";
 
   /** The date, provider and cost of a maintenance entry. */
@@ -38,8 +39,8 @@
     <Badge v-if="!entry.serviceCost && entry.estimatedCost != null" variant="outline">
       {{ t("maintenance.modal.estimated_cost") }} · <Currency :amount="entry.estimatedCost" />
     </Badge>
-    <Badge v-if="!entry.serviceCost && Number(entry.cost) && !entry.legacyCostEligible" variant="outline">
-      {{ t("maintenance.modal.legacy_cost") }} · <Currency :amount="entry.cost" />
+    <Badge v-if="hasUncountedCost(entry)" variant="outline">
+      {{ t("maintenance.modal.uncounted_cost") }} · <Currency :amount="entry.cost" />
     </Badge>
     <TooltipProvider v-if="entry.countsAsSpend" :delay-duration="0">
       <Tooltip>
@@ -49,7 +50,7 @@
               fmtMinorMoney(entry.serviceCost.totalMinor, entry.currencyExponent ?? 0, entry.serviceCost.currency)
             }}</span>
             <span v-else>
-              {{ t(entry.actualCost != null ? "maintenance.modal.actual_cost" : "maintenance.modal.legacy_cost") }}
+              {{ t(entry.actualCost != null ? "maintenance.modal.actual_cost" : "maintenance.modal.cost") }}
               · <Currency :amount="entry.spendAmount ?? entry.cost" />
             </span>
           </Badge>

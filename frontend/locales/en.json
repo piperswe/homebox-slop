@@ -4241,7 +4241,6 @@
     "modal": {
       "estimated_cost": "Estimated cost",
       "actual_cost": "Actual cost",
-      "legacy_cost": "Legacy cost",
       "completed_date": "Completed date",
       "cost": "Cost",
       "delete_confirmation": "Are you sure you want to delete this entry?",
@@ -4253,7 +4252,13 @@
       "scheduled_date": "Scheduled date",
       "unknown_outcome": "Could not confirm whether {count} maintenance changes were saved. Check the maintenance list before trying again.",
       "date_needed": "Enter a completed date or a scheduled date.",
-      "name_needed": "Enter a name."
+      "name_needed": "Enter a name.",
+      "uncounted_cost": "Cost, not counted",
+      "cost_hints": {
+        "counted": "An older amount. It counts as spent once the entry is completed, until you enter an actual cost.",
+        "uncounted": "An older amount that may be an estimate, so totals leave it out. Enter it as the actual cost to count it.",
+        "replaced": "An older amount. Totals use the actual cost instead."
+      }
     },
     "monthly_average": "Monthly average",
     "toast": {
@@ -4262,12 +4267,15 @@
       "failed_to_update": "Could not save the entry"
     },
     "total_cost": "Total cost",
-    "total_entries": "Total entries",
     "urgency": {
       "completed": "Completed",
       "overdue": "Overdue",
       "upcoming": "Upcoming"
-    }
+    },
+    "all_entries": "All entries",
+    "in_this_list": "In this list",
+    "entries": "Entries",
+    "uncounted_costs": "{count, plural, =1 {1 entry has an older cost that may be an estimate. It is} other {{count} entries have an older cost that may be an estimate. They are}} not counted here until you enter an actual cost."
   },
   "menu": {
     "collection": "Collection",

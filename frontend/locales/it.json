@@ -725,8 +725,7 @@
             "failed_to_delete": "Impossibile eliminare la voce",
             "failed_to_update": "Impossibile aggiornare la voce"
         },
-        "total_cost": "Costo totale",
-        "total_entries": "Voci totali"
+        "total_cost": "Costo totale"
     },
     "menu": {
         "collection": "Collezione",

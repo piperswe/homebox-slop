@@ -717,8 +717,7 @@
       "failed_to_delete": "Error al eliminar entrada",
       "failed_to_update": "Error al actualizar entrada"
     },
-    "total_cost": "Costo Total",
-    "total_entries": "Total de Entradas"
+    "total_cost": "Costo Total"
   },
   "menu": {
     "collection": "Colección",

@@ -678,8 +678,7 @@
       "failed_to_delete": "Kayıt silinemedi",
       "failed_to_update": "Kayıt güncellenemedi"
     },
-    "total_cost": "Toplam Maliyet",
-    "total_entries": "Toplam Kayıt"
+    "total_cost": "Toplam Maliyet"
   },
   "menu": {
     "collection": "Koleksiyon",

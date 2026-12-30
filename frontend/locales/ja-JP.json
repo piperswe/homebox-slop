@@ -1085,8 +1085,7 @@
       "failed_to_delete": "メンテナンスを削除できませんでした",
       "failed_to_update": "メンテナンスを更新できませんでした"
     },
-    "total_cost": "合計金額",
-    "total_entries": "メンテナンス数"
+    "total_cost": "合計金額"
   },
   "menu": {
     "collection": "コレクション",

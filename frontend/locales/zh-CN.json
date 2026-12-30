@@ -1085,8 +1085,7 @@
             "failed_to_delete": "删除项目失败",
             "failed_to_update": "更新项目失败"
         },
-        "total_cost": "成本总和",
-        "total_entries": "项目总数"
+        "total_cost": "成本总和"
     },
     "menu": {
         "collection": "集合",

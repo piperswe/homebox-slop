@@ -12,7 +12,7 @@
   import { Button, ButtonGroup } from "@/components/ui/button";
   import StatCard from "~/components/global/StatCard/StatCard.vue";
   import { dateOrEmpty } from "~~/lib/overview/dates";
-  import { maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
+  import { hasUncountedCost, maintenanceUrgency, urgencyCounts } from "~~/lib/overview/maintenance";
 
   const nuxt = useNuxtApp();
   const { t } = useI18n();
@@ -142,6 +142,13 @@
   const isCompleted = (entry: MaintenanceEntryWithDetails) => maintenanceUrgency(entry, today.value) === "completed";
   const isOverdue = (entry: MaintenanceEntry) => maintenanceUrgency(entry, today.value) === "overdue";
 
+  /** Old amounts that the total leaves out; an entry with an actual cost has nothing to add. */
+  const uncounted = computed(
+    () => maintenanceDataList.value.filter(row => row.actualCost == null && hasUncountedCost(row)).length
+  );
+  const allLabelId = useId();
+  const listLabelId = useId();
+
   const stats = computed(() => {
     const count = maintenanceDataList.value.length;
     const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
@@ -158,7 +165,7 @@
     return [
       {
         id: "count",
-        title: t("maintenance.total_entries"),
+        title: t("maintenance.entries"),
         value: count,
         type: "number" as StatsFormat,
       },
@@ -187,18 +194,18 @@
 
 <template>
   <section class="space-y-6">
-    <div v-if="urgencyCards.length" class="grid grid-cols-3 gap-2 md:gap-6">
-      <StatCard
-        v-for="card in urgencyCards"
-        :key="card.id"
-        :data-testid="`maintenance-urgency-${card.id}`"
-        :title="$t(`maintenance.urgency.${card.id}`)"
-      >
-        <span :class="{ 'text-destructive': card.id === 'overdue' && card.count > 0 }">{{ card.count }}</span>
-      </StatCard>
-    </div>
-    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-      <StatCard v-for="stat in stats" :key="stat.id" :title="stat.title" :value="stat.value" :type="stat.type" />
+    <div v-if="urgencyCards.length" role="group" :aria-labelledby="allLabelId" class="space-y-2">
+      <p :id="allLabelId" class="text-sm font-medium text-muted-foreground">{{ $t("maintenance.all_entries") }}</p>
+      <div class="grid grid-cols-3 gap-2 md:gap-4">
+        <StatCard
+          v-for="card in urgencyCards"
+          :key="card.id"
+          :data-testid="`maintenance-urgency-${card.id}`"
+          :title="$t(`maintenance.urgency.${card.id}`)"
+        >
+          <span :class="{ 'text-destructive': card.id === 'overdue' && card.count > 0 }">{{ card.count }}</span>
+        </StatCard>
+      </div>
     </div>
     <div class="flex">
       <ButtonGroup>
@@ -259,7 +266,16 @@
       class="mb-4"
       @apply="applied = $event"
     />
-    <div class="container space-y-6">
+    <div role="group" :aria-labelledby="listLabelId" class="mb-6 space-y-2" data-testid="maintenance-list-stats">
+      <p :id="listLabelId" class="text-sm font-medium text-muted-foreground">{{ $t("maintenance.in_this_list") }}</p>
+      <div class="grid grid-cols-3 gap-2 md:gap-4">
+        <StatCard v-for="stat in stats" :key="stat.id" :title="stat.title" :value="stat.value" :type="stat.type" />
+      </div>
+      <p v-if="uncounted" class="text-sm text-muted-foreground">
+        {{ $t("maintenance.uncounted_costs", { count: uncounted }) }}
+      </p>
+    </div>
+    <div class="space-y-6">
       <EntryCard
         v-for="e in maintenanceDataList"
         :key="e.id"

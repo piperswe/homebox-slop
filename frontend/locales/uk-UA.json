@@ -670,8 +670,7 @@
             "failed_to_delete": "Не вдалося видалити запис",
             "failed_to_update": "Не вдалося оновити запис"
         },
-        "total_cost": "Загальна сума",
-        "total_entries": "Всього записів"
+        "total_cost": "Загальна сума"
     },
     "menu": {
         "collection": "Колекція",

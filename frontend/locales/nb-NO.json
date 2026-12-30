@@ -2937,7 +2937,6 @@
     "modal": {
       "estimated_cost": "Anslått kostnad",
       "actual_cost": "Faktisk kostnad",
-      "legacy_cost": "Tidligere kostnad",
       "completed_date": "Fullføringsdato",
       "cost": "Kostnad",
       "delete_confirmation": "Vil du slette denne oppføringen?",
@@ -2954,7 +2953,6 @@
       "failed_to_update": "Kunne ikke oppdatere oppføringen"
     },
     "total_cost": "Total kostnad",
-    "total_entries": "Totalt antall oppføringer",
     "urgency": {
       "completed": "Fullført",
       "overdue": "Frist overskredet",

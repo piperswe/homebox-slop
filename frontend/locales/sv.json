@@ -670,8 +670,7 @@
             "failed_to_delete": "Det gick inte att ta bort posten",
             "failed_to_update": "Det gick inte att uppdatera posten"
         },
-        "total_cost": "Total kostnad",
-        "total_entries": "Totalt antal inlämningar"
+        "total_cost": "Total kostnad"
     },
     "menu": {
         "collection": "Samling",

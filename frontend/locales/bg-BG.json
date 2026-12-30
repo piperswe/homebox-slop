@@ -681,8 +681,7 @@
             "failed_to_delete": "Неуспешно изтриване на запис",
             "failed_to_update": "Неуспешно обновяване на запис"
         },
-        "total_cost": "Общо разходи",
-        "total_entries": "Общо записи"
+        "total_cost": "Общо разходи"
     },
     "menu": {
         "collection": "Колекция",

@@ -605,8 +605,7 @@
             "failed_to_delete": "فشل حذف الإدخال",
             "failed_to_update": "فشل تحديث الإدخال"
         },
-        "total_cost": "إجمالي التكلفة",
-        "total_entries": "إجمالي الإدخالات"
+        "total_cost": "إجمالي التكلفة"
     },
     "menu": {
         "collection": "المجموعة",

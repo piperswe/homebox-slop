@@ -24,3 +24,11 @@ export function urgencyCounts(entries: Dated[], today: string): Record<Urgency, 
   for (const entry of entries) counts[maintenanceUrgency(entry, today)]++;
   return counts;
 }
+
+/**
+ * An amount from before estimates and actual costs were kept apart, which no total counts:
+ * nobody knows whether it was spent, or an actual cost has taken its place.
+ */
+export function hasUncountedCost(entry: { serviceCost?: unknown; cost: string; legacyCostEligible: boolean }): boolean {
+  return !entry.serviceCost && Number(entry.cost) !== 0 && !entry.legacyCostEligible;
+}

@@ -665,8 +665,7 @@
             "failed_to_delete": "Bejegyzés törlése sikertelen",
             "failed_to_update": "Bejegyzés frissítése sikertelen"
         },
-        "total_cost": "Teljes költség",
-        "total_entries": "Összes bejegyzés"
+        "total_cost": "Teljes költség"
     },
     "menu": {
         "create_location": "Hely",

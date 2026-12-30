@@ -1084,8 +1084,7 @@
             "failed_to_delete": "Nepodarilo sa odstrániť záznam",
             "failed_to_update": "Nepodarilo sa aktualizovať položku"
         },
-        "total_cost": "Celkové náklady",
-        "total_entries": "Počet položiek"
+        "total_cost": "Celkové náklady"
     },
     "menu": {
         "collection": "Zbierka",

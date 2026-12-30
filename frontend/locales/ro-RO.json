@@ -359,8 +359,7 @@
             "failed_to_delete": "Nu s-a putut șterge înregistrarea",
             "failed_to_update": "Nu s-a putut actualiza înregistrarea"
         },
-        "total_cost": "Preț Total",
-        "total_entries": "Înregistrări Totale"
+        "total_cost": "Preț Total"
     },
     "menu": {
         "create_location": "Locație",

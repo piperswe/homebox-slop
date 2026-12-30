@@ -1049,8 +1049,7 @@
             "failed_to_delete": "Nie udało się usunąć wpisu",
             "failed_to_update": "Nie udało się zaktualizować wpisu"
         },
-        "total_cost": "Całkowity koszt",
-        "total_entries": "Suma wpisów"
+        "total_cost": "Całkowity koszt"
     },
     "menu": {
         "collection": "Kolekcja",

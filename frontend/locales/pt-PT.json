@@ -565,8 +565,7 @@
             "failed_to_delete": "Falha ao eliminar entrada",
             "failed_to_update": "Falha ao atualizar entrada"
         },
-        "total_cost": "Custo Total",
-        "total_entries": "Total de Entradas"
+        "total_cost": "Custo Total"
     },
     "menu": {
         "create_location": "Localização",
