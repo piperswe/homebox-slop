@@ -6845,7 +6845,7 @@
     "needs_review": "These features use a profile that still needs a passed test or an enabled connection: {features}",
     "include_unverified": "Also offer profiles that have not passed a test",
     "auto_operation": "Automatic: {operation}",
-    "probe_help": "A test sends a small made-up example, never your own items, and shows whether the model answers in the form HomeBox needs. A feature can only be published with a profile that has passed. Test each profile once for Enrichment to cover all stages that use it.",
+    "probe_help": "A test sends a small made-up example, never your own items, and shows whether the model answers in the form HomeBox needs. A feature can only be published with a profile that has passed. One enrichment test of a profile covers every enrichment stage that uses it.",
     "task": "Feature to test",
     "consent": "This sends a made-up example for {feature} to: {destinations}. The provider may charge for these requests.",
     "compare": "Compare profiles",
