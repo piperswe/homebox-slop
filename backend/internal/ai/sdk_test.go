@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -8,11 +9,14 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
 
 const captureFixture = `{"model":"MODEL","messages":[{"role":"system","content":"read"},{"role":"user","content":[{"type":"text","text":"page"},{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,AQ=="}}]}],"response_format":{"type":"json_schema","json_schema":{"name":"receipt","schema":{"type":"object"},"strict":true}},"max_tokens":2400,"temperature":0,"store":false,"stream":false}`
 
 const (
+	schemaMode    = "json_schema"
 	wireContent   = "content"
 	wireInput     = "input"
 	wireModel     = "model"
@@ -23,7 +27,7 @@ const (
 func TestCaptureTranslation(t *testing.T) {
 	for _, model := range []string{"openai/Private/One", "Customer/Foo", "gpt-5", "gpt-4.1"} {
 		for _, op := range []string{opChat, opResponses} {
-			for _, mode := range []string{"json_schema", objectMode} {
+			for _, mode := range []string{schemaMode, objectMode} {
 				for i, reason := range []string{"", "low", "medium", "high", "minimal"} {
 					checkCaptureWire(t, model, op, mode, reason, i)
 				}
@@ -152,12 +156,45 @@ func TestTranslatedCaptureRetry(t *testing.T) {
 func TestSingleTextCapture(t *testing.T) {
 	input := strings.Replace(captureFixture, `,{"type":"image_url","image_url":{"url":"data:image/jpeg;base64,AQ=="}}`, "", 1)
 	for _, op := range []string{opChat, opResponses} {
-		m, err := captureBody(t.Context(), Profile{Model: "MODEL", Operation: op, OutputLimit: 100, OutputMode: "json_schema"}, []byte(input))
+		m, err := captureBody(t.Context(), Profile{Model: "MODEL", Operation: op, OutputLimit: 100, OutputMode: schemaMode}, []byte(input))
 		require.NoError(t, err)
 		key, kind := "messages", "text"
 		if op == opResponses {
 			key, kind = wireInput, "input_text"
 		}
 		assertWire(t, []any{map[string]string{"role": "system", wireContent: "read"}, map[string]any{"role": "user", wireContent: []any{map[string]string{"type": kind, "text": "page"}}}}, m[key])
+	}
+}
+
+// Exercise the actual nested schemas so a converter upgrade cannot silently
+// weaken required fields or drop task-specific constraints.
+func TestCaptureSchemaParity(t *testing.T) {
+	for _, task := range []string{config.CaptureInvoice, config.CaptureOdometer} {
+		t.Run(task, func(t *testing.T) {
+			model := config.CaptureModel{Model: "private/reader", Vision: true}
+			var input []byte
+			extractor := capture.Managed(model, func(_ context.Context, body []byte) ([]byte, error) {
+				input = body
+				return nil, ErrProvider
+			})
+			_, err := extractor.Extract(t.Context(), task, []capture.Page{{Number: 1, JPEG: []byte{1}}})
+			require.ErrorIs(t, err, ErrProvider)
+			var original struct {
+				Format map[string]any `json:"response_format"`
+			}
+			require.NoError(t, json.Unmarshal(input, &original))
+			for _, op := range []string{opChat, opResponses} {
+				body, err := captureBody(t.Context(), Profile{Model: model.Model, Operation: op, OutputMode: schemaMode, OutputLimit: 2000}, input)
+				require.NoError(t, err)
+				if op == opChat {
+					require.Equal(t, original.Format, body["response_format"])
+					continue
+				}
+				format := body["text"].(map[string]any)["format"].(map[string]any)
+				require.Equal(t, original.Format["type"], format["type"])
+				delete(format, "type")
+				require.Equal(t, original.Format["json_schema"], format)
+			}
+		})
 	}
 }
