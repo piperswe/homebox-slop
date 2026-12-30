@@ -1,0 +1,19 @@
+docs/superpowers/plans/2026-12-29-ai-item-enrichment.md
+  s_31dce819d1ff65::t_7301423cdb0aff 739
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "962b36f1724fdb9af3c66f4c4438cee247505aff",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
