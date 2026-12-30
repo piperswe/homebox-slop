@@ -1,0 +1,21 @@
+frontend/locales/en.json
+  s_6ed647de796c60::t_170bb9ef0442e7 6590
+frontend/pages/collection/index/ai.vue
+  s_6ed647de796c60::t_9814ecdf23ee71 604-615,1391-1395
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "14df1418703d871e2234a5919f8eb0260066e1f4",
+  "prompts": {},
+  "sessions": {
+    "s_6ed647de796c60": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "db3aaafc-8c93-480b-883c-f18a7b45cdac",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
