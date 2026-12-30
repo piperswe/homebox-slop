@@ -130,6 +130,12 @@
     else await refreshIssue();
   }
 
+  /** Reads the list again when the open issue is newer than its line there. */
+  async function updateLine() {
+    const row = data.value?.issues.find(issue => issue.id === detail.value?.id);
+    if (row && detail.value && row.revision < detail.value.revision) await load(data.value?.issues.length);
+  }
+
   async function readIssue(id: string, timeline?: IssueTimelineCursor | null, nextFollowup?: string | null) {
     const request = ++issueRead;
     const result = await run(signal =>
@@ -170,6 +176,7 @@
           : result.followups,
       nextFollowupId: timeline ? detail.value?.nextFollowupId : result.nextFollowupId,
     };
+    await updateLine();
   }
 
   async function refreshIssue() {
@@ -222,6 +229,7 @@
     if (!followups || !current()) return;
     timelineLoadFailed.value = false;
     detail.value = { ...timeline, followups: followups.followups, nextFollowupId: followups.nextFollowupId };
+    await updateLine();
   }
 
   async function refreshSnapshots() {

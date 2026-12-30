@@ -3214,7 +3214,7 @@
       "existing": "Existing item",
       "new_help": "This adds an item to your inventory. After that, you enter its type, make and model.",
       "existing_help": "Choose the item that is a vehicle. It keeps its photos, tags and location.",
-      "none_tagged": "Choose the item that is a vehicle. No item has a vehicle tag, so all items are listed.",
+      "none_tagged": "Choose the item that is a vehicle. None of the items you can add has a vehicle tag, so all of them are listed.",
       "tagged_only": "Only items with a vehicle tag",
       "no_match": "No items match.",
       "all": "Search all items"
@@ -5086,7 +5086,7 @@
       "title": "Value and lifetime cost of all vehicles",
       "valued": "{count, plural, one {The market estimate covers # vehicle.} other {The market estimate covers # vehicles.}}",
       "stale_values": "{count, plural, one {# estimate is more than a year old.} other {# estimates are more than a year old.}}",
-      "left_out": "{count, plural, one {# vehicle has no complete price history, so its lifetime cost is missing or partial.} other {# vehicles have no complete price history, so their lifetime cost is missing or partial.}}",
+      "left_out": "{count, plural, one {The lifetime cost of # vehicle is missing or partial. Check its prices, dates and currencies.} other {The lifetime cost of # vehicles is missing or partial. Check their prices, dates and currencies.}}",
       "compared": "{count, plural, one {From # vehicle with readings for the period} other {From # vehicles with readings for the period}}"
     },
     "buyer": {

@@ -1082,6 +1082,7 @@
             <template #editor>
               <form
                 v-if="occurrence"
+                :inert="savingDraft"
                 class="grid gap-2 rounded border p-3"
                 :aria-label="ruleNames[occurrence.ruleId]"
                 @submit.prevent="saveOccurrence"

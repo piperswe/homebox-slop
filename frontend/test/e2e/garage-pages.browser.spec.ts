@@ -64,7 +64,7 @@ test("the vehicles come first and adding one has a page of its own", async ({ pa
   await expect(headline).toContainText("Spent so far");
   await expect(headline).toContainText("$125.00");
   await costs.getByText("Value and lifetime cost of all vehicles").click();
-  await expect(costs.getByText(/^1 vehicle has no complete price history/)).toBeVisible();
+  await expect(costs.getByText(/^The lifetime cost of 1 vehicle is missing or partial/)).toBeVisible();
   await costs.getByLabel("Year", { exact: true }).fill("2024");
   await costs.getByRole("button", { name: "Apply filters" }).click();
   await expect(headline).toContainText("Spent in this selection");
@@ -76,7 +76,7 @@ test("the vehicles come first and adding one has a page of its own", async ({ pa
   await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   // Nothing has a vehicle tag, so the list is not empty but holds every item.
   await page.getByRole("button", { name: "Existing item" }).click();
-  await expect(page.getByText(/No item has a vehicle tag/)).toBeVisible();
+  await expect(page.getByText(/None of the items you can add has a vehicle tag/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Plain bike" })).toHaveAttribute(
     "href",
     `/item/${bike}/edit?setup=vehicle`
@@ -271,6 +271,22 @@ test("lists the most severe issue first and marks each with a word", async ({ pa
   await expect(page.getByRole("textbox", { name: "Title" })).toHaveValue("Clip I am writing about");
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(open.getByText("High", { exact: true })).toBeVisible();
+
+  // And the list is read again when the issue turns out to be newer.
+  await expect(rows.first()).toContainText("Soft brakes");
+  const brakes = issues.find((issue: { title: string }) => issue.title === "Soft brakes");
+  await send("put", `/${car}/issues/${brakes.id}`, {
+    title: brakes.title,
+    severity: "low",
+    symptoms: "",
+    firstDate: brakes.firstDate,
+    expectedRevision: brakes.revision,
+  });
+  await rows.getByRole("button", { name: "Soft brakes" }).click();
+  await expect(page.getByRole("heading", { name: "Soft brakes" })).toBeVisible();
+  await expect(rows.first()).not.toContainText("Soft brakes");
+  await page.getByRole("button", { name: "Load more" }).click();
+  await expect(rows.filter({ hasText: /Low.*Soft brakes/ })).toHaveCount(1);
 });
 
 test("keeps an approximate date while its precision is changed and changed back", async ({ page, request }) => {

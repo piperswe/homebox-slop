@@ -356,6 +356,7 @@
           <span class="block text-sm font-medium">{{ $t("garage.usage.meter") }}</span>
           <FormSelect
             v-model="meter"
+            :disabled="editing"
             :options="[
               ...(!selection.some(entry => entry.id === meter) ? [{ value: meter, label: $t('global.loading') }] : []),
               ...selection.map(entry => ({ value: entry.id, label: entry.name })),

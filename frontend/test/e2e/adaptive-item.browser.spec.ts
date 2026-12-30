@@ -343,6 +343,7 @@ test("A04 US17 US18 linked fuel and reading appear once in All and in each filte
   await meterPanel.getByLabel("Reason for correction").fill("Checked the original note");
   await expect(correct).toHaveCount(0);
   await expect(meterPanel.getByRole("button", { name: "Add meter" })).toHaveCount(0);
+  await expect(meterPanel.getByRole("combobox", { name: "Meter", exact: true })).toBeDisabled();
   await meterPanel.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(correct).toHaveCount(1);
   await expect(meterPanel.getByRole("button", { name: "Add meter" })).toBeVisible();
