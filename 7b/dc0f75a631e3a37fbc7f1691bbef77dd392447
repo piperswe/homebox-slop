@@ -1,0 +1,67 @@
+frontend/components/Enrich/QuestionCard.vue
+  s_df526b61d32707::t_fc631326fe0dcc 19-43,45-46,58-62,116-177,188,215-221
+  s_df526b61d32707::t_0532eec79ab8da 224,226,229
+frontend/components/Enrich/ItemPanel.vue
+  s_df526b61d32707::t_47a74bc7be1ad8 128
+  s_df526b61d32707::t_fc631326fe0dcc 21-33,210-221
+frontend/locales/en.json
+  s_df526b61d32707::t_47a74bc7be1ad8 6-11,1915
+frontend/test/enrich-fixture.ts
+  s_df526b61d32707::t_fc631326fe0dcc 36-41,54-67,70-87,97,108
+  s_df526b61d32707::t_2dd0bc4488d92a 5
+frontend/test/e2e/receipts.enrich.browser.spec.ts
+  s_df526b61d32707::t_fc631326fe0dcc 28-65,67-129
+  s_df526b61d32707::t_ea586d6966390f 25-27
+  s_df526b61d32707::t_4ff9be1b6b91a4 66
+  s_df526b61d32707::t_89d504834ed42a 130
+  s_38887ab993c6cb::t_e211b1b56788fc 1-24
+frontend/pages/inbox.vue
+  s_df526b61d32707::t_fc631326fe0dcc 56-62
+frontend/components/Enrich/shared.test.ts
+  s_df526b61d32707::t_fc631326fe0dcc 43-44
+  s_df526b61d32707::t_04fd1584fdbc9e 42,45
+backend/internal/ai/aitest/provider.go
+  s_df526b61d32707::t_2dd0bc4488d92a 157-170
+frontend/test/enrich-model.json
+  s_df526b61d32707::t_2dd0bc4488d92a 48-68,71
+backend/internal/core/inbox/inbox_test.go
+  s_df526b61d32707::t_4ae5d23cf76be4 41-54
+backend/internal/core/inbox/source_enrichment.go
+  s_df526b61d32707::t_4febe69db09a18 22-26
+backend/internal/enrich/stages/instructions/purchase.md
+  s_df526b61d32707::t_38fdd4e3c8ffe0 1
+backend/internal/enrich/stages/instructions/warranty.md
+  s_df526b61d32707::t_16d2f3225c4d1c 1
+frontend/components/Enrich/shared.ts
+  s_df526b61d32707::t_b5007b808c4c18 55,60
+frontend/lib/enrich-settings.test.ts
+  s_df526b61d32707::t_c44c12eff98a43 115,124,126-127
+frontend/lib/enrich-settings.ts
+  s_df526b61d32707::t_c4c24f6d5745df 13-14
+frontend/pages/collection/index/enrichment.vue
+  s_df526b61d32707::t_10989b936cd709 263-265,273
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7bdc0f75a631e3a37fbc7f1691bbef77dd392447",
+  "prompts": {},
+  "sessions": {
+    "s_38887ab993c6cb": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c880-764e-72d1-a6c5-28fc9d39c9ea",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_df526b61d32707": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c879-a9ad-7772-8511-9fe7be499656",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
