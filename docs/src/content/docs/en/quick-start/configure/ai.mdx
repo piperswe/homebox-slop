@@ -66,6 +66,10 @@ Active catalogs refresh when stale at startup and after apply, then about every 
 
 Usage is aggregated by UTC day, feature and profile. Filter by member UUID when diagnosing quotas. Reservations and network attempts are counted separately. Requests can exhaust a daily allowance even when a later step fails. Usage and administrative audit records have a 90-day retention target.
 
+A request is refused for a daily limit only when a configured limit is reached, and the message names it: the profile's own limit, or for tag suggestions and Garage capture the server's limit, the collection's share or one member's share. Search, photo, region and reranking profiles have no server limit, so a profile with a daily limit of 0 is never refused for one. Daily limits reset at midnight UTC.
+
+Homebox records every request before it is sent and records its cost when the provider answers. If the cost cannot be recorded at once, for example because the database is busy, the answer is still used and Homebox keeps trying to record it. Until it has, it sends no further requests for that collection: waiting work continues once the cost is recorded, and a search index build that waited two minutes pauses with "could not confirm the cost of an earlier request". Resume it from the AI settings page when the database responds again. A restart also lets requests through again, and that request then stays listed as unsettled in the usage report. A paused or retrying build keeps what it has indexed.
+
 ### What a request cost
 
 Homebox records the cost of each request from the best source it has:
