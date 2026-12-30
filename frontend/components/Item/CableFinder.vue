@@ -19,6 +19,8 @@
     query: CableQuery;
     requiredItem?: { id: string; name: string };
     revision?: number;
+    /** On a tab of its own, where there is nothing to fold away. */
+    expanded?: boolean;
   }>();
   const api = useUserApi();
   const route = useRoute();
@@ -72,7 +74,7 @@
     keys.some(side => deviceMode[side] && !ports[side].some(port => port.id === sockets[side].portId))
   );
   const message = ref("");
-  const open = ref(false);
+  const open = ref(!!props.expanded);
   let generation = 0;
   const connector = (key: string) => connectorLabel(key, props.catalog.connectors);
   for (const side of keys) {
@@ -121,6 +123,17 @@
     },
     { deep: true }
   );
+  /** The filters of the list of cables that count here too. */
+  const used = computed(() => {
+    const q = props.query;
+    return [
+      q.minimumMm && t("cables.ui.at_least", { length: length(q.minimumMm) }),
+      q.protocol && `${t("cables.ui.protocol")}: ${q.protocol}`,
+      q.signals?.length && `${t("cables.ui.signals")}: ${q.signals.join(", ")}`,
+      ...(q.requirements ?? []).map(r => propertyLabel(r.property, props.catalog.properties)),
+      q.includeUnknown && t("cables.ui.include_unknown"),
+    ].filter(Boolean);
+  });
   async function find() {
     if (busy.value || missingPort.value) return;
     const ticket = ++generation;
@@ -155,16 +168,23 @@
   const cableDestination = useCableDestination();
 </script>
 <template>
-  <details
-    class="rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5"
-    :open="open"
-    @toggle="open = ($event.target as HTMLDetailsElement).open"
+  <component
+    :is="expanded ? 'section' : 'details'"
+    :class="expanded ? 'rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5' : 'rounded border p-3'"
+    :aria-label="expanded ? $t('cables.ui.finder') : undefined"
+    :open="expanded ? undefined : open"
+    @toggle="expanded || (open = ($event.target as HTMLDetailsElement).open)"
   >
-    <summary class="cable-disclosure text-lg">{{ $t("cables.ui.finder") }}</summary>
+    <summary v-if="!expanded" class="cable-disclosure">{{ $t("cables.ui.finder") }}</summary>
     <p v-if="requiredItem" class="mt-2">{{ $t("detail_tabs.require_item", { name: requiredItem.name }) }}</p>
-    <form v-if="open" class="mt-4 space-y-4 border-t pt-4" @submit.prevent="find">
+    <form v-if="open" class="space-y-4" :class="{ 'mt-4 border-t pt-4': !expanded }" @submit.prevent="find">
       <p class="text-sm text-muted-foreground">
         {{ $t("cables.ui.finder_help") }}
+      </p>
+      <p v-if="expanded" class="text-sm" data-testid="finder-filters">
+        {{
+          used.length ? $t("cables.ui.finder_uses", { filters: used.join(" · ") }) : $t("cables.ui.finder_uses_none")
+        }}
       </p>
       <div class="grid gap-4 md:grid-cols-2">
         <fieldset v-for="side in keys" :key="side" class="grid min-w-0 gap-2 rounded-md border p-3">
@@ -242,7 +262,7 @@
         <label class="cable-label"
           >{{ $t("cables.ui.output") }}<input v-model.number="output" class="cable-field" type="number" min="1"
         /></label>
-        <Button variant="outline" type="submit" :disabled="busy || missingPort">{{
+        <Button :variant="expanded ? 'default' : 'outline'" type="submit" :disabled="busy || missingPort">{{
           $t("cables.ui.find_compatible")
         }}</Button>
       </div>
@@ -279,5 +299,5 @@
         </article>
       </section>
     </form>
-  </details>
+  </component>
 </template>

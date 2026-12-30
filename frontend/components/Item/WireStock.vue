@@ -2,13 +2,22 @@
   import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
   import { cableUUID } from "~/lib/cable-profile";
-  import type { CableStock, CableCut, CablesCutPlan } from "~/lib/api/types/data-contracts";
-  const { length, optionLabel } = useCableDisplay();
-  const props = defineProps<{ itemId: string; revision: number; readonly?: boolean }>();
+  import { useI18n } from "vue-i18n";
+  import type { CableStock, CableCut, CableMeasurement, CablesCutPlan } from "~/lib/api/types/data-contracts";
+  import LengthField from "~/components/Form/LengthField.vue";
+  const { t } = useI18n();
+  const { length, remaining: remainingLabel, optionLabel } = useCableDisplay();
+  const props = defineProps<{
+    itemId: string;
+    revision: number;
+    readonly?: boolean;
+    /** What the profile says about the whole spool. */
+    original: { lengthMm?: number | null; lengthEvidence: string };
+  }>();
   const emit = defineEmits<{ changed: []; observed: [revision: number] }>();
   const api = useUserApi();
   const stock = ref<CableStock>();
-  const remaining = ref<number | "">("");
+  const remaining = ref<number | null>(null);
   const source = ref("");
   const correction = ref(false);
   const restock = ref(false);
@@ -33,7 +42,8 @@
       error.value = "Could not load stock.";
       return;
     }
-    if (result.data.revision > props.revision || (stock.value && stock.value.revision !== result.data.revision)) {
+    // Only a balance that was shown here before can have changed under somebody's hands.
+    if (stock.value && stock.value.revision !== result.data.revision) {
       review.value = true;
       reverse.value = correction.value = restock.value = false;
       pending.value = undefined;
@@ -52,7 +62,7 @@
   const blocked = computed(
     () => props.readonly || failed.value || loading.value || review.value || stock.value?.revision !== props.revision
   );
-  const lead = reactive({ name: "", lengthMm: 1, wasteMm: 0, source: "" });
+  const lead = reactive({ name: "", lengthMm: null as number | null, wasteMm: 0 as number | null, source: "" });
   const pending = ref<{ input: CableCut; plan: CablesCutPlan }>();
   watch(
     [lead, share, reverse, () => props.revision],
@@ -66,6 +76,9 @@
     const preview = pending.value;
     const input = preview?.input ?? {
       ...lead,
+      // A reversal takes the lengths of the cut that it undoes.
+      lengthMm: lead.lengthMm ?? 1,
+      wasteMm: lead.wasteMm ?? 0,
       shareBps: reverse.value || share.value === "" ? null : Math.round(share.value * 100),
       expectedRevision: stock.value.revision,
       leadId: reverse.value ? stock.value.movements[0]!.leadId! : cableUUID(),
@@ -96,13 +109,15 @@
   }
   async function measure() {
     if (blocked.value || !stock.value || busy.value) return;
-    const payload = {
+    await record({
       restock: restock.value,
-      remainingMm: remaining.value === "" ? null : remaining.value,
+      remainingMm: remaining.value,
       source: source.value.trim(),
       expectedRevision: stock.value.revision,
       correctsId: correction.value ? stock.value.movements[0]?.id : null,
-    };
+    });
+  }
+  async function record(payload: Omit<CableMeasurement, "requestKey">) {
     const serialized = JSON.stringify(payload);
     if (last !== serialized) {
       key = cableUUID();
@@ -125,6 +140,72 @@
       busy.value = false;
     }
   }
+  const confirm = useConfirm();
+  const untouched = computed(() => !!stock.value && !stock.value.movements.length);
+  /**
+   * The length of a spool that was never measured, with the revision it belongs
+   * to. The profile on this page can be older than the revision it carries, so
+   * both are asked for again, and must be of one and the same moment.
+   */
+  async function wholeSpool() {
+    const [profile, current] = await Promise.all([
+      api.items.cableProfile(props.itemId),
+      api.items.wireStock(props.itemId),
+    ]).catch(() => []);
+    if (!profile || !current || profile.error || current.error) return;
+    const { data } = profile;
+    if (
+      data.entityId !== props.itemId ||
+      data.profile.kind !== "bulk_wire_spool" ||
+      data.profile.lengthMm == null ||
+      data.revision !== current.data.revision ||
+      current.data.movements.length
+    )
+      return;
+    return { revision: data.revision, lengthMm: data.profile.lengthMm };
+  }
+  async function startFull() {
+    if (blocked.value || busy.value) return;
+    const itemId = props.itemId;
+    busy.value = true;
+    error.value = "";
+    try {
+      const before = await wholeSpool();
+      if (!before) {
+        await refresh();
+        error.value = t("cables.ui.start_changed");
+        return;
+      }
+      const answer = await confirm.open({
+        title: t("cables.ui.start_full", { length: length(before.lengthMm) }),
+        message: t("cables.ui.start_full_confirm", { length: length(before.lengthMm) }),
+        tone: "default",
+      });
+      if (answer.isCanceled || !answer.data) return;
+      // The question can stay open for long. What it said must still be so.
+      const now = await wholeSpool();
+      if (
+        itemId !== props.itemId ||
+        props.readonly ||
+        !now ||
+        now.revision !== before.revision ||
+        now.lengthMm !== before.lengthMm
+      ) {
+        await refresh();
+        error.value = t("cables.ui.start_changed");
+        return;
+      }
+      await record({
+        restock: false,
+        remainingMm: now.lengthMm,
+        source: t("cables.ui.start_full_source"),
+        expectedRevision: now.revision,
+        correctsId: null,
+      });
+    } finally {
+      busy.value = false;
+    }
+  }
   function amount(minor: number | null | undefined) {
     const { plan } = pending.value!;
     return fmtMinorMoney(minor, plan.decimals, plan.currency);
@@ -141,22 +222,32 @@
     >{{ $t("global.retry") }}</Button
   >
   <form v-if="stock" @submit.prevent="measure">
-    <p>
-      {{ $t("cables.ui.remaining", { length: length(stock.movements[0]?.remainingMm) }) }}
+    <p class="text-lg font-semibold">{{ remainingLabel(stock.movements[0]?.remainingMm) }}</p>
+    <p v-if="original.lengthMm != null" class="text-sm text-muted-foreground">
+      {{ $t("cables.ui.original_length", { length: length(original.lengthMm) }) }} ·
+      {{ optionLabel(original.lengthEvidence) }}
     </p>
+    <div v-if="untouched && original.lengthMm != null && !readonly" class="my-3 space-y-2">
+      <p class="text-sm">{{ $t("cables.ui.start_full_help") }}</p>
+      <Button
+        type="button"
+        variant="outline"
+        class="h-auto min-h-9 whitespace-normal border-foreground/70"
+        :disabled="busy || blocked"
+        @click="startFull"
+        >{{ $t("cables.ui.start_full", { length: length(original.lengthMm) }) }}</Button
+      >
+    </div>
     <Button v-if="review" variant="outline" type="button" @click="review = false">{{
       $t("detail_tabs.review_balance")
     }}</Button>
     <details>
       <summary class="cable-disclosure">{{ $t("cables.ui.measure_stock") }}</summary>
-      <label class="cable-label"
-        >Remaining millimetres<input
-          v-model.number="remaining"
-          class="cable-field"
-          type="number"
-          min="0"
-          placeholder="Unknown"
-      /></label>
+      <LengthField
+        v-model="remaining"
+        :label="$t('cables.ui.remaining_length')"
+        :placeholder="optionLabel('unknown')"
+      />
       <label class="cable-label"
         >Measurement source<input v-model="source" class="cable-field" required maxlength="255"
       /></label>
@@ -197,9 +288,7 @@
           <label class="cable-label"
             >Lead name<input v-model.trim="lead.name" class="cable-field" required maxlength="255"
           /></label>
-          <label class="cable-label"
-            >Cut length (mm)<input v-model.number="lead.lengthMm" class="cable-field" type="number" min="1" required
-          /></label>
+          <LengthField v-model="lead.lengthMm" :label="$t('cables.ui.cut_length')" :min="1" required />
           <label class="cable-label"
             >Share of spool value assigned to lead (%)
             <input
@@ -219,9 +308,7 @@
                 : "Leave blank to allocate by length including waste."
             }}
           </p>
-          <label class="cable-label"
-            >Trimming waste (mm)<input v-model.number="lead.wasteMm" class="cable-field" type="number" min="0" required
-          /></label>
+          <LengthField v-model="lead.wasteMm" :label="$t('cables.ui.trimming_waste')" required />
         </template>
         <label class="cable-label"
           >{{ reverse ? "Reason for reversal" : "Cut measurement source"

@@ -313,7 +313,6 @@
     };
   }
 
-  let leaving = false;
   function fieldSnapshot() {
     const { attachments, serialNumber, tagIds, ...fields } = item.value;
     return JSON.stringify([
@@ -331,19 +330,12 @@
       (fieldSnapshot() !== pristine ||
         profileForm.value?.changed() ||
         cableForm.value?.changed() ||
+        cableForm.value?.added() ||
         (serialVisible.value && item.value.serialNumber !== originalSerial))
   );
-  onBeforeRouteLeave(async () => {
-    if (leaving || !pageContext.sameScope()) return true;
-    if (saving.value) return false;
-    if (!dirty.value) return true;
-    return !!(
-      await confirm.open({
-        title: t("confirm.discard_changes"),
-        message: t("detail_tabs.discard"),
-        tone: "destructive",
-      })
-    ).data;
+  const unsaved = useUnsavedChanges({
+    changed: () => pageContext.sameScope() && !!dirty.value,
+    busy: () => saving.value && pageContext.sameScope(),
   });
 
   async function showSerial() {
@@ -394,6 +386,12 @@
     } finally {
       saving.value = false;
     }
+  }
+  // Connectors that a save of this form already added to the collection.
+  const keptConnectors: string[] = [];
+  function withKept(message: string) {
+    if (!keptConnectors.length) return message;
+    return message + " " + t("cables.ui.connectors_kept", { names: fmtList(keptConnectors) });
   }
   async function saveAdaptive(payload: EntityUpdate) {
     if (!draft.value || !groupId || editorRequest.signal.aborted) return;
@@ -478,6 +476,20 @@
       if (response && response.status > 0 && response.status < 500) uncertain.value = undefined;
       return response;
     };
+    // What the profile names must exist before it. This is all that a failed save can leave behind.
+    const connectors = await cableForm.value?.saveConnectors(
+      () => !editorRequest.signal.aborted && pageContext.sameScope()
+    );
+    if (editorRequest.signal.aborted || !pageContext.sameScope()) return;
+    keptConnectors.push(...(connectors?.names ?? []));
+    if (connectors && !connectors.ok) {
+      saveError.value = withKept(
+        t(connectors.refused ? "cables.ui.connector_refused" : "cables.ui.connector_failed", {
+          name: connectors.failed ?? "",
+        })
+      );
+      return;
+    }
     let result = await send();
     if (editorRequest.signal.aborted) return;
     if (await confirmGarageResume(id, result)) {
@@ -519,16 +531,17 @@
         typeof reason?.fields === "string" ? reason.fields : Object.values(reason?.fields ?? {}).join(" ");
       const history = cableHistoryMessage(reason);
       const conflict = result?.status === 409 && /revision|concurrent|changed/i.test(reason?.error ?? "");
-      saveError.value = unknown
+      const failure = unknown
         ? t("detail_tabs.unknown_save")
         : history
           ? t(history)
           : conflict
             ? t("detail_tabs.review")
             : messages || withReason(t("items.toast.failed_save"), reason);
+      saveError.value = withKept(failure);
       return;
     }
-    leaving = true;
+    unsaved.settled();
     toast.success(t("items.toast.item_saved"));
     await navigateTo(
       payload.entityTypeId && item.value.entityType?.isLocation

@@ -28,6 +28,43 @@ export function emptyQuery(): CableQuery {
   };
 }
 
+const clearedByInventory = () => {
+  const { kind, from, to, protocol, signals, pathKind, directional, requireTip } = emptyQuery();
+  const lengths = { minimumMm: null, maximumMm: null, remainingMm: null };
+  return { kind, from, to, protocol, signals, pathKind, directional, requireTip, ...lengths };
+};
+
+/** The search for the other kind of inventory. Finished cables and wire on a spool share few filters. */
+export function forInventory(query: CableQuery, stock: boolean): CableQuery {
+  return { ...query, ...clearedByInventory(), stock };
+}
+
+/** How many filters narrow a search, besides the name, the inventory and the order beside the list. */
+export function filterCount(query: CableQuery): number {
+  const ends = [query.from, query.to].flatMap(end => [end.connector, end.termination, end.role, end.subtype]);
+  const set = [
+    ...ends,
+    query.asset,
+    query.kind,
+    query.construction,
+    query.availability,
+    query.protocol,
+    query.pathKind,
+    query.locationId,
+    query.rankText,
+    query.signals?.length,
+    query.requireTip,
+    query.directional,
+    query.includeUnknown,
+    query.includeArchived,
+    query.includeSold,
+    query.minimumMm != null,
+    query.maximumMm != null,
+    query.remainingMm != null,
+  ].filter(Boolean).length;
+  return set + (query.requirements?.length ?? 0);
+}
+
 export function requirement(
   property: string,
   unit: string,
@@ -131,11 +168,12 @@ export function parseCableQuery(
       )[unit];
       if (length) {
         const mm = amount * length;
+        // A cable of 6 ft is saved as 1829 mm, so that is what 6 ft at least or at most means.
         if (op === "enough wire for") {
           query.stock = true;
           query.remainingMm = Math.ceil(mm);
-        } else if (less || op === "at most") query.maximumMm = less ? Math.ceil(mm) - 1 : Math.floor(mm);
-        else if (more || op === "at least") query.minimumMm = more ? Math.floor(mm) + 1 : Math.ceil(mm);
+        } else if (less || op === "at most") query.maximumMm = less ? Math.ceil(mm) - 1 : Math.round(mm);
+        else if (more || op === "at least") query.minimumMm = more ? Math.floor(mm) + 1 : Math.round(mm);
         else query.minimumMm = query.maximumMm = Math.round(mm);
         return " ";
       }
