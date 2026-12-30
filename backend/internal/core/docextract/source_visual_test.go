@@ -1,4 +1,4 @@
-package capture
+package docextract
 
 import (
 	"bytes"
@@ -39,12 +39,12 @@ func TestReviewMixedPDFPreservesEmbeddedScan(t *testing.T) {
 	pdf.ImageOptions("synthetic-scan", 30, 60, 60, 60, false, opt, 0, "")
 	var original bytes.Buffer
 	require.NoError(t, pdf.Output(&original))
-	kind, count, err := Describe(t.Context(), original.Bytes())
+	kind, count, err := Describe(t.Context(), original.Bytes(), GarageLimits)
 	require.NoError(t, err)
 	require.Equal(t, 3, count)
 	selected, err := Selected(count, []int{1, 2})
 	require.NoError(t, err)
-	pages, err := Prepare(t.Context(), original.Bytes(), kind, selected)
+	pages, err := Prepare(t.Context(), original.Bytes(), kind, selected, GarageLimits)
 	require.NoError(t, err)
 	require.Len(t, pages, 2)
 	require.Contains(t, pages[0].Text, "text-only page")
@@ -66,7 +66,7 @@ func TestReviewMixedPDFPreservesEmbeddedScan(t *testing.T) {
 	// The real provider serializer includes only selected page evidence and
 	// rejects a text-only model instead of silently dropping the scan.
 	vision := provider{model: config.CaptureModel{Vision: true}}
-	payload, err := vision.payload(config.CaptureInvoice, pages)
+	payload, err := vision.payload(FieldsTask("invoice", "", []string{totalKind}), pages)
 	require.NoError(t, err)
 	require.Contains(t, string(payload), "Source page 1")
 	require.Contains(t, string(payload), "Source page 2")
@@ -74,7 +74,7 @@ func TestReviewMixedPDFPreservesEmbeddedScan(t *testing.T) {
 	require.NotContains(t, string(payload), "Source page 3")
 	require.NotContains(t, string(payload), "Unselected private synthetic note")
 	textOnly := provider{}
-	_, err = textOnly.payload(config.CaptureInvoice, pages)
+	_, err = textOnly.payload(FieldsTask("invoice", "", []string{totalKind}), pages)
 	require.ErrorIs(t, err, ErrModel)
 }
 
@@ -90,7 +90,7 @@ func TestReviewTransparentPNGKeepsDarkContentVisible(t *testing.T) {
 			draw.Draw(source, image.Rect(size/2, size/2, 3*size/4, 3*size/4), image.NewUniform(color.NRGBA{A: 128}), image.Point{}, draw.Src)
 			var data bytes.Buffer
 			require.NoError(t, png.Encode(&data, source))
-			pages, err := Prepare(t.Context(), data.Bytes(), "image", []int{1})
+			pages, err := Prepare(t.Context(), data.Bytes(), "image", []int{1}, GarageLimits)
 			require.NoError(t, err)
 			require.Len(t, pages, 1)
 			rendered, format, err := image.Decode(bytes.NewReader(pages[0].JPEG))

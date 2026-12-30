@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
+
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -173,11 +175,11 @@ func TestCaptureSchemaParity(t *testing.T) {
 		t.Run(task, func(t *testing.T) {
 			model := config.CaptureModel{Model: "private/reader", Vision: true}
 			var input []byte
-			extractor := capture.Managed(model, func(_ context.Context, body []byte) ([]byte, error) {
+			extractor := docextract.Managed(model, func(_ context.Context, body []byte) ([]byte, error) {
 				input = body
 				return nil, ErrProvider
 			})
-			_, err := extractor.Extract(t.Context(), task, []capture.Page{{Number: 1, JPEG: []byte{1}}})
+			_, err := extractor.Extract(t.Context(), capture.Task(task), []docextract.Page{{Number: 1, JPEG: []byte{1}}})
 			require.ErrorIs(t, err, ErrProvider)
 			var original struct {
 				Format map[string]any `json:"response_format"`

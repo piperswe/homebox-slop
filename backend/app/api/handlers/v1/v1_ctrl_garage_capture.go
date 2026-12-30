@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
+
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
@@ -19,17 +21,17 @@ const maxCaptureCommandBytes = 256 << 10
 
 func captureError(err error) error {
 	switch {
-	case errors.Is(err, capture.ErrFile), errors.Is(err, capture.ErrPages), errors.Is(err, capture.ErrCSV),
+	case errors.Is(err, docextract.ErrFile), errors.Is(err, docextract.ErrPages), errors.Is(err, capture.ErrCSV),
 		errors.Is(err, services.ErrCaptureReview), errors.Is(err, repo.ErrInvalidAttachmentReference), errors.Is(err, repo.ErrCaptureSourceRead):
 		return validate.NewRequestError(err, http.StatusBadRequest)
 	case errors.Is(err, services.ErrCaptureConsent), errors.Is(err, repo.ErrCaptureAlreadyUsed),
 		errors.Is(err, repo.ErrInvoiceMatchesChanged), errors.Is(err, repo.ErrCaptureSourceChanged), errors.Is(err, repo.ErrCaptureDraftLimit):
 		return validate.NewRequestError(err, http.StatusConflict)
-	case errors.Is(err, capture.ErrBusy):
+	case errors.Is(err, docextract.ErrBusy):
 		return validate.NewRequestError(err, http.StatusTooManyRequests)
-	case errors.Is(err, capture.ErrProvider), errors.Is(err, capture.ErrOutput):
+	case errors.Is(err, docextract.ErrProvider), errors.Is(err, docextract.ErrOutput):
 		return validate.NewRequestError(err, http.StatusBadGateway)
-	case errors.Is(err, capture.ErrModel), errors.Is(err, capture.ErrPDF):
+	case errors.Is(err, docextract.ErrModel), errors.Is(err, docextract.ErrPDF):
 		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
 	default:
 		return serviceError(err)

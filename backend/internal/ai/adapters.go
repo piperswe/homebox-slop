@@ -12,7 +12,7 @@ import (
 
 	"github.com/maximhq/bifrost/core/schemas"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -36,7 +36,7 @@ func (b Binding) Recipient() string { return origin(b.target.Endpoint) }
 
 // Model describes the effective member-visible model.
 func (b Binding) Model() config.CaptureModel {
-	return config.CaptureModel{Provider: b.target.Provider, Model: b.profile.Model, Vision: b.profile.Vision && b.Allows(FeaturePhotos) || b.feature == FeatureInvoice || b.feature == FeatureOdometer}
+	return config.CaptureModel{Provider: b.target.Provider, Model: b.profile.Model, Vision: b.profile.Vision && b.Allows(FeaturePhotos) || b.feature == FeatureInvoice || b.feature == FeatureOdometer || b.feature == FeatureReceipts}
 }
 
 var pathModel = regexp.MustCompile(`^[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*(/[@a-zA-Z0-9_-][a-zA-Z0-9_.@-]*)+$`)
@@ -295,8 +295,8 @@ func (b Binding) Decisions(ctx context.Context, n int) (decisions.Client, error)
 }
 
 // Extractor uses the same schema and strict extraction decoder as legacy capture.
-func (b Binding) Extractor() capture.Extractor {
-	return capture.Managed(b.Model(), b.generate)
+func (b Binding) Extractor() docextract.Extractor {
+	return docextract.Managed(b.Model(), b.generate)
 }
 
 func (b Binding) generate(ctx context.Context, body []byte) ([]byte, error) {

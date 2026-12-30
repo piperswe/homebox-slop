@@ -127,7 +127,7 @@ func changes(active, target Settings) []Change {
 			out = append(out, Change{sectionAssignment, kindRemoved, r.Feature, r.Feature, []string{}})
 		case on:
 			a, b := old, cur
-			a.Data, b.Data = slices.Clone(a.Data), slices.Clone(b.Data)
+			a.Data, b.Data = slices.Clone(effectiveGrants(r.Feature, a.Data)), slices.Clone(effectiveGrants(r.Feature, b.Data))
 			slices.Sort(a.Data)
 			slices.Sort(b.Data)
 			if fields := differing(a, b); len(fields) > 0 {

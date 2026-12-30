@@ -129,9 +129,23 @@ func (rt *Runtime) rebuild(ctx context.Context, tx *sql.Tx, scope Scope, st *Sta
 // Group is the authenticated collection of a resolved snapshot.
 func (s Snapshot) Group() uuid.UUID { return s.scope.Group }
 
+// FenceTx is the transaction surface shared by SQL and Ent writers.
+type FenceTx interface {
+	ExecContext(context.Context, string, ...any) (sql.Result, error)
+	QueryRowScan(context.Context, string, []any, ...any) error
+}
+
+// SQLFenceTx wraps the search index writer’s transaction.
+type SQLFenceTx struct{ *sql.Tx }
+
+// QueryRowScan reads one row under the same lock as the conditional update.
+func (t SQLFenceTx) QueryRowScan(ctx context.Context, q string, args []any, dest ...any) error {
+	return t.QueryRowContext(ctx, q, args...).Scan(dest...)
+}
+
 // Fence locks the settings row before committing a batch. A paused worker
 // may finish a provider call but can no longer persist its result.
-func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx, features ...string) error {
+func (s Snapshot) Fence(ctx context.Context, tx FenceTx, features ...string) error {
 	if !s.Managed {
 		return nil
 	}
@@ -149,11 +163,15 @@ func (s Snapshot) Fence(ctx context.Context, tx *sql.Tx, features ...string) err
 	if n, err := res.RowsAffected(); err != nil || n != 1 {
 		return ErrConflict
 	}
-	st, err := s.rt.state(ctx, tx, s.scope.Group)
-	if err != nil {
+	var raw string
+	if err = tx.QueryRowScan(ctx, "SELECT disabled FROM ai_settings WHERE group_id=$1", []any{s.scope.Group}, &raw); err != nil {
 		return err
 	}
-	return s.Settings.checkIndexConnections(st.Disabled, s.pending, features...)
+	var disabled []string
+	if json.Unmarshal([]byte(raw), &disabled) != nil {
+		return ErrInvalid
+	}
+	return s.Settings.checkIndexConnections(disabled, s.pending, features...)
 }
 
 func (s Settings) checkIndexConnections(disabled []string, pending bool, features ...string) error {
@@ -285,6 +303,7 @@ func (rt *Runtime) buildReady(ctx context.Context, q reader, scope Scope, target
 			if slices.Contains(disabled, b.connection.ID) && !slices.Contains(target.Reactivate, b.connection.ID) {
 				return ErrPolicy
 			}
+			b.data = effectiveGrants(f, b.data)
 			if b.ready(ctx, q) != nil {
 				return ErrPolicy
 			}
@@ -299,7 +318,7 @@ func (rt *Runtime) activateBuild(ctx context.Context, s Snapshot, epoch int64, p
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err = s.Fence(ctx, tx, FeatureSearch, FeaturePhotos, FeatureRegions); err != nil {
+	if err = s.Fence(ctx, SQLFenceTx{tx}, FeatureSearch, FeaturePhotos, FeatureRegions); err != nil {
 		return err
 	}
 	gid := s.scope.Group

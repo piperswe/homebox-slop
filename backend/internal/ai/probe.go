@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -185,7 +187,7 @@ func (rt *Runtime) Probe(ctx context.Context, scope Scope, version int64, featur
 	e.Status, e.Timeout = supportedStatus, b.connection.Timeout
 	if err != nil {
 		e.Status = failureCode(err)
-		if errors.Is(err, errProtocol) || errors.Is(err, ErrUsage) || errors.Is(err, capture.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
+		if errors.Is(err, errProtocol) || errors.Is(err, ErrUsage) || errors.Is(err, docextract.ErrOutput) || errors.Is(err, decisions.ErrProvider) {
 			e.Status = "unsupported"
 		}
 		// The provider answered, but not with what the operation needs.
@@ -268,7 +270,7 @@ func (b Binding) test(ctx context.Context) ([]string, error) {
 	r, _ := requirement(b.feature)
 	signals := slices.Clone(r.Required)
 	switch b.feature {
-	case FeatureSearch:
+	case FeatureSearch, FeatureReceiptsIndex:
 		t := b.Text()
 		if _, err := t.EmbedQuery(ctx, "white square"); err != nil {
 			return nil, err
@@ -300,8 +302,10 @@ func (b Binding) test(ctx context.Context) ([]string, error) {
 				return nil, err
 			}
 		}
+	case FeatureReceipts:
+		return signals, b.testReceipt(ctx)
 	case FeatureInvoice, FeatureOdometer:
-		_, err := b.Extractor().Extract(ctx, b.feature, []capture.Page{{Number: 1, JPEG: synthetic()}})
+		_, err := b.Extractor().Extract(ctx, capture.Task(b.feature), []docextract.Page{{Number: 1, JPEG: synthetic()}})
 		return signals, err
 	case FeaturePhotos:
 		return b.testImages(ctx, signals)
@@ -448,7 +452,7 @@ func (b Binding) testTools(ctx context.Context, signals []string, photos bool) (
 func (b Binding) testCalls() int {
 	p, calls := b.profile, 1
 	switch {
-	case b.feature == FeatureSearch:
+	case b.feature == FeatureSearch || b.feature == FeatureReceiptsIndex:
 		batch := max(1, p.BatchSize)
 		calls += (2 + batch - 1) / batch
 	case b.feature == FeatureTags && p.Vision:

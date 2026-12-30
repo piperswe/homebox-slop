@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
@@ -85,7 +87,7 @@ func (s *GarageService) ConfirmCapture(ctx Context, itemID, draftID uuid.UUID, i
 		if err := s.checkCaptureFlow(ctx, initial); err != nil {
 			return CaptureAcceptance{}, err
 		}
-		source, err = s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, initial.AttachmentID, initial.DocumentID, capture.MaxFileBytes)
+		source, err = s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, initial.AttachmentID, initial.DocumentID, int64(docextract.GarageLimits.MaxFileBytes))
 		if err != nil {
 			return CaptureAcceptance{}, err
 		}

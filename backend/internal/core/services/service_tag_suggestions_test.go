@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -49,7 +49,7 @@ func TestDecisionBatches(t *testing.T) {
 		if n == 500 {
 			client.calls = 0
 			_, err = s.rank(t.Context(), auth, client, "item", nil, candidates)
-			require.ErrorIs(t, err, capture.ErrBusy)
+			require.ErrorIs(t, err, docextract.ErrBusy)
 			require.Zero(t, client.calls)
 			require.Equal(t, 8, s.budget.requests)
 		}
@@ -127,7 +127,7 @@ func TestDecisionDraftIsolation(t *testing.T) {
 	require.Equal(t, []uuid.UUID{tag.ID}, ids)
 	svc.model.Vision = false
 	_, err = svc.Suggest(auth, draft, files)
-	require.ErrorIs(t, err, capture.ErrFile)
+	require.ErrorIs(t, err, docextract.ErrFile)
 	draft.ItemID = uuid.New()
 	_, err = svc.Suggest(auth, draft, nil)
 	require.ErrorIs(t, err, repo.ErrTagNotFound)

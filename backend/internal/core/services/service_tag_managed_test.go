@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
@@ -86,7 +86,7 @@ func TestManagedTagReview(t *testing.T) {
 	require.ErrorIs(t, err, ErrCaptureConsent)
 	draft.Flow = m.Flow
 	_, err = svc.Decide(ctx, draft, [][]byte{{1}}, false)
-	require.ErrorIs(t, err, capture.ErrFile)
+	require.ErrorIs(t, err, docextract.ErrFile)
 	require.EqualValues(t, 1, calls.Load())
 	check := func() request {
 		body := <-received
@@ -109,7 +109,7 @@ func TestManagedTagReview(t *testing.T) {
 	require.Len(t, body.Questions, 1)
 	require.Contains(t, body.Questions["t0"].Instructions, "Tripod")
 	ids, err = svc.Decide(ctx, draft, nil, true)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	require.Nil(t, ids)
 	require.EqualValues(t, 4, calls.Load())
 }

@@ -199,7 +199,7 @@ func (e *EmbeddingEngine) storeManaged(ctx context.Context, id, gid uuid.UUID, h
 			return err
 		}
 	}
-	if err = e.managed.snapshot.Fence(ctx, tx, ai.FeatureSearch); err != nil {
+	if err = e.managed.snapshot.Fence(ctx, ai.SQLFenceTx{Tx: tx}, ai.FeatureSearch); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO ai_text_vectors(generation,entity_id,group_id,provider,model,dimensions,content_hash,vector,updated_at)
@@ -229,7 +229,7 @@ func (e *EmbeddingEngine) storeManagedPhoto(ctx context.Context, gid, id, attach
 			return err
 		}
 	}
-	if err = e.managed.snapshot.Fence(ctx, tx, ai.FeaturePhotos, ai.FeatureRegions); err != nil {
+	if err = e.managed.snapshot.Fence(ctx, ai.SQLFenceTx{Tx: tx}, ai.FeaturePhotos, ai.FeatureRegions); err != nil {
 		return err
 	}
 	_, err = tx.ExecContext(ctx, `INSERT INTO ai_photo_vectors(generation,group_id,entity_id,attachment_id,cache_key,vector,updated_at)

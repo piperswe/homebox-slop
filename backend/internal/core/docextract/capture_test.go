@@ -1,4 +1,4 @@
-package capture
+package docextract
 
 import (
 	"bytes"
@@ -39,13 +39,13 @@ func TestCaptureSelectedPDFPages(t *testing.T) {
 
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	kind, count, err := Describe(ctx, original.Bytes())
+	kind, count, err := Describe(ctx, original.Bytes(), GarageLimits)
 	require.NoError(t, err)
 	require.Equal(t, "pdf", kind)
 	require.Equal(t, 3, count)
 	selected, err := Selected(count, []int{2, 1})
 	require.NoError(t, err)
-	pages, err := Prepare(ctx, original.Bytes(), kind, selected)
+	pages, err := Prepare(ctx, original.Bytes(), kind, selected, GarageLimits)
 	require.NoError(t, err)
 	require.Len(t, pages, 2)
 	require.Contains(t, pages[0].Text, "subtotal 150.00")
@@ -64,24 +64,16 @@ func TestCaptureImageAndCSVLimits(t *testing.T) {
 	}
 	var original bytes.Buffer
 	require.NoError(t, png.Encode(&original, imageData))
-	kind, count, err := Describe(t.Context(), original.Bytes())
+	kind, count, err := Describe(t.Context(), original.Bytes(), GarageLimits)
 	require.NoError(t, err)
 	require.Equal(t, "image", kind)
 	require.Equal(t, 1, count)
-	pages, err := Prepare(t.Context(), original.Bytes(), kind, []int{1})
+	pages, err := Prepare(t.Context(), original.Bytes(), kind, []int{1}, GarageLimits)
 	require.NoError(t, err)
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(pages[0].JPEG))
 	require.NoError(t, err)
 	require.Equal(t, "jpeg", format)
 	require.Equal(t, MaxImageEdge, cfg.Width)
-
-	preview, err := ReadCSV([]byte("Type,When,Units,Value\nreading,2025-04-03,km,192\nreading,2025-03-02,hours,140\n"),
-		map[string]string{"kind": "Type", "date": "When", "unit": "Units", "value": "Value"}, "2026-01-01")
-	require.NoError(t, err)
-	require.Empty(t, preview.Rows[0].Problems)
-	require.NotEmpty(t, preview.Rows[1].Problems)
-	_, err = ReadCSV([]byte("kind,date\n"+strings.Repeat("history,\n", MaxCSVRows+1)), nil, "2026-01-01")
-	require.ErrorIs(t, err, ErrCSV)
 }
 
 type fixtureTransport func(*http.Request) (*http.Response, error)
@@ -124,21 +116,23 @@ func TestCaptureProviderFixtures(t *testing.T) {
 			if tc.vision {
 				pages = append(pages, Page{Number: 3, JPEG: []byte{1, 2, 3}})
 			}
-			got, err := p.Extract(t.Context(), config.CaptureInvoice, pages)
+			raw, err := p.Extract(t.Context(), FieldsTask("garage_capture", "", []string{totalKind}), pages)
 			require.NoError(t, err)
-			require.Equal(t, []Field{{Kind: "total", Value: "125.00", Page: 2}}, got.Fields)
+			got, err := DecodeFields(raw, []string{totalKind}, pages)
+			require.NoError(t, err)
+			require.Equal(t, []Field{{Kind: totalKind, Value: "125.00", Page: 2}}, got.Fields)
 			require.Equal(t, 1, requests)
-			payload, err := p.payload(config.CaptureOdometer, pages)
+			payload, err := p.payload(FieldsTask("odometer", "", []string{"vehicle", "date", "odometer", "unit"}), pages)
 			require.NoError(t, err)
 			var odometerRequest map[string]json.RawMessage
 			require.NoError(t, json.Unmarshal(payload, &odometerRequest))
 			require.Contains(t, string(odometerRequest["response_format"]), `"enum":["vehicle","date","odometer","unit"]`)
 			if !tc.vision {
-				_, err := p.Extract(t.Context(), config.CaptureInvoice, []Page{{Number: 1, JPEG: []byte{1}}})
+				_, err := p.Extract(t.Context(), FieldsTask("garage_capture", "", []string{totalKind}), []Page{{Number: 1, JPEG: []byte{1}}})
 				require.ErrorIs(t, err, ErrModel)
 				require.Equal(t, 1, requests)
 			}
-			_, err = decodeExtraction(json.RawMessage(`{"fields":[{"kind":"total","value":"125","page":6,"uncertain":false}]}`), config.CaptureInvoice, pages)
+			_, err = DecodeFields(json.RawMessage(`{"fields":[{"kind":"total","value":"125","page":6,"uncertain":false}]}`), []string{totalKind}, pages)
 			require.ErrorIs(t, err, ErrOutput)
 		})
 	}

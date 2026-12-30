@@ -1,4 +1,4 @@
-package capture
+package docextract
 
 import (
 	"bytes"
@@ -6,6 +6,8 @@ import (
 	"errors"
 	"image"
 	"image/jpeg"
+
+	// Register PNG decoding for image.Decode and image.DecodeConfig.
 	_ "image/png"
 	"io"
 	"os/exec"
@@ -20,18 +22,29 @@ import (
 	"golang.org/x/image/draw"
 )
 
+// Limits defines the input size allowed by a caller.
+type Limits struct{ MaxFileBytes int }
+
+// GarageLimits preserves the eight MiB capture limit.
+var GarageLimits = Limits{8 << 20}
+
+// ReceiptLimits allows originals up to 25 MiB.
+var ReceiptLimits = Limits{25 << 20}
+
+// Preparation limits apply across all source formats.
 const (
-	MaxFileBytes     = 8 << 20
-	MaxSelectedPages = 6
-	MaxDocumentPages = 40
-	MaxImagePixels   = 12_000_000
-	MaxImageEdge     = 1600
-	MaxPageTextBytes = 24 << 10
-	MaxRenderedBytes = 1 << 20
+	researchFileBytes = 8 << 20
+	MaxSelectedPages  = 6
+	MaxDocumentPages  = 40
+	MaxImagePixels    = 12_000_000
+	MaxImageEdge      = 1600
+	MaxPageTextBytes  = 24 << 10
+	MaxRenderedBytes  = 1 << 20
 )
 
+// Capture errors contain no source text or provider diagnostics.
 var (
-	ErrFile   = errors.New("capture requires a readable PDF, PNG or JPEG within the file, page and pixel limits")
+	ErrFile   = errors.New("capture requires a readable PDF, PNG, JPEG or EML file within the file, page and pixel limits")
 	ErrPages  = errors.New("select up to six distinct pages from the original document")
 	ErrPDF    = errors.New("PDF capture requires local Poppler tools and a readable, unencrypted PDF")
 	ErrBusy   = errors.New("capture is busy or has reached its request budget; try again later")
@@ -39,6 +52,7 @@ var (
 	ErrOutput = errors.New("the capture provider returned an invalid or incomplete draft")
 )
 
+// Page holds either text or a metadata-free JPEG and its original page number.
 type Page struct {
 	Number int
 	Text   string
@@ -46,10 +60,30 @@ type Page struct {
 }
 
 // Describe validates the source before building a consent preview.
-func Describe(ctx context.Context, data []byte) (kind string, count int, err error) {
-	if len(data) == 0 || len(data) > MaxFileBytes {
+func Describe(ctx context.Context, data []byte, limits Limits) (kind string, count int, err error) {
+	if len(data) == 0 || len(data) > limits.MaxFileBytes {
 		return "", 0, ErrFile
 	}
+	ctx, release, err := admission(ctx, limits)
+	if err != nil {
+		return "", 0, err
+	}
+	defer release()
+	if binarySource(data) {
+		return describeBinary(ctx, data)
+	}
+	msg, err := readMessage(ctx, data)
+	if err != nil {
+		return "", 0, err
+	}
+	return "eml", 1 + len(msg.pages), nil
+}
+
+func binarySource(data []byte) bool {
+	return bytes.HasPrefix(data, []byte("%PDF-")) || bytes.HasPrefix(data, []byte("\xff\xd8")) || bytes.HasPrefix(data, []byte("\x89PNG\r\n\x1a\n"))
+}
+
+func describeBinary(ctx context.Context, data []byte) (string, int, error) {
 	if bytes.HasPrefix(data, []byte("%PDF-")) {
 		info, err := poppler(ctx, data, 8192, "pdfinfo", "-")
 		if err != nil {
@@ -75,6 +109,7 @@ func Describe(ctx context.Context, data []byte) (kind string, count int, err err
 	return "image", 1, nil
 }
 
+// Selected validates and sorts the approved one-based page numbers.
 func Selected(pageCount int, requested []int) ([]int, error) {
 	if len(requested) == 0 && pageCount <= MaxSelectedPages {
 		requested = make([]int, pageCount)
@@ -97,7 +132,33 @@ func Selected(pageCount int, requested []int) ([]int, error) {
 
 // Prepare sends only embedded text or a resampled picture of each approved
 // page. Encoding the image anew drops EXIF and other source metadata.
-func Prepare(ctx context.Context, data []byte, kind string, selected []int) ([]Page, error) {
+func Prepare(ctx context.Context, data []byte, kind string, selected []int, limits Limits) ([]Page, error) {
+	if len(data) == 0 || len(data) > limits.MaxFileBytes {
+		return nil, ErrFile
+	}
+	ctx, release, err := admission(ctx, limits)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	if kind == "eml" {
+		msg, err := readMessage(ctx, data)
+		if err != nil {
+			return nil, err
+		}
+		return msg.prepare(ctx, selected)
+	}
+	actual, count, err := describeBinary(ctx, data)
+	if err != nil {
+		return nil, err
+	}
+	selected, err = Selected(count, selected)
+	if err != nil {
+		return nil, err
+	}
+	if actual != kind {
+		return nil, ErrFile
+	}
 	if kind == "image" {
 		jpeg, err := safeJPEG(data)
 		if err != nil {
@@ -235,13 +296,14 @@ func poppler(ctx context.Context, data []byte, limit int, name string, args ...s
 	return out.buf.Bytes(), nil
 }
 
+// ValidText rejects oversized, damaged or NUL-containing text.
 func ValidText(s string, limit int) bool {
 	return len(s) <= limit && utf8.ValidString(s) && !strings.ContainsAny(s, "\x00\uFFFD")
 }
 
 // PDFText extracts only the first maxPages pages without rendering images.
 func PDFText(ctx context.Context, data []byte, maxPages int) (string, error) {
-	if len(data) > MaxFileBytes || !bytes.HasPrefix(data, []byte("%PDF-")) || maxPages < 1 || maxPages > MaxDocumentPages {
+	if len(data) > researchFileBytes || !bytes.HasPrefix(data, []byte("%PDF-")) || maxPages < 1 || maxPages > MaxDocumentPages {
 		return "", ErrFile
 	}
 	text, err := poppler(ctx, data, maxPages*MaxPageTextBytes, "pdftotext", "-f", "1", "-l", strconv.Itoa(maxPages), "-enc", "UTF-8", "-", "-")

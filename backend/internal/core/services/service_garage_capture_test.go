@@ -3,6 +3,7 @@ package services
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"image"
 	"image/png"
@@ -16,8 +17,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/pressly/goose/v3"
 	"github.com/stretchr/testify/require"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/capturesource"
@@ -30,23 +31,23 @@ import (
 
 type captureFixtureProvider struct {
 	calls  atomic.Int64
-	fields []capture.Field
+	fields []docextract.Field
 	err    error
 }
 
-func (p *captureFixtureProvider) Extract(_ context.Context, _ string, pages []capture.Page) (capture.Extraction, error) {
+func (p *captureFixtureProvider) Extract(_ context.Context, _ docextract.Task, pages []docextract.Page) (json.RawMessage, error) {
 	p.calls.Add(1)
 	if p.err != nil {
-		return capture.Extraction{}, p.err
+		return nil, p.err
 	}
 	if p.fields != nil {
-		return capture.Extraction{Fields: p.fields}, nil
+		return json.Marshal(docextract.Fields{Fields: p.fields})
 	}
-	return capture.Extraction{Fields: []capture.Field{
+	return json.Marshal(docextract.Fields{Fields: []docextract.Field{
 		{Kind: "odometer", Value: "2040", Page: pages[0].Number},
 		{Kind: "unit", Value: "days", Page: pages[0].Number, Uncertain: true},
 		{Kind: "vehicle", Value: "Other fixture vehicle", Page: pages[0].Number},
-	}}, nil
+	}})
 }
 
 const (
@@ -69,24 +70,24 @@ func TestGarageCapturePreparationAdmission(t *testing.T) {
 	defer done()
 	require.NoError(t, bounded.Err())
 	_, _, err = s.capture.acquire(Context{Context: t.Context(), GID: tenant, UID: uuid.New()})
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 
 	otherCollection := Context{Context: t.Context(), GID: uuid.New(), UID: principal}
 	// Each entry point must reject the busy principal before doing storage or
 	// preparation work. This service deliberately has no repositories.
 	_, err = s.PreviewCapture(otherCollection, item, CaptureSelection{})
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	_, err = s.RunCapture(otherCollection, item, CaptureRun{
 		CaptureSelection: CaptureSelection{Model: "fixture/capture-preparation", Pages: []int{1}},
 		Provider:         config.OpenRouterCaptureProvider, Token: strings.Repeat("0", 64), Consent: true,
 	}, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	_, err = s.PrepareCaptureCSV(otherCollection, item, CaptureCSVInput{}, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	_, err = s.ConfirmCapture(otherCollection, item, uuid.New(), CaptureConfirmation{
 		Reviewed: true, Decisions: []CaptureDecision{{Reading: captureObservation("2025-01-01", "100")}},
 	}, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 
 	neighbor := Context{Context: t.Context(), GID: otherCollection.GID, UID: uuid.New()}
 	_, releaseNeighbor, err := s.capture.acquire(neighbor)
@@ -94,13 +95,13 @@ func TestGarageCapturePreparationAdmission(t *testing.T) {
 	defer releaseNeighbor()
 	third := Context{Context: t.Context(), GID: uuid.New(), UID: uuid.New()}
 	_, _, err = s.capture.acquire(third)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	cancel()
 	require.ErrorIs(t, bounded.Err(), context.Canceled)
 	_, _, err = s.capture.acquire(active)
 	require.ErrorIs(t, err, context.Canceled)
 	_, _, err = s.capture.acquire(otherCollection)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 
 	done()
 	_, releaseThird, err := s.capture.acquire(third)
@@ -108,10 +109,12 @@ func TestGarageCapturePreparationAdmission(t *testing.T) {
 	defer releaseThird()
 	done() // An old release cannot clear a slot that has been reused.
 	_, _, err = s.capture.acquire(third)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	releaseThird()
 	releaseNeighbor()
-	require.Zero(t, s.capture.preparations)
+	_, releaseAgain, err := s.capture.acquire(third)
+	require.NoError(t, err)
+	releaseAgain()
 	require.Zero(t, s.capture.requests)
 }
 
@@ -122,20 +125,20 @@ func TestGarageCaptureBudgetIsolation(t *testing.T) {
 	evening := time.Date(2026, 12, 26, 18, 59, 0, 0, time.FixedZone("fixture", -5*3600))
 	at := func(tenant, principal uuid.UUID) error { return budget.spend(tenant, principal, evening) }
 
-	require.ErrorIs(t, at(tenantA, uuid.Nil), capture.ErrBusy)
+	require.ErrorIs(t, at(tenantA, uuid.Nil), docextract.ErrBusy)
 	for range 2 {
 		require.NoError(t, at(tenantA, alex))
 		require.NoError(t, at(tenantA, blair))
 	}
-	require.ErrorIs(t, at(tenantB, alex), capture.ErrBusy)
-	require.ErrorIs(t, at(tenantA, casey), capture.ErrBusy)
+	require.ErrorIs(t, at(tenantB, alex), docextract.ErrBusy)
+	require.ErrorIs(t, at(tenantA, casey), docextract.ErrBusy)
 	require.NotContains(t, budget.principalRequests, casey)
 	require.NotContains(t, budget.tenantRequests, tenantB)
 	for range 2 {
 		require.NoError(t, at(tenantB, casey))
 		require.NoError(t, at(tenantB, drew))
 	}
-	require.ErrorIs(t, at(tenantC, uuid.New()), capture.ErrBusy)
+	require.ErrorIs(t, at(tenantC, uuid.New()), docextract.ErrBusy)
 	require.Equal(t, 8, budget.requests)
 
 	midnight := evening.Add(time.Minute)
@@ -144,7 +147,7 @@ func TestGarageCaptureBudgetIsolation(t *testing.T) {
 	require.NotContains(t, budget.principalRequests, blair)
 	// A delayed request arriving from before rollover cannot reopen the old day.
 	require.NoError(t, at(tenantC, alex))
-	require.ErrorIs(t, budget.spend(tenantB, alex, midnight), capture.ErrBusy)
+	require.ErrorIs(t, budget.spend(tenantB, alex, midnight), docextract.ErrBusy)
 	require.Equal(t, 2, budget.requests)
 	require.Equal(t, "2026-12-27", budget.day)
 }
@@ -185,7 +188,7 @@ func TestGarageCaptureBudgetChargesProviderAttempts(t *testing.T) {
 	require.NoError(t, err)
 	s.capture = newGarageCapture(config.GarageCaptureConf{RequestsPerDay: 4}, config.EmbeddingConf{}, nil)
 	model := config.CaptureModel{Provider: config.OpenRouterCaptureProvider, Model: "openai/gpt-4.1-mini", Vision: true}
-	fake := &captureFixtureProvider{err: capture.ErrProvider}
+	fake := &captureFixtureProvider{err: docextract.ErrProvider}
 	s.capture.models[config.CaptureOdometer] = []config.CaptureModel{model}
 	s.capture.clients[model] = fake
 
@@ -200,9 +203,9 @@ func TestGarageCaptureBudgetChargesProviderAttempts(t *testing.T) {
 	require.Zero(t, fake.calls.Load())
 	run.Consent = true
 	_, err = s.RunCapture(ctx, item.ID, run, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrProvider)
+	require.ErrorIs(t, err, docextract.ErrProvider)
 	_, err = s.RunCapture(ctx, item.ID, run, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	require.EqualValues(t, 1, fake.calls.Load())
 
 	other, otherItem := usageFixture(t, f)
@@ -214,15 +217,15 @@ func TestGarageCaptureBudgetChargesProviderAttempts(t *testing.T) {
 	otherPreview, err := s.PreviewCapture(other, otherItem.ID, CaptureSelection{AttachmentID: otherID, Task: config.CaptureOdometer})
 	require.NoError(t, err)
 	fake.err = nil
-	fake.fields = []capture.Field{{Kind: "unsupported", Value: "fixture", Page: 1}}
+	fake.fields = []docextract.Field{{Kind: "unsupported", Value: "fixture", Page: 1}}
 	otherRun := CaptureRun{
 		CaptureSelection: otherPreview.CaptureSelection, Provider: otherPreview.Provider,
 		Token: otherPreview.Token, Consent: true,
 	}
 	_, err = s.RunCapture(other, otherItem.ID, otherRun, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrOutput)
+	require.ErrorIs(t, err, docextract.ErrOutput)
 	_, err = s.RunCapture(other, otherItem.ID, otherRun, usageTestNow)
-	require.ErrorIs(t, err, capture.ErrBusy)
+	require.ErrorIs(t, err, docextract.ErrBusy)
 	require.EqualValues(t, 2, fake.calls.Load())
 	require.Zero(t, f.client.CaptureDraft.Query().CountX(ctx))
 }
@@ -411,7 +414,7 @@ func checkConsentedCapture(t *testing.T, f garageFixture, ctx Context, item repo
 	}
 	wg.Wait()
 	for i := range attempts {
-		if errors.Is(failures[i], capture.ErrBusy) {
+		if errors.Is(failures[i], docextract.ErrBusy) {
 			results[i], failures[i] = s.ConfirmCapture(ctx, item.ID, draft.ID, input, usageTestNow)
 		}
 		require.NoError(t, failures[i])
@@ -562,7 +565,7 @@ func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context, sources int
 func checkCaptureAppointment(t *testing.T, f garageFixture, ctx Context, item repo.EntityOut, meterID uuid.UUID) {
 	t.Helper()
 	configured := config.CaptureModel{Provider: config.WorkersAIProvider, Model: "@cf/google/gemma-4-26b-a4b-it", Vision: true}
-	fake := &captureFixtureProvider{fields: []capture.Field{
+	fake := &captureFixtureProvider{fields: []docextract.Field{
 		{Kind: config.CaptureInvoice, Value: "AP-45", Page: 1},
 		{Kind: "subtotal", Value: "150.00", Page: 1},
 		{Kind: "credit", Value: "-25.00", Page: 1},
@@ -962,7 +965,7 @@ func TestDecisionBudgetAtomic(t *testing.T) {
 	tenant, user := uuid.New(), uuid.New()
 	now := time.Now()
 	require.NoError(t, b.reserve(tenant, user, now, 8))
-	require.ErrorIs(t, b.reserve(tenant, user, now, 8), capture.ErrBusy)
+	require.ErrorIs(t, b.reserve(tenant, user, now, 8), docextract.ErrBusy)
 	require.ErrorIs(t, b.reserve(tenant, user, now, 16), ErrDecisionCapacity)
 	require.Equal(t, 8, b.requests)
 	require.NoError(t, b.reserve(tenant, user, now, 7))

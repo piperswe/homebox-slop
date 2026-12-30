@@ -13,13 +13,15 @@ const deploymentSource = "deployment"
 
 // Feature IDs remain independent of provider and model names.
 const (
-	FeatureSearch   = "search"
-	FeaturePhotos   = "photos"
-	FeatureRegions  = "regions"
-	FeatureRerank   = "rerank"
-	FeatureTags     = "tags"
-	FeatureInvoice  = config.CaptureInvoice
-	FeatureOdometer = config.CaptureOdometer
+	FeatureSearch        = "search"
+	FeaturePhotos        = "photos"
+	FeatureRegions       = "regions"
+	FeatureRerank        = "rerank"
+	FeatureTags          = "tags"
+	FeatureReceipts      = "receipts"
+	FeatureReceiptsIndex = "receipts.index"
+	FeatureInvoice       = config.CaptureInvoice
+	FeatureOdometer      = config.CaptureOdometer
 )
 
 // Enrichment features. FeatureEnrichDefault serves every stage that has no
