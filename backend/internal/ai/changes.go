@@ -119,7 +119,7 @@ func changes(active, target Settings) []Change {
 
 	for _, r := range Requirements() {
 		old, cur := active.Assignments[r.Feature], target.Assignments[r.Feature]
-		on, was := cur.Mode == ModeAssigned, old.Mode == ModeAssigned
+		on, was := target.effective(r.Feature), active.effective(r.Feature)
 		switch {
 		case on && !was:
 			out = append(out, Change{sectionAssignment, kindAdded, r.Feature, r.Feature, []string{}})

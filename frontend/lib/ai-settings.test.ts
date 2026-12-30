@@ -75,6 +75,15 @@ describe("describeProblem", () => {
     expect(got.anchor).toBe("ai-profile-p1");
   });
   test("places assignment, limit and usage problems", () => {
+    expect(locate("assignments.enrich.identify.profile", draft, t)).toMatchObject({
+      anchor: "ai-assignment-enrich.identify",
+      name: en.ai.features.enrich_identify,
+      field: "profile",
+    });
+    expect(locate("assignments.enrich.profile", draft, t)).toMatchObject({
+      anchor: "ai-assignment-enrich",
+      field: "profile",
+    });
     expect(locate("assignments.tags.profile", draft, t)).toMatchObject({
       section: "assignments",
       anchor: "ai-assignment-tags",
@@ -162,6 +171,9 @@ describe("describeProblem", () => {
       "usage.member",
       "compare.count",
       "test.consent",
+      "test.timeout",
+      "test.compare_too_long",
+      "test.too_long",
     ];
     for (const code of codes) expect(te("ai.problems." + code.replaceAll(".", "_")), code).toBe(true);
   });

@@ -14,6 +14,9 @@ import type {
 export type Translate = (key: string, named?: Record<string, unknown>) => string;
 export type Exists = (key: string) => boolean;
 
+// Dotted feature IDs share a prefix with the enrichment default.
+export const featureKey = (id: string) => id.replaceAll(".", "_");
+
 export const aiTabs = ["overview", "connections", "profiles", "assignments", "usage", "jobs"] as const;
 export type AiTab = (typeof aiTabs)[number];
 
@@ -39,13 +42,13 @@ export function locate(path: string, draft: AiSettings | undefined, t: Translate
       name: item ? item.name.trim() || t(row[1] === "connections" ? "ai.unnamed" : "ai.new_profile_title") : undefined,
     };
   }
-  const assignment = /^assignments\.([a-z]+)(?:\.(.+))?$/.exec(path);
+  const assignment = /^assignments\.([a-z]+(?:\.[a-z]+)??)(?:\.(mode|profile|alternatives|data))?$/.exec(path);
   if (assignment)
     return {
       section: "assignments",
       anchor: "ai-assignment-" + assignment[1],
       field: assignment[2],
-      name: t("ai.features." + assignment[1]),
+      name: t("ai.features." + featureKey(assignment[1]!)),
     };
   if (path === "monthlyMicros" || path === "warningMicros")
     return { section: "usage", anchor: "ai-budget", field: path };
@@ -101,7 +104,9 @@ export function describeBlocker(code: string, draft: AiSettings | undefined, t: 
     "index/headroom": {},
   };
   if (fixed[code]) return { ...fixed[code], message: t("ai.blockers." + code.replace("/", "_")) };
-  const feature = te("ai.features." + parts[0]) ? t("ai.features." + parts[0]) : (parts[0] ?? "");
+  const feature = te("ai.features." + featureKey(parts[0]!))
+    ? t("ai.features." + featureKey(parts[0]!))
+    : (parts[0] ?? "");
   if (parts.length === 2 && parts[1] === "driver")
     return {
       message: t("ai.blockers.driver", { feature }),
@@ -114,6 +119,11 @@ export function describeBlocker(code: string, draft: AiSettings | undefined, t: 
     const named = { feature, profile: profile?.name || t("ai.a_profile"), connection: connection?.name ?? "" };
     const key = "ai.blockers." + parts[2];
     const places: Record<string, Place> = {
+      connection_timeout: {
+        section: "connections",
+        anchor: connection && "ai-connection-" + connection.id,
+        field: "timeout",
+      },
       probe: { section: "profiles", anchor: profile && "ai-test" },
       key: { section: "connections", anchor: connection && "ai-connection-" + connection.id },
       data: { section: "assignments", anchor: "ai-assignment-" + parts[0] },
@@ -149,6 +159,7 @@ function changedValue(field: string, v: unknown, s: AiSettings, t: Translate, te
   }
   if (v === undefined || v === null || v === "") return t("ai.value_none");
   if (field.endsWith("Micros") && typeof v === "number") return formatMicros(v);
+  if (field === "mode") return v === "default" ? t("ai.use_default") : known("ai.", String(v));
   if (field === "operation") return known("ai.operations_short.", String(v));
   if (field === "outputMode") return known("ai.output_modes.", String(v));
   if (field === "reasoning") return known("ai.effort.", String(v));
@@ -212,7 +223,7 @@ export function describeChange(
   before?: AiSettings,
   after?: AiSettings
 ): string {
-  const name = change.section === "assignment" ? t("ai.features." + change.name) : change.name;
+  const name = change.section === "assignment" ? t("ai.features." + featureKey(change.name)) : change.name;
   if (change.section === "limits" || change.kind === "changed") {
     const was = changed(change, before);
     const now = changed(change, after);

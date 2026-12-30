@@ -451,6 +451,7 @@ export interface AiEvidence {
   signals: string[];
   status: string;
   testedAt: number;
+  timeoutSeconds: number;
   unknownCost: boolean;
 }
 
@@ -540,6 +541,8 @@ export interface AiLegacyRoute {
 }
 
 export interface AiPrice {
+  /** ImageTokens bounds one image with a long edge of at most 1,568 pixels. */
+  imageTokens: number;
   inputPerMillion: number;
   outputPerMillion: number;
   request: number;
@@ -590,6 +593,8 @@ export interface AiRates {
   generation: boolean;
   /** ImageInput means image inputs cost extra, at a rate not metered here. */
   imageInput: boolean;
+  /** ImageTokens bounds one image with a long edge of at most 1,568 pixels. */
+  imageTokens: number;
   inputPerMillion: number;
   /** Opaque means the catalog lists a charge whose meaning is not known. */
   opaque: boolean;

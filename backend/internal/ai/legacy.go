@@ -2,6 +2,7 @@ package ai
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -20,6 +21,39 @@ const (
 	FeatureInvoice  = config.CaptureInvoice
 	FeatureOdometer = config.CaptureOdometer
 )
+
+// Enrichment features. FeatureEnrichDefault serves every stage that has no
+// assignment of its own; a stage only ever sees the classes in its own row.
+const (
+	FeatureEnrichDefault   = "enrich"
+	FeatureEnrichIdentify  = "enrich.identify"
+	FeatureEnrichRecord    = "enrich.record"
+	FeatureEnrichDocuments = "enrich.documents"
+	FeatureEnrichDrivers   = "enrich.drivers"
+	FeatureEnrichPurchase  = "enrich.purchase"
+	FeatureEnrichWarranty  = "enrich.warranty"
+	FeatureEnrichValue     = "enrich.value"
+	FeatureEnrichCable     = "enrich.cable"
+	FeatureEnrichGarage    = "enrich.garage"
+)
+
+// EnrichFeatures lists the nine stage features in graph order.
+func EnrichFeatures() []string {
+	return []string{FeatureEnrichIdentify, FeatureEnrichRecord, FeatureEnrichDocuments, FeatureEnrichDrivers,
+		FeatureEnrichPurchase, FeatureEnrichWarranty, FeatureEnrichValue, FeatureEnrichCable, FeatureEnrichGarage}
+}
+
+// EnrichAssignable is every feature a tool-calling model may be bound to.
+func EnrichAssignable() []string { return append(EnrichFeatures(), FeatureEnrichDefault) }
+
+func enrichStage(feature string) bool { return slices.Contains(EnrichFeatures(), feature) }
+
+func enrichFeature(feature string) bool {
+	return feature == FeatureEnrichDefault || enrichStage(feature)
+}
+
+// EnrichTimeout is the shortest connection timeout a tool-calling turn may run with.
+const EnrichTimeout = 120
 
 // Deployment is a read-only view. Its credential references are descriptions,
 // never permission to use a key.

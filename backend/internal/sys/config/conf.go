@@ -70,9 +70,10 @@ const (
 	ModeProduction  = "production"
 )
 
-// AIConf sets the PostgreSQL index build budget.
+// AIConf sets the PostgreSQL index build budget and optional source secret key.
 type AIConf struct {
-	IndexBytes int64 `yaml:"index_bytes" conf:"env:AI_INDEX_BYTES"`
+	SealKey    string `json:"-"           yaml:"seal_key"           conf:"env:AI_SEAL_KEY,mask"`
+	IndexBytes int64  `yaml:"index_bytes" conf:"env:AI_INDEX_BYTES"`
 }
 
 type Config struct {

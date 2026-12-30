@@ -2,6 +2,8 @@ package ai
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
 	"database/sql"
 	"errors"
 	"strings"
@@ -51,4 +53,45 @@ func (s *Store) secret(ctx context.Context, q reader, gid uuid.UUID, c Connectio
 		return "", err
 	}
 	return value, nil
+}
+
+// ErrKey means that no usable sealing key is configured or authentication failed.
+var ErrKey = errors.New("AI encryption key unavailable or incorrect")
+
+func (s *Store) aead() (cipher.AEAD, error) {
+	if len(s.options.sealKey) != 32 {
+		return nil, ErrKey
+	}
+	block, err := aes.NewCipher(s.options.sealKey)
+	if err != nil {
+		return nil, ErrKey
+	}
+	return cipher.NewGCMWithRandomNonce(block)
+}
+
+// sealContext separates sealed values from stored connection credentials.
+const sealContext = "homebox-ai/seal/v1/"
+
+// Seal encrypts with the instance sealing key. aad binds the value to its owner, so a
+// value sealed for one owner cannot be opened as another's.
+func (rt *Runtime) Seal(aad, plaintext []byte) ([]byte, error) {
+	aead, err := rt.aead()
+	if err != nil {
+		return nil, err
+	}
+	return aead.Seal(nil, nil, plaintext, append([]byte(sealContext), aad...)), nil
+}
+
+// Unseal returns ErrKey when the instance has no key, the key or owner differ,
+// or the value was altered.
+func (rt *Runtime) Unseal(aad, sealed []byte) ([]byte, error) {
+	aead, err := rt.aead()
+	if err != nil {
+		return nil, err
+	}
+	plaintext, err := aead.Open(nil, nil, sealed, append([]byte(sealContext), aad...))
+	if err != nil {
+		return nil, ErrKey
+	}
+	return plaintext, nil
 }

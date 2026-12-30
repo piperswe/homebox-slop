@@ -92,7 +92,7 @@ func TestAIProblemsReachTheOwner(t *testing.T) {
 	require.Equal(t, 403, code, raw)
 	require.Equal(t, "connection.timeout", out.Code)
 	require.Equal(t, "connections[0].timeout", out.Field)
-	require.Equal(t, map[string]string{"min": "1", "max": "60"}, out.Params)
+	require.Equal(t, map[string]string{"min": "1", "max": "300"}, out.Params)
 
 	bad = draft()
 	bad.Profiles = []ai.Profile{{ID: "p1", Name: "Text", Connection: "gone", Model: "m", Operation: "embeddings", Dimensions: 8, BatchSize: 8}}

@@ -209,8 +209,8 @@ func TestStagedPlan(t *testing.T) {
 
 func TestIndexWriteFencesAreIndependent(t *testing.T) {
 	s := testDraft()
-	s.Profiles = append(s.Profiles, Profile{ID: "vision", Connection: "other"})
-	s.Assignments[FeaturePhotos] = Assignment{Mode: ModeAssigned, Profile: "vision"}
+	s.Profiles = append(s.Profiles, Profile{ID: "photo-profile", Connection: "other"})
+	s.Assignments[FeaturePhotos] = Assignment{Mode: ModeAssigned, Profile: "photo-profile"}
 	disabled := []string{"other"}
 	require.NoError(t, s.checkIndexConnections(disabled, false, FeatureSearch))
 	require.ErrorIs(t, s.checkIndexConnections(disabled, false, FeaturePhotos, FeatureRegions), ErrPolicy)
