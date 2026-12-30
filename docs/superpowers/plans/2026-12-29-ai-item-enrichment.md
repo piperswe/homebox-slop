@@ -42,7 +42,7 @@ The spec implies these and a person would hit them early. Each is pinned by a na
 
 ## Review amendments (binding)
 
-Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 and 14 (groups N and P, at the end of this section) for milestone 2. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
+Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13, 14 and 15 (groups N, P and Q, at the end of this section) for milestone 2. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
 
 **General**
 - G1. Stage new files explicitly with `git add <paths>`; never rely on `git commit -am`. Run the four pre-commit commands from `.github/AGENTS.md` first.
@@ -655,6 +655,68 @@ Milestone 1a shipped in two parts: Tasks 1–6, 12a and 16 on `t3/ai-item-enrich
   - N15's "free and reserve nothing" reads: `download`, `wayback` and `icecat` reserve nothing unless an owner sets `price_micros` on them, which stays allowed for every source.
   - The manifest's history source is the attachment it superseded, or empty for a first manifest. `sourceUrl` metadata is left out when the final address is longer than 2,048 characters and the generated description is cut to 4,000 runes.
   - Not done in this milestone, and said in the pull request: an Inbox question that offers to trust a manufacturer's site; coordinating two identical items that run at the same moment.
+
+
+**Revision 15, after the second review round on milestone 2.** Binding. A Q amendment wins over P, N and everything earlier. Several answers here remove a mechanism instead of adding one.
+
+*Identity and proof that a file belongs to the model*
+
+- Q1 (Tasks 41, 42, 44; **replaces P6's "minimum identity"**). `spec.Next` keeps the family rule exactly as it is and checks it first: Documents is blocked at family level and Drivers is blocked unless `FamilySharesDrivers`, with "Variant not established: " and the settling marking. After it, Documents and Drivers are blocked with "The brand and model are needed" when `Brand` or `Model` is empty. Drivers at family level with shared drivers therefore still runs, with `Model` holding the family's name, and Q2 applies to it unchanged. The product cache is used and written only at exact level. Fixtures that reach these stages gain a brand and model: `spec/graph_test.go`, `runner_test.go`, `frontend/test/enrich-model.json`; `service_test.go`'s estimate expects the stages now registered.
+- Q2 (Tasks 36, 38, 41, 42; **replaces P6's "tie to the model"**). An address the model wrote proves nothing, and neither does a page that merely exists. A file is kept only when one of these binds that download to the model, checked by code:
+  1. its PDF preview contains the model as whole tokens (P6's matching);
+  2. the file name the server sent in `Content-Disposition` does;
+  3. `FileProposal.Page` names a page fetched in this attempt whose title or text contains the model as whole tokens **and** whose HTML links to the file's requested or final address.
+
+  For 3, `sources.Page` gains `Links []string`: the absolute `http` and `https` targets of the page's `a[href]`, resolved against the final address, fragments removed, at most 500, never shown to the model. `page_read` records them with `Retrieved.Linked(pageURL, target)`. The address itself (path, query or fragment) is never evidence. Without a binding the proposal becomes a link, reason `no_model_match`. A platform is `archived` only through an added or duplicate outcome whose detected kind is `installer`, `firmware` or `archive` in `driver`, `firmware` or `software`; release notes never support it. Code cannot check a hardware revision, because the identity carries none: Drivers' instructions tell the model to answer `revision_needed` whenever a download page offers packages by revision, that state ends the stage `unresolved`, and nothing from it is cached. Tests: a model-X100 installer proposed with a fetched page about X10 that does not link to it; a page that mentions the model and links to another file; an address ending `?model=<model>`; release notes offered as the archived driver.
+
+*The product cache, cut down*
+
+- Q3 (Task 39; **replaces P10's entry and N10's "what is written"**). The cache holds only what a second item can use without trusting anything a model typed.
+
+  ```go
+  type CachedFile struct {
+      SHA256, Category, URL string // URL: the final address, query and fragment removed
+      Size                  int64
+  }
+  type ProductFindings struct {
+      Files     []CachedFile          `json:"files"`
+      Platforms []spec.PlatformStatus `json:"platforms"` // Platform, Architecture, Status, SHA256 only
+      State     State                 `json:"state"`
+      Policy    string                `json:"policy"`    // see below
+  }
+  ```
+
+  - No links, no refusals, no versions, no titles, no file names, no reasons. A stage whose decision holds an `item_cap` outcome writes no entry, since that outcome is about one item. A copy made from the cache takes its title from the category's label, its description "Source: <URL>. Copied from this collection's earlier research.", and no version.
+  - `Policy` is the SHA-256 of the trusted domains, the approved archives and the sources enabled for the stage, sorted. An entry whose policy differs from today's is a miss, so trusting a new site or enabling a source sends the next item back to research; an entry with no files (`search_exhausted`) is reused only under the same policy.
+  - On a hit the manifest is built from the cached platforms and the copied files, so it holds enums, hashes and those addresses only.
+  - What remains, and is accepted (see "Calls the author made"): the path of an address a model chose on a trusted site is stored with the file and shown on the second item, inside one collection whose members can read both items. It never reaches a model, because of Q4.
+  - Tests: P10's, with the marker test extended: the marker is put in a proposal's version, in a refused address's path and fragment, and in a downloaded address's query; after a hit on a second item it is in none of that item's attachments, in no manifest and in no later request. `TestProductCache_FullItemDoesNotPoisonEmptyItem` (an `item_cap` outcome writes no entry). `TestProductCache_NewlyTrustedSiteIsAMiss`.
+- Q4 (Tasks 41, 42; **replaces P9's list contents**; nothing stored about a file goes back to a model). `Definition.Files` returns, for the stage's conversation, only `{category, sha256}` per file and `{category}` per link: no title, file name, version or address. The fingerprint value `files:<stage>` is a separate, private list that is never rendered into the prompt: per attachment in the stage's categories its ID-independent identity (`sha256`; for a link the SHA-256 of its address; for an original with no stored digest its attachment ID), then the policy string of Q3. Only the newest manifest counts, and only for Drivers. A stage whose decision holds an `item_cap` outcome is not remembered, so it runs again next time and picks up freed room. Tests: replacing one link by another in the same category, enabling a source after `search_exhausted`, and freeing room after an `item_cap` link each run the stage again; an immediate second batch runs nothing.
+
+*Links, refusals and what is replayed*
+
+- Q5 (Tasks 36, 38; **replaces N7 step 4's link rule and P6's fallback rule**). `Retrieved.Attempted` no longer makes an address linkable; `page_read` records it before its checks. `Retrieved` gains `Linkable(rawURL string)` and `CanLink(rawURL string) bool`, set only by a successful page read, a successful download and a download refused with one of the link codes of P2. A proposal without a handle needs `CanLink`. A guard or destination refusal can never produce a link, a manifest line or a cache entry. After the proposals, `PlanFiles` adds a link for every recorded link-eligible refusal that no **accepted or duplicate** outcome covers; a rejected proposal does not suppress it. Its title is the title recorded with the download when that passes N7's title checks, and otherwise the last path segment of the address, or the host. Refusals survive escalation: `evaluate` hands the previous attempt's refusal records to the next stager (`Stager.Carry`). `PlanFiles` runs for every result state except `retry`, so a `not_applicable` answer still records its refused downloads; `Writer.Apply`'s early return for `not_applicable` does not apply to a file stage. Tests: a page read refused for its destination followed by a link proposal gives no link; an invalid proposal for a refused address still gives the fallback link; a refusal in the first attempt appears after escalation; `not_applicable` with a refusal.
+- Q6 (Tasks 36, 37; completes P3). For a `Web` tool, an argument that fails schema validation is answered with a fixed sentence naming the parameter and never the rejected value, and that call's arguments and opaque item are scrubbed from the replay like a refused one. A file name from a server that the guard matches is replaced by `download` before it is stored anywhere. Tests in both wire formats: an invalid argument holding the serial; a response file name holding it.
+- Q7 (Task 36; completes P2). The stager has its own robots cache, separate from the page reader's, and fetches `robots.txt` with a hop check that allows only the same scheme and host; any other redirect is `ErrRobots`. Tests: two trusted hosts where one's `robots.txt` redirects to the other; a page-reader cache warmed for the same origin is not consulted.
+
+*Applying*
+
+- Q8 (Task 38; completes P4).
+  - A blob that `StageEnrichFile` returned is released on every path that does not commit it. A write the storage layer could not confirm returns no blob and stays quarantined until its claim expires, exactly as an upload's does today (`repo_attachment_upload.go`); the plan does not change that. Test: cancellation during the second of two uploads leaves the first released and the second quarantined with an expiry.
+  - Dry-run inventory is rebuilt on every dispatch from the run's stored stage decisions that are `Simulated`, not carried in memory, so an interrupted dry run resumes with the same projected attachments. Both parity tests are repeated across a reap.
+  - The manifest does not count toward the item cap and is not limited by it; it is bounded by construction (at most 12 files and 32 platforms; more platforms than that ends the stage `retry`).
+  - `FilePlan` gains `Current []repo.EnrichAttachment`, which `Settle` reads. The comparison between the staged plan and the plan made under the lock includes the settled state and reason. When they differ after the one permitted replan, the stage is saved `queued` with reason `inputs_changed` through the writer's existing once-only requeue (`ErrStaleInput`), so it is evaluated, settled and escalated afresh. Tests: the item's only manual is removed, and one is added, between evaluation and apply.
+- Q9 (Tasks 38, 42; **replaces P8's supersession and N12's retitling**; C17a restated). No attachment is ever retitled; `RetitleAttachment` is withdrawn. A manifest is titled "<Brand> <Model> driver and firmware manifest (<YYYY-MM-DD>)", the date being the day it was written; its bytes stay date-free. An earlier manifest is left exactly as it is. The current manifest is the newest attachment whose `attachment_added` row has basis `manifest`. Undo removes the manifest its run wrote, and the one before it is then the newest again, in any order of undo. C17a's "marked superseded" is met by the date in the title and the order; nothing is rewritten.
+- Q10 (Tasks 28, 38; undo of a file something else uses). Some rows refer to an attachment with a restricting foreign key (Garage ownership documents). Before removing, undo checks for such references inside its transaction (the check `checkReplacementRemovable` makes, by attachment ID); a referenced attachment is left in place and reported in `UndoReport.Skipped` as "Used elsewhere", and the rest of the undo proceeds. Test on both dialects.
+- Q11 (Tasks 26, 38; completes P11). `EnrichWrite.Attachments()` is a read and is allowed inside plain `Apply`; only the mutating file methods need `ApplyFiles`. It returns digests. Verify and `Runner.restore` use it under the run lock. Whether a member removed an attachment is looked up by attachment ID across every category (`EnrichWrite.AttachmentRemoval(id uuid.UUID) (repo.ItemChange, bool, error)`), since a recategorized file's removal row carries its new category; both of Verify's checks, the history read-back and the decision outcomes, skip a file a person removed. Test: recategorize an attached manual, delete it, and Verify stays `verified`.
+
+*Smaller items*
+
+- Q12.
+  - N13's browser spec expects P1's sentence, "files.other.invalid is not one of the collection's trusted download sites", and sets the sources through the settings page.
+  - Requests in existing acceptance tests are told apart with `aitest`'s own stage matcher, whichever prefix a stage's instructions use.
+  - The generated description is cut to 4,000 bytes of UTF-8 at a rune boundary, the schema's limit. Test with a non-ASCII address.
+  - Stage inputs keep `in.Text` constant, as `recordInputs` does, so only `Values` and the identity decide the fingerprint.
 
 ---
 
@@ -3938,3 +4000,5 @@ These are not in the spec. Each is small enough to reverse in review.
 17. Limits chosen without measurement: 5,000 items a batch, 24 turns and 10 minutes a stage, 25 MiB a receipt, 180 days for cache entries, the receipt search weights. The two money ceilings are replaced by measured values in Task 35.
 
 Milestone 2 (revision 14): the spec says downloads come from the manufacturer's domain Identify recorded plus approved archives. Identify's domain comes from a model that reads untrusted pages, so downloads are limited to sites the owner lists as trusted, plus the approved archives. A file anywhere else becomes a labeled link that names the site.
+
+Milestone 2 (revision 15): the spec lists duplicate checks by hash, by title and version, and by file name and size. Only the hash is used, because a matching title or name does not show the bytes are the same and would report a file as archived that is not. The product cache stores, with a file, the path of the address it came from on a trusted site; a model chose that address, so a second item of the same product in the same collection can show it. It is never sent to a model. A hardware revision cannot be checked by code; Drivers relies on the model reporting that a revision is needed.
