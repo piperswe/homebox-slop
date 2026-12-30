@@ -16803,8 +16803,19 @@ const docTemplate = `{
                 "purchase": {
                     "type": "integer"
                 },
+                "purchaseKnown": {
+                    "description": "Whether these prices were recorded. A share of a recorded price is recorded\ntoo, even when it comes to 0. Any other 0 is an unknown price. They are left\nout when false, so that a confirmation from before them can be repeated.",
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "sold": {
                     "type": "integer"
+                },
+                "soldKnown": {
+                    "type": "boolean",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 }
             }
         },
@@ -24212,6 +24223,9 @@ const docTemplate = `{
                 "value": {
                     "type": "number"
                 },
+                "valueKnown": {
+                    "type": "boolean"
+                },
                 "warrantyExpires": {
                     "type": "string"
                 }
@@ -24581,6 +24595,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "purchasePriceKnown": {
+                    "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                     "type": "boolean"
                 },
                 "quantity": {
@@ -24624,6 +24639,12 @@ const docTemplate = `{
                 "totalPrice": {
                     "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                     "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPriceKnown": {
+                    "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -25444,6 +25465,10 @@ const docTemplate = `{
                 },
                 "totalPrice": {
                     "type": "number"
+                },
+                "totalPriceKnown": {
+                    "description": "TotalPriceKnown is false when none of the items has a known value.",
+                    "type": "boolean"
                 }
             }
         },
@@ -25609,6 +25634,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "purchasePriceKnown": {
+                    "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                     "type": "boolean"
                 },
                 "quantity": {
@@ -25650,6 +25676,12 @@ const docTemplate = `{
                 "totalPrice": {
                     "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                     "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPriceKnown": {
+                    "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -25851,6 +25883,10 @@ const docTemplate = `{
                 },
                 "purchasePrice": {
                     "type": "number"
+                },
+                "purchasePriceKnown": {
+                    "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
+                    "type": "boolean"
                 },
                 "quantity": {
                     "type": "number"
@@ -27672,6 +27708,10 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "totalWithWarranty": {
+                    "type": "integer"
+                },
+                "valuedItems": {
+                    "description": "ValuedItems is how many of the items have a known value.",
                     "type": "integer"
                 }
             }
@@ -33400,10 +33440,26 @@ const docTemplate = `{
                 "at": {
                     "type": "string"
                 },
+                "dateFrom": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "dateTo": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "kind": {
                     "type": "string"
                 },
                 "name": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "precision": {
+                    "description": "How exact the event's date is, and the days it falls between when it is a\npartial date. At is then only the time it was recorded.",
                     "type": "string",
                     "x-nullable": true,
                     "x-omitempty": true
@@ -34669,6 +34725,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "purchasePriceKnown": {
+                    "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                     "type": "boolean"
                 },
                 "quantity": {
@@ -34713,6 +34770,12 @@ const docTemplate = `{
                 "totalPrice": {
                     "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                     "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPriceKnown": {
+                    "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -35888,6 +35951,7 @@ const docTemplate = `{
                     "type": "number"
                 },
                 "purchasePriceKnown": {
+                    "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                     "type": "boolean"
                 },
                 "quantity": {
@@ -35929,6 +35993,12 @@ const docTemplate = `{
                 "totalPrice": {
                     "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                     "type": "number",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "totalPriceKnown": {
+                    "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                    "type": "boolean",
                     "x-nullable": true,
                     "x-omitempty": true
                 },
@@ -36429,6 +36499,11 @@ const docTemplate = `{
         "validate.ErrorResponse": {
             "type": "object",
             "properties": {
+                "code": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "error": {
                     "type": "string"
                 },

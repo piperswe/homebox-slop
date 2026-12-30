@@ -19,9 +19,18 @@ const PATTERNS: Record<Exclude<DateFormatPreference, "locale-default">, string> 
   "MMM D, YYYY": "MMM d, yyyy",
 };
 
+// The same orders for a date that is known to the month only
+const MONTH_PATTERNS: typeof PATTERNS = {
+  "YYYY-MM-DD": "yyyy-MM",
+  "MM/DD/YYYY": "MM/yyyy",
+  "DD/MM/YYYY": "MM/yyyy",
+  "DD.MM.YYYY": "MM.yyyy",
+  "MMM D, YYYY": "MMM yyyy",
+};
+
 /** The date-fns pattern of an explicit choice, or null to use the locale's own. */
-export function explicitDatePattern(preference: unknown): string | null {
-  return typeof preference === "string" && Object.hasOwn(PATTERNS, preference)
-    ? PATTERNS[preference as keyof typeof PATTERNS]
-    : null;
+export function explicitDatePattern(preference: unknown, precision: "day" | "month" | "year" = "day"): string | null {
+  if (typeof preference !== "string" || !Object.hasOwn(PATTERNS, preference)) return null;
+  const key = preference as keyof typeof PATTERNS;
+  return { day: PATTERNS[key], month: MONTH_PATTERNS[key], year: "yyyy" }[precision];
 }

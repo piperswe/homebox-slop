@@ -187,7 +187,7 @@ test("vehicle capabilities save and come back", async ({ page, request }) => {
   const registration = page.getByRole("checkbox", { name: "Has registration", exact: true });
   await expect(registration).toBeChecked({ checked: before.registration });
   await registration.click();
-  await button(page, "Save changes").click();
+  await button(page, "Save").click();
   await page.waitForURL(url => !url.pathname.endsWith("/edit"));
   expect((await call("get", `/entities/${id}/vehicle`)).profile.capabilities).toEqual({
     ...before,
@@ -248,8 +248,8 @@ test("provenance claims save their four choices", async ({ page, request }) => {
   const id = await vehicle("Provenance vehicle");
   await page.goto(`/garage/${id}?tab=ownership`);
   const panel = page.locator("#garage-ownership");
-  await button(panel, "Provenance and originality").click();
-  await button(panel, "Record provenance").click();
+  await button(panel, "History and originality").click();
+  await button(panel, "Record a claim").click();
   await text(panel, "Subject").fill("Engine block");
   await text(panel, "Source or testimony").fill("Casting number");
   await choose(field(panel, "Claim type"), "matching_numbers");
@@ -266,7 +266,7 @@ test("provenance claims save their four choices", async ({ page, request }) => {
     precision: "year",
   });
   await page.reload();
-  await button(panel, "Provenance and originality").click();
+  await button(panel, "History and originality").click();
   await panel.getByRole("article").getByRole("button", { name: "Edit", exact: true }).click();
   await expect(field(panel, "Claim type")).toHaveAttribute("data-value", "matching_numbers");
   await expect(field(panel, "Originality")).toHaveAttribute("data-value", "period_correct");
@@ -366,7 +366,7 @@ test("a linked restoration task can be unlinked again", async ({ page, request }
   await page.goto(`/garage/${id}?tab=issues`);
   const panel = page.getByRole("region", { name: "Issues and restoration" });
   await button(panel, "Restoration").click();
-  await button(panel, "New restoration project").click();
+  await button(panel, "Add restoration project").click();
   await text(panel, "Project name").fill("Body work");
   await choose(field(panel, "Status"), "active");
   await submitted(page, () => button(panel, "Save").click(), /\/restoration-projects$/);
@@ -390,13 +390,13 @@ test("a linked restoration task can be unlinked again", async ({ page, request }
 test("a collection setting toggles with the keyboard and comes back", async ({ page, request }) => {
   const { call } = await garage(page, request);
   await page.goto("/collection/settings");
-  const cables = page.getByRole("checkbox", { name: "Enable Cable Library for this collection" });
+  const cables = page.getByRole("checkbox", { name: "Turn on the cable library for this collection" });
   const enabled = (await call("get", "/groups")).cablesEnabled;
   await expect(cables).toBeChecked({ checked: enabled });
   await cables.focus();
   await page.keyboard.press("Space");
   await expect(cables).toBeChecked({ checked: !enabled });
-  await submitted(page, () => button(page, "Update Group").click(), /\/groups$/);
+  await submitted(page, () => button(page, "Save").click(), /\/groups$/);
   expect((await call("get", "/groups")).cablesEnabled).toBe(!enabled);
   await page.reload();
   await expect(cables).toBeChecked({ checked: !enabled });
@@ -423,7 +423,7 @@ test("attachment details save a compatibility target and drop its empty choices"
   await button(dialog, "Add compatibility target").click();
   const os = (await offered(field(dialog, "Operating system"))).filter(Boolean);
   await choose(field(dialog, "Operating system"), os[0]!);
-  await button(dialog, "Update").click();
+  await button(dialog, "Save").click();
   await expect(dialog).toHaveCount(0);
   const [attachment] = (await call("get", `/entities/${id}`)).attachments;
   const { targets } = await call("get", `/entities/${id}/attachments/${attachment.id}/metadata`);

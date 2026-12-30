@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"testing"
 	"time"
@@ -512,6 +513,7 @@ func TestCableCustomDefinitionsAndStock(t *testing.T) {
 				},
 			}}
 			_, err = e.SaveCable(ctx, g.ID, item.ID, edit, true)
+			require.ErrorIs(t, err, repo.ErrCableStockHistory)
 			require.ErrorIs(t, err, repo.ErrCableHistory)
 			after, err := e.CableStock(ctx, g.ID, item.ID)
 			require.NoError(t, err)
@@ -687,6 +689,7 @@ func TestCableTestHistory(t *testing.T) {
 			change.RequestKey = uuid.NewString()
 			change.Profile.Paths = nil
 			_, err = e.SaveCable(ctx, g.ID, item.ID, change, true)
+			require.ErrorIs(t, err, repo.ErrCableTestHistory)
 			require.ErrorIs(t, err, repo.ErrCableHistory)
 		})
 	}
@@ -903,6 +906,58 @@ func TestCableSpoolCut(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, "reversal", after.Movements[0].Operation)
 			require.Equal(t, stock.Movements[0].ID, *after.Movements[0].CorrectsID)
+
+			// The whole price goes to the lead, and the 0 left on the spool is a known price.
+			all := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: after.Revision, Source: "Ruler", Name: "Rest", LengthMM: 10000}
+			allPlan, err := e.CutCable(ctx, g.ID, item.ID, all, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.Zero(t, allPlan.Spool.Purchase)
+			require.True(t, allPlan.Spool.PurchaseKnown)
+			all.Confirm = &allPlan
+			_, err = e.CutCable(ctx, g.ID, item.ID, all, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.Zero(t, f.client.Entity.GetX(ctx, item.ID).PurchasePrice)
+			require.True(t, f.client.Entity.GetX(ctx, item.ID).GaragePurchasePriceKnown)
+			// The lead has a price that is not 0, so nothing more is stored about it.
+			require.False(t, f.client.Entity.GetX(ctx, all.LeadID).GaragePurchasePriceKnown)
+			require.False(t, f.client.Entity.GetX(ctx, all.LeadID).GarageSalePriceKnown)
+
+			// A price that someone else forgets makes the preview stale.
+			free, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Free spool", Quantity: 1})
+			require.NoError(t, err)
+			recorded := func(id uuid.UUID, known bool) {
+				require.NoError(t, f.client.Entity.UpdateOneID(id).SetGaragePurchasePriceKnown(known).Exec(repo.FixtureCtx(ctx)))
+			}
+			recorded(free.ID, true)
+			_, err = e.SaveCable(ctx, g.ID, free.ID, repo.CableSave{RequestKey: uuid.NewString(), Profile: cables.Profile{Kind: cables.Spool, LengthEvidence: cables.Unknown}}, true)
+			require.NoError(t, err)
+			_, err = e.MeasureCable(ctx, g.ID, free.ID, repo.CableMeasurement{RequestKey: uuid.NewString(), ExpectedRevision: 1, RemainingMM: new(int64(1000)), Source: "Tape"})
+			require.NoError(t, err)
+			piece := repo.CableCut{RequestKey: uuid.NewString(), LeadID: uuid.New(), ExpectedRevision: 2, Source: "Ruler", Name: "Piece", LengthMM: 100}
+			known, err := e.CutCable(ctx, g.ID, free.ID, piece, true, f.svc.Currencies)
+			require.NoError(t, err)
+			recorded(free.ID, false)
+			piece.Confirm = &known
+			_, err = e.CutCable(ctx, g.ID, free.ID, piece, true, f.svc.Currencies)
+			require.ErrorIs(t, err, repo.ErrCableConflict)
+			recorded(free.ID, true)
+			_, err = e.CutCable(ctx, g.ID, free.ID, piece, true, f.svc.Currencies)
+			require.NoError(t, err)
+
+			// Each side of a reversal keeps what is known about its own 0.
+			recorded(free.ID, false)
+			left, err := e.CableStock(ctx, g.ID, free.ID)
+			require.NoError(t, err)
+			back := repo.CableCut{RequestKey: uuid.NewString(), ExpectedRevision: left.Revision, LeadID: piece.LeadID, ReverseID: &left.Movements[0].ID, Source: "Recorded in error"}
+			backPlan, err := e.CutCable(ctx, g.ID, free.ID, back, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.True(t, backPlan.Output.PurchaseKnown)
+			require.False(t, backPlan.Spool.PurchaseKnown)
+			back.Confirm = &backPlan
+			_, err = e.CutCable(ctx, g.ID, free.ID, back, true, f.svc.Currencies)
+			require.NoError(t, err)
+			require.True(t, f.client.Entity.GetX(ctx, piece.LeadID).GaragePurchasePriceKnown)
+			require.False(t, f.client.Entity.GetX(ctx, free.ID).GaragePurchasePriceKnown)
 		})
 	}
 }
@@ -962,7 +1017,7 @@ func TestCableBatch(t *testing.T) {
 			_, err = e.BatchCables(ctx, g.ID, product.ID, in, true, f.svc.Currencies)
 			require.ErrorIs(t, err, cables.ErrInvalid)
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("JPY").Exec(ctx))
-			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen pair", Quantity: 2})
+			yen, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Yen *pair*", Quantity: 2})
 			require.NoError(t, err)
 			require.NoError(t, f.client.Entity.UpdateOneID(yen.ID).SetPurchasePrice(101).Exec(repo.FixtureCtx(ctx)))
 			pair := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
@@ -973,6 +1028,8 @@ func TestCableBatch(t *testing.T) {
 			_, err = e.BatchCables(ctx, g.ID, yen.ID, pair, true, f.svc.Currencies)
 			require.NoError(t, err)
 			require.InDelta(t, 51, f.client.Entity.GetX(ctx, yenPlan.Rows[0].ID).PurchasePrice, 0.00001)
+			require.Empty(t, f.client.Entity.GetX(ctx, yenPlan.Rows[0].ID).Notes)
+			require.Equal(t, "Split from Yen \\*pair\\*. The price was shared equally.", f.client.Entity.GetX(ctx, yenPlan.Rows[1].ID).Notes)
 			require.InDelta(t, 50, f.client.Entity.GetX(ctx, yenPlan.Rows[1].ID).PurchasePrice, 0.00001)
 			require.NoError(t, f.client.Group.UpdateOneID(g.ID).SetCurrency("USD").Exec(ctx))
 			for _, qty := range []int{1, 3} {
@@ -997,6 +1054,7 @@ func TestCableBatch(t *testing.T) {
 				require.NoError(t, err)
 				require.Equal(t, lot.ID, result.Rows[1].ID)
 				require.Equal(t, int64(500+qty), result.Rows[1].Asset)
+				require.Equal(t, fmt.Sprintf("Split from Lot (asset ID 000-50%d). The price was shared equally.", qty), f.client.Entity.GetX(ctx, result.Rows[0].ID).Notes)
 				require.Equal(t, result.Rows[0].ID, photo.QueryEntity().OnlyX(ctx).ID)
 				require.True(t, f.client.Attachment.GetX(ctx, photo.ID).Primary)
 				require.True(t, f.client.Attachment.GetX(ctx, primary.ID).Primary)
@@ -1011,10 +1069,29 @@ func TestCableBatch(t *testing.T) {
 					purchase += unit.PurchasePrice
 					market += *unit.EstimatedMarketValue
 					sold += unit.SoldPrice
+					// No share is 0, so a split leaves the flags as they were.
+					require.False(t, unit.GaragePurchasePriceKnown)
+					require.False(t, unit.GarageSalePriceKnown)
 				}
 				require.InDelta(t, 10, purchase, 0.0001)
 				require.InDelta(t, 8.11, market, 0.0001)
 				require.InDelta(t, 7.99, sold, 0.0001)
+			}
+			for _, known := range []bool{true, false} {
+				free, err := e.Create(ctx, g.ID, repo.EntityCreate{Name: "Free lot", Quantity: 2})
+				require.NoError(t, err)
+				require.NoError(t, f.client.Entity.UpdateOneID(free.ID).SetGaragePurchasePriceKnown(known).Exec(repo.FixtureCtx(ctx)))
+				split := repo.CableBatch{RequestKey: uuid.NewString(), Split: true, PhysicalCount: 2, Profile: profile, Units: []repo.CableUnit{{Name: "A"}, {Name: "B"}}}
+				plan, err := e.BatchCables(ctx, g.ID, free.ID, split, true, f.svc.Currencies)
+				require.NoError(t, err)
+				split.Confirm = &plan
+				_, err = e.BatchCables(ctx, g.ID, free.ID, split, true, f.svc.Currencies)
+				require.NoError(t, err)
+				for _, row := range plan.Rows {
+					unit := f.client.Entity.GetX(ctx, row.ID)
+					require.Equal(t, known, unit.GaragePurchasePriceKnown)
+					require.False(t, unit.GarageSalePriceKnown)
+				}
 			}
 		})
 	}
@@ -1175,6 +1252,11 @@ func TestCableConnectionText(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, []string{shown}, preview.Cables.Connections)
 
+			changed := detail.Profile
+			changed.Endpoints[1].Label = "C"
+			_, err = e.SaveCable(ctx, g.ID, lead.ID, repo.CableSave{Profile: changed, ExpectedRevision: detail.Revision, RequestKey: uuid.NewString()}, true)
+			require.ErrorIs(t, err, repo.ErrCableLinkHistory)
+			require.ErrorIs(t, err, repo.ErrCableHistory)
 			change(repo.ConnectionCommand{Action: "disconnect", LinkID: &linked[0].ID, ExpectedRevision: linked[0].Revision})
 			port.Revision, port.Connector = 1, "hdmi.a"
 			history := change(repo.ConnectionCommand{Action: savePort, Port: &port})

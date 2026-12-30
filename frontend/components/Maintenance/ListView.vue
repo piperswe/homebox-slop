@@ -145,11 +145,15 @@
   const stats = computed(() => {
     const count = maintenanceDataList.value.length;
     const included = maintenanceDataList.value.filter(row => row.countsAsSpend);
-    const total = included.reduce((sum, row) => sum + (row.spendAmount ?? parseFloat(row.cost)), 0);
+    // Finished work without any recorded cost has a total that nobody knows. Without finished work it is 0.
+    const nothing = maintenanceDataList.value.some(isCompleted) ? null : 0;
+    const spend = (rows: MaintenanceEntryWithDetails[]) =>
+      rows.length ? rows.reduce((sum, row) => sum + (row.spendAmount ?? parseFloat(row.cost)), 0) : nothing;
+    const total = spend(included);
     const completed = included.filter(row => isCompleted(row) && dateOrEmpty(row.completedDate));
     const months = new Set(completed.map(row => dateOrEmpty(row.completedDate).slice(0, 7)));
-    const completedSpend = completed.reduce((sum, row) => sum + (row.spendAmount ?? parseFloat(row.cost)), 0);
-    const average = months.size ? completedSpend / months.size : 0;
+    const completedSpend = spend(completed);
+    const average = completedSpend && completedSpend / months.size;
 
     return [
       {
@@ -234,7 +238,7 @@
       </ButtonGroup>
       <Button v-if="props.currentItemId" v-write-guard class="ml-auto" size="sm" @click="createEntry">
         <MdiPlus />
-        {{ $t("maintenance.list.new") }}
+        {{ $t("global.add") }}
       </Button>
     </div>
   </section>

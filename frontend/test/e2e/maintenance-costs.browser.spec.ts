@@ -1,4 +1,5 @@
 import { expect, test } from "../playwright";
+import { setupGarage } from "./garage-fixture";
 import { setSessionCookies } from "./session";
 
 test("keeps maintenance estimates out of spend even after completing the work", async ({ page, request }) => {
@@ -34,7 +35,7 @@ test("keeps maintenance estimates out of spend even after completing the work", 
   await setSessionCookies(page, session);
   await page.goto(`/item/${item.id}/maintenance`);
   await page.getByRole("button", { name: "Both", exact: true }).click();
-  const total = page.getByText("Total Cost", { exact: true }).locator("../..");
+  const total = page.getByText("Total cost", { exact: true }).locator("../..");
   const card = page.getByTestId(`maintenance-entry-${plan.id}`);
   await expect(total).toContainText("75");
   await expect(card.getByText(/Estimated cost.*50/)).toBeVisible();
@@ -51,18 +52,45 @@ test("keeps maintenance estimates out of spend even after completing the work", 
   await expect(total).toContainText("75");
 
   await card.getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Edit Entry" });
+  const dialog = page.getByRole("dialog", { name: "Edit entry" });
   await expect(dialog.getByLabel("Estimated cost")).toHaveValue("50");
   await expect(dialog.getByLabel("Actual cost")).toHaveValue("");
   await dialog.getByLabel("Actual cost").fill("0");
   const updated = page.waitForResponse(
     result => result.request().method() === "PUT" && result.url().endsWith(`/maintenance/${plan.id}`)
   );
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   const response = await updated;
   expect(response.ok(), await response.text()).toBeTruthy();
   expect(response.request().postDataJSON()).toMatchObject({ actualCost: 0 });
   expect(response.request().postDataJSON()).not.toHaveProperty("estimatedCost");
   await expect(card.getByText(/Actual cost.*0/)).toBeVisible();
   await expect(total).toContainText("75");
+});
+
+test("the cost of finished work that nobody recorded is not zero", async ({ page, request }) => {
+  const { session, headers } = await setupGarage(request);
+  const created = await request.post("/api/v1/entities", { headers, data: { name: "Water heater", quantity: 1 } });
+  expect(created.ok(), await created.text()).toBeTruthy();
+  const { id } = await created.json();
+  const finish = async (data: object) => {
+    const saved = await request.post(`/api/v1/entities/${id}/maintenance`, {
+      headers,
+      data: { completedDate: "2026-02-09", cost: "0", ...data },
+    });
+    expect(saved.ok(), await saved.text()).toBeTruthy();
+  };
+  await setSessionCookies(page, session);
+  const card = (title: string) => page.getByText(title, { exact: true }).locator("../..");
+  const open = async () => {
+    await page.goto(`/item/${id}/maintenance`);
+    await page.getByRole("button", { name: "Completed", exact: true }).click();
+  };
+
+  await finish({ name: "Flushed the tank" });
+  await open();
+  for (const title of ["Total cost", "Monthly average"]) await expect(card(title)).toContainText("—");
+  await finish({ name: "Warranty repair", actualCost: 0 });
+  await open();
+  for (const title of ["Total cost", "Monthly average"]) await expect(card(title)).toContainText("$0.00");
 });

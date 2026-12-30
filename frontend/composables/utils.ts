@@ -1,6 +1,6 @@
-import { formatLocale } from "../lib/format-locale";
 import type { CurrenciesCurrency } from "~/lib/api/types/data-contracts";
 
+import { currencyDecimals } from "../lib/money";
 import { isDateOnlyString, parseDateOnly } from "../lib/datelib/dateOnly";
 
 export function validDate(dt: Date | string | null | undefined): boolean {
@@ -9,9 +9,6 @@ export function validDate(dt: Date | string | null | undefined): boolean {
   return parsed instanceof Date && Number.isFinite(parsed.getTime()) && parsed.getFullYear() >= 1000;
 }
 
-// Currency cache to store decimal places information
-export const currencyDecimalsCache: Record<string, number> = {};
-
 // Promise to track in-flight loading to coalesce concurrent calls
 let currencyLoadingPromise: Promise<void> | null = null;
 
@@ -19,12 +16,6 @@ let currencyLoadingPromise: Promise<void> | null = null;
 const SAFE_MIN_DECIMALS = 0;
 // Match the server currency registry; Garage's minor-unit command limit is separate.
 const SAFE_MAX_DECIMALS = 18;
-
-// Helper function to clamp decimal places to safe range
-function clampDecimals(currency: string, decimals: number): number {
-  const truncated = Math.trunc(decimals);
-  return Math.max(SAFE_MIN_DECIMALS, Math.min(SAFE_MAX_DECIMALS, truncated));
-}
 
 // Type guard to validate currency response shape with strict validation
 function isValidCurrencyItem(item: CurrenciesCurrency): boolean {
@@ -42,15 +33,15 @@ function isValidCurrencyItem(item: CurrenciesCurrency): boolean {
   return item.decimals >= SAFE_MIN_DECIMALS && item.decimals <= SAFE_MAX_DECIMALS;
 }
 
-// Function to load currency decimals from API
-function loadCurrencyDecimals(): Promise<void> {
+/** Asks the server how many decimals each currency has, once. Without an answer the usual number is used. */
+export function loadCurrencyDecimals(): Promise<void> {
   // Check environment variable to see if remote decimals are disabled
   if (process.env.USE_REMOTE_DECIMALS === "false") {
     return Promise.resolve();
   }
 
   // Return early if already loaded
-  if (Object.keys(currencyDecimalsCache).length > 0) {
+  if (Object.keys(currencyDecimals).length > 0) {
     return Promise.resolve();
   }
 
@@ -81,11 +72,9 @@ function loadCurrencyDecimals(): Promise<void> {
             continue;
           }
 
-          // Only cache strictly validated items with truncated and clamped decimals
+          // Only cache strictly validated items
           const code = currency.code.trim().toUpperCase();
-          const truncatedDecimals = Math.trunc(currency.decimals);
-          const clampedDecimals = Math.max(SAFE_MIN_DECIMALS, Math.min(SAFE_MAX_DECIMALS, truncatedDecimals));
-          currencyDecimalsCache[code] = clampedDecimals;
+          currencyDecimals[code] = currency.decimals;
         }
       } else if (error) {
         // Generic error logging without exposing server error details
@@ -101,32 +90,6 @@ function loadCurrencyDecimals(): Promise<void> {
   })();
 
   return currencyLoadingPromise;
-}
-
-export function fmtCurrency(value: number | string, currency = "USD", locale = "en-Us"): string {
-  if (typeof value === "string") {
-    value = parseFloat(value);
-  }
-
-  // Normalize and validate currency code
-  const normalizedCurrency = String(currency).toUpperCase();
-  // The registry has codes such as SLSH, which Intl does not accept as a currency.
-  const longCode = /^[A-Z][A-Z0-9]{3,}$/.test(normalizedCurrency);
-  const safeCurrency = longCode || /^[A-Z]{3}$/.test(normalizedCurrency) ? normalizedCurrency : "USD";
-  // Derive fraction digits using the same clamp helper
-  const fractionDigits = clampDecimals(safeCurrency, currencyDecimalsCache[safeCurrency] ?? 2);
-
-  const formatter = new Intl.NumberFormat(formatLocale(locale), {
-    ...(longCode ? {} : { style: "currency", currency: safeCurrency }),
-    minimumFractionDigits: fractionDigits,
-    maximumFractionDigits: fractionDigits,
-  });
-  return longCode ? `${formatter.format(value)} ${safeCurrency}` : formatter.format(value);
-}
-
-export async function fmtCurrencyAsync(value: number | string, currency = "USD", locale = "en-Us"): Promise<string> {
-  await loadCurrencyDecimals();
-  return fmtCurrency(value, currency, locale);
 }
 
 // Matches an input that already declares a URL scheme like "https://" or

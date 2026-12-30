@@ -228,7 +228,7 @@
       draft.value = undefined;
       notice.value = "Cable test saved.";
     } catch {
-      notice.value = "Could not confirm the result. Check your connection and retry the same submission.";
+      notice.value = "Could not confirm the result. Check your connection and try again without changing anything.";
     } finally {
       busy.value = false;
       if (draft.value && notice.value) feedback.value?.focus();
@@ -284,13 +284,13 @@
             </p>
             <p v-if="r.supersedesId">{{ $t("cables.ui.correction") }}</p>
             <p>
-              {{ fmtDate(r.observedAt, "short", "datetime") }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} ·
+              {{ fmtDate(r.observedAt, "human", "datetime") }} · {{ r.operator }} · {{ r.method }} · {{ r.tester }} ·
               {{ r.conditions }}
             </p>
             <p>
               {{ r.citation }} {{ r.notes }} {{ r.rawText }}
               <NuxtLink v-if="r.attachmentId" class="underline" :to="'/item/' + item.id + '?tab=files'">{{
-                attachments?.find(a => a.id === r.attachmentId)?.title || $t("detail_tabs.files")
+                attachments?.find(a => a.id === r.attachmentId)?.title || $t("items.attachments")
               }}</NuxtLink>
               <span v-else>{{ attachments?.find(a => a.id === r.attachmentId)?.title }}</span>
             </p>
@@ -312,7 +312,7 @@
         >
           <template v-if="preview"
             ><div class="space-y-2">
-              <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24 font-semibold">Preview after submission</h4>
+              <h4 ref="reviewTitle" tabindex="-1" class="scroll-mt-24 font-semibold">Preview before saving</h4>
               <p>{{ draft.method }} · {{ draft.tester }} · {{ draft.conditions }}</p>
               <p v-if="draft.correctsId">This correction preserves the earlier run in history.</p>
               <p v-for="r in preview.results.filter(r => r.current)" :key="r.id">
@@ -334,7 +334,7 @@
                   @change="draft.measurements = [blankObservation(sources[0]!)]"
               /></label>
               <label class="cable-label"
-                >Observed time with timezone<input v-model="draft.observedAt" class="cable-field" required
+                >Observed time with time zone<input v-model="draft.observedAt" class="cable-field" required
               /></label>
               <label class="cable-label"
                 >Tester model and firmware<input v-model="draft.tester" class="cable-field"

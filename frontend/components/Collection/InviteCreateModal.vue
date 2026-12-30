@@ -26,7 +26,7 @@
       <div class="mt-4 flex flex-row-reverse">
         <ButtonGroup>
           <Button :disabled="loading" type="submit">
-            {{ $t("global.create") }}
+            {{ $t("global.add") }}
           </Button>
         </ButtonGroup>
       </div>

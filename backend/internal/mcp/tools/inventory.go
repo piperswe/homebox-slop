@@ -258,6 +258,7 @@ func formatEntityView(e repo.EntityOut, byID map[uuid.UUID]repo.EntityOut, view 
 			keyArchived:                 e.Archived,
 			keyInsured:                  e.Insured,
 			keyPurchasePrice:            e.PurchasePrice,
+			"purchasePriceKnown":        e.PurchasePriceKnown || e.PurchasePrice != 0,
 			keyEstimatedMarketValue:     e.EstimatedMarketValue,
 			keyEstimatedMarketValueDate: emvDate,
 			"locationName":              locName,

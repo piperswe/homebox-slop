@@ -36,7 +36,7 @@ test("item history shows who changed what", async ({ page }) => {
   // The item was made before it was edited, and that is the oldest entry.
   const groups = page.getByTestId("history-group");
   await expect(groups).toHaveCount(2);
-  await expect(groups.last().getByTestId("history-row")).toContainText("Created");
+  await expect(groups.last().getByTestId("history-row")).toContainText("Added");
 
   if (process.env.HISTORY_SCREENSHOTS) {
     await page.screenshot({ path: process.env.HISTORY_SCREENSHOTS + "/item-history.png", fullPage: true });

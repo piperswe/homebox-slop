@@ -68,6 +68,7 @@
   import { applyDiff, type DiffRow } from "~~/lib/product-merge";
   import { asRecordError, isRecordId, recordFailure, RecordError } from "~~/lib/record-state";
   import { itemWrites } from "~~/lib/serial-queue";
+  import { cableHistoryMessage, withReason } from "~/lib/request-error";
 
   const { t } = useI18n();
   const confirmGarageResume = useConfirmGarageResume();
@@ -198,6 +199,7 @@
   const draftFailure = computed(() => recordFailure(asRecordError(draftError.value), isRecordId(itemId.value)));
 
   const item = ref<EntityOut & { tagIds: string[] }>(null as never);
+  usePageTitle(() => (item.value ? `${t("global.edit")}: ${item.value.name}` : null));
 
   // A reminder only goes when its owner removes the date it counts to, and comes
   // back with that date. Opening the form must not change what is stored.
@@ -513,12 +515,15 @@
       const reason = result?.data as { error?: string; fields?: string | Record<string, string> } | undefined;
       const messages =
         typeof reason?.fields === "string" ? reason.fields : Object.values(reason?.fields ?? {}).join(" ");
+      const history = cableHistoryMessage(reason);
       const conflict = result?.status === 409 && /revision|concurrent|changed/i.test(reason?.error ?? "");
       saveError.value = unknown
         ? t("detail_tabs.unknown_save")
-        : conflict
-          ? t("detail_tabs.review")
-          : messages || reason?.error || t("items.toast.failed_save");
+        : history
+          ? t(history)
+          : conflict
+            ? t("detail_tabs.review")
+            : messages || withReason(t("items.toast.failed_save"), reason);
       return;
     }
     leaving = true;
@@ -919,7 +924,7 @@
     item.value.fields.push({
       id: null,
       clientRef: newUUID(),
-      name: "Field Name",
+      name: t("components.template.form.field_name"),
       type: "text",
       textValue: "",
       numberValue: 0,
@@ -1064,7 +1069,7 @@
         >
           <MdiLoading v-if="saving" class="animate-spin" />
           <MdiContentSaveOutline v-else />
-          {{ $t(uncertain ? "detail_tabs.retry_original" : "detail_tabs.save_changes") }}
+          {{ $t(uncertain ? "detail_tabs.retry_original" : "global.save") }}
         </Button>
       </div>
       <p v-if="saveError" ref="errorNotice" tabindex="-1" role="alert" class="mb-3 text-destructive">{{ saveError }}</p>
@@ -1100,7 +1105,7 @@
               :items="results"
               item-text="name"
               :label="$t('items.parent_item')"
-              no-results-text="Type to search..."
+              :no-results-text="$t('components.entity.create_modal.item_selector_no_results_text')"
               :exclude-items="[item]"
               :is-loading="isLoading"
               :search-outcome="searchOutcome"
@@ -1196,7 +1201,7 @@
           </div>
           <div class="mt-4 flex justify-end px-5 pb-4">
             <Button size="sm" @click="addField">
-              {{ $t("global.add") }}
+              {{ $t("components.template.form.add_field") }}
             </Button>
           </div>
         </ItemEditSection>
@@ -1233,7 +1238,7 @@
                   datetime-type="date"
                   format="human"
                 />
-                <template v-else>{{ disposal.date || $t("ownership.disposition.dates.unknown") }}</template>
+                <template v-else>{{ fmtDate(disposal.date) || $t("ownership.disposition.dates.unknown") }}</template>
                 <template v-if="storedSalePrice"> · <Currency :amount="draft!.item.soldPrice" /></template>
               </p>
               <p v-if="!adaptiveContext.garage.canWrite">{{ $t("items.edit.sale_locked") }}</p>

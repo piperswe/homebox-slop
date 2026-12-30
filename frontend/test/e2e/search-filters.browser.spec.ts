@@ -295,7 +295,7 @@ test.describe("search filters and jump rail", () => {
     // A new visit to the same address starts at the top.
     const tabs = page.getByRole("navigation", { name: "Quick navigation" });
     await tabs.getByRole("link", { name: "Home", exact: true }).tap();
-    await tabs.getByRole("link", { name: "Items", exact: true }).tap();
+    await tabs.getByRole("link", { name: "Search", exact: true }).tap();
     await expect(names(page).first()).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
@@ -352,7 +352,7 @@ test.describe("search filters and jump rail", () => {
     await page.locator("#main-content").getByRole("button", { name: "Add", exact: true }).tap();
     await page.getByRole("combobox", { name: "Field", exact: true }).tap();
     await page.getByRole("option", { name: "Shelf" }).tap();
-    await page.getByRole("combobox", { name: "Field Value" }).tap();
+    await page.getByRole("combobox", { name: "Field value" }).tap();
     await page.getByRole("option", { name: "top" }).tap();
     await expect(chip).toBeVisible();
     await expect(names(page)).toHaveText(["m-thing 10"]);

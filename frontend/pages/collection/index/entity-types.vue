@@ -31,7 +31,7 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("collection.tabs.entity_types")}` });
+  usePageTitle(() => t("collection.tabs.entity_types"));
 
   const app = useNuxtApp();
   const preferences = useViewPreferences();
@@ -294,7 +294,7 @@
 
           <DialogFooter>
             <Button v-write-guard type="submit" :disabled="pendingCreate === createVersion">
-              {{ t("components.entityTypes.create_dialog.button") }}
+              {{ t("global.add") }}
             </Button>
           </DialogFooter>
         </form>
@@ -329,7 +329,7 @@
 
           <DialogFooter>
             <Button v-write-guard type="submit" :disabled="edits.has(updateForm.id)">
-              {{ t("components.entityTypes.update_dialog.button") }}
+              {{ t("global.save") }}
             </Button>
           </DialogFooter>
         </form>
@@ -341,7 +341,7 @@
       <template #actions>
         <Button v-write-guard @click="openDialog(DialogID.CreateEntityType)">
           <MdiPlus />
-          {{ t("components.entityTypes.page.create") }}
+          {{ t("global.add") }}
         </Button>
       </template>
     </AppPageHeader>

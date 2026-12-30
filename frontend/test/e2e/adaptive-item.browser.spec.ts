@@ -30,7 +30,7 @@ test("A01 US01 US05 one vehicle page from Garage and inventory with private reve
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
   await expect(page.getByRole("heading", { name: "Touring car", exact: true })).toBeVisible();
   const tabs = page.getByRole("tablist", { name: "Item sections" }).getByRole("tab");
-  await expect(tabs).toHaveCount(9);
+  await expect(tabs).toHaveCount(8);
   expect(page.url()).toContain("qr&x=a%20b&x=a+b");
   await expect(page.getByText(vin)).toHaveCount(0);
   expect(reads).not.toContain(root);
@@ -38,7 +38,7 @@ test("A01 US01 US05 one vehicle page from Garage and inventory with private reve
   expect(reads).not.toContain(root + "/service-history");
   await page.getByRole("button", { name: /show identifiers/i }).click();
   await expect(page.getByText(vin)).toBeVisible();
-  await tabs.nth(7).click();
+  await tabs.last().click();
   await expect(page).toHaveURL(/tab=more/);
   expect(page.url()).toContain("qr&x=a%20b&x=a+b");
   await expect(page.getByText(vin)).toHaveCount(0);
@@ -47,7 +47,7 @@ test("A01 US01 US05 one vehicle page from Garage and inventory with private reve
   await expect(page.getByText(vin)).toHaveCount(0);
   await page.goto("/item/" + id + "?tab=attachments");
   await expect(page).toHaveURL(/tab=files/);
-  await expect(tabs.nth(6)).toHaveAttribute("aria-selected", "true");
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
 });
 
 test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ page, request }) => {
@@ -70,7 +70,7 @@ test("A02 US02 cancel and resume setup on an eligible ordinary item", async ({ p
   await setUpItemAs(page, "Vehicle");
   await choose(page.getByLabel("Vehicle type"), "bicycle");
   await page.getByRole("textbox", { name: "Frame number" }).fill("fixture-frame");
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page).toHaveURL(url => url.pathname === "/item/" + id && !url.search);
   await expect(page.getByRole("tab", { name: "Overview" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByText("fixture-frame")).toHaveCount(0);
@@ -115,9 +115,19 @@ test("US03 Vehicle sections load on demand and retain a single item header", asy
   await setSessionCookies(page, session);
   await page.goto("/item/" + id);
   const tabs = page.getByRole("tablist", { name: "Item sections" }).getByRole("tab");
-  await expect(tabs).toHaveCount(9);
+  await expect(tabs).toHaveCount(8);
   await expect(page.getByRole("button", { name: /Latest confirmed reading/ })).toContainText("41,820");
-  const names = ["Overview", "Service", "Issues", "Equipment", "Usage", "Ownership", "Files", "More", "History"];
+  const names = [
+    "Overview",
+    "Attachments",
+    "Maintenance",
+    "Issues",
+    "Ownership",
+    "Equipment",
+    "Usage",
+    "More",
+    "History",
+  ];
   for (const [i, name] of names.entries()) {
     await expect(tabs.nth(i)).toHaveText(name);
     await tabs.nth(i).click();
@@ -183,10 +193,10 @@ test("A12 US04 edit profile and inventory in one write without loading hidden id
   await page.goto("/item/" + id + "?tab=usage");
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await page.getByLabel("Trim", { exact: true }).fill("Special");
-  await page.getByRole("textbox", { name: /^Name / }).fill("Silver sedan");
+  await page.getByRole("textbox", { name: "Name", exact: true }).fill("Silver sedan");
   expect(privateReads).toEqual([]);
   await expect(page.getByLabel("VIN", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Silver sedan", exact: true })).toBeVisible();
   await expect(page.getByRole("tab", { name: "Usage", exact: true })).toHaveAttribute("aria-selected", "true");
   expect(writes).toEqual([root + "/detail-edit"]);
@@ -210,7 +220,7 @@ test("A12 US04 retry a committed save after losing the response", async ({ page,
   });
   await page.goto("/item/" + id + "/edit?setup=vehicle");
   await page.getByLabel("Trim", { exact: true }).fill("Touring");
-  const save = page.getByRole("button", { name: "Save changes" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   await save.click();
   await expect(page.getByRole("alert").filter({ hasText: "could not be confirmed" })).toBeFocused();
   const retry = page.getByRole("button", { name: "Retry original save" });
@@ -367,7 +377,7 @@ test("A12 US04 correct negative quantity and check the saved version after a ser
   await page.goto("/item/" + id + "/edit");
   const quantity = page.getByRole("spinbutton", { name: /Quantity/ });
   await quantity.fill("-1");
-  const save = page.getByRole("button", { name: "Save changes" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   const invalid = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes("/detail-edit"));
   await save.click();
   expect((await invalid).status()).toBeGreaterThanOrEqual(400);
@@ -539,7 +549,7 @@ test("A12 US23 independent uploads survive cancellation and atomic vehicle save"
     await page.goto("/item/" + id + "/edit");
     const trim = page.getByLabel("Trim", { exact: true });
     await trim.fill("Touring");
-    await page.getByRole("textbox", { name: /^Name / }).fill("Touring van");
+    await page.getByRole("textbox", { name: "Name", exact: true }).fill("Touring van");
     const file = save ? "photo.png" : "notes.txt";
     await page.getByTestId("attach-file-input").setInputFiles(
       save
@@ -564,7 +574,7 @@ test("A12 US23 independent uploads survive cancellation and atomic vehicle save"
       await page.getByRole("button", { name: "Cancel", exact: true }).first().click();
       await page.getByRole("alertdialog").getByRole("button", { name: "Discard changes" }).click();
     } else {
-      await page.getByRole("button", { name: "Save changes" }).click();
+      await page.getByRole("button", { name: "Save", exact: true }).click();
     }
     await expect(page).toHaveURL(url => url.pathname === "/item/" + id);
     const result = await persisted();
@@ -650,7 +660,7 @@ test("A17 A15 US36 US33 reconcile a second writer while retaining spool and test
   await tests.getByLabel("Value (AWG)").fill("16");
   await measure(5000);
   await tests.getByText("Preview test").click();
-  await tests.getByRole("button", { name: /Review this draft against revision/ }).click();
+  await tests.getByRole("button", { name: /The cable changed. Check this test/ }).click();
   await expect(tests.getByLabel("Value (AWG)")).toHaveValue("16");
   await tests.getByText("Preview test").click();
   await tests.getByText("Confirm test").click();

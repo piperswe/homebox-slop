@@ -66,6 +66,18 @@ func TestCableRESTAccess(t *testing.T) {
 	result = call(o.token, http.MethodPost, history, in)
 	require.Equal(t, http.StatusOK, result.Code, result.Body.String())
 
+	// The recorded test keeps the connectors as they are. Both interfaces say so.
+	rewire := repo.CableSave{RequestKey: uuid.NewString(), ExpectedRevision: 2, Profile: cables.Profile{Kind: "cable", LengthEvidence: cables.Unknown, Endpoints: []cables.Endpoint{
+		{ID: uuid.New(), Label: "A", Connector: "usb.c", Termination: "plug", Role: "unknown"},
+		{ID: uuid.New(), Label: "B", Connector: "usb.c", Termination: "plug", Role: "unknown"},
+	}}}
+	result = call(o.token, http.MethodPut, path, rewire)
+	require.Equal(t, http.StatusConflict, result.Code, result.Body.String())
+	require.JSONEq(t, `{"code":"cable_has_tests","error":"this cable has recorded tests, so its connectors, configurations and paths cannot change"}`, result.Body.String())
+	refused := map[string]any{"id": item.String(), "input": rewire, "dryRun": false}
+	o.fails("cables_profile_save", refused, "cable_has_tests")
+	o.fails("cables_profile_save", refused, "this cable has recorded tests")
+
 	args := map[string]any{"id": item.String()}
 	text, failed := o.callAs(key.Token, "cables_get", args)
 	require.True(t, failed, text)

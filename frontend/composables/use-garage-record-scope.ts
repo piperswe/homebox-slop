@@ -1,3 +1,4 @@
+import { withReason } from "~/lib/request-error";
 import type { MaybeRefOrGetter } from "vue";
 import { useI18n } from "vue-i18n";
 import type { TResponse } from "~/lib/requests";
@@ -38,8 +39,7 @@ export function useGarageRecordScope(groupId: MaybeRefOrGetter<string>) {
       const result = await garageRequest(call(signal), signal);
       if (!result || signal.aborted || !active()) return;
       if (result.error) {
-        const response = result.data as { error?: string };
-        if (ticket === latest) error.value = response?.error || t("garage.issues.request_error");
+        if (ticket === latest) error.value = withReason(t("garage.issues.request_error"), result.data);
         return;
       }
       if (

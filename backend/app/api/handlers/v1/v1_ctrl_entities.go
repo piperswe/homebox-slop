@@ -265,7 +265,7 @@ func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc 
 
 		_, totalSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesGetAll.totalPrice",
 			attribute.Int("items.count", len(items.Items)))
-		totalPrice := repo.OwnedValue(items.Items)
+		totalPrice, known := repo.OwnedValue(items.Items)
 		totalSpan.SetAttributes(attribute.Float64("total_price", totalPrice))
 		totalSpan.End()
 
@@ -278,6 +278,7 @@ func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc 
 		return server.JSON(w, http.StatusOK, repo.EntityListResult{
 			PaginationResult: items,
 			TotalPrice:       totalPrice,
+			TotalPriceKnown:  known,
 		})
 	}
 }
@@ -306,7 +307,7 @@ func (ctrl *V1Controller) HandleEntityFullPath() errchain.HandlerFunc {
 			return out, err
 		}
 		if len(out) == 0 {
-			return nil, validate.NewRequestError(errors.New("entity unavailable"), http.StatusNotFound)
+			return nil, validate.NewRequestError(errors.New("item not found"), http.StatusNotFound)
 		}
 		span.SetAttributes(attribute.Int("path.depth", len(out)))
 		return out, nil

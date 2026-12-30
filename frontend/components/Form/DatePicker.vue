@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!inline" class="flex w-full flex-col">
+  <div v-if="!inline" ref="root" class="flex w-full flex-col">
     <Label class="cursor-pointer"> {{ label }} </Label>
     <VueDatePicker
       :key="dateOrderKey"
@@ -11,9 +11,11 @@
       :select-text="t('global.select')"
       :cancel-text="t('global.cancel')"
       :format="formatDate"
+      :aria-labels="{ input: label }"
+      :state="describedby ? false : undefined"
     />
   </div>
-  <div v-else class="sm:flex sm:items-start sm:gap-4">
+  <div v-else ref="root" class="sm:flex sm:items-start sm:gap-4">
     <Label class="flex w-full cursor-pointer px-1 py-2"> {{ label }} </Label>
     <VueDatePicker
       :key="dateOrderKey"
@@ -25,6 +27,8 @@
       :select-text="t('global.select')"
       :cancel-text="t('global.cancel')"
       :format="formatDate"
+      :aria-labels="{ input: label }"
+      :state="describedby ? false : undefined"
     />
   </div>
 </template>
@@ -54,6 +58,11 @@
       type: String,
       default: "Date",
     },
+    /** The message that says what is wrong with this date. */
+    describedby: {
+      type: String,
+      default: undefined,
+    },
   });
 
   const isDark = useIsThemeInList(darkThemes);
@@ -64,6 +73,17 @@
   // The picker keeps the text it rendered, and loses the date behind it when only the
   // formatter changes, so a change of date order remounts it.
   const dateOrderKey = computed(() => preferences.value.dateFormat + " " + pickerLocale.value);
+  // The picker has no property for the description of its input.
+  const root = useTemplateRef<HTMLElement>("root");
+  watch(
+    [() => props.describedby, dateOrderKey, root],
+    ([id]) => {
+      const input = root.value?.querySelector("input");
+      if (id) input?.setAttribute("aria-describedby", id);
+      else input?.removeAttribute("aria-describedby");
+    },
+    { flush: "post" }
+  );
   const formatDate = (date: Date | string | number) => fmtDate(date, "human", "date");
 
   const selected = computed<Date | null>({

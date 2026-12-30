@@ -46,3 +46,11 @@ export async function offered(control: Locator, what: "value" | "label" = "value
   await closeList(list);
   return values;
 }
+
+/** Picks the 15th of the month that a date field opens on. */
+export async function pickMiddleOfMonth(field: Locator) {
+  const page = field.page();
+  await field.click();
+  await page.locator(".dp__menu").getByText("15", { exact: true }).click();
+  await page.locator(".dp__menu .dp__action_select").click();
+}

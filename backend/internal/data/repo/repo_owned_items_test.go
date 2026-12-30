@@ -227,7 +227,9 @@ func TestOwnedItems_EveryTotalAgrees(t *testing.T) {
 		require.NoError(t, err)
 		own, err := tRepos.Entities.GetOneByGroup(ctx, f.gid, id)
 		require.NoError(t, err)
-		assert.Equal(t, *own.TotalPrice, OwnedValue(listed.Items)) //nolint:testifylint // to the last bit
+		total, known := OwnedValue(listed.Items)
+		assert.Equal(t, *own.TotalPrice, total) //nolint:testifylint // to the last bit
+		assert.Equal(t, *own.TotalPriceKnown, known)
 	}
 }
 

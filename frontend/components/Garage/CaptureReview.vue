@@ -85,6 +85,15 @@
     capturedCurrencies.every(
       entry => !entry.uncertain && entry.value.trim().toLowerCase() === props.currency.toLowerCase()
     );
+  const MONEY_FIELDS = ["total", "subtotal", "tax", "fee", "credit"];
+  // Without one certain currency the amounts stand alone.
+  const [firstCurrency, ...otherCurrencies] = capturedCurrencies.map(entry =>
+    entry.uncertain ? "" : entry.value.trim().toUpperCase()
+  );
+  const capturedCurrency =
+    firstCurrency && /^[A-Z]{3,}$/.test(firstCurrency) && otherCurrencies.every(code => code === firstCurrency)
+      ? firstCurrency
+      : "";
   const total = ref(currencyMatches ? field("total") : "");
   const operation = ref("");
   const operationQuery = ref("");
@@ -186,6 +195,12 @@
             existing.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "")
           : incoming.trim().toLowerCase() !== existing.trim().toLowerCase()),
     }));
+  }
+  /** A value as this page shows it. What is compared and sent stays as it is. */
+  function written(kind = "", value = "", code = capturedCurrency) {
+    if (kind === "date") return fmtWrittenDate(value);
+    if (MONEY_FIELDS.includes(kind) && /^-?\d+(\.\d+)?$/.test(value)) return fmtMoney(value, code);
+    return value;
   }
   const reuseKeys = new Map<string, string>();
   function reuse(candidate: InvoiceCandidate) {
@@ -528,12 +543,14 @@
           <div v-if="row.kind === 'disposition'" class="space-y-1 text-sm">
             <p class="font-medium">
               {{ dispositionLabel(row.dispositionKind) }} ·
-              {{ row.date || t("ownership.disposition.dates.unknown") }}
+              {{ fmtWrittenDate(row.date) || t("ownership.disposition.dates.unknown") }}
             </p>
             <p>
               {{ t("ownership.disposition.proceeds_input", { currency: currency.toUpperCase() }) }}:
               {{
-                row.proceedsMinor == null ? t("ownership.missing_amount") : decimalAmount(row.proceedsMinor, exponent)
+                row.proceedsMinor == null
+                  ? t("ownership.missing_amount")
+                  : fmtMinorMoney(row.proceedsMinor, exponent, currency)
               }}
             </p>
             <p v-if="row.notes" class="whitespace-pre-wrap break-words">{{ row.notes }}</p>
@@ -546,7 +563,7 @@
             </template>
           </div>
           <p v-else-if="!row.selected" class="break-words text-sm">
-            {{ [row.date, row.value, row.unit, row.title].filter(Boolean).join(" · ") }}
+            {{ [fmtWrittenDate(row.date), row.value, row.unit, row.title].filter(Boolean).join(" · ") }}
           </p>
           <div v-else class="grid gap-2 sm:grid-cols-2">
             <label class="grid gap-1"
@@ -599,7 +616,7 @@
           <div v-for="(suggestion, index) in draft.fields" :key="index" class="grid gap-1 border-b py-1 sm:grid-cols-2">
             <dt>{{ t(`capture.fields.${suggestion.kind}`) }} · {{ t("capture.page", { page: suggestion.page }) }}</dt>
             <dd class="break-words">
-              {{ suggestion.value }}
+              {{ written(suggestion.kind, suggestion.value) }}
               <span v-if="suggestion.uncertain" class="font-medium">({{ t("capture.uncertain") }})</span>
             </dd>
           </div>
@@ -629,7 +646,7 @@
                 { value: '', label: t('capture.choose_appointment') },
                 ...appointments.map(booking => ({
                   value: booking.id,
-                  label: `${booking.name} · ${booking.scheduledDate}`,
+                  label: `${booking.name} · ${fmtDate(booking.scheduledDate)}`,
                 })),
               ]"
             />
@@ -795,8 +812,15 @@
                   {{ t("capture.fields." + pair.key) }}
                   <strong v-if="pair.different"> · {{ t("capture.matches.check") }}</strong>
                 </dt>
-                <dd class="min-w-0 break-words">{{ pair.incoming || t("capture.matches.missing") }}</dd>
-                <dd class="min-w-0 break-words">{{ pair.existing || t("capture.matches.missing") }}</dd>
+                <dd class="min-w-0 break-words">
+                  {{
+                    written(pair.key, pair.incoming, recordCost ? currency : capturedCurrency) ||
+                    t("capture.matches.missing")
+                  }}
+                </dd>
+                <dd class="min-w-0 break-words">
+                  {{ written(pair.key, pair.existing, candidate.currency) || t("capture.matches.missing") }}
+                </dd>
               </div>
             </dl>
             <p>{{ t(candidate.linked ? "capture.matches.linked" : "capture.matches.link") }}</p>
@@ -835,6 +859,7 @@
           :day="date"
           :price-lines="recordCost"
           :price-exponent="exponent"
+          :price-currency="currency"
           :operations="operations"
           :historical="service === 'history'"
         />

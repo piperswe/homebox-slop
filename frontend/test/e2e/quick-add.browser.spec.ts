@@ -95,8 +95,8 @@ async function startSession(page: Page, options: { camera?: "allow" | "deny"; fo
 
   await page.goto("/quick-add");
   await page.getByLabel("Base name").fill(base);
-  await page.getByRole("combobox", { name: "Parent Location" }).click();
-  await page.getByPlaceholder("Search Locations").fill(location);
+  await page.getByRole("combobox", { name: "Parent location" }).click();
+  await page.getByPlaceholder("Search locations").fill(location);
   await page.getByRole("option", { name: location }).click();
   if (options.followUp) await page.getByRole("checkbox", { name: /follow-up/ }).click();
   await page.getByRole("button", { name: "Start session" }).click();
@@ -227,12 +227,12 @@ test("shows the location and number that another tab set", async ({ page }) => {
   const other = await page.context().newPage();
   await other.goto("/quick-add");
 
-  await other.getByRole("combobox", { name: "Parent Location" }).click();
-  await other.getByPlaceholder("Search Locations").fill(elsewhere);
+  await other.getByRole("combobox", { name: "Parent location" }).click();
+  await other.getByPlaceholder("Search locations").fill(elsewhere);
   await other.getByRole("option", { name: elsewhere }).click();
   await other.getByLabel("Next number").fill("7");
 
-  await expect(page.getByRole("combobox", { name: "Parent Location" })).toContainText(elsewhere);
+  await expect(page.getByRole("combobox", { name: "Parent location" })).toContainText(elsewhere);
   await expect(page.getByLabel("Next number")).toHaveValue("7");
 });
 
@@ -258,7 +258,7 @@ test("never retries an unconfirmed create, and asks the user to check", async ({
 
   await shoot(page, 1);
   await saveButton(page).click();
-  await expect(notice).toContainText(`${base} 1 may or may not have been created`);
+  await expect(notice).toContainText(`${base} 1 may or may not have been added`);
   await expect(saveButton(page)).toBeDisabled();
   await expect(shutter(page)).toBeDisabled();
   expect(sent.count).toBe(1);
@@ -344,7 +344,7 @@ test("keeps the item and reports the photos that failed", async ({ page }) => {
   await saveButton(page).click();
 
   const report = page.getByTestId("quick-add-report");
-  await expect(report).toContainText(`${base} 1 was created`);
+  await expect(report).toContainText(`${base} 1 was added`);
   await expect(report.getByRole("link", { name: "Download" })).toHaveCount(1);
   await expect(nextName(page)).toHaveText(`Next: ${base} 2`);
   const item = await savedItem(page);
@@ -365,12 +365,12 @@ test("is reached from the create menu on a phone", async ({ page }) => {
   await page.waitForLoadState("networkidle");
 
   const menu = page.getByRole("dialog");
-  await page.getByRole("button", { name: "Toggle Sidebar" }).first().click();
-  await menu.getByRole("button", { name: "Create" }).click();
-  await page.getByRole("menuitem", { name: "Quick Add" }).click();
+  await page.getByRole("button", { name: "Show or hide the sidebar" }).first().click();
+  await menu.getByRole("button", { name: "Add", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Quick add" }).click();
 
   await expect(page).toHaveURL("/quick-add");
-  await expect(page.getByRole("heading", { name: "Quick Add" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quick add" })).toBeVisible();
   await expect(menu).toBeHidden();
 });
 
@@ -383,7 +383,7 @@ test("retains the original photo when an upload receives an HTML success respons
   await shoot(page, 1);
   await saveButton(page).click();
   const report = page.getByTestId("quick-add-report");
-  await expect(report).toContainText(`${base} 1 was created`);
+  await expect(report).toContainText(`${base} 1 was added`);
   await expect(report.getByRole("link", { name: "Download" })).toHaveCount(1);
   await expect(nextName(page)).toHaveText(`Next: ${base} 2`);
   expect((await savedItem(page)).attachments.filter(a => a.type === "photo")).toEqual([]);
@@ -419,7 +419,7 @@ for (const locks of [true, false]) {
         await expect(other.getByTestId("quick-add-interrupted")).toHaveCount(0);
         release.resolve();
         await expect(page.getByTestId("quick-add-report").getByRole("link", { name: "Download" })).toBeVisible();
-        await expect(other.getByTestId("quick-add-report")).toContainText(`${base} 1 was created`);
+        await expect(other.getByTestId("quick-add-report")).toContainText(`${base} 1 was added`);
         await expect(other.getByTestId("quick-add-interrupted")).toHaveCount(0);
       } finally {
         await other.close();

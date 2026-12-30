@@ -199,7 +199,7 @@ func (ctrl *V1Controller) HandleWipeInventory() errchain.HandlerFunc {
 			return validate.NewRequestError(err, http.StatusInternalServerError)
 		}
 		if !isOwner {
-			return validate.NewRequestError(errors.New("only group owners can wipe inventory"), http.StatusForbidden)
+			return validate.NewRequestError(errors.New("only an owner of the collection can wipe the inventory"), http.StatusForbidden)
 		}
 
 		options, err := decodeWipeInventoryOptions(w, r)

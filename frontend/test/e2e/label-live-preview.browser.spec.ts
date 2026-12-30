@@ -89,7 +89,7 @@ test("unsaved label preview uses current dimensions and omitted layout survives 
     const id = (await editable.json()).id as string;
     templates.push(id);
     await page.goto(`/label-templates/${id}/edit`);
-    await page.getByRole("combobox", { name: "Preview Item" }).click();
+    await page.getByRole("combobox", { name: "Preview item" }).click();
     await page.getByPlaceholder("Type to search…").fill(itemName);
     await page.getByRole("option", { name: itemName, exact: true }).click();
     await expect(page.getByRole("region", { name: "Print preview" }).locator("img")).toBeVisible();
@@ -100,7 +100,7 @@ test("unsaved label preview uses current dimensions and omitted layout survives 
         response.request().method() === "POST" &&
         response.request().postDataJSON()?.previewDimensions?.dpi === 600
     );
-    await page.getByRole("combobox", { name: "Print Resolution" }).click();
+    await page.getByRole("combobox", { name: "Print resolution" }).click();
     await page.getByRole("option", { name: "600 dpi", exact: true }).click();
     const updated = await rerendered;
     expect(updated.ok()).toBeTruthy();

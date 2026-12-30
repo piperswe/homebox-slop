@@ -25,7 +25,8 @@
 
   const { t } = useI18n();
 
-  useHead({ title: `HomeBox | ${t("menu.collection")}` });
+  // For the page itself: each of its tabs has a title of its own.
+  usePageTitle(() => t("collection.manage_collection"));
 
   const route = useRoute();
   const nuxt = useNuxtApp();
@@ -209,8 +210,6 @@
 
 <template>
   <BaseContainer>
-    <Title>{{ t("menu.collection_options") }}</Title>
-
     <AppPageHeader :title="t('collection.manage_collection')">
       <template #description>
         <span class="[overflow-wrap:anywhere]" data-testid="collection-name">{{

@@ -51,7 +51,7 @@
 
   definePageMeta({ middleware: ["auth"] });
   const { t, te } = useI18n();
-  useHead({ title: computed(() => "HomeBox | " + t("ai.title")) });
+  usePageTitle(() => t("ai.title"));
   const { tenant, session, readOnly } = useGarageContext();
   const api = useUserApi(null);
   const confirm = useConfirm();
@@ -94,7 +94,7 @@
   }
 
   function formatTime(unix?: number) {
-    return unix ? new Date(unix * 1000).toLocaleString() : t("ai.never");
+    return unix ? fmtDate(unix * 1000, "human", "datetime") : t("ai.never");
   }
   function label(key: string) {
     return t("ai.features." + key);

@@ -132,7 +132,7 @@ test.describe("Passkeys & unified MCP OAuth", () => {
     await expect(page.getByTestId("oauth-consent-card")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Authorization link invalid" })).toBeVisible();
     await expect(page.getByText("This authorization link is invalid or has expired.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Back to Homebox" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Back to HomeBox" })).toBeVisible();
 
     // 8. Full unified MCP OAuth flow using passkey sign-in + harmonized consent card.
     const clientRes = await request.post(`${origin}/mcp/oauth/register`, {

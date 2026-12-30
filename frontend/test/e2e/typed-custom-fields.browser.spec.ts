@@ -58,11 +58,11 @@ async function openEditor(page: Page, kind: string, id: string) {
   // An item names the section and opens it; a location still hides it behind a switch.
   const item = kind === "item";
   const toggle = item
-    ? page.getByRole("group", { name: "Custom Fields" }).getByRole("button", { name: /Custom Fields/ })
+    ? page.getByRole("group", { name: "Custom fields" }).getByRole("button", { name: /Custom fields/ })
     : page.getByRole("switch", { name: "Advanced" });
   await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute(item ? "aria-expanded" : "aria-checked")) !== "true") await toggle.click();
-  await expect(page.getByRole("heading", { name: "Custom Fields" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Custom fields" })).toBeVisible();
   return toggle;
 }
 
@@ -79,7 +79,7 @@ async function pickDay(page: Page, field: Locator, day: string) {
 /** Saves the form and returns the fields it sent. */
 async function save(page: Page, kind: string, id: string) {
   const sent = page.waitForRequest(request => request.method() === "PUT" && request.url().includes(id));
-  await page.getByRole("button", { name: kind === "item" ? "Save changes" : "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   const request = await sent;
   expect((await request.response())?.ok()).toBe(true);
   await expect(page).toHaveURL(url => url.pathname === `/${kind}/${id}`);
@@ -111,7 +111,7 @@ for (const kind of ["item", "location"] as const) {
     await showDetails();
     await expect(value("Shelf count")).toHaveText("3");
     await expect(value("Calibrated")).toHaveText("Yes");
-    await expect(value("Last inspected")).toContainText("03/14/2026");
+    await expect(value("Last inspected")).toContainText("Mar 14, 2026");
     await expect(value("Finish")).toHaveText("Matte black");
 
     // An unrelated edit keeps every stored value.
@@ -158,7 +158,7 @@ for (const kind of ["item", "location"] as const) {
     await showDetails();
     await expect(value("Shelf count")).toHaveText("0");
     await expect(value("Calibrated")).toHaveText("No");
-    await expect(value("Last inspected")).toContainText("03/20/2026");
+    await expect(value("Last inspected")).toContainText("Mar 20, 2026");
   });
 
   test(`${kind} keeps the stored time of day when a date is cleared and picked again`, async ({ page }) => {
@@ -242,9 +242,9 @@ test("a template preview shows the typed values its item gets", async ({ page })
   });
   expect(created.ok(), await created.text()).toBe(true);
   await page.goto("/home");
-  await page.getByRole("button", { name: "Create", exact: true }).first().click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("menuitem", { name: /Item/ }).first().click();
-  const dialog = page.getByRole("dialog", { name: "Create" });
+  const dialog = page.getByRole("dialog", { name: "Add", exact: true });
   // The dialog focuses its name field as it opens, which can close the list again.
   const option = page.getByRole("option", { name: "Typed preview" });
   await expect(async () => {
@@ -255,18 +255,18 @@ test("a template preview shows the typed values its item gets", async ({ page })
   const shown = (name: string) => dialog.locator("li").filter({ hasText: `${name}:` });
   await expect(shown("Shelf count")).toContainText("3");
   await expect(shown("Calibrated")).toContainText("Yes");
-  await expect(shown("Last inspected")).toContainText("March 14th, 2026");
-  await expect(shown("East of UTC")).toContainText("March 13th, 2026");
-  await expect(shown("West of UTC")).toContainText("March 15th, 2026");
+  await expect(shown("Last inspected")).toContainText("Mar 14, 2026");
+  await expect(shown("East of UTC")).toContainText("Mar 13, 2026");
+  await expect(shown("West of UTC")).toContainText("Mar 15, 2026");
 
-  await dialog.getByRole("combobox", { name: "Parent Location" }).click();
+  await dialog.getByRole("combobox", { name: "Parent location" }).click();
   await page.getByRole("option").first().click();
-  await dialog.getByRole("button", { name: "Create", exact: true }).click();
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page).toHaveURL(/\/item\//);
   const id = new URL(page.url()).pathname.split("/")[2]!;
-  await expect(page.locator("dt", { hasText: "East of UTC" }).locator("..")).toContainText("03/13/2026");
-  await expect(page.locator("dt", { hasText: "West of UTC" }).locator("..")).toContainText("03/15/2026");
+  await expect(page.locator("dt", { hasText: "East of UTC" }).locator("..")).toContainText("Mar 13, 2026");
+  await expect(page.locator("dt", { hasText: "West of UTC" }).locator("..")).toContainText("Mar 15, 2026");
   await openEditor(page, "item", id);
-  await expect(dateInput(row(page, "East of UTC"))).toHaveValue("March 13th, 2026");
-  await expect(dateInput(row(page, "West of UTC"))).toHaveValue("March 15th, 2026");
+  await expect(dateInput(row(page, "East of UTC"))).toHaveValue("Mar 13, 2026");
+  await expect(dateInput(row(page, "West of UTC"))).toHaveValue("Mar 15, 2026");
 });

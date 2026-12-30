@@ -56,10 +56,10 @@ test("suggests existing tags on demand in both item forms", async ({ page, reque
     await route.fulfill({ json: [tag.id, second.id] });
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Create", exact: true }).first().click();
-  await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+  await page.getByRole("button", { name: "Add", exact: true }).first().click();
+  await page.getByRole("menuitem", { name: "Item", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel(/^Item Name/).fill("Digital camera");
+  await dialog.getByLabel(/^Item name/).fill("Digital camera");
   const png = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]!);
   await page
     .locator("input#photo-uploader")
@@ -103,7 +103,7 @@ test("suggests existing tags on demand in both item forms", async ({ page, reque
   await expect(review).toHaveCount(0);
   await suggest.click();
   await add.click();
-  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   await save.click();
   const read = async () => (await (await request.get("/api/v1/entities/" + item.id, { headers })).json()).tags ?? [];
   await expect.poll(read).toMatchObject([{ id: tag.id }]);

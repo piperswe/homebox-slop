@@ -24,7 +24,7 @@
   });
 
   const { t } = useI18n();
-  useHead({ title: computed(() => `HomeBox | ${t("diagnostics.title")}`) });
+  usePageTitle(() => t("diagnostics.title"));
 
   const inApp = useRoute().meta.layout === "default";
 
@@ -63,7 +63,20 @@
     set: value => apiLog.setEnabled(value),
   });
 
-  const time = (timestamp: number) => new Date(timestamp).toLocaleTimeString();
+  // This page is where the version is found, so it shows without running the checks,
+  // without a session, and with a dash when the server does not answer.
+  const server = ref<ProbeResult["server"]>();
+  onMounted(async () => {
+    const status = PROBES.find(probe => probe.key === "status");
+    if (status) server.value = (await runProbe(status)).server;
+  });
+  const commitUrl = computed(() =>
+    /^[\da-f]{7,40}$/.test(server.value?.commit ?? "")
+      ? "https://github.com/piperswe/homebox-slop/commit/" + server.value?.commit
+      : undefined
+  );
+
+  const time = (timestamp: number) => fmtDate(timestamp, "human", "time");
 </script>
 
 <template>
@@ -108,6 +121,28 @@
           </li>
         </ul>
       </div>
+    </BaseCard>
+
+    <BaseCard>
+      <template #title>{{ $t("diagnostics.build.title") }}</template>
+      <dl class="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1 border-t p-4 text-sm">
+        <dt class="font-medium">{{ $t("diagnostics.build.version") }}</dt>
+        <dd class="break-all">{{ server?.version ?? "—" }}</dd>
+        <dt class="font-medium">{{ $t("diagnostics.build.commit") }}</dt>
+        <dd class="break-all">
+          <a v-if="commitUrl" class="underline" :href="commitUrl" target="_blank" rel="noopener noreferrer">{{
+            server?.commit
+          }}</a>
+          <template v-else>{{ server?.commit ?? "—" }}</template>
+        </dd>
+        <dt class="font-medium">{{ $t("diagnostics.build.app") }}</dt>
+        <dd class="break-all">{{ buildId }}</dd>
+      </dl>
+      <p class="px-4 pb-4 text-sm">
+        <a class="underline" href="https://homebox.software/en/api/" target="_blank" rel="noopener noreferrer">{{
+          $t("diagnostics.build.api")
+        }}</a>
+      </p>
     </BaseCard>
 
     <BaseCard plain-title>

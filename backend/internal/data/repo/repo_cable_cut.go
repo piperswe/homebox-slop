@@ -34,7 +34,10 @@ type CableCut struct {
 }
 
 func itemAllocation(e *ent.Entity, decimals int) (cables.Allocation, error) {
-	var a cables.Allocation
+	a := cables.Allocation{
+		PurchaseKnown: e.GaragePurchasePriceKnown || e.PurchasePrice != 0,
+		SoldKnown:     e.GarageSalePriceKnown || e.SoldPrice != 0,
+	}
 	var err error
 	if a.Purchase, err = cables.MinorUnits(e.PurchasePrice, decimals); err != nil {
 		return a, err
@@ -55,6 +58,13 @@ func itemAllocation(e *ent.Entity, decimals int) (cables.Allocation, error) {
 func applyAllocation(ctx context.Context, db *ent.Client, gid, id uuid.UUID, a cables.Allocation, decimals int) error {
 	scale := math.Pow10(decimals)
 	q := db.Entity.Update().Where(entity.ID(id), entity.HasGroupWith(group.ID(gid))).SetPurchasePrice(float64(a.Purchase) / scale).SetSoldPrice(float64(a.Sold) / scale)
+	// Only a 0 needs the flag: any other price counts as known without it.
+	if a.PurchaseKnown && a.Purchase == 0 {
+		q.SetGaragePurchasePriceKnown(true)
+	}
+	if a.SoldKnown && a.Sold == 0 {
+		q.SetGarageSalePriceKnown(true)
+	}
 	if a.Market != nil {
 		q.SetEstimatedMarketValue(float64(*a.Market) / scale)
 	} else {
@@ -262,6 +272,10 @@ func reverseCut(ctx context.Context, db *ent.Client, gid uuid.UUID, prior *ent.C
 	}
 	amount.Purchase += cost.Purchase
 	amount.Sold += cost.Sold
+	// A price that comes back is known, whatever was left on the spool.
+	amount.PurchaseKnown = amount.PurchaseKnown || amount.Purchase != 0
+	amount.SoldKnown = amount.SoldKnown || amount.Sold != 0
+	plan.Output.PurchaseKnown, plan.Output.SoldKnown = cost.PurchaseKnown, cost.SoldKnown
 	if amount.Market != nil {
 		*amount.Market += *cost.Market
 	}

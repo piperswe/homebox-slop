@@ -204,3 +204,41 @@ func TestMCPTagVehicleFlag(t *testing.T) {
 	o.ok("tags_update", map[string]any{"id": boats, "isVehicle": false})
 	require.False(t, flag(boats))
 }
+
+// A total of 0 comes with whether anything in it has a known value, so that a
+// page can show "not known" and $0.00 apart.
+func TestTotalsSayWhetherTheyAreKnown(t *testing.T) {
+	o := newContactOwner(t)
+	price := func(id uuid.UUID, amount float64) {
+		require.NoError(t, o.a.db.Entity.UpdateOneID(id).SetPurchasePrice(amount).SetGaragePurchasePriceKnown(true).Exec(repo.FixtureCtx(t.Context())))
+	}
+	check := func(location uuid.UUID, items, valued int, want float64) {
+		t.Helper()
+		var out repo.EntityOut
+		o.get("/entities/"+location.String(), &out)
+		require.InDelta(t, want, *out.TotalPrice, 1e-9)
+		require.Equal(t, valued > 0, *out.TotalPriceKnown)
+		var listed repo.EntityListResult
+		o.get("/entities?parentIds="+location.String(), &listed)
+		require.InDelta(t, want, listed.TotalPrice, 1e-9)
+		require.Equal(t, valued > 0, listed.TotalPriceKnown)
+		var home repo.GroupStatistics
+		o.get("/groups/statistics", &home)
+		require.Equal(t, []int{items, valued}, []int{home.TotalItems, home.ValuedItems})
+		var coverage repo.CoverageReport
+		o.get("/coverage", &coverage)
+		require.Equal(t, valued, lo.CountBy(coverage.Items, func(i repo.CoverageItem) bool { return i.ValueKnown }))
+	}
+
+	room := o.location("Room", uuid.Nil)
+	check(room, 0, 0, 0)
+	free := o.item("Free", room)
+	other := o.item("No price", room)
+	check(room, 2, 0, 0)
+	require.False(t, o.entity(free).PurchasePriceKnown)
+	price(free, 0)
+	check(room, 2, 1, 0)
+	require.True(t, o.entity(free).PurchasePriceKnown)
+	price(other, 12.5)
+	check(room, 2, 2, 12.5)
+}

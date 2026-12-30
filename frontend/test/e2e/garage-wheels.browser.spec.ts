@@ -197,7 +197,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   expect(measurementKeys[0]).toBe(measurementKeys[1]);
   expect(measurementKeys[2]).not.toBe(measurementKeys[1]);
   await page.unroute(measureURL);
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   await expect(page.getByTestId("service-schedules").getByText(/35\.25 psi cold/)).toBeVisible();
 
   await page.getByRole("tab", { name: "Equipment", exact: true }).click();
@@ -303,7 +303,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   expect(linkedMeasurement.ok(), await linkedMeasurement.text()).toBeTruthy();
   await pullToRefresh();
   await panel.getByRole("link", { name: "Service visit", exact: true }).click();
-  const service = page.getByRole("tabpanel", { name: "Service", exact: true });
+  const service = page.getByRole("tabpanel", { name: "Maintenance", exact: true });
   const title = service.getByLabel("Title", { exact: true });
   const detail = page.getByRole("dialog", { name: "Linked tire inspection" });
   await expect(detail).toBeVisible();
@@ -351,7 +351,7 @@ test("changes a seasonal set and records pressure from the keyboard on a narrow 
   await expect(title).toHaveValue("Linked tire inspection");
   await expect(page).toHaveURL(url => url.search === "?tab=service");
   await page.getByRole("tab", { name: "Usage", exact: true }).click();
-  await page.getByRole("tab", { name: "Service", exact: true }).click();
+  await page.getByRole("tab", { name: "Maintenance", exact: true }).click();
   await service.getByRole("button", { name: "Cancel", exact: true }).click();
   await detail.getByRole("button", { name: "Close", exact: true }).click();
   await expect(title).toHaveCount(0);

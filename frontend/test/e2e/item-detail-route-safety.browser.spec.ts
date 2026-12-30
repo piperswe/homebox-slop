@@ -71,7 +71,7 @@ async function openDelete(page: Page) {
 const entityPath = (id: string) => `/api/v1/entities/${id}`;
 const readPath = (id: string) => entityPath(id) + "/detail-context";
 const writePath = (id: string) => entityPath(id) + "/detail-edit";
-const confirm = (page: Page, action = "Delete Item") => page.getByRole("button", { name: action, exact: true });
+const confirm = (page: Page, action = "Delete item") => page.getByRole("button", { name: action, exact: true });
 async function flush(page: Page) {
   await page.evaluate(
     () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
@@ -237,7 +237,7 @@ test("leaving Edit while its save is pending reloads after the committed save", 
     }
   );
   try {
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await started.promise;
     await page.getByRole("link", { name: "Overview", exact: true }).click();
     await expect(page).toHaveURL(`/item/${f.a}/edit`);
@@ -418,13 +418,15 @@ test("field saves preserve duplicate identities and lock the draft during the re
   const f = await fixture(page);
   const path = writePath(f.a);
   await page.goto(`/item/${f.a}/edit`);
-  const fields = page.getByRole("group", { name: "Custom Fields" }).getByRole("button", { expanded: false });
+  const fields = page.getByRole("group", { name: "Custom fields" }).getByRole("button", { expanded: false });
   await fields.click();
   await page.evaluate(() => Object.defineProperty(Crypto.prototype, "randomUUID", { value: undefined }));
-  const add = page.getByRole("button", { name: "Add", exact: true });
+  const add = page.getByRole("button", { name: "Add field", exact: true });
   await add.click();
   await add.click();
-  const fieldNames = page.getByRole("textbox", { name: "Name", exact: true });
+  const fieldNames = page
+    .getByRole("group", { name: "Custom fields" })
+    .getByRole("textbox", { name: "Name", exact: true });
   await expect(fieldNames).toHaveCount(2);
   const sent = Promise.withResolvers<void>();
   const release = Promise.withResolvers<void>();
@@ -445,7 +447,7 @@ test("field saves preserve duplicate identities and lock the draft during the re
   try {
     await page.keyboard.press("Control+Meta+Shift+S");
     await sent.promise;
-    await expect(fieldNames.first()).toHaveValue("Field Name");
+    await expect(fieldNames.first()).toHaveValue("Field name");
 
     await expect(fieldNames.first().locator("xpath=ancestor::*[@inert]")).toHaveCount(1);
     expect(new Set(sentRefs).size).toBe(2);
@@ -458,12 +460,12 @@ test("field saves preserve duplicate identities and lock the draft during the re
     await fieldNames.first().fill("Updated after save");
     await page.getByRole("button", { name: "Remove", exact: true }).last().click();
     await add.click();
-    await page.getByRole("button", { name: "Save changes", exact: true }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page).toHaveURL(`/item/${f.a}`);
     const saved = (await f.read(f.a)).fields as { id: string; name: string }[];
     expect(saved).toHaveLength(2);
     expect(stored.map(field => field.id)).toContain(saved.find(field => field.name === "Updated after save")?.id);
-    expect(stored.map(field => field.id)).not.toContain(saved.find(field => field.name === "Field Name")?.id);
+    expect(stored.map(field => field.id)).not.toContain(saved.find(field => field.name === "Field name")?.id);
     expect(writes).toBe(2);
   } finally {
     release.resolve();
@@ -485,7 +487,7 @@ test("a failed sync-child save retains the draft and retries the original item",
   });
   await toggle.click();
 
-  const save = page.getByRole("button", { name: "Save changes", exact: true });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   await save.click();
   await expect.poll(() => writes).toBe(1);
   await expect(toggle).toHaveAttribute("aria-checked", "true");
@@ -534,11 +536,11 @@ test("location attachment metadata retries the refresh without repeating a commi
 
   await page.goto(`/location/${f.location}/edit`);
   await page.locator(`#attachment-${attachment.id}`).getByRole("button", { name: "Edit", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Attachment Edit" });
+  const dialog = page.getByRole("dialog", { name: "Edit attachment" });
   await expect(dialog.getByRole("alert")).toContainText("Could not load attachment details");
   await dialog.getByRole("button", { name: /Reload/ }).click();
-  await dialog.getByRole("textbox", { name: "Attachment Title" }).fill("Updated metadata title");
-  await dialog.getByRole("button", { name: "Update", exact: true }).click();
+  await dialog.getByRole("textbox", { name: "Attachment title" }).fill("Updated metadata title");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Changes were saved");
   await dialog.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(dialog).toBeHidden();

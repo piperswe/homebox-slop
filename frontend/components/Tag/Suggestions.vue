@@ -2,6 +2,7 @@
   import { useI18n } from "vue-i18n";
   import { Button } from "~/components/ui/button";
   import { useTagStore } from "~/stores/tags";
+  import { joinPath } from "~/lib/path";
   import type { TagModel } from "~/lib/api/types/data-contracts";
 
   const props = defineProps<{
@@ -138,13 +139,8 @@
   }
   function label(id: string) {
     const tag = store.tags.find(tag => tag.id === id);
-    return [
-      ...store
-        .getAncestors([id])
-        .reverse()
-        .map(t => t.name),
-      tag?.name,
-    ].join(" / ");
+    const above = store.getAncestors([id]).reverse();
+    return joinPath([...above, ...(tag ? [tag] : [])].map(t => t.name));
   }
 </script>
 <template>

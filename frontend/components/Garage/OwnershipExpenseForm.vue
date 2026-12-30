@@ -412,7 +412,7 @@
                 : []),
               ...renewals.map(term => ({
                 value: term.id,
-                label: [term.jurisdiction, term.expiresOn].filter(Boolean).join(' · '),
+                label: [term.jurisdiction, fmtDate(term.expiresOn)].filter(Boolean).join(' · '),
               })),
             ]"
           />

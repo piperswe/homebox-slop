@@ -8,7 +8,6 @@
   import OwnershipProjects from "~/components/Garage/OwnershipProjects.vue";
   import OwnershipExpenseForm from "~/components/Garage/OwnershipExpenseForm.vue";
   import OwnershipTransactionForm from "~/components/Garage/OwnershipTransactionForm.vue";
-  import { formattedServiceAmount } from "~/lib/garage-service";
   import { downloadBlob } from "~/lib/share";
   import {
     GarageCostCategory,
@@ -230,12 +229,7 @@
 
   function money(amount?: GarageCostAmount | null, credit = false) {
     return amount
-      ? formattedServiceAmount(
-          credit ? -amount.amountMinor : amount.amountMinor,
-          amount.currencyExponent,
-          amount.currency,
-          getLocaleCode()
-        )
+      ? fmtMinorMoney(credit ? -amount.amountMinor : amount.amountMinor, amount.currencyExponent, amount.currency)
       : t("ownership.missing_amount");
   }
 
@@ -343,7 +337,7 @@
             <div v-if="report.disposition && !report.saleDate">
               <dt class="text-sm text-muted-foreground">
                 {{ t(`ownership.disposition.kinds.${report.disposition.kind}`) }} ·
-                {{ report.disposition.date || t("ownership.disposition.dates.unknown") }}
+                {{ fmtDate(report.disposition.date) || t("ownership.disposition.dates.unknown") }}
               </dt>
               <dd>{{ money(report.disposition.proceeds) }}</dd>
               <dd v-if="report.disposition.notes" class="whitespace-pre-wrap break-words text-sm">

@@ -2,7 +2,6 @@
   import FormSelect from "~/components/Form/Select.vue";
   import { Checkbox } from "~/components/ui/checkbox";
   import { Button } from "~/components/ui/button";
-  import { formatCableAmount } from "~/lib/cable-money";
   import type { CableBatch, CableBatchPlan, CablesProfile, EntityOut, CableUnit } from "~/lib/api/types/data-contracts";
   import type { templates } from "~/lib/cable-profile";
   import { cableUUID, newProfile } from "~/lib/cable-profile";
@@ -104,6 +103,11 @@
       busy.value = false;
     }
   }
+  // Only a split shares out what the original cost. Units added beside it have no price yet.
+  function amount(minor: number | null | undefined, known: boolean | null | undefined) {
+    const { plan } = pending.value!;
+    return fmtMinorMoney(known ? minor : null, plan.decimals, plan.currency);
+  }
   const cableDestination = useCableDestination();
 </script>
 <template>
@@ -123,8 +127,8 @@
         <p>
           {{
             split
-              ? "The designated unit keeps the original ID, receipts and unassigned photos. Values are divided equally using the collection currency precision."
-              : "Create additional units in this location without copying prices, serials, photos, test history or connections."
+              ? "The unit you choose keeps the original item, its receipts and the photos you do not assign. The price and values are shared equally."
+              : "Adds more units in this location. Prices, serials, photos, test history and connections are not copied."
           }}
         </p>
         <p>
@@ -144,8 +148,8 @@
         <fieldset v-for="(row, i) in units" :key="i" class="grid gap-x-4 gap-y-3 rounded-md border p-3 sm:grid-cols-2">
           <legend class="px-1 font-semibold">Unit {{ i + 1 }}</legend>
           <label v-if="split" class="cable-label sm:col-span-full"
-            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep original asset on unit
-            {{ i + 1 }}</label
+            ><input v-model="keep" class="cable-field" type="radio" :value="i" /> Keep the original item and asset ID on
+            unit {{ i + 1 }}</label
           >
           <label class="cable-label"
             >Unit name<input v-model.trim="row.name" class="cable-field" required maxlength="255"
@@ -195,17 +199,12 @@
         </template>
       </fieldset>
       <div v-if="pending" role="status">
-        <p>Preview · {{ pending.plan.currency }} · no changes saved yet</p>
+        <p>Preview · no changes saved yet</p>
         <p v-for="(row, i) in pending.plan.rows" :key="row.id">
-          Unit {{ i + 1 }} · {{ row.id === item.id ? "Original asset" : "New item" }} {{ row.asset || "" }} · purchase
-          {{ formatCableAmount(row.amount.purchase, pending.plan.decimals) }} · market
-          {{
-            row.amount.market == null
-              ? optionLabel("unknown").toLocaleLowerCase()
-              : formatCableAmount(row.amount.market, pending.plan.decimals)
-          }}
-          · sold
-          {{ formatCableAmount(row.amount.sold, pending.plan.decimals) }}
+          Unit {{ i + 1 }} · {{ row.id === item.id ? "Original item" : "New item" }} {{ row.asset || "" }} · purchase
+          {{ amount(row.amount.purchase, row.amount.purchaseKnown) }} · market value
+          {{ amount(row.amount.market, true) }} · sold for
+          {{ amount(row.amount.sold, row.amount.soldKnown) }}
         </p>
         <Button
           type="button"

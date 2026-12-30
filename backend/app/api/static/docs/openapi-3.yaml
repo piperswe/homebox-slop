@@ -11164,8 +11164,23 @@ components:
           nullable: true
         purchase:
           type: integer
+        purchaseKnown:
+          description: >-
+            Whether these prices were recorded. A share of a recorded price is
+            recorded
+
+            too, even when it comes to 0. Any other 0 is an unknown price. They are left
+
+            out when false, so that a confirmation from before them can be repeated.
+          type: boolean
+          x-omitempty: true
+          nullable: true
         sold:
           type: integer
+        soldKnown:
+          type: boolean
+          x-omitempty: true
+          nullable: true
     cables.Catalog:
       type: object
       properties:
@@ -16267,6 +16282,8 @@ components:
           type: number
         value:
           type: number
+        valueKnown:
+          type: boolean
         warrantyExpires:
           type: string
     repo.CoverageReport:
@@ -16530,6 +16547,11 @@ components:
         purchasePrice:
           type: number
         purchasePriceKnown:
+          description: >-
+            PurchasePriceKnown marks a price of 0 as a real one. Without it 0
+            means
+
+            that no price was recorded. Any other price is known either way.
           type: boolean
         quantity:
           type: number
@@ -16565,6 +16587,15 @@ components:
 
             each one's market estimate, or else its purchase price.
           type: number
+          x-omitempty: true
+          nullable: true
+        totalPriceKnown:
+          description: >-
+            TotalPriceKnown reports whether any of them has a known value. When
+            none
+
+            has, a TotalPrice of 0 says nothing about what they are worth.
+          type: boolean
           x-omitempty: true
           nullable: true
         updatedAt:
@@ -17137,6 +17168,9 @@ components:
           type: integer
         totalPrice:
           type: number
+        totalPriceKnown:
+          description: TotalPriceKnown is false when none of the items has a known value.
+          type: boolean
     repo.EntityOut:
       type: object
       properties:
@@ -17269,6 +17303,11 @@ components:
         purchasePrice:
           type: number
         purchasePriceKnown:
+          description: >-
+            PurchasePriceKnown marks a price of 0 as a real one. Without it 0
+            means
+
+            that no price was recorded. Any other price is known either way.
           type: boolean
         quantity:
           type: number
@@ -17302,6 +17341,15 @@ components:
 
             each one's market estimate, or else its purchase price.
           type: number
+          x-omitempty: true
+          nullable: true
+        totalPriceKnown:
+          description: >-
+            TotalPriceKnown reports whether any of them has a known value. When
+            none
+
+            has, a TotalPrice of 0 says nothing about what they are worth.
+          type: boolean
           x-omitempty: true
           nullable: true
         updatedAt:
@@ -17461,6 +17509,13 @@ components:
           nullable: true
         purchasePrice:
           type: number
+        purchasePriceKnown:
+          description: >-
+            PurchasePriceKnown marks a price of 0 as a real one. Without it 0
+            means
+
+            that no price was recorded. Any other price is known either way.
+          type: boolean
         quantity:
           type: number
         soldDate:
@@ -18736,6 +18791,9 @@ components:
         totalUsers:
           type: integer
         totalWithWarranty:
+          type: integer
+        valuedItems:
+          description: ValuedItems is how many of the items have a known value.
           type: integer
     repo.GroupUpdate:
       type: object
@@ -22648,9 +22706,26 @@ components:
       properties:
         at:
           type: string
+        dateFrom:
+          type: string
+          x-omitempty: true
+          nullable: true
+        dateTo:
+          type: string
+          x-omitempty: true
+          nullable: true
         kind:
           type: string
         name:
+          type: string
+          x-omitempty: true
+          nullable: true
+        precision:
+          description: >-
+            How exact the event's date is, and the days it falls between when it
+            is a
+
+            partial date. At is then only the time it was recorded.
           type: string
           x-omitempty: true
           nullable: true
@@ -23536,6 +23611,11 @@ components:
         purchasePrice:
           type: number
         purchasePriceKnown:
+          description: >-
+            PurchasePriceKnown marks a price of 0 as a real one. Without it 0
+            means
+
+            that no price was recorded. Any other price is known either way.
           type: boolean
         quantity:
           type: number
@@ -23571,6 +23651,15 @@ components:
 
             each one's market estimate, or else its purchase price.
           type: number
+          x-omitempty: true
+          nullable: true
+        totalPriceKnown:
+          description: >-
+            TotalPriceKnown reports whether any of them has a known value. When
+            none
+
+            has, a TotalPrice of 0 says nothing about what they are worth.
+          type: boolean
           x-omitempty: true
           nullable: true
         updatedAt:
@@ -24387,6 +24476,11 @@ components:
         purchasePrice:
           type: number
         purchasePriceKnown:
+          description: >-
+            PurchasePriceKnown marks a price of 0 as a real one. Without it 0
+            means
+
+            that no price was recorded. Any other price is known either way.
           type: boolean
         quantity:
           type: number
@@ -24420,6 +24514,15 @@ components:
 
             each one's market estimate, or else its purchase price.
           type: number
+          x-omitempty: true
+          nullable: true
+        totalPriceKnown:
+          description: >-
+            TotalPriceKnown reports whether any of them has a known value. When
+            none
+
+            has, a TotalPrice of 0 says nothing about what they are worth.
+          type: boolean
           x-omitempty: true
           nullable: true
         updatedAt:
@@ -24757,6 +24860,10 @@ components:
     validate.ErrorResponse:
       type: object
       properties:
+        code:
+          type: string
+          x-omitempty: true
+          nullable: true
         error:
           type: string
         fields:

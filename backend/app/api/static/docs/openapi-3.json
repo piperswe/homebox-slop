@@ -18237,8 +18237,19 @@
                     "purchase": {
                         "type": "integer"
                     },
+                    "purchaseKnown": {
+                        "description": "Whether these prices were recorded. A share of a recorded price is recorded\ntoo, even when it comes to 0. Any other 0 is an unknown price. They are left\nout when false, so that a confirmation from before them can be repeated.",
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "sold": {
                         "type": "integer"
+                    },
+                    "soldKnown": {
+                        "type": "boolean",
+                        "x-omitempty": true,
+                        "nullable": true
                     }
                 }
             },
@@ -25646,6 +25657,9 @@
                     "value": {
                         "type": "number"
                     },
+                    "valueKnown": {
+                        "type": "boolean"
+                    },
                     "warrantyExpires": {
                         "type": "string"
                     }
@@ -26015,6 +26029,7 @@
                         "type": "number"
                     },
                     "purchasePriceKnown": {
+                        "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                         "type": "boolean"
                     },
                     "quantity": {
@@ -26058,6 +26073,12 @@
                     "totalPrice": {
                         "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "totalPriceKnown": {
+                        "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                        "type": "boolean",
                         "x-omitempty": true,
                         "nullable": true
                     },
@@ -26878,6 +26899,10 @@
                     },
                     "totalPrice": {
                         "type": "number"
+                    },
+                    "totalPriceKnown": {
+                        "description": "TotalPriceKnown is false when none of the items has a known value.",
+                        "type": "boolean"
                     }
                 }
             },
@@ -27043,6 +27068,7 @@
                         "type": "number"
                     },
                     "purchasePriceKnown": {
+                        "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                         "type": "boolean"
                     },
                     "quantity": {
@@ -27084,6 +27110,12 @@
                     "totalPrice": {
                         "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "totalPriceKnown": {
+                        "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                        "type": "boolean",
                         "x-omitempty": true,
                         "nullable": true
                     },
@@ -27285,6 +27317,10 @@
                     },
                     "purchasePrice": {
                         "type": "number"
+                    },
+                    "purchasePriceKnown": {
+                        "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
+                        "type": "boolean"
                     },
                     "quantity": {
                         "type": "number"
@@ -29106,6 +29142,10 @@
                         "type": "integer"
                     },
                     "totalWithWarranty": {
+                        "type": "integer"
+                    },
+                    "valuedItems": {
+                        "description": "ValuedItems is how many of the items have a known value.",
                         "type": "integer"
                     }
                 }
@@ -34834,10 +34874,26 @@
                     "at": {
                         "type": "string"
                     },
+                    "dateFrom": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "dateTo": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "kind": {
                         "type": "string"
                     },
                     "name": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "precision": {
+                        "description": "How exact the event's date is, and the days it falls between when it is a\npartial date. At is then only the time it was recorded.",
                         "type": "string",
                         "x-omitempty": true,
                         "nullable": true
@@ -36103,6 +36159,7 @@
                         "type": "number"
                     },
                     "purchasePriceKnown": {
+                        "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                         "type": "boolean"
                     },
                     "quantity": {
@@ -36147,6 +36204,12 @@
                     "totalPrice": {
                         "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "totalPriceKnown": {
+                        "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                        "type": "boolean",
                         "x-omitempty": true,
                         "nullable": true
                     },
@@ -37322,6 +37385,7 @@
                         "type": "number"
                     },
                     "purchasePriceKnown": {
+                        "description": "PurchasePriceKnown marks a price of 0 as a real one. Without it 0 means\nthat no price was recorded. Any other price is known either way.",
                         "type": "boolean"
                     },
                     "quantity": {
@@ -37363,6 +37427,12 @@
                     "totalPrice": {
                         "description": "TotalPrice is what the owned items in this entity's subtree are worth:\neach one's market estimate, or else its purchase price.",
                         "type": "number",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
+                    "totalPriceKnown": {
+                        "description": "TotalPriceKnown reports whether any of them has a known value. When none\nhas, a TotalPrice of 0 says nothing about what they are worth.",
+                        "type": "boolean",
                         "x-omitempty": true,
                         "nullable": true
                     },
@@ -37863,6 +37933,11 @@
             "validate.ErrorResponse": {
                 "type": "object",
                 "properties": {
+                    "code": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "error": {
                         "type": "string"
                     },

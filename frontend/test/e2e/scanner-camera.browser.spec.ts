@@ -5,7 +5,7 @@ import { expectCameraFrame, expectPlayingCamera } from "./camera-preview";
 
 const SCANNER_ERROR = "An error occurred while scanning";
 const PERMISSION_DENIED = "Camera permission denied, please allow access to the camera in your browser settings";
-const UNSUPPORTED = "Media Stream API is not supported without HTTPS";
+const UNSUPPORTED = "The camera needs a secure (HTTPS) connection";
 const NO_SOURCES = "No video sources available";
 const LAST_USED_DEVICE_ID_KEY = "homebox:lastUsedDeviceId";
 const PREFERENCES_KEY = "homebox/preferences/location";
@@ -394,7 +394,7 @@ async function login(page: Page) {
   // WebKit re-renders the layout while the post-login home page loads, which
   // detaches the header buttons. Let it settle before the tests click them.
   await page.waitForLoadState("networkidle");
-  await expect(page.getByRole("heading", { name: "Quick Statistics" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Quick statistics" })).toBeVisible();
   return { Authorization: `Bearer ${String(token).replace(/^Bearer /, "")}` };
 }
 
@@ -565,13 +565,13 @@ test.describe("scanner camera", () => {
       );
     await page.goto("/quick-add");
     await page.getByLabel("Base name").fill("Camera handoff");
-    await page.getByRole("combobox", { name: "Parent Location" }).click();
+    await page.getByRole("combobox", { name: "Parent location" }).click();
     await page.getByRole("option").first().click();
     await page.getByRole("button", { name: "Start session" }).click();
     await expect.poll(requests).toEqual({ asked: 1, open: 1, most: 1 });
     const nav = page.getByRole("navigation", { name: "Main navigation" });
-    await nav.getByRole("link", { name: "Box Finder" }).click();
-    await expect(page.getByRole("heading", { name: "Box Finder", level: 1 })).toBeVisible();
+    await nav.getByRole("link", { name: "Box finder" }).click();
+    await expect(page.getByRole("heading", { name: "Box finder", level: 1 })).toBeVisible();
     await page.waitForTimeout(500);
     expect(await requests()).toEqual({ asked: 1, open: 1, most: 1 });
     await answer();
@@ -613,7 +613,7 @@ test.describe("scanner camera", () => {
         return Promise.reject(new Error("test camera playback failure"));
       };
     });
-    await page.getByRole("button", { name: "Switch Camera", exact: true }).click();
+    await page.getByRole("button", { name: "Switch camera", exact: true }).click();
     await expect(page.getByRole("button", { name: "Retry", exact: true })).toBeVisible();
     await expect.poll(async () => (await stubState(page)).liveTracks).toBe(0);
     await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.srcObject === null)).toBe(true);
@@ -658,14 +658,14 @@ test.describe("scanner camera", () => {
   });
 
   test("quick menu scanner entry uses the same single-owner path", async ({ page }) => {
-    await page.getByRole("heading", { name: "Quick Statistics" }).click();
+    await page.getByRole("heading", { name: "Quick statistics" }).click();
     await page.keyboard.down("Control");
     await page.keyboard.press("Backquote");
     await page.keyboard.up("Control");
     const quickMenu = page.getByRole("dialog", { name: "Quick menu", exact: true });
     const search = quickMenu.getByRole("combobox", { name: "Quick menu", exact: true });
     await expect(search).toBeVisible();
-    await expect(search).toHaveAttribute("placeholder", "Hold Shift and press a number to quickly select an action.");
+    await expect(search).toHaveAttribute("placeholder", "Hold the Shift key and press a number to choose an action.");
     await quickMenu.getByRole("option", { name: "Scanner", exact: true }).click();
     await expect(scannerDialog(page)).toBeVisible();
     await expectSingleLivePreview(page);
@@ -699,8 +699,8 @@ test.describe("scanner camera", () => {
     const start = new URL(page.url()).pathname;
     const target = `${new URL(page.url()).origin}/locations`;
     await page.evaluate(b => window.__hbCameraStub?.setBarcode(b), await renderBarcode(target));
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     await page.getByRole("dialog").locator('button[data-pos="start"]').click();
     await expect(scannerDialog(page).getByRole("alert")).toContainText("Invalid barcode", { timeout: 20_000 });
     expect(new URL(page.url()).pathname).toBe(start);
@@ -906,11 +906,11 @@ test.describe("scanner camera", () => {
         await route.fulfill({ response, json: data });
       });
       await openScannerButton(page);
-      await scannerDialog(page).getByRole("button", { name: "Bulk Move" }).click();
+      await scannerDialog(page).getByRole("button", { name: "Bulk move" }).click();
       const bulk = page.getByRole("dialog").filter({
-        has: page.getByRole("heading", { name: "Bulk Move", exact: true }),
+        has: page.getByRole("heading", { name: "Bulk move", exact: true }),
       });
-      await bulk.getByRole("combobox", { name: "Parent Location" }).click();
+      await bulk.getByRole("combobox", { name: "Parent location" }).click();
       await page.getByRole("option", { name: targetName, exact: true }).click();
       await expect(bulk.getByText(`Destination: ${targetName}`)).toBeVisible();
       await bulk.getByRole("button", { name: "Start moving" }).click();
@@ -995,9 +995,9 @@ test.describe("scanner camera", () => {
         });
 
         await openScannerButton(page);
-        await scannerDialog(page).getByRole("button", { name: "Bulk Move" }).click();
+        await scannerDialog(page).getByRole("button", { name: "Bulk move" }).click();
         const bulk = page.getByRole("dialog").filter({
-          has: page.getByRole("heading", { name: "Bulk Move", exact: true }),
+          has: page.getByRole("heading", { name: "Bulk move", exact: true }),
         });
         if (method === "scan") {
           // Location templates can use an item URL. The entity determines its role.
@@ -1010,7 +1010,7 @@ test.describe("scanner camera", () => {
           expect(assetId).not.toBe("000-000");
           await scan(assetId, "Code128");
         } else {
-          await bulk.getByRole("combobox", { name: "Parent Location" }).click();
+          await bulk.getByRole("combobox", { name: "Parent location" }).click();
           await page.getByRole("option", { name: targetName, exact: true }).click();
         }
         await expect(bulk.getByText(`Destination: ${targetName}`)).toBeVisible({

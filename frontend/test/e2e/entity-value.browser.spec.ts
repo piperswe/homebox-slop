@@ -50,7 +50,7 @@ test("location and item pages show recursive values and refresh after archiving"
   const archive = async (name: string) => {
     await page.getByRole("button", { name: "Table", exact: true }).click();
     const row = page.getByRole("row").filter({ has: page.getByRole("link", { name, exact: true }) });
-    await row.getByRole("checkbox", { name: "Select Row" }).click();
+    await row.getByRole("checkbox", { name: "Select row" }).click();
     await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "Archive" }).click();
     await expect(row).toHaveCount(0);
   };
@@ -72,7 +72,9 @@ test("location and item pages show recursive values and refresh after archiving"
   await expect(value(55)).toBeVisible();
 
   await page.getByRole("link", { name: /^Empty shelf/ }).click();
-  await expect(value(0)).toBeVisible();
+  // Nothing in it has a price, so there is no value to show.
+  await expect(page.getByRole("heading", { name: "Empty shelf", exact: true })).toBeVisible();
+  await expect(page.getByText(/^Value\b.*:/)).toHaveCount(0);
   await page.getByRole("link", { name: "Workshop", exact: true }).click();
   await expect(value(50)).toBeVisible();
   await page.getByRole("link", { name: /Parts shelf/ }).click();

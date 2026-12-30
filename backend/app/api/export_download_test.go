@@ -42,6 +42,6 @@ func TestExportDownloadUsesOnlyCanonicalCollectionArtifact(t *testing.T) {
 		require.NoError(t, a.db.Export.UpdateOneID(exp.ID).SetArtifactPath(incorrect).Exec(ctx))
 		bad := download()
 		require.Equal(t, http.StatusForbidden, bad.Code)
-		require.Contains(t, bad.Body.String(), "artifact outside group prefix")
+		require.Contains(t, bad.Body.String(), "this backup does not belong to the collection")
 	}
 }

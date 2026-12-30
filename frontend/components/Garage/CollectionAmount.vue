@@ -1,6 +1,5 @@
 <script setup lang="ts">
   import Currency from "~/components/global/Currency.vue";
-  import { formatGarageInventoryAmount } from "~/lib/garage-ownership";
 
   /** An amount in the collection's currency, as the service history gave it. */
   defineProps<{
@@ -13,5 +12,5 @@
 
 <template>
   <Currency v-if="!currency" :amount="amount" />
-  <span v-else>{{ formatGarageInventoryAmount(Number(amount), currency, getLocaleCode(), exponent) }}</span>
+  <span v-else>{{ fmtMoney(Number(amount), currency, exponent) }}</span>
 </template>

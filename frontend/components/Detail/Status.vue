@@ -7,10 +7,17 @@
   const props = defineProps<{
     record: "item" | "location" | "tag" | "template" | "label_template" | "asset";
     state: "loading" | "missing" | "failed";
+    /** The record is still shown, as it was before the last attempt to load it. */
+    besideRecord?: boolean;
   }>();
   defineEmits<{ retry: [] }>();
 
   const { t } = useI18n();
+
+  usePageTitle(() => {
+    if (props.besideRecord || props.state === "loading") return;
+    return t(`components.app.${props.state === "missing" ? "not_found.title" : "load_failed"}.${props.record}`);
+  });
 
   const lists = {
     item: { to: "/search", label: "menu.search" },

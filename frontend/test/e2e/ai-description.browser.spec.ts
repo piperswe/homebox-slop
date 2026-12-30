@@ -23,7 +23,7 @@ test("an item has no AI Description block until enrichment writes one, and keeps
   await page.goto(`/item/${id}`);
   await expect(page.getByText("Lives in the hall cupboard.")).toBeVisible();
   await expect(page.getByTestId("ai-description")).toHaveCount(0);
-  await expect(page.getByText("AI Description")).toHaveCount(0);
+  await expect(page.getByText("AI description")).toHaveCount(0);
 
   // The barcode is typed with a space, as people copy it from a package.
   await page.goto(`/item/${id}/edit`);
@@ -78,10 +78,10 @@ test("an owner copies barcodes out of a custom field from the Tools page", async
   const field = page.getByTestId("copy-barcodes-field");
   await field.click();
   await page.getByRole("option", { name: "UPC", exact: true }).click();
-  await page.getByRole("button", { name: "Copy Barcodes", exact: true }).click();
+  await page.getByRole("button", { name: "Copy barcodes", exact: true }).click();
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Copy Product Barcodes From a Custom Field", exact: true })
+    .getByRole("button", { name: "Copy product barcodes from a custom field", exact: true })
     .click();
   await expect(page.getByText("Product barcode set on 1 items.")).toBeVisible();
 

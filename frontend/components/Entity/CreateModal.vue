@@ -2,7 +2,7 @@
   <BaseModal :dialog-id="DialogID.CreateEntity">
     <template #title>
       <div class="flex items-center gap-2 text-nowrap">
-        <span>Create</span>
+        <span>{{ $t("global.add") }}</span>
         <EntitySelector
           :selected-entity-type="selectedEntityType?.id"
           :entity-types="subItemCreate ? entityTypes.filter(t => !t.isLocation) : entityTypes"
@@ -249,7 +249,7 @@
                 <MdiPackageVariantClosed class="hidden size-5 group-hover:block" />
               </div>
             </div>
-            {{ $t("global.create") }}
+            {{ $t("global.add") }}
           </Button>
           <Button variant="outline" :disabled="loading || preparingForm" type="button" @click="create(false)">
             {{ $t("global.create_and_add") }}

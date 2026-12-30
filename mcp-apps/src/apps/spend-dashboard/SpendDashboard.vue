@@ -15,7 +15,7 @@ import {
 } from "lucide-vue-next";
 import { useMcpApp } from "@/shared/useMcpApp";
 import { createRequestTracker, spendInputDefaults } from "@/shared/requestState";
-import { buildHomeboxItemUrl, cn, formatMoney } from "@/shared/cn";
+import { buildHomeboxItemUrl, cn, formatMoney, knownPrice, knownTotal, linePaths } from "@/shared/cn";
 import type { SpendBucket, SpendSummary } from "@/shared/types";
 
 type Dimension = "location" | "vendor" | "tag" | "month";
@@ -36,6 +36,7 @@ interface DrillItem {
   name: string;
   quantity?: number;
   purchasePrice?: number;
+  purchasePriceKnown?: boolean;
   purchaseFrom?: string;
   locationName?: string;
 }
@@ -132,14 +133,10 @@ const lineChart = computed(() => {
   const pts = buckets.map((b, i) => {
     const x = buckets.length > 1 ? padL + (i / (buckets.length - 1)) * plotW : padL + plotW / 2;
     const y = padT + plotH - (b.total / maxV) * plotH;
-    return { x, y, bucket: b };
+    return { x, y, bucket: b, known: knownTotal(b) != null };
   });
 
-  const path = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-  const areaPath =
-    pts.length > 0
-      ? `${path} L ${pts[pts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
-      : "";
+  const { line: path, area: areaPath } = linePaths(pts, padT + plotH);
 
   const yTicks = [0, 0.5, 1].map(frac => ({
     y: padT + plotH - frac * plotH,
@@ -237,7 +234,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
   { id: "location", label: "Location", icon: MapPin },
   { id: "vendor", label: "Vendor", icon: Store },
   { id: "tag", label: "Tag", icon: Tag },
-  { id: "month", label: "Over Time", icon: TrendingUp },
+  { id: "month", label: "Over time", icon: TrendingUp },
 ];
 </script>
 
@@ -250,8 +247,8 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
           <BarChart3 class="h-4 w-4" />
         </div>
         <div>
-          <h1 class="text-base font-semibold leading-tight">Spend &amp; Valuation</h1>
-          <p class="text-xs text-muted-foreground">Interactive Homebox purchase summary</p>
+          <h1 class="text-base font-semibold leading-tight">Spend and valuation</h1>
+          <p class="text-xs text-muted-foreground">What was paid for the items in HomeBox</p>
         </div>
       </div>
 
@@ -302,34 +299,34 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
       <!-- KPI cards -->
       <section class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div class="rounded-lg border bg-card p-3">
-          <div class="text-xs text-muted-foreground">Total Spend</div>
+          <div class="text-xs text-muted-foreground">Total spend</div>
           <div class="mt-1 text-lg font-semibold tabular-nums">
-            {{ formatMoney(summary.totalSpend, currency) }}
+            {{ formatMoney(knownTotal(summary), currency) }}
           </div>
         </div>
         <div class="rounded-lg border bg-card p-3">
-          <div class="text-xs text-muted-foreground">Matched Items</div>
+          <div class="text-xs text-muted-foreground">Matching items</div>
           <div class="mt-1 text-lg font-semibold tabular-nums">
             {{ summary.matched }}
             <span class="text-xs font-normal text-muted-foreground">/ {{ summary.scanned }}</span>
           </div>
         </div>
         <div class="rounded-lg border bg-card p-3">
-          <div class="text-xs text-muted-foreground">Top Location</div>
+          <div class="text-xs text-muted-foreground">Top location</div>
           <div class="mt-1 truncate text-sm font-semibold" :title="topLocation?.label">
             {{ topLocation ? topLocation.label : "—" }}
           </div>
           <div v-if="topLocation" class="text-xs text-muted-foreground tabular-nums">
-            {{ formatMoney(topLocation.total, currency) }}
+            {{ formatMoney(knownTotal(topLocation), currency) }}
           </div>
         </div>
         <div class="rounded-lg border bg-card p-3">
-          <div class="text-xs text-muted-foreground">Top Vendor</div>
+          <div class="text-xs text-muted-foreground">Top vendor</div>
           <div class="mt-1 truncate text-sm font-semibold" :title="topVendor?.label">
             {{ topVendor ? topVendor.label : "—" }}
           </div>
           <div v-if="topVendor" class="text-xs text-muted-foreground tabular-nums">
-            {{ formatMoney(topVendor.total, currency) }}
+            {{ formatMoney(knownTotal(topVendor), currency) }}
           </div>
         </div>
       </section>
@@ -361,7 +358,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
           </div>
           <div class="text-xs text-muted-foreground">
             <span v-if="hoveredBucket" class="font-medium text-foreground">
-              {{ hoveredBucket.label }}: {{ formatMoney(hoveredBucket.total, currency) }}
+              {{ hoveredBucket.label }}: {{ formatMoney(knownTotal(hoveredBucket), currency) }}
               ({{ hoveredBucket.count }} items)
             </span>
             <span v-else-if="activeDim !== 'month'">Click a bar to drill down into items</span>
@@ -417,9 +414,10 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
                 fill="hsl(var(--card))"
                 stroke="currentColor"
                 stroke-width="2"
+                :stroke-dasharray="pt.known ? undefined : '2 2'"
                 role="button"
                 tabindex="0"
-                :aria-label="`${pt.bucket.label}: ${formatMoney(pt.bucket.total, currency)}`"
+                :aria-label="`${pt.bucket.label}: ${formatMoney(knownTotal(pt.bucket), currency)}`"
                 class="cursor-pointer transition-all"
                 @mouseenter="hoveredBucket = pt.bucket"
                 @mouseleave="hoveredBucket = null"
@@ -474,7 +472,7 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
               </svg>
             </div>
             <span class="w-24 shrink-0 text-right text-xs font-medium tabular-nums">
-              {{ formatMoney(bucket.total, currency) }}
+              {{ formatMoney(knownTotal(bucket), currency) }}
             </span>
             <span class="w-10 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">
               {{ bucket.count }}×
@@ -520,13 +518,13 @@ const tabs: Array<{ id: Dimension; label: string; icon: typeof MapPin }> = [
             </div>
             <div class="flex shrink-0 items-center gap-2">
               <span class="text-xs font-medium tabular-nums">
-                {{ formatMoney(item.purchasePrice ?? 0, currency) }}
+                {{ formatMoney(knownPrice(item), currency) }}
               </span>
               <button
                 v-if="itemUrl(item)"
                 type="button"
                 class="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Open in Homebox"
+                title="Open in HomeBox"
                 @click="openLink(itemUrl(item))"
               >
                 <ExternalLink class="h-3.5 w-3.5" />

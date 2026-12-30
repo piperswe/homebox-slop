@@ -226,7 +226,7 @@ test("item and location label downloads handle a removed default and a pending r
   await page.goto(`/item/${itemId}`);
   await more.click();
   await download.click();
-  await expect(page.getByRole("dialog", { name: "Print Label" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Print label" })).toBeVisible();
   expect(count).toBe(0);
 
   await saveDefault(labelTemplate);
@@ -283,9 +283,9 @@ test("label generator retries template loads and preserves a manually selected r
   unavailable.delete("label-templates/presets");
   await alert.getByRole("button", { name: "Retry" }).click();
 
-  const start = page.getByLabel("Asset Start");
-  const end = page.getByLabel("Asset End");
-  const skip = page.getByLabel("Skip First Labels");
+  const start = page.getByLabel("First asset ID");
+  const end = page.getByLabel("Last asset ID");
+  const skip = page.getByLabel("Skip first labels");
   await start.fill("5");
   await expect(end).toHaveValue("34");
   await skip.fill("0.5");

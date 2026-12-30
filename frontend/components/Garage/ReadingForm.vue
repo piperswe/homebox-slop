@@ -13,6 +13,7 @@
     type UsagePage,
   } from "~/lib/api/types/data-contracts";
   import { inputUsageDecimal, nextUsagePoints, usageDecimal, usageRequestKey } from "~/lib/garage-usage";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{ data: MeterList; history: UsagePage; reading?: ReadingView }>();
   const emit = defineEmits<{ cancel: []; saved: [] }>();
@@ -105,8 +106,7 @@
         else emit("saved");
         return;
       }
-      const response = result.data as unknown as { error?: string } | null;
-      error.value = response?.error ?? t("garage.usage.save_failed");
+      error.value = withReason(t("garage.usage.save_failed"), result.data);
     } catch {
       if (!controller.signal.aborted) error.value = t("garage.usage.save_failed");
     } finally {

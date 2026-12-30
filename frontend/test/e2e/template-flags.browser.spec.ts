@@ -45,11 +45,11 @@ test.describe("template default boolean flags", () => {
     const templateName = `e2e-flags-${Date.now()}`;
 
     await page.goto("/templates");
-    await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
+    await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
 
     const createDialog = page.getByRole("dialog");
     await expect(createDialog).toBeVisible();
-    await createDialog.getByLabel("Template Name").fill(templateName);
+    await createDialog.getByLabel("Template name").fill(templateName);
 
     const createInsured = createDialog.locator("#defaultInsured");
     const createWarranty = createDialog.locator("#defaultLifetimeWarranty");
@@ -58,7 +58,7 @@ test.describe("template default boolean flags", () => {
     await expect(createInsured).toHaveAttribute("aria-checked", "true");
     await expect(createWarranty).toHaveAttribute("aria-checked", "true");
 
-    await createDialog.getByRole("button", { name: "Create", exact: true }).click();
+    await createDialog.getByRole("button", { name: "Add", exact: true }).click();
     await expect(createDialog).toBeHidden();
     await expect(page.getByText(templateName)).toBeVisible();
 
@@ -75,11 +75,11 @@ test.describe("template default boolean flags", () => {
 
     await page.goto(`/template/${templateId}`);
     await expect(detailValue(page, "Insured")).toHaveText("Yes");
-    await expect(detailValue(page, "Lifetime Warranty")).toHaveText("Yes");
+    await expect(detailValue(page, "Lifetime warranty")).toHaveText("Yes");
 
     await page.reload();
     await expect(detailValue(page, "Insured")).toHaveText("Yes");
-    await expect(detailValue(page, "Lifetime Warranty")).toHaveText("Yes");
+    await expect(detailValue(page, "Lifetime warranty")).toHaveText("Yes");
 
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const editDialog = page.getByRole("dialog");
@@ -95,14 +95,14 @@ test.describe("template default boolean flags", () => {
     await expect(editInsured).toHaveAttribute("aria-checked", "false");
     await expect(editWarranty).toHaveAttribute("aria-checked", "false");
 
-    await editDialog.getByRole("button", { name: "Update", exact: true }).click();
+    await editDialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(editDialog).toBeHidden();
     await expect(detailValue(page, "Insured")).toHaveText("No");
-    await expect(detailValue(page, "Lifetime Warranty")).toHaveText("No");
+    await expect(detailValue(page, "Lifetime warranty")).toHaveText("No");
 
     await page.reload();
     await expect(detailValue(page, "Insured")).toHaveText("No");
-    await expect(detailValue(page, "Lifetime Warranty")).toHaveText("No");
+    await expect(detailValue(page, "Lifetime warranty")).toHaveText("No");
   });
 });
 
@@ -140,7 +140,7 @@ test("both template pickers preserve the selected option across empty searches a
       const search = page.getByPlaceholder("Search templates…");
       const chosen = page.getByRole("option", { name: names[1], exact: true });
       const first = page.getByRole("option", { name: names[0], exact: true });
-      const clear = page.getByRole("option", { name: "Clear Template Selection", exact: true });
+      const clear = page.getByRole("option", { name: "Clear template selection", exact: true });
       await trigger.click();
       await chosen.click();
       await expect(search).toBeHidden();
@@ -173,13 +173,13 @@ test("both template pickers preserve the selected option across empty searches a
     };
 
     await page.goto("/collection/entity-types");
-    await page.getByRole("main").getByRole("button", { name: "Create", exact: true }).click();
-    const full = page.getByRole("dialog", { name: "Create Entity Type" });
+    await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
+    const full = page.getByRole("dialog", { name: "Add item type" });
     await exercise(full.getByRole("combobox", { name: "Template (Optional)", exact: true }));
 
     await page.goto(`/location/${locationId}`);
-    await page.getByRole("button", { name: "Create", exact: true }).first().click();
-    await page.getByRole("menuitem", { name: "Item / Asset" }).click();
+    await page.getByRole("button", { name: "Add", exact: true }).first().click();
+    await page.getByRole("menuitem", { name: "Item", exact: true }).click();
     const compact = page.getByRole("dialog");
     await expect(compact.getByRole("combobox", { name: "Apply a template" })).toBeVisible();
     await page.waitForLoadState("networkidle");

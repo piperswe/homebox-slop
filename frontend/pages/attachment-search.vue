@@ -17,6 +17,7 @@
   definePageMeta({ middleware: ["auth"] });
   const api = useUserApi();
   const { t } = useI18n();
+  usePageTitle(() => t("attachment_catalog.search_attachments"));
   const auth = useAuthContext();
   let scope = 0;
   const tenant = useViewPreferences();

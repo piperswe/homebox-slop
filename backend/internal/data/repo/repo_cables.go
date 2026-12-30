@@ -34,9 +34,30 @@ import (
 
 var (
 	ErrCableDisabled = errors.New("cable library is disabled")
-	ErrCableConflict = errors.New("cable revision or request key conflict")
-	ErrCableHistory  = errors.New("the cable topology is referenced by history")
+	ErrCableConflict = errors.New("the cable changed after it was loaded; reload it before saving")
+	// ErrCableHistory covers the changes that would rewrite recorded history.
+	// Every CableHistoryError is one.
+	ErrCableHistory = errors.New("this part of the cable is kept for its history")
+	// ErrCableStockHistory means that recorded stock keeps a spool a spool.
+	ErrCableStockHistory = &CableHistoryError{Code: "cable_has_stock", reason: "this spool has recorded stock, so it has to stay a spool"}
+	// ErrCableTestHistory means that recorded tests keep the parts they name.
+	ErrCableTestHistory = &CableHistoryError{Code: "cable_has_tests", reason: "this cable has recorded tests, so its connectors, configurations and paths cannot change"}
+	// ErrCableLinkHistory means that recorded connections keep the parts they name.
+	ErrCableLinkHistory = &CableHistoryError{Code: "cable_has_connections", reason: "this cable has recorded connections, so its connectors, configurations and paths cannot change"}
 )
+
+// CableHistoryError names the records that keep a cable as it is. The code is
+// part of the API: the interface chooses its message by it.
+type CableHistoryError struct {
+	Code   string
+	reason string
+}
+
+func (e *CableHistoryError) Error() string { return e.reason }
+func (e *CableHistoryError) Unwrap() error { return ErrCableHistory }
+
+// ErrorCode is the code that the API sends beside the message.
+func (e *CableHistoryError) ErrorCode() string { return e.Code }
 
 type CableSave struct {
 	RequestKey       string         `json:"requestKey"       validate:"required,max=128"`
@@ -391,7 +412,7 @@ func upsertCable(ctx context.Context, db *ent.Client, gid, id uuid.UUID, in Cabl
 			return uuid.Nil, err
 		}
 		if used {
-			return uuid.Nil, ErrCableHistory
+			return uuid.Nil, ErrCableStockHistory
 		}
 	}
 	q := db.CableProfile.UpdateOne(old).AddRevision(1).SetKind(p.Kind).SetLengthEvidence(p.LengthEvidence).SetColors(p.Colors).SetConstruction(p.Construction).SetShielding(p.Shielding).SetJacket(p.Jacket).SetEnvironmentRating(p.EnvironmentRating).SetReserved(p.Reserved)
@@ -409,7 +430,7 @@ func clearTopology(ctx context.Context, db *ent.Client, gid, pid uuid.UUID) erro
 		return err
 	}
 	if used {
-		return ErrCableHistory
+		return ErrCableTestHistory
 	}
 	ids, err := db.CableEndpoint.Query().Where(cableendpoint.GroupID(gid), cableendpoint.ProfileID(pid)).IDs(ctx)
 	if err != nil {
@@ -420,7 +441,7 @@ func clearTopology(ctx context.Context, db *ent.Client, gid, pid uuid.UUID) erro
 		return err
 	}
 	if linked {
-		return ErrCableHistory
+		return ErrCableLinkHistory
 	}
 	if _, err := db.CablePath.Delete().Where(cablepath.ProfileID(pid)).Exec(ctx); err != nil {
 		return err

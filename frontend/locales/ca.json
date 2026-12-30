@@ -14,7 +14,6 @@
         "leave_collection": "Abandonar la Col·lecció",
         "leave_confirm": "N'estàs segur que vols abandonar aquesta col·lecció?",
         "left_collection": "Has abandonat la col·lecció.",
-        "manage_collection": "Gestiona la col·lecció",
         "members": {
             "cannot_remove_last": "No pots eliminar l'últim membre.",
             "email": "Correu electrònic",
@@ -35,11 +34,9 @@
         "no_invites": "No hi ha invitacions",
         "remaining_uses": "Usos restants",
         "tabs": {
-            "entity_types": "Estils d'identitat",
             "invites": "Invitacions",
             "members": "Membres",
             "notifiers": "Notificadors",
-            "settings": "Configuració",
             "tools": "Eines"
         },
         "uses": "Usos"
@@ -52,8 +49,6 @@
                 "shift": "Canvi"
             },
             "import_dialog": {
-                "change_warning": "El comportament de les importacions amb import_refs existents ha canviat. Si hi ha un import_refs al fitxer CSV, \nl'article s'actualitzarà amb els valors del fitxer CSV.",
-                "description": "Importa un fitxer CSV que contingui els articles, etiquetes i ubicacions. \nConsulteu la documentació per a més informació sobre el format requerit.",
                 "title": "Importa un fitxer CSV",
                 "toast": {
                     "import_failed": "Importació fallada. Si us plau, torna-ho a intentar.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Opcions de la col·lecció",
                 "create_collection": "Crea una nova col·lecció",
                 "join_collection": "Uneix-te a la col·lecció existent",
                 "no_collection_found": "No s'ha trobat cap col·lecció",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Girar la foto",
                 "set_as_primary_photo": "Establir com foto { isPrimary, select, true {no } false {} other {}}principal",
                 "toast": {
-                    "already_creating": "Ja s'està  creant un(a) {type}",
                     "create_failed": "No s'ha pogut crear {type}",
                     "create_success": "{type} creat",
                     "failed_load_parent": "No s'ha pogut carregar l'element principal; per favor, selecciona'l manualment",
                     "no_canvas_support": "El teu navegador no admet opcions de canvas",
-                    "please_select_entity_type": "Seleccions un tipus d'identitat",
                     "please_select_location": "Per favor, selecciona una ubicació.",
                     "rotate_failed": "No s'ha pogur girar la imatge: { error }",
                     "rotate_process_failed": "Error al processar la imatge girada",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Eliminar"
                 },
-                "badge_container": "Contenidor",
                 "default_template": "Plantilla predeterminada: {name}",
                 "tooltip": {
                     "delete": "Eliminar",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Convertir un tipus d'element a un tipus d'ubicació comportarà la pèrdua de camps per a les entitats que utilitzen aquest tipus. Esteu segur que voleu continuar?",
                 "delete_entity_type": "Estas segur que el vols eliminar \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Crear",
-                "is_container_location_type_label": "Es un tipus de contenidor /ubicació",
-                "name_label": "Nom",
-                "title": "Crear Tipus d'Entitat"
-            },
-            "page": {
-                "create": "Crear",
-                "empty_button": "Crear Tipus d'Identitat",
-                "empty_title": "Encara no s'han definit els tipus d'identitat.",
-                "title": "Tipus d'Identitat"
+                "name_label": "Nom"
             },
             "toasts": {
-                "create_failed": "No s'ha pogut crear el tipus d'identitat",
-                "create_success": "S'ha creat el tipus d'identitat",
-                "delete_confirm_failed": "No s'ha pogut eliminar el tipud d'entitat. Assegura't de que cap entitat l'està utilitzant",
-                "delete_success": "Tipus d'entitat eliminat",
-                "name_required": "El nom es obligatori",
-                "update_failed": "No s'ha pogut actualitzar el tipus d'entitat",
-                "update_success": "S'ha actualitzat el tipus d'entitat"
+                "name_required": "El nom es obligatori"
             },
             "update_dialog": {
-                "button": "Actualitzar",
-                "is_container_location_type_label": "Es un tipus de contenidor / ubicació",
-                "name_label": "Nom",
-                "title": "Actualitzar el tipus d'entitat"
+                "name_label": "Nom"
             }
         },
         "form": {
-            "min_length": "min {min}",
             "password": {
                 "toggle_show": "Alternar visibilitat de la contrasenya"
             }
@@ -391,7 +362,6 @@
                 "height": "Alçada",
                 "label_preset": "Tamany d'etiqueta",
                 "name": "Nom de la plantilla",
-                "name_placeholder": "ex: etiqueta d'actiu",
                 "preset": "Tamany d'etiqueta predefinit",
                 "preset_custom": "Dimesions personalitzades",
                 "preset_hint": "Selecciona una configuració predefinida per a les dimensions automàtiques, o fes servir la personalitzada per establir les teves pròpies",
@@ -408,9 +378,6 @@
                 "parent_location": "Ubicació pare",
                 "search_location": "Buscar Ubicacions",
                 "select_location": "Escollir una Ubicació"
-            },
-            "tree": {
-                "no_locations": "No hi ha ubicacions disponibles. Afegiu ubicacions amb el botó'<span class=\"link-primary\">'Crea'</span>' a la barra de navegació."
             }
         },
         "quick_menu": {
@@ -504,17 +471,12 @@
             "using_template": "Fent servir la plantilla: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Error en la trucada a l'API del backend: "
-    },
     "global": {
         "add": "Afegeix",
         "archived": "Arxivat",
-        "build": "Construcció: { build }",
         "cancel": "Cancel·lar",
         "close": "Tancar",
         "confirm": "Confirma",
-        "create": "Crea",
         "create_and_add": "Crea i afegeix-ne un altre",
         "create_subitem": "Crear sub element",
         "created": "Creat",
@@ -525,13 +487,7 @@
         "duplicate": "Duplica",
         "edit": "Edita",
         "email": "Correu electrònic",
-        "entity": "Entitat",
-        "entity_type": "Tipus d'Entitat",
         "follow_dev": "Segueix al desenvolupador",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Versió: { version } Construcció: { build } '</a>'"
-        },
         "github": "Projecte de GitHub",
         "insured": "Assegurat",
         "item": "Element",
@@ -555,12 +511,9 @@
         "show_less": "Mostra menys",
         "show_more": "Mostra més",
         "sign_out": "Tanca la sessió",
-        "submit": "Envia",
         "tags": "Etiquetes",
         "type": "Tipus",
         "unknown": "Desconegut",
-        "update": "Actualitza",
-        "updating": "Actualitzant",
         "value": "Valor",
         "version": "Versió {version}",
         "welcome": "Us donem la benvinguda, { username }",
@@ -579,9 +532,7 @@
     "index": {
         "back_to_login": "Tornar a l'inici de sessió",
         "disabled_registration": "El registre és desactivat",
-        "dont_join_group": "Voleu unir-vos al grup?",
         "forgot_password": "Has oblidat el teu password?",
-        "joining_group": "Us uniu a un grup existent!",
         "login": "Inici de sessió",
         "register": "Registra-m'hi",
         "remember_me": "Recorda'm",
@@ -643,9 +594,6 @@
         "sold_details": "Detalls de la venda",
         "sold_price": "Preu de venda",
         "sold_to": "Venut a",
-        "tip_1": "Els filtres d'ubicació i etiquetes utilitzen l'operació «O». Si se'n selecciona més d'un, \nnomés se'n requerirà un per a coincidència.",
-        "tip_2": "Les cerques amb el prefix «#» sol·licitaran un ID d'un actiu (per exemple, «#000-001»)",
-        "tip_3": "Els filtres de camp utilitzen l'operació «O». Si se'n selecciona més d'un, \nnomés se'n requerirà un per a coincidència.",
         "tips": "Consells",
         "tips_sub": "Consells de cerca",
         "updated_at": "Actualitzat a",
@@ -696,17 +644,14 @@
             "create_first": "Creeu la vostra primera entrada",
             "delete": "Esborra",
             "duplicate": "Duplica",
-            "edit": "Edita",
-            "new": "Nou"
+            "edit": "Edita"
         },
         "modal": {
             "completed_date": "Data de finalització",
             "cost": "Preu",
             "delete_confirmation": "Esteu segur que voleu suprimir aquest registre?",
-            "edit_action": "Actualitza",
             "edit_title": "Edita l'entrada",
             "entry_name": "Nom de l'entrada",
-            "new_action": "Crea",
             "new_title": "Nova entrada",
             "notes": "Notes",
             "scheduled_date": "Data programada"
@@ -721,7 +666,6 @@
         "total_entries": "Nombre d'entrades"
     },
     "menu": {
-        "create_item": "Article / Actiu",
         "create_location": "Ubicació",
         "home": "Inici",
         "locations": "Ubicacions",
@@ -735,51 +679,31 @@
         "currency_format": "Format de moneda",
         "current_password": "Contrasenya actual",
         "delete_account": "Suprimeix el compte",
-        "delete_account_sub": "Elimina el compte i totes les dades associades. Aquesta acció no es pot desfer.",
         "enabled": "Habilitat",
         "example": "Exemple",
-        "group_settings": "Configuració del grup",
-        "group_settings_sub": "Configuració del grup compartit. És possible que hàgiu d'actualitzar la pàgina per aplicar la configuració.",
         "inactive": "Inactiu",
         "language": "Idioma",
         "new_password": "Contrasenya nova",
         "no_notifiers": "No hi ha notificadors configurats",
-        "notifier_modal": "{ type, select, true {Edita} false {Crea} other {Altres}} Notificació",
         "notifiers": "Notificadors",
         "notifiers_sub": "Rebeu notificacions per als pròxims recordatoris de manteniment",
         "test": "Prova",
         "theme_settings": "Configuracions del tema",
         "theme_settings_sub": "La configuració del tema s'emmagatzema a l'emmagatzematge local del navegador. Podeu canviar el tema en qualsevol moment. \nSi teniu problemes per definir el tema, proveu d'actualitzar el navegador.",
-        "update_group": "Actualitza el grup",
-        "update_language": "Actualitza l'idioma",
         "url": "URL",
         "user_profile": "Perfil d'usuari",
         "user_profile_sub": "Convida usuaris i gestiona el compte."
     },
     "tools": {
         "actions": "Accions d'inventari",
-        "actions_set": {
-            "ensure_ids": "Assegura els identificadors de recursos",
-            "ensure_ids_button": "Assegura els identificadors de recursos",
-            "ensure_import_refs": "Assegureu-vos d'importar les referències",
-            "ensure_import_refs_button": "Assegureu-vos d'importar les referències",
-            "set_primary_photo": "Defineix la foto principal",
-            "set_primary_photo_button": "Defineix la foto principal"
-        },
         "import_export": "Importa / Exporta",
         "import_export_set": {
             "export": "Exporta inventari",
             "export_button": "Exporta inventari",
-            "export_sub": "Exporta el format CSV estàndard per a Homebox. S'exportaran tots els articles de l'inventari.",
             "import": "Importa inventari",
             "import_button": "Importa inventari"
         },
-        "import_export_sub": "Importa i exporta l'inventari amb un fitxer CSV. És útil per a migracions d'inventari a una nova instància de Homebox.",
         "reports": "Informes",
-        "reports_set": {
-            "bill_of_materials": "Llista de materials",
-            "bill_of_materials_button": "Genera llista de materials"
-        },
         "reports_sub": "Genera informes per a l'inventari."
     }
 }

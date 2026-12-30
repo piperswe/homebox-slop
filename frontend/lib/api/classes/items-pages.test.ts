@@ -25,6 +25,25 @@ it("collects every page and computes the exact owned value across pages", async 
   expect(load).toHaveBeenCalledTimes(2);
 });
 
+it("knows the total when any page has a known value, also when that is 0", async () => {
+  const api = new ItemsApi(new Requests(""), "");
+  const total = async (...known: boolean[]) => {
+    const load = async (page: number) => ({
+      data: {
+        items: [{ id: String(page), purchasePrice: 0 }],
+        total: known.length,
+        totalPrice: 0,
+        totalPriceKnown: known[page - 1],
+      },
+    });
+    const { data } = await api.collectPages(load as unknown as () => ReturnType<typeof api.getAll>);
+    return [data.totalPrice, data.totalPriceKnown];
+  };
+  expect(await total(false, false, true)).toEqual([0, true]);
+  expect(await total(true, false)).toEqual([0, true]);
+  expect(await total(false, false)).toEqual([0, false]);
+});
+
 it("rejects duplicates across pages", async () => {
   const api = new ItemsApi(new Requests(""), "");
   const load = async () => ({ data: { items: [{ id: "same" }], total: 2 } });

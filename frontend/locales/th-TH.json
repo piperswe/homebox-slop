@@ -7,8 +7,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "พฤติกรรมการนำเข้าสำหรับรายการที่มี import_ref อยู่แล้วมีการเปลี่ยนแปลง หากมี import_ref ในไฟล์ CSV\nรายการนั้นจะได้รับการอัปเดตด้วยค่าต่างๆ ที่อยู่ในไฟล์ CSV",
-                "description": "นำเข้าไฟล์ CSV ที่มีรายการ ป้ายกำกับ และตำแหน่งที่ตั้งของคุณ โปรดดูเอกสารสำหรับข้อมูลเพิ่มเติม\nเกี่ยวกับรูปแบบที่จำเป็น",
                 "title": "นำเข้า CSV",
                 "toast": {
                     "import_failed": "มีข้อผิดพลาดระหว่างนำเข้า โปรดลองอีกครั้ง",
@@ -87,9 +85,6 @@
             }
         },
         "location": {
-            "tree": {
-                "no_locations": "ไม่มีตำแหน่งที่ตั้ง โปรดเพิ่มตำแหน่งที่ตั้งใหม่โดยคลิกปุ่ม\n'<span class=\"link-primary\">'สร้าง'</span>'บนแถบนำทาง"
-            }
         },
         "quick_menu": {
             "no_results": "ไม่พบผลลัพธ์",
@@ -99,10 +94,8 @@
     "global": {
         "add": "เพิ่ม",
         "archived": "เก็บถาวร",
-        "build": "รุ่น: { build }",
         "cancel": "ยกเลิก",
         "confirm": "ยืนยัน",
-        "create": "สร้าง",
         "create_and_add": "สร้างและเพิ่มอีกรายการ",
         "created": "สร้างแล้ว",
         "delete": "ลบ",
@@ -111,10 +104,6 @@
         "edit": "แก้ไข",
         "email": "อีเมล์",
         "follow_dev": "ติดตามผู้พัฒนา",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/{ version }\" target=\"_blank\"'>' Version: { version } Build: { build } '</a>'"
-        },
         "github": "GitHub Project",
         "insured": "ประกัน",
         "items": "รายการ",
@@ -129,8 +118,6 @@
         "save": "บันทึก",
         "search": "ค้นหา",
         "sign_out": "ลงชื่อออก",
-        "submit": "ส่ง",
-        "update": "อัปเดต",
         "value": "ราคา",
         "version": "เวอร์ชั่น: { version }",
         "welcome": "ยินดีต้อนรับ, { username }"
@@ -145,8 +132,6 @@
     },
     "index": {
         "disabled_registration": "ปิดใช้งานการลงทะเบียน",
-        "dont_join_group": "ไม่ต้องการเข้าร่วมกลุ่มใช่ไหม?",
-        "joining_group": "คุณกำลังเข้าร่วมกลุ่มที่มีอยู่!",
         "login": "เข้าสู่ระบบ",
         "register": "ลงทะเบียน",
         "remember_me": "จดจำฉัน",

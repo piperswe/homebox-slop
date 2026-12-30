@@ -14,7 +14,6 @@
         "leave_collection": "Opuść kolekcję",
         "leave_confirm": "Czy na pewno chcesz opuścić tą kolekcję?",
         "left_collection": "Opuściłeś kolekcję.",
-        "manage_collection": "Zarządzaj kolekcją",
         "members": {
             "cannot_remove_last": "Nie możesz usunąć ostatniego członka.",
             "email": "E-mail",
@@ -35,11 +34,9 @@
         "no_invites": "Brak zaproszeń",
         "remaining_uses": "Pozostałe zastosowania",
         "tabs": {
-            "entity_types": "Typy Obiektów",
             "invites": "Zaproszenia",
             "members": "Członkowie",
             "notifiers": "Powiadomienia",
-            "settings": "Ustawienia",
             "tools": "Narzędzia"
         },
         "uses": "Zastosowanie"
@@ -52,8 +49,6 @@
                 "shift": "Shift"
             },
             "import_dialog": {
-                "change_warning": "Zachowanie podczas importu z istniejącymi import_ref zostało zmienione. Jeśli import_ref jest obecny w pliku CSV, \nprzedmiot zostanie zaktualizowany wartościami z pliku CSV.",
-                "description": "Zaimportuj plik CSV zawierający Twoje przedmioty, etykiety i lokalizacje. Zobacz dokumentację, aby uzyskać \nwięcej informacji na temat wymaganego formatu.",
                 "title": "Zaimportuj plik CSV",
                 "toast": {
                     "import_failed": "Import zakończony niepowodzeniem. Spróbuj ponownie później.",
@@ -101,7 +96,6 @@
                 }
             },
             "selector": {
-                "collection_options": "Opcje kolekcji",
                 "create_collection": "Utwórz nową kolekcję",
                 "join_collection": "Dołącz do istniejącej kolekcji",
                 "no_collection_found": "Nie znaleziono kolekcji",
@@ -132,12 +126,10 @@
                 "rotate_photo": "Obróć zdjęcie",
                 "set_as_primary_photo": "Ustaw jako zdjęcie { isPrimary, select, true {dodatkowe} false {główne} other {}}",
                 "toast": {
-                    "already_creating": "{type} już jest w trakcie tworzenia",
                     "create_failed": "Nie udało się utworzyć {type}",
                     "create_success": "{type} utworzono",
                     "failed_load_parent": "Nie udało się załadować przedmiotu nadrzędnego - proszę wybrać go ręcznie",
                     "no_canvas_support": "Twoja przeglądarka nie obsługuje operacji na obszarze canvas",
-                    "please_select_entity_type": "Wybierz typ obiektu.",
                     "please_select_location": "Proszę wybrać lokalizację.",
                     "rotate_failed": "Nie udało się obrócić zdjęcia: { error }",
                     "rotate_process_failed": "Nie udało się przetworzyć obróconego zdjęcia",
@@ -158,7 +150,6 @@
                 "actions": {
                     "delete": "Usuń"
                 },
-                "badge_container": "Kontener",
                 "default_template": "Domyślny szablon: {name}",
                 "tooltip": {
                     "delete": "Usuń",
@@ -166,39 +157,19 @@
                 }
             },
             "confirm": {
-                "convert_item_to_location": "Konwersja typu obiektu w lokalizację spowoduje utratę pól dla obiektów używających tego typu. Czy na pewno chcesz kontynuować?",
                 "delete_entity_type": "Czy na pewno chcesz usunąć \"{name}\"?"
             },
             "create_dialog": {
-                "button": "Utwórz",
-                "is_container_location_type_label": "Jest kontenerem / lokalizacją",
-                "name_label": "Nazwa",
-                "title": "Utwórz Typ Obiektu"
-            },
-            "page": {
-                "create": "Utwórz",
-                "empty_button": "Utwórz Typ Obiektu",
-                "empty_title": "Nie zdefiniowano jeszcze żadnych typów obiektów.",
-                "title": "Typy Obiektów"
+                "name_label": "Nazwa"
             },
             "toasts": {
-                "create_failed": "Nie udało się utworzyć typu obiektu",
-                "create_success": "Typ obiektu utworzony",
-                "delete_confirm_failed": "Nie udało się usunąć typu obiektu. Upewnij się, że żadne obiekty go nie używają.",
-                "delete_success": "Usunięto typ obiektu",
-                "name_required": "Nazwa jest wymagana",
-                "update_failed": "Nie udało się zaktualizować typu obiektu",
-                "update_success": "Typ obiektu zaktualizowany"
+                "name_required": "Nazwa jest wymagana"
             },
             "update_dialog": {
-                "button": "Aktualizuj",
-                "is_container_location_type_label": "Jest kontenerem / lokalizacją",
-                "name_label": "Nazwa",
-                "title": "Zaktualizuj Typ Obiektu"
+                "name_label": "Nazwa"
             }
         },
         "form": {
-            "min_length": "min. {min}",
             "password": {
                 "toggle_show": "Przełącz wyświetlanie hasła"
             }
@@ -359,7 +330,6 @@
                 },
                 "barcode_sources": {
                     "asset_id": "Identyfikator zasobu",
-                    "asset_url": "Link do źródła",
                     "density_warning": "Kod kreskowy może być nieczytelny. Przy {dpi} DPI szerokość paska wynosi około {dots} punktów (minimum: {min}). Zwiększ szerokość kodu lub wybierz krótsze źródło danych.",
                     "digits_only": "Tylko cyfry",
                     "fixed_value": "Stała wartość…",
@@ -376,7 +346,6 @@
                 },
                 "data_fields": {
                     "asset_id": "Identyfikator zasobu",
-                    "asset_url": "Link do przedmiotu",
                     "current_date": "Bieżąca data",
                     "current_time": "Bieżący czas",
                     "description": "Opis",
@@ -584,7 +553,6 @@
                 "height": "Wysokość",
                 "label_preset": "Wymiary etykiety",
                 "name": "Nazwa szablonu",
-                "name_placeholder": "np. Numer inwentarzowy",
                 "preset": "Standardowy rozmiar etykiety",
                 "preset_custom": "Niestandardowe wymiary",
                 "preset_hint": "Użyj zdefiniowanych wymiarów, albo wprowadź swoje",
@@ -610,7 +578,6 @@
                 "quick_hint": "Drukuje jedną etykietę używając domyślnego szablonu.",
                 "quick_with": "Drukuj z szablonu {template}",
                 "sent": "Etykieta wysłana do drukarki",
-                "server_print_hint": "Administrator może umożliwić drukowanie na serwerze komendą HBOX_LABEL_MAKER_PRINT_COMMAND.",
                 "set_default": "Wybierz szablon domyślny…"
             },
             "print_dialog": {
@@ -641,7 +608,6 @@
                 "select_placeholder": "Wybierz szablon",
                 "select_template": "Wybierz szablon…",
                 "send_to": "Wyślij do...",
-                "server_print_disabled_hint": "Administrator może umożliwić drukowanie na serwerze komendą HBOX_LABEL_MAKER_PRINT_COMMAND.",
                 "sheet_pdf_hint": "szablon arkusza drukuje się jako PDF",
                 "subtitle_items_many": "Wybrano {count} przedmiotów",
                 "subtitle_items_one": "Wybrano jeden przeddmiot",
@@ -689,9 +655,6 @@
                 "parent_location": "Nadrzędna lokalizacja",
                 "search_location": "Szukaj Lokalizacji",
                 "select_location": "Wybierz lokalizację"
-            },
-            "tree": {
-                "no_locations": "Brak dostępnych lokalizacji. Kliknij przycisk Utwórz, aby dodać nową lokalizację."
             }
         },
         "quick_menu": {
@@ -785,17 +748,12 @@
             "using_template": "Korzystanie z szablonu: {name}"
         }
     },
-    "errors": {
-        "api_failure": "Wywołanie API backendu nie powiodło się: "
-    },
     "global": {
         "add": "Dodaj",
         "archived": "Zarchiwizowane",
-        "build": "Kompilacja: {build}",
         "cancel": "Anuluj",
         "close": "Zamknij",
         "confirm": "Potwierdź",
-        "create": "Utwórz",
         "create_and_add": "Utwórz i dodaj kolejny",
         "create_subitem": "Utwórz podrzędny przedmiot",
         "created": "Utworzone",
@@ -807,14 +765,7 @@
         "duplicate": "Duplikat",
         "edit": "Edytuj",
         "email": "E-mail",
-        "entity": "Obiekt",
-        "entity_type": "Typ Obiektu",
-        "entity_types": "Typy Obiektów",
         "follow_dev": "Śledź dewelopera",
-        "footer": {
-            "api_link": "'<a href=\"https://homebox.software/en/api/\" target=\"_blank\">'API'</a>'",
-            "version_link": "'<'a href=\"https://github.com/sysadminsmedia/homebox/releases/tag/v{ version }\" target=\"_blank\"'>' Wersja: { version } Build: { build } '</a>'"
-        },
         "github": "Projekt na GitHubie",
         "insured": "Ubezpieczony",
         "item": "Przedmiot",
@@ -840,12 +791,9 @@
         "show_less": "Mniej",
         "show_more": "Więcej",
         "sign_out": "Wyloguj się",
-        "submit": "Wyślij",
         "tags": "Tagi",
         "type": "Typ",
         "unknown": "Nieznany",
-        "update": "Aktualizuj",
-        "updating": "Aktualizacja",
         "value": "Wartość",
         "version": "Wersja:{version}",
         "welcome": "Witaj, {username}",
@@ -864,13 +812,11 @@
     "index": {
         "back_to_login": "Powrót do strony logowania",
         "disabled_registration": "Rejestracja jest wyłączona",
-        "dont_join_group": "Nie chcesz dołączyć do grupy?",
         "forgot_password": "Zapomniane hasło?",
         "forgot_password_check_email": "Jeśli ten adres e-mail jest powiązany z kontem link resetujący jest w drodze. Link wygaśnie w ciągu 1 godziny.",
         "forgot_password_send": "Wyślij link do resetu hasła",
         "forgot_password_subtitle": "Podaj adres e-mail swojego konta, a wyślemy ci link resetujący Twoje hasło.",
         "forgot_password_title": "Zresetuj swoje hasło",
-        "joining_group": "Dołączasz do istniejącej grupy!",
         "login": "Zaloguj się",
         "or": "lub",
         "register": "Zarejestruj się",
@@ -896,8 +842,6 @@
             "oidc_provider_error": "Dostawca OIDC zwrócił błąd",
             "oidc_security_error": "Błąd bezpieczeństwa OIDC - możliwy atak CSRF",
             "oidc_session_expired": "Sesja OIDC wygasła",
-            "oidc_token_expired": "Token OIDC wygasł",
-            "oidc_token_invalid": "Podpis tokena OIDC jest nieprawidłowy",
             "problem_registering": "Problem z rejestracją użytkownika",
             "user_registered": "Użytkownik zarejestrowany"
         }
@@ -933,7 +877,6 @@
             "title": "Duplikuj ustawienia"
         },
         "edit": {
-            "change_entity_type_confirm": "Zmiana typu obiektu może spowodować utratę danych w polach, które nie są współdzielone pomiędzy aktualnym i nowym typem obiektu. Czy na pewno chcesz zmienić typ obiektu?",
             "edit_attachment_dialog": {
                 "attachment_title": "Tytuł załącznika",
                 "attachment_type": "Typ załącznika",
@@ -951,7 +894,6 @@
         "first": "Pierwszy",
         "include_archive": "Uwzględnij zarchiwizowane przedmioty",
         "insured": "Ubezpieczony",
-        "invalid_asset_id": "Nieprawidłowy identyfikator zasobu",
         "last": "Ostatni",
         "lifetime_warranty": "Dożywotnia gwarancja",
         "location": "Lokalizacja",
@@ -1003,9 +945,6 @@
         "sold_price": "Cena sprzedaży",
         "sold_to": "Sprzedane do",
         "sync_child_locations": "Synchronizuj lokalizacje przedmiotów podrzędnych",
-        "tip_1": "Filtry lokalizacji i tagów używają operacji 'LUB'. Jeśli wybrano więcej niż jeden, wystarczy jeden, \naby uzyskać dopasowanie.",
-        "tip_2": "Wyszukiwania poprzedzone prefiksem \"#\" będą wysyłać zapytanie o identyfikator zasobu (na przykład \"#000-001\")",
-        "tip_3": "Filtry pól używają operacji 'LUB'. Jeśli wybrano więcej niż jeden, wystarczy jeden, \naby uzyskać dopasowanie.",
         "tip_4": "Wyszukiwanie obejmuje nazwy, opisy, numery seryjne i modele, producentów, notatki, źródła zakupu, nazwy tagów oraz wartości pól niestandardowych. Każde wpisane słowo musi występować w co najmniej jednym z tych pól. Aby wyszukać dokładną frazę, umieść ją w cudzysłowie.",
         "tips": "Wskazówki",
         "tips_sub": "Wskazówki wyszukiwania",
@@ -1022,7 +961,6 @@
             "failed_delete_attachment": "Nie udało się usunąć załącznika",
             "failed_delete_item": "Nie udało się usunąć przedmiotu",
             "failed_duplicate_item": "Nie udało się zduplikować przedmiotu",
-            "failed_load_asset": "Nie udało się załadować zasobu",
             "failed_load_item": "Nie udało się załadować przedmiotu",
             "failed_load_items": "Nie udało się załadować przedmiotów",
             "failed_save": "Nie udało się zapisać przedmiotu",
@@ -1035,8 +973,7 @@
             "quantity_cannot_negative": "Ilość nie może być ujemna",
             "saved_search_deleted": "Usunięto zapisane wyszukiwanie",
             "saved_search_name_required": "Musisz nazwać zapisywane wyszukiwanie",
-            "saved_search_saved": "Wyszukiwanie zapisane",
-            "sync_child_location": "Wybrany przedmiot nadrzędny synchronizuje lokalizacje przedmiotów podrzędnych ze swoimi. Lokalizacja została zaktualizowana."
+            "saved_search_saved": "Wyszukiwanie zapisane"
         },
         "updated_at": "Zaktualizowano",
         "warranty": "Gwarancja",
@@ -1114,17 +1051,14 @@
             "create_first": "Stwórz swój pierwszy wpis",
             "delete": "Usuń",
             "duplicate": "Duplikuj",
-            "edit": "Edytuj",
-            "new": "Nowe"
+            "edit": "Edytuj"
         },
         "modal": {
             "completed_date": "Data zakończenia",
             "cost": "Koszt",
             "delete_confirmation": "Czy na pewno chcesz usunąć ten wpis?",
-            "edit_action": "Aktualizuj",
             "edit_title": "Edytuj wpis",
             "entry_name": "Nazwa wpisu",
-            "new_action": "Utwórz",
             "new_title": "Nowy wpis",
             "notes": "Notatki",
             "scheduled_date": "Zaplanowana data"
@@ -1140,7 +1074,6 @@
     },
     "menu": {
         "collection": "Kolekcja",
-        "create_item": "Przedmiot / Zasób",
         "create_location": "Lokalizacja",
         "create_tag": "Tag",
         "home": "Strona główna",
@@ -1235,22 +1168,15 @@
         "api_key_token_label": "Twój nowy klucz API",
         "api_key_token_warning": "Skopiuj ten token teraz. Dla twojego bezpieczeństwa ten token nie zostanie pokazany ponownie.",
         "api_keys": "Klucze API",
-        "api_keys_sub": "Tokeny statyczne do dostępu prrogramistycznego. Każdy klucz ma takie same uprawnienia jak Twoje konto.",
         "change_password": "Zmiana hasła",
         "currency_format": "Format waluty",
         "current_password": "Bieżące hasło",
         "delete_account": "Usuń konto",
-        "delete_account_confirm": "Czy na pewno chcesz usunąć swoje konto? Jeśli jesteś ostatnim członkiem grupy, wszystkie Twoje dane zostaną usunięte. Tej czynności nie można cofnąć.",
-        "delete_account_sub": "Usuń swoje konto oraz wszystkie powiązane z nim dane. Tego nie można cofnąć.",
         "delete_notifier_confirm": "Czy na pewno chcesz usunąć tego powiadamiacza?",
-        "display_legacy_header": "{ currentValue, select, true {Wyłącz starszy nagłówek} false {Włącz starszy nagłówek} other {Brak wartości}}",
         "enabled": "Włączone",
         "example": "Przykład",
-        "group_settings": "Ustawienia grupy",
-        "group_settings_sub": "Ustawienia grupy udostępnione. Może być konieczne odświeżenie strony, aby niektóre ustawienia zostały zastosowane.",
         "inactive": "Nieaktywny",
         "language": "Język",
-        "legacy_image_fit": "{ currentValue, select, true {Wyłącz dopasowanie starszej wersji: Dopasuj obraz za pomocą pasków} false {Włącz dopasowanie starszej wersji: Wypełnij obraz za pomocą kadrowania} other {Nie trafiono}}",
         "logout_all_confirm": "To wylogowuje Cię na wszystkich urządzeniach, włącznie z obecnym. Konieczne będzie ponowne zalogowanie się. Kontynuować?",
         "logout_all_devices": "Wyloguj ze Wszystkich Urządzeń",
         "measurement_auto": "Automatycznie: {system}",
@@ -1267,7 +1193,6 @@
         "no_api_keys": "Brak kluczy API",
         "no_notifiers": "Nie skonfigurowano powiadomień",
         "no_override": "Bez nadpisania",
-        "notifier_modal": "{type, select, true {Edytuj} false {Utwórz} other {Inny}} Powiadomiacz",
         "notifiers": "Powiadomiacze",
         "notifiers_sub": "Otrzymuj powiadomienia o nadchodzących przypomnieniach o konserwacji",
         "override_locale": "Zastąp język daty i waluty",
@@ -1287,29 +1212,21 @@
             "failed_get_currencies": "Nie udało się pobrać walut",
             "failed_logout_all": "Nie udało się wylogować na wszystkich urządzeniach.",
             "failed_test_notifier": "Nie udało się przetestować powiadamiacza.",
-            "failed_update_group": "Nie udało się zaktualizować grupy",
             "failed_update_notifier": "Nie udało się zaktualizować powiadamiacza.",
-            "group_updated": "Grupa zaktualizowana",
             "logout_all_success": "Wylogowano na wszystkich urządzeniach.",
             "notifier_test_success": "Test powiadamiania zakończony pomyślnie.",
             "password_changed": "Hasło zostało pomyślnie zmienione."
         },
-        "update_group": "Zaktualizuj grupę",
-        "update_language": "Aktualizuj język",
         "url": "Adres URL",
         "user_profile": "Profil użytkownika",
         "user_profile_sub": "Zaproś użytkowników i zarządzaj swoim kontem."
     },
     "reports": {
         "label_generator": {
-            "asset_end": "Ostatni przedmiot",
-            "asset_start": "Pierwszy przedmiot",
             "description": "Wydrukuj etykiety z wyprzedzeniem dla wybranego zakresu identyfikatorów przedmiotów, korzystając z jednego ze swoich szablonów. Jeśli dany identyfikator nie jest jeszcze przypisany do żadnego przedmiotu, etykieta będzie zawierać wyłącznie jego identyfikator oraz link do niego. Tak przygotowane etykiety można umieścić na przedmiotach, gdy zostaną dodane do ewidencji.",
             "download_pdf": "Pobierz PDF",
             "errors": {
-                "end_before_start": "Końcowy identyfikator przedmiotu musi być liczbą całkowitą, nie mniejszą niż identyfikator początkowy",
                 "skip_invalid": "Wartość musi być liczbą dodatnią, lub wynosić zero",
-                "start_invalid": "Początkowy identyfikator przedmiotu musi być liczbą całkowitą większą od zera",
                 "too_many": "Możesz wygenerować tylko {max} jednocześnie"
             },
             "label_count": "{count} etykiet do wygenerowania",
@@ -1320,7 +1237,6 @@
             "range_title": "Identyfikator zasobu",
             "sheet_capacity": "Ten szablon arkusza zawiera {count} etykiet.",
             "skip_first_labels": "Pomiń pierwsze etykiety",
-            "template_hint": "Aby przygotować etykiety z wyprzedzeniem, użyj pola '{{asset_id}}' oraz kodu QR ze źródłem danych „Link do przedmiotu”. W przypadku identyfikatorów już przypisanych do przedmiotów pozostałe pola zostaną automatycznie uzupełnione danymi tych przedmiotów.",
             "title": "Generator etykiet"
         }
     },
@@ -1368,38 +1284,18 @@
             "create_missing_thumbnails": "Utwórz brakujące miniatury",
             "create_missing_thumbnails_button": "Tworzenie miniaturek",
             "create_missing_thumbnails_confirm": "Czy na pewno chcesz utworzyć brakujące miniatury? Może to chwilę potrwać i nie można tego wstrzymać.",
-            "create_missing_thumbnails_sub": "Tworzy miniatury dla wszystkich załączników obsługiwanych przez bieżącą konfigurację. Jest to przydatne w przypadku załączników przesłanych przed wersją b0.20.0 Homebox. Nie spowoduje to nadpisania istniejących miniatur, a jedynie utworzenie nowych dla załączników, które nie mają miniatur. Należy pamiętać, że miniatury są tworzone w tle i ich utworzenie może chwilę potrwać.",
-            "ensure_ids": "Zapewnienie identyfikatorów zasobów",
-            "ensure_ids_button": "Zapewnij identyfikatory zasobów",
-            "ensure_ids_confirm": "Czy na pewno chcesz, aby wszystkie zasoby miały identyfikatory? Może to chwilę potrwać i nie można tego cofnąć.",
-            "ensure_ids_sub": "Zapewnia, że wszystkie przedmioty w Twoim inwentarzu mają prawidłowe pole asset_id. W tym celu wyszukiwany jest najwyższy obecny asset_id w bazie danych, a kolejne wartości są przypisywane do przedmiotów, które nie mają ustawionego pola asset_id. Proces odbywa się w kolejności według pola created_at.",
-            "ensure_import_refs": "Zapewnij odnośniki importu",
-            "ensure_import_refs_button": "Zapewnij odnośniki importu",
-            "ensure_import_refs_sub": "Zapewnia, że wszystkie przedmioty w Twoim inwentarzu mają prawidłowe pole import_ref. W tym celu dla każdego przedmiotu, który nie ma ustawionego pola import_ref, losowo generowany jest 8-znakowy ciąg.",
-            "set_primary_photo": "Ustaw główne zdjęcie",
-            "set_primary_photo_button": "Ustaw główne zdjęcie",
-            "set_primary_photo_confirm": "Czy na pewno chcesz ustawić zdjęcia główne? To może chwilę potrwać i nie można tego cofnąć.",
-            "set_primary_photo_sub": "W wersji v0.10.0 Homebox pole głównego obrazu zostało dodane do załączników typu zdjęcie. Ta akcja ustawi pole głównego obrazu do pierwszego zdjęcia w załącznikach z bazy danych, jeżeli nie jest już ustawione. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/pull/576\">'Zobacz GitHub PR #576'</a>'",
             "wipe_inventory": "Wyczyść inwentarz",
             "wipe_inventory_button": "Wyczyść inwentarz",
             "wipe_inventory_confirm": "Czy na pewno chcesz wyczyścić całe zapasy? Spowoduje to usunięcie wszystkich elementów i nie będzie można ich cofnąć.",
             "wipe_inventory_locations": "Wyczyść również wszystkie lokalizacje",
             "wipe_inventory_maintenance": "Wyczyść również wszystkie zapisy konserwacji",
-            "wipe_inventory_note": "Uwaga: tylko właściciele grup mogą wykonać tę czynność.",
             "wipe_inventory_sub": "Trwale usuwa wszystkie pozycje w Twoim magazynie. Ta czynność jest nieodwracalna i spowoduje usunięcie wszystkich danych przedmiotu, w tym załączników i zdjęć.",
-            "wipe_inventory_tags": "Wyczyść również wszystkie tagi",
-            "zero_datetimes": "Wyzeruj daty i godziny przedmiotów",
-            "zero_datetimes_button": "Wyzeruj daty i godziny przedmiotów",
-            "zero_datetimes_confirm": "Czy na pewno chcesz zresetować wszystkie wartości daty i godziny? Może to chwilę potrwać i nie można tego cofnąć.",
-            "zero_datetimes_sub": "Resetuje wartość czasu dla wszystkich pól daty i godziny w Twoim inwentarzu, ustawiając ją na początek dnia. Jest to rozwiązanie problemu, który pojawił się we wczesnej fazie rozwoju aplikacji, powodując zapisywanie wartości czasu wraz z datą, co skutkowało nieprawidłowym wyświetlaniem wartości w polach daty. '<a class=\"link\" href=\"https://github.com/hay-kot/homebox/issues/236\" target=\"_blank\">'Zobacz szczegóły w GitHub Issue #236'</a>'"
+            "wipe_inventory_tags": "Wyczyść również wszystkie tagi"
         },
-        "actions_sub": "Zastosuj akcje zbiorczo do swojego inwentarza. Są to działania nieodwracalne. '<b>'Bądź ostrożny.'</b>",
         "backups": "Kopia zapasowa & Przywracanie",
         "backups_set": {
             "create": "Utwórz kopię zapasową",
             "create_button": "Rozpocznij tworzenie kopii zapasowej",
-            "create_sub": "Buduje zip z każdym obiektem, tagiem, polem niestandardowym, załącznikiem i wpisem konserwacji w tej kolekcji. Zadanie wykonywane jest w tle; rezultat pojawi się w tabeli poniżej, gdy będzie gotowy.",
-            "delete_confirm": "Usunąć tę kopię zapasową? Ta akcja jest nieodwracalna.",
             "download": "Pobierz",
             "failed": "Utworzenie kopii zapasowej nie udało się. Po więcej szczegółów sprawdź logi serwera.",
             "list_empty": "Nie ma kopii zapasowych.",
@@ -1413,39 +1309,21 @@
                 "status": "Status"
             }
         },
-        "backups_sub": "Eksportuj swoją całą kolekcję — obiekty, tagi, załączniki i metadane — do przenośnego archiwum zip. Przywróć archiwum do nowo zarejestrowanej, pustej kolekcji na tym lub innym serwerze.",
-        "demo_mode_error": {
-            "wipe_inventory": "Zapasy, tagi, lokalizacje i rejestry konserwacji nie mogą zostać wyczyszczone, gdy HomeBox jest w trybie demonstracyjnym."
-        },
         "import_export": "Import/eksport",
         "import_export_set": {
             "export": "Eksportuj inwentarz",
             "export_button": "Eksportuj inwentarz",
-            "export_sub": "Eksportuje standardowy format CSV dla Homebox. Zostaną wyeksportowane wszystkie przedmioty z Twojego inwentarza.",
             "import": "Importuj inwentarz",
-            "import_button": "Importuj inwentarz",
-            "import_ref_confirm": "Czy na pewno chcesz, aby wszystkie zasoby miały import_ref? Może to chwilę potrwać i nie można tego cofnąć.",
-            "import_sub": "Importuje standardowy format CSV dla Homebox. Jeśli plik nie zawiera kolumny '<code>'HB.import_ref'</code>', istniejące przedmioty w Twoim inwentarzu '<b>'nie'</b>' zostaną nadpisane – zostaną dodane jedynie nowe przedmioty. Wiersze z kolumną '<code>'HB.import_ref'</code>' są łączone z istniejącymi przedmiotami, które mają ten sam import_ref, jeśli taki istnieje."
+            "import_button": "Importuj inwentarz"
         },
-        "import_export_sub": "Importuj i eksportuj swój inwentarz z i do pliku CSV. Jest to przydatne podczas przenoszenia inwentarza do nowej instancji Homebox.",
         "reports": "Raporty",
-        "reports_set": {
-            "bill_of_materials": "Lista materiałów",
-            "bill_of_materials_button": "Generuj zestawienie materiałów",
-            "bill_of_materials_sub": "Generuje plik CSV (Comma Separated Values), który można zaimportować do programu arkusza kalkulacyjnego. Jest to podsumowanie Twojego inwentarza z podstawowymi informacjami o przedmiotach i cenach."
-        },
         "reports_sub": "Generuj różne raporty dla swojego inwentarza.",
         "toast": {
-            "asset_success": "Zaktualizowano { results } przedmiotów.",
             "backup_delete_failed": "Nie udało sie usunąć kopii zapasowej.",
             "backup_start_failed": "Nie udało się rozpocząć tworzenie kopii zapasowej.",
             "backup_started": "Rozpoczęto tworzenie kopii zapasowej — pojawi się w tabeli, gdy będzie gotowa.",
             "failed_create_missing_thumbnails": "Nie udało się utworzyć brakujących miniatur.",
-            "failed_ensure_ids": "Nie udało się sprawdzić identyfikatorów zasobów.",
-            "failed_ensure_import_refs": "Nie udało się zapewnić import_ref.",
-            "failed_set_primary_photos": "Nie udało się ustawić głównych zdjęć.",
             "failed_wipe_inventory": "Nie udało się wyczyścić inwentarza.",
-            "failed_zero_datetimes": "Nie udało się zresetować wartości daty i godziny.",
             "restore_failed": "Nie udało się przywrócić.",
             "restore_requires_empty": "Przywracanie wymaga kolekcji bez przedmiotów. Przełącz na świeżo utworzoną kolekcję (może zawierać domyślne lokalizacje i tagi) i spróbuj ponownie.",
             "restore_started": "Rozpoczęto przywracanie — odśwież wkrótce, by zobaczyć zaimportowane przedmioty.",

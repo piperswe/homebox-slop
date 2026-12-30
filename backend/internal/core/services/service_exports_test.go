@@ -681,7 +681,7 @@ func TestCSVImportRejectsSelfParentRef(t *testing.T) {
 
 	_, err = tSvc.Entities.CsvImport(ctx, dst.ID, strings.NewReader(csvData))
 	require.Error(t, err)
-	assert.ErrorContains(t, err, `entity "self-ref" cannot be its own parent`)
+	assert.ErrorContains(t, err, `item "self-ref" cannot be its own parent`)
 }
 
 func TestCSVImportParentLoops(t *testing.T) {

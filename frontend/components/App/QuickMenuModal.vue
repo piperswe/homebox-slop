@@ -73,7 +73,7 @@
     <CommandList ref="listRef" :aria-label="t('components.quick_menu.title')">
       <CommandSeparator />
       <CommandEmpty>{{ t("components.quick_menu.no_results") }}</CommandEmpty>
-      <CommandGroup :heading="t('global.create')">
+      <CommandGroup :heading="t('global.add')">
         <CommandItem
           v-for="(create, i) in props.actions.filter(item => item.type === 'create')"
           :key="`$global.create_${i + 1}`"

@@ -243,7 +243,7 @@ test.describe("mobile media", () => {
     await expect(row).toHaveCount(1);
 
     await row.getByRole("button", { name: "Edit", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Attachment Edit" });
+    const dialog = page.getByRole("dialog", { name: "Edit attachment" });
     await dialog.getByRole("button", { name: "Replace file" }).click();
     await dialog.getByLabel("New file").setInputFiles({
       name: "updated-receipt.txt",
@@ -426,7 +426,7 @@ test.describe("mobile media", () => {
 
     await page.goBack();
     await expect(page).toHaveURL("/home");
-    await expect(page.getByRole("heading", { name: "Quick Statistics" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Quick statistics" })).toBeVisible();
     await page.goForward({ waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(`/item/${fixture.itemId}?tab=attachments`);
 
@@ -563,8 +563,8 @@ test.describe("mobile media", () => {
       await page.getByTestId("attach-file-input").setInputFiles(video());
 
       await expect(page.getByRole("listitem").filter({ hasText: "clip.webm" })).toBeVisible();
-      await page.getByRole("textbox", { name: /^Name / }).fill("Saved after upload");
-      await page.getByRole("button", { name: "Save changes" }).click();
+      await page.getByRole("textbox", { name: "Name", exact: true }).fill("Saved after upload");
+      await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(page.getByText(/The save could not be confirmed/)).toBeVisible();
       await expect(page.getByRole("button", { name: "Retry original save" })).toBeEnabled();
     });

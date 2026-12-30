@@ -4,7 +4,7 @@ import { itemPath, itemTabs, requestedSections, resolveItemLink, type DetailFeat
 const ordinary: DetailFeatures = {
   profile: "ordinary",
   issues: true,
-  inventory: ["contents", "financial", "ownership", "equipment"],
+  inventory: ["contents", "ownership", "equipment"],
 };
 const vehicle: DetailFeatures = { ...ordinary, profile: "vehicle" };
 const cable: DetailFeatures = {
@@ -15,51 +15,49 @@ const cable: DetailFeatures = {
 const id = "03c6e3c5-d064-4119-a761-92f29e066e9f";
 
 describe("adaptive sections", () => {
-  it("keeps the vehicle tabs stable even when tracking is paused", () => {
+  it("keeps the eight vehicle tabs stable even when tracking is paused", () => {
     expect(itemTabs({ ...vehicle, issues: false })).toEqual([
       "overview",
+      "files",
       "service",
       "issues",
+      "ownership",
       "equipment",
       "usage",
-      "ownership",
-      "files",
       "more",
       "history",
     ]);
   });
-  it("keeps ordinary history next to maintenance", () => {
+  it("starts an ordinary item with the same tabs as a vehicle", () => {
     expect(itemTabs(ordinary)).toEqual([
       "overview",
       "attachments",
-      "financial",
-      "equipment",
-      "ownership",
-      "contents",
-      "issues",
       "maintenance",
+      "issues",
+      "ownership",
+      "equipment",
+      "contents",
       "history",
     ]);
     expect(itemTabs({ ...ordinary, issues: false })).not.toContain("issues");
   });
-  it("orders cable capabilities and preserves device equipment", () => {
+  it("puts what only a cable has after the tabs that every item has", () => {
     expect(itemTabs(cable)).toEqual([
       "overview",
+      "files",
+      "maintenance",
+      "issues",
+      "ownership",
+      "equipment",
+      "contents",
       "specifications",
       "testing",
       "compatibility",
-      "issues",
-      "files",
-      "financial",
-      "equipment",
-      "ownership",
-      "contents",
-      "maintenance",
       "history",
     ]);
     expect(
       itemTabs({ ...cable, cable: { testing: false, compatibility: false, spool: true }, inventory: [], issues: false })
-    ).toEqual(["overview", "specifications", "stock", "files", "maintenance", "history"]);
+    ).toEqual(["overview", "files", "maintenance", "specifications", "stock", "history"]);
   });
   it("fails closed on conflicting profiles", () =>
     expect(itemTabs({ ...vehicle, profile: "conflict" })).toEqual(["overview"]));
@@ -82,6 +80,33 @@ describe("A01, A02, A14 entry points", () => {
     ["/item/i?tab=__proto__", "overview", undefined],
   ])("%s resolves to %s", (path, tab, section) => {
     expect(resolveItemLink(path!, vehicle)).toMatchObject({ tab, section });
+  });
+  it.each([ordinary, cable, vehicle])("opens every old link to the money details in the Ownership tab", kind => {
+    const cases = [
+      ["/item/i?tab=financial", "financial", undefined, undefined],
+      ["/item/i#purchase-details", "purchase", "#purchase-details", "#purchase-details"],
+      ["/item/i#market-value-details", "valuation", "#market-value-details", "#market-value-details"],
+      ["/item/i#garage-ownership", "warranties", "#garage-ownership", "#garage-ownership"],
+    ] as const;
+    for (const [path, section, focus, anchor] of cases) {
+      const link = resolveItemLink(path, kind);
+      expect(link).toMatchObject({ tab: "ownership", section, unavailable: false });
+      expect(link).toMatchObject({ focus, anchor });
+      // The tidied address has no hash, and still leads to the same place.
+      const tidy = itemPath(path, "i", link);
+      expect(tidy).toBe("/item/i?tab=ownership&section=" + section);
+      expect(resolveItemLink(tidy, kind)).toMatchObject({ tab: "ownership", section, unavailable: false, anchor });
+      expect(requestedSections(tidy)).toEqual([section === "warranties" ? "ownership" : "financial"]);
+    }
+  });
+  it("says when an item has no ownership records for a link to open", () => {
+    const money = { ...ordinary, missingSections: ["warranties"] };
+    expect(resolveItemLink("/item/i#garage-ownership", money)).toMatchObject({ tab: "ownership", unavailable: true });
+    expect(resolveItemLink("/item/i?tab=ownership", money)).toMatchObject({ tab: "ownership", unavailable: false });
+    expect(resolveItemLink("/item/i?tab=financial", { ...ordinary, inventory: [] })).toMatchObject({
+      tab: "overview",
+      unavailable: true,
+    });
   });
   it("redirects bare Garage and retains ordinary maintenance", () => {
     expect(resolveItemLink("/garage/i", ordinary).tab).toBe("issues");
@@ -136,6 +161,8 @@ describe("sections an ordinary item shows only when asked", () => {
     ["/item/i?tab=equipment&section=cable", ["equipment", "cable"]],
     ["/item/i?tab=equipment&tab=ownership", []],
     ["/item/i?tab=ownership&section=wheels", ["ownership"]],
+    ["/item/i?tab=ownership&section=financial", ["financial"]],
+    ["/item/i?tab=ownership&section=warranties", ["ownership"]],
     ["/item/i?tab=maintenance", []],
     ["/item/i?tab=maintenance&section=plans", ["plans"]],
     ["/item/i?tab=service&section=plans", ["plans"]],

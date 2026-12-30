@@ -107,7 +107,7 @@
           </div>
           <time
             :datetime="new Date(group.at).toISOString()"
-            :title="new Date(group.at).toLocaleString()"
+            :title="fmtDate(group.at, 'human', 'datetime')"
             class="text-sm text-muted-foreground"
           >
             <DateTime :date="group.at" format="relative" datetime-type="time" />

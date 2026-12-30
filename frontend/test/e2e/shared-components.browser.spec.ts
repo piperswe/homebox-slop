@@ -110,9 +110,9 @@ function contrastOf(target: Locator, part: "text" | "placeholder" | "border" | "
 
 test("placeholders are readable and do not look like entered text in any theme", async ({ page }) => {
   await page.goto("/quick-add");
-  const field = page.getByPlaceholder("Holiday Box");
-  const tags = page.getByPlaceholder("Select Tags");
-  const picker = page.getByRole("combobox").filter({ hasText: "Select a Location" });
+  const field = page.getByPlaceholder("Holiday box");
+  const tags = page.getByPlaceholder("Select tags");
+  const picker = page.getByRole("combobox").filter({ hasText: "Select a location" });
   await expect(picker).toBeVisible();
   for (const theme of await themesIn(page)) {
     await setTheme(page, theme);
@@ -167,8 +167,8 @@ test("helper text on a highlighted row, and a surface nested in it, stay readabl
   const ids = await createLocations(page, [parent, "Highlight child"]);
   try {
     await page.goto("/quick-add");
-    await page.getByRole("combobox").filter({ hasText: "Select a Location" }).click();
-    await page.getByPlaceholder("Search Locations").fill("Highlight child");
+    await page.getByRole("combobox").filter({ hasText: "Select a location" }).click();
+    await page.getByPlaceholder("Search locations").fill("Highlight child");
     const option = page.getByRole("option").filter({ hasText: parent }).filter({ hasText: "Highlight child" });
     await option.hover();
     await expect(option).toHaveAttribute("data-highlighted", "");
@@ -234,16 +234,21 @@ test("deleting a location names the action, says what is kept, and keeps it", as
 test("deleting from an outdated link names what the entry is now", async ({ page }) => {
   const ids = await createLocations(page, [`Converted ${randomUUID()}`]);
   try {
-    const created = await page.request.post("/api/v1/entities", {
-      headers: { Authorization: token },
-      data: { name: `Converted ${randomUUID()}`, quantity: 1 },
-    });
+    const data = { name: `Converted ${randomUUID()}`, quantity: 1 };
+    const headers = { Authorization: token };
+    const created = await page.request.post("/api/v1/entities", { headers, data });
     expect(created.ok()).toBeTruthy();
-    ids.push((await created.json()).id);
+    const { id } = await created.json();
+    ids.push(id);
+    const priced = await page.request.put(`/api/v1/entities/${id}`, {
+      headers,
+      data: { ...data, id, purchasePrice: 5 },
+    });
+    expect(priced.ok()).toBeTruthy();
     const [locationId, itemId] = ids;
     for (const [path, title, message, value] of [
       [`/item/${locationId}`, "Delete location", "Items and locations inside it are kept", null],
-      [`/location/${itemId}`, "Delete Item", "delete this item", "Value, including sub-items:"],
+      [`/location/${itemId}`, "Delete item", "delete this item", "Value, including sub-items:"],
     ] as const) {
       await page.goto(path);
       if (value) await expect(page.getByText(value)).toBeVisible();
@@ -284,7 +289,7 @@ test("a confirmation that follows another straight away starts on Cancel", async
     // A search leaves locations out unless their type is chosen.
     await page.goto(`/search?q=${encodeURIComponent(name)}&entityTypeIds=${await locationType(page)}`);
     await page.getByRole("button", { name: "Card", exact: true }).click();
-    await page.getByRole("checkbox", { name: "Select Card" }).click();
+    await page.getByRole("checkbox", { name: "Select card" }).click();
     await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "Delete" }).click();
     const dialog = page.getByRole("alertdialog", { name: "Delete location" });
     await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
@@ -304,8 +309,8 @@ test("a confirmation that follows another straight away starts on Cancel", async
 test("a long action label wraps inside the dialog on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto("/collection/tools");
-  await page.getByRole("button", { name: "Ensure Import Refs", exact: true }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Ensure Import Refs" });
+  await page.getByRole("button", { name: "Prepare items", exact: true }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Prepare items" });
   const action = dialog.getByRole("button").last();
   await action.evaluate(button => (button.textContent = "Sicherstellung der Import-Referenzen für alle Artikel"));
   const [inner, outer] = [(await action.boundingBox())!, (await dialog.boundingBox())!];
@@ -327,7 +332,7 @@ test("the demo wipe error has one button, and later confirmations keep their own
     if (request.url().endsWith("/actions/wipe-inventory")) wipes++;
   });
   await page.goto("/collection/tools");
-  const wipe = page.getByRole("button", { name: "Wipe Inventory", exact: true });
+  const wipe = page.getByRole("button", { name: "Wipe inventory", exact: true });
   const alert = page.getByRole("alertdialog", { name: "Cannot wipe in demo mode" });
   const ok = alert.getByRole("button", { name: "OK", exact: true });
 
@@ -337,7 +342,7 @@ test("the demo wipe error has one button, and later confirmations keep their own
   await expect(wipe).toBeEnabled();
   for (const close of ["button", "Escape"]) {
     await wipe.press("Enter");
-    await expect(alert).toContainText("cannot be wiped whilst Homebox is in demo mode");
+    await expect(alert).toContainText("cannot be wiped in the demo");
     await expect(alert.getByRole("button")).toHaveCount(1);
     await expect(ok).toBeFocused();
     if (close === "button") await ok.click();
@@ -350,14 +355,16 @@ test("the demo wipe error has one button, and later confirmations keep their own
   // Ask for a confirmation while the alert is still closing.
   await wipe.press("Enter");
   await expect(ok).toBeFocused();
-  const ensure = await page.getByRole("button", { name: "Ensure Asset IDs", includeHidden: true }).elementHandle();
+  const ensure = await page.getByRole("button", { name: "Fill in asset IDs", includeHidden: true }).elementHandle();
   await ok.evaluate((button, next) => {
     (button as HTMLElement).click();
     (next as HTMLElement).click();
   }, ensure);
-  const harmless = page.getByRole("alertdialog", { name: "Ensure Asset IDs" });
+  const harmless = page.getByRole("alertdialog", { name: "Fill in missing asset IDs" });
   await expect(harmless.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
-  await expect(harmless.getByRole("button", { name: "Ensure Asset IDs", exact: true })).toHaveClass(/\bbg-primary\b/);
+  await expect(harmless.getByRole("button", { name: "Fill in missing asset IDs", exact: true })).toHaveClass(
+    /\bbg-primary\b/
+  );
   await harmless.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(harmless).toBeHidden();
 });

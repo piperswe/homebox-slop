@@ -23,6 +23,7 @@
     ServiceProvider,
     ServiceVisit,
   } from "~/lib/api/types/data-contracts";
+  import { withReason } from "~/lib/request-error";
 
   const props = defineProps<{
     groupId: string;
@@ -214,6 +215,16 @@
     }
   });
 
+  function enteredAmount(text: string) {
+    try {
+      const minor = minorUnits(text, priceExponent.value, locale.value);
+      return fmtMinorMoney(minor, priceExponent.value, transactionCurrency.value);
+    } catch {
+      // Not an amount yet; the field says so.
+      return text;
+    }
+  }
+
   const remainder = computed(() => {
     try {
       const paid = minorUnits(total.value, priceExponent.value, locale.value);
@@ -222,7 +233,7 @@
         (sum, row) => sum + (minorUnits(row.amount, priceExponent.value, locale.value) ?? 0),
         0
       );
-      return decimalAmount(paid - allocated, priceExponent.value);
+      return fmtMinorMoney(paid - allocated, priceExponent.value, transactionCurrency.value);
     } catch {
       return "";
     }
@@ -375,7 +386,7 @@
         signal
       );
       if (!isCurrent(signal) || !result) return;
-      if (result.error) error.value = (result.data as { error?: string })?.error || t("service_log.save_error");
+      if (result.error) error.value = withReason(t("service_log.save_error"), result.data);
       else emit("saved");
     } catch (err) {
       if (isCurrent(signal)) error.value = err instanceof Error ? err.message : t("service_log.save_error");
@@ -502,9 +513,7 @@
             row.title ||
             t("service_log.allocation", { number: i + 1 })
           }}
-          <span v-if="row.amount" class="text-muted-foreground">
-            · {{ row.amount }} {{ transactionCurrency.toUpperCase() }}</span
-          >
+          <span v-if="row.amount" class="text-muted-foreground"> · {{ enteredAmount(row.amount) }}</span>
         </summary>
         <fieldset
           class="grid min-w-0 gap-3 border-t p-3 sm:grid-cols-2"
@@ -584,6 +593,7 @@
             :group-id="groupId"
             price-lines
             :price-exponent="priceExponent"
+            :price-currency="transactionCurrency"
             class="sm:col-span-2"
           />
           <Button

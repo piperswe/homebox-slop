@@ -339,12 +339,15 @@ export class ItemsApi extends BaseAPI {
     const first = await load(1);
     if (first.error || !Array.isArray(first.data?.items)) return first;
     const items = [...first.data.items];
+    // Each page only says whether something on it has a known value.
+    let { totalPriceKnown } = first.data;
     for (let page = 2; items.length < first.data.total; page++) {
       const next = await load(page);
       if (next.error || !next.data) return next;
       if (next.data.total !== first.data.total || !next.data.items.length)
         throw new Error("Inventory changed while paging");
       items.push(...next.data.items);
+      totalPriceKnown ||= next.data.totalPriceKnown;
     }
     if (items.length !== first.data.total || new Set(items.map(item => item.id)).size !== first.data.total)
       throw new Error("Inventory changed while paging");
@@ -357,7 +360,7 @@ export class ItemsApi extends BaseAPI {
         return item.estimatedMarketValue ?? item.purchasePrice;
       })
     );
-    return { ...first, data: { ...first.data, items, totalPrice } };
+    return { ...first, data: { ...first.data, items, totalPrice, totalPriceKnown } };
   }
 
   imageSearchCapability() {

@@ -1085,7 +1085,7 @@ func (s *ExportService) RunImport(ctx context.Context, gid, userID, importID uui
 	// group prefix. Defence in depth — the handler already enforced this.
 	if _, ok := repo.CollectionArtifactPath(gid, "import", uploadKey); !ok {
 		log.Error().Str("upload_key", uploadKey).Stringer("gid", gid).Msg("import job: upload key outside group prefix, refusing")
-		_ = s.repos.Exports.SetFailed(ctx, gid, importID, "upload outside group prefix")
+		_ = s.repos.Exports.SetFailed(ctx, gid, importID, "the uploaded file does not belong to the collection")
 		s.publishImportFinished(gid)
 		return
 	}

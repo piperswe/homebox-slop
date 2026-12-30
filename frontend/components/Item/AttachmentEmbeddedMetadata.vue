@@ -1,7 +1,10 @@
 <script setup lang="ts">
   import type { EmbeddedMetadata } from "~/decoders/parsers/metadata";
+  import { fmtFileDate } from "~/composables/use-formatters";
 
   defineProps<{ metadata: EmbeddedMetadata }>();
+
+  const dates: (keyof EmbeddedMetadata)[] = ["created", "modified", "captured"];
 </script>
 
 <template>
@@ -14,7 +17,9 @@
         <dt class="text-muted-foreground">
           {{ $t(`components.item.attachment_preview.embedded_metadata.fields.${key}`) }}
         </dt>
-        <dd class="whitespace-pre-wrap break-words">{{ value }}</dd>
+        <dd class="whitespace-pre-wrap break-words">
+          {{ value && dates.includes(key) ? fmtFileDate(value) : value }}
+        </dd>
       </template>
     </dl>
   </details>
