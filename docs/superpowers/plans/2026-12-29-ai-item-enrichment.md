@@ -42,7 +42,7 @@ The spec implies these and a person would hit them early. Each is pinned by a na
 
 ## Review amendments (binding)
 
-Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 to 17 (groups N, P, Q, R and S, at the end of this section) for milestone 2, and revisions 18 to 23 (groups T, U, V, W, X and Y) for milestone 3, revisions 24, 26 and 28 (groups Z, AB and AD) for milestone 4, and revisions 25, 27 and 29 (groups AA, AC and AE) for milestone 5. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
+Revision 2, after the first cross-model plan review. **Where an amendment and a task disagree, the amendment wins.** Later letters win over earlier ones; revision 12 (group M) is the place to start for milestone 1b, and revisions 13 to 17 (groups N, P, Q, R and S, at the end of this section) for milestone 2, and revisions 18 to 23 (groups T, U, V, W, X and Y) for milestone 3, revisions 24, 26, 28 and 30 (groups Z, AB, AD and AF) for milestone 4, and revisions 25, 27 and 29 (groups AA, AC and AE) for milestone 5. Each names the tasks it changes. An implementer reads the amendments for their task before the task.
 
 **General**
 - G1. Stage new files explicitly with `git add <paths>`; never rely on `git commit -am`. Run the four pre-commit commands from `.github/AGENTS.md` first.
@@ -1153,6 +1153,13 @@ Milestone 1a shipped in two parts: Tasks 1–6, 12a and 16 on `t3/ai-item-enrich
 *Inbox.*
 - AE10 (extends AC22). Renewal sources (registration, inspection, emissions) emit only `approaching`, so that stage is admitted for those sources, still subject to quiet-through and to the warranty exclusion. Each Garage entry opens the tab `frontend/lib/item-detail.ts` maps for its source kind, not always Service.
 - AE11. A question entry offers answer actions only to a caller the answer handler would accept, using the same predicate (cable write access for Cable questions, AC12's rule for Garage questions); other callers who may view it get Open only. Tests: a cable reader, a workload identity.
+
+**Revision 30, after the third review round on milestone 4.** Binding. An AF amendment wins over AD, AB, Z and the task text.
+
+- AF1 (replaces AD1's position of the group lock). Value's writes use one total lock order, the one `SaveDetail` already follows: storage (when files are involved), the group row `FOR SHARE`, the run and its lease, the initiator's membership, the question (on approval), then the entity set in ascending id. `Apply` and `ApplyUser` get a Value variant (`ApplyValue`, `ApplyUserValue`) that takes the group lock right after storage and before the run. The rest of AD1 stands. The PostgreSQL tests add a concurrent `SaveDetail` by the initiator on the same item and on another item.
+- AF2 (extends AB10, AD4, AB19). A search counts as research the model saw only from the turn after the one in which it returned. A result submitted in the same reply as its only search is treated as having no successful search: `search_exhausted` and a limitation-only `verified` both end `retry`.
+- AF3 (extends AB1, AD5, AD10). The checked valuation stored with the history row (AB11) carries its scope. The snapshot, the private digest and the dry-run overlay include the item parent's current scope, read from the parent's newest valuation record when that record matches the parent's current value. A positive estimate for a child whose parent's scope is `includes_children` is not applied on its own: it raises the note question with reason `parent_includes` ("The parent's value already includes its parts."). Tests run parent first and child first, in a real run and a dry run, and get one question either way.
+- AF4 (extends AD10). When a child's worth cannot be converted exactly, or the total overflows, the reason is `children_unknown` ("The total value of this item's parts could not be calculated.") and the question shows no total. The ordered reasons are `limitation`, `same_as_purchase`, `comparison_unknown`, `children`, `children_unknown`, `parent_includes`, `quantity`.
 
 ## Shared names
 
