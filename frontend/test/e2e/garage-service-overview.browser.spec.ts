@@ -179,11 +179,55 @@ test("a service is snoozed in its own row", async ({ page, request }) => {
   await row.getByRole("button", { name: "Save", exact: true }).click();
   // It is not due any more, and is still in the full list.
   await expect(row).toHaveCount(0);
+  await expect(services.getByRole("button", { name: "Show all 7" })).toBeFocused();
   await expect(services.getByTestId("service-summary")).toHaveText("7 services in 1 plan · 1 overdue");
   await services.getByRole("button", { name: "Show all 7" }).click();
   await expect(row).toContainText("Snoozed until");
   const { statuses } = await car.read();
   expect(statuses.filter((status: { decision?: unknown }) => status.decision)).toHaveLength(1);
+});
+
+test("an open editor stays in reach of the short list and of the plan filter", async ({ page, request }) => {
+  test.setTimeout(90_000);
+  const car = await garageCar(request, page);
+  const first = await car.plan("Factory plan", { overdue: 6, fine: 1 });
+  const second = await car.plan("Winter care", { fine: 2 });
+  await car.open();
+  const services = servicesOf(page);
+  const sixth = services.getByRole("button", { name: "1 more service is due or due soon" });
+  const known = await namesOf(page);
+  await sixth.click();
+  const last = (await namesOf(page)).find(name => name.startsWith("overdue") && !known.includes(name))!;
+  const row = services.getByRole("listitem").filter({ hasText: last });
+  await row.locator("summary").click();
+  await row.getByRole("button", { name: "Snooze or skip" }).click();
+  await row.getByLabel("Snooze until", { exact: true }).fill(car.day(20));
+
+  // The filter keeps the editor, and with it the reason why nothing was saved.
+  let answer = () => {};
+  const asked = new Promise<void>(resolve => (answer = resolve));
+  await page.route("**/schedules/decisions", async route => {
+    await asked;
+    await route.fulfill({ status: 500, json: { error: "failed" } });
+  });
+  await row.getByRole("button", { name: "Save", exact: true }).click();
+  await choose(services.getByRole("combobox", { name: "Filter plans" }), second.id);
+  await expect.poll(async () => (await namesOf(page)).sort()).toEqual(["fine 1", "fine 2", last]);
+  answer();
+  await expect(row.getByRole("alert")).toBeVisible();
+  await expect(row.getByLabel("Snooze until", { exact: true })).toHaveValue(car.day(20));
+  await choose(services.getByRole("combobox", { name: "Filter plans" }), first.id);
+  await expect.poll(async () => (await namesOf(page)).length).toBe(7);
+
+  // All six are in the short list then, so no more are announced until the editor closes.
+  const toggle = services.getByRole("button", { name: "Show fewer", exact: true });
+  await toggle.click();
+  await expect.poll(async () => (await namesOf(page)).length).toBe(6);
+  await expect(sixth).toHaveCount(0);
+  await row.getByRole("button", { name: "Cancel", exact: true }).press("Enter");
+  await expect(row).toHaveCount(0);
+  await expect(sixth).toBeVisible();
+  await expect(services.getByRole("button", { name: "Show all 9" })).toBeFocused();
 });
 
 test("a small plan is a plain list, and no plan says how to begin", async ({ page, request }) => {

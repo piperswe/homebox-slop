@@ -155,6 +155,7 @@
     filterStream,
     appliedPeriod,
     observedStreams,
+    showStations,
     older: () => page.value?.nextCursor && load(page.value.nextCursor),
   });
 

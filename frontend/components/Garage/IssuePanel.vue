@@ -89,6 +89,12 @@
     metersScope.error.value = "";
   }
 
+  /** An issue that changed between two pages is on both. The later one is right. */
+  function append(previous: IssuePage["issues"], next: IssuePage["issues"]) {
+    const later = new Set(next.map(issue => issue.id));
+    return [...previous.filter(issue => !later.has(issue.id)), ...next];
+  }
+
   async function load(cursor?: string | null, preserve = false) {
     const revision = ++listRead;
     const open = openOnly.value;
@@ -102,13 +108,13 @@
             readPage,
             result => result.nextCursor,
             result => result.issues.length,
-            (previous, next) => ({ ...next, issues: [...previous.issues, ...next.issues] }),
+            (previous, next) => ({ ...next, issues: append(previous.issues, next.issues) }),
             data.value?.issues.length ?? 0
           )
         : await readPage(cursor);
     if (!page || listRead !== revision || openOnly.value !== open) return;
     const previous = cursor ? (data.value?.issues ?? []) : [];
-    data.value = { ...page, issues: [...previous, ...page.issues] };
+    data.value = { ...page, issues: append(previous, page.issues) };
     emit("count", page.openCount);
   }
 

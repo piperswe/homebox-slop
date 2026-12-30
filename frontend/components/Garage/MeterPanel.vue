@@ -309,10 +309,11 @@
     return t(`garage.usage.sources.${source}`, source);
   }
   /** Readings of one day have an order. Alone on its day, a reading needs none. */
-  function sameDay(entry: ReadingView) {
-    const day = (row: ReadingView) => fmtDate(row.at.date);
-    return history.value?.readings.some(row => row.id !== entry.id && day(row) === day(entry));
-  }
+  const readingsOn = computed(() => {
+    const days = new Map<string, number>();
+    for (const { at } of history.value?.readings ?? []) days.set(String(at.date), (days.get(String(at.date)) ?? 0) + 1);
+    return days;
+  });
   defineExpose({
     correct: writeReading,
     canCorrect: computed(() => !!list.value?.canWrite && !editMeter.value && !readOnly.value),
@@ -472,7 +473,9 @@
                   </p>
                   <p class="text-sm text-muted-foreground">
                     {{ fmtDayTime(entry.at.date, entry.at.time) }}
-                    <span v-if="sameDay(entry)"> · {{ $t("garage.usage.sequence", { order: entry.at.order }) }}</span>
+                    <span v-if="readingsOn.get(String(entry.at.date))! > 1">
+                      · {{ $t("garage.usage.sequence", { order: entry.at.order }) }}</span
+                    >
                     · {{ sourceLabel(entry.source) }}
                     <span v-if="entry.transition">
                       · {{ $t(`garage.usage.transitions.${entry.transition.kind}`) }}</span

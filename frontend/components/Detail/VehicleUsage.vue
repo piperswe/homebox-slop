@@ -112,7 +112,8 @@
                     ? $t("garage.energy.unknown_price")
                     : fmtMoney(event.expense.amount, event.expense.currency)
                 }}
-                <span v-if="event.station"> · {{ event.station }}</span>
+                <!-- The rows stay until the list without the names is loaded. -->
+                <span v-if="event.station && energy?.showStations"> · {{ event.station }}</span>
               </button>
               <Button v-if="energy?.canEdit" size="sm" variant="outline" @click="energy?.edit(event)">
                 {{ $t("garage.energy.edit") }}

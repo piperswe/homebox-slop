@@ -7,6 +7,7 @@
   import AppFeatureOff from "~/components/App/FeatureOff.vue";
   import AppPageHeader from "~/components/App/PageHeader.vue";
   import { Button } from "~/components/ui/button";
+  import { toast } from "@/components/ui/sonner";
   import OwnershipCostPanel from "~/components/Garage/OwnershipCostPanel.vue";
   import LocationSelector from "~/components/Location/Selector.vue";
   import { Input } from "~/components/ui/input";
@@ -39,6 +40,8 @@
   const router = useRouter();
   /** Adding a vehicle has its own address, so that Back leads to the list. */
   const adding = computed(() => (["new", "existing"] as const).find(way => way === route.query.add));
+  /** Counts the changes of that address, so that a slow answer does not move a page that was left. */
+  let visit = 0;
   const taggedOnly = ref(true);
   const noneTagged = ref(false);
   const view = computed(() => {
@@ -200,6 +203,7 @@
   watch(
     adding,
     (way, before) => {
+      visit++;
       search.value = "";
       submittedSearch.value = "";
       if (!way || !before) taggedOnly.value = true;
@@ -218,6 +222,8 @@
     const parentId = location.value?.id;
     if (!groupId || !owner || !parentId || !canCreate.value) return;
     const current = new AbortController();
+    const started = visit;
+    const sent = name.value;
     createRequest = current;
     const isCurrent = () => !current.signal.aborted && groupId === tenant.value && owner === session.value;
     creating.value = true;
@@ -225,7 +231,7 @@
     try {
       const result = await garageRequest(
         items.create(
-          { name: name.value.trim(), description: "", quantity: 1, tagIds: [], parentId },
+          { name: sent.trim(), description: "", quantity: 1, tagIds: [], parentId },
           current.signal,
           groupId
         ),
@@ -233,7 +239,11 @@
       );
       if (!result || !isCurrent()) return;
       creationFailed.value = result.error || !result.data?.id;
-      if (!creationFailed.value && !readOnly.value) await navigateTo(detailLink(result.data.id, true));
+      if (creationFailed.value) return;
+      if (started !== visit) {
+        toast.success(t("garage.item_added", { name: sent.trim() }));
+        if (name.value === sent) name.value = "";
+      } else if (!readOnly.value) await navigateTo(detailLink(result.data.id, true));
     } catch {
       if (isCurrent()) creationFailed.value = true;
     } finally {

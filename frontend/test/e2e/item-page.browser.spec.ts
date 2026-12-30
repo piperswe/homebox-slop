@@ -511,6 +511,20 @@ test("setup that an item cannot take is neither offered nor opened by a link", a
     await expect(unavailable).toBeVisible();
     expect(await offers()).toEqual([]);
   }
+
+  // Services used a part of this one, and refer to it.
+  const used = await data.create("Leads in use", { quantity: 3 });
+  let supplied = false;
+  await page.route(`**/api/v1/entities/${used}/detail-context`, async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), suppliedParts: supplied } });
+  });
+  await page.goto(`/item/${used}`);
+  expect((await offers()).map(text => text.trim().split("\n")[0])).toEqual(["Cable or wire"]);
+  supplied = true;
+  await page.goto(`/item/${used}?tab=equipment&section=cable`);
+  await expect(unavailable).toBeVisible();
+  expect(await offers()).toEqual([]);
 });
 
 test("service plans are offered only where they can be kept", async ({ page, request }) => {

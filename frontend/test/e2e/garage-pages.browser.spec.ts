@@ -94,6 +94,39 @@ test("the vehicles come first and adding one has a page of its own", async ({ pa
   await expect(card).toBeVisible();
 });
 
+test("a vehicle that is still being added does not call back who has left", async ({ page, request }) => {
+  const { session, headers, send } = await garage(request);
+  const types = await (await request.get("/api/v1/entity-types", { headers })).json();
+  const place = types.find((type: { isLocation: boolean }) => type.isLocation).id;
+  await send("post", "", { name: "Barn", quantity: 1, entityTypeId: place });
+  await setSessionCookies(page, session);
+  await page.goto("/garage");
+  await page.getByRole("button", { name: "Add vehicle" }).click();
+  const name = page.getByRole("textbox", { name: "Name", exact: true });
+  let answer = () => {};
+  const asked = new Promise<void>(resolve => (answer = resolve));
+  await page.route("**/api/v1/entities", async route => {
+    if (route.request().method() === "POST") await asked;
+    await route.continue();
+  });
+  await name.fill("Slow truck");
+  await page.getByRole("combobox", { name: "Parent location" }).click();
+  await page.getByRole("option", { name: "Barn" }).click();
+  await page.getByRole("button", { name: "Add and continue" }).click();
+  await page.getByRole("link", { name: "Back to Garage" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Garage" })).toBeVisible();
+  answer();
+  await expect(page.getByText("“Slow truck” added to your items")).toBeVisible();
+  await expect(page).toHaveURL(/\/garage$/);
+
+  // The form is empty again, and leads on to the profile for who stays.
+  await page.getByRole("button", { name: "Add vehicle" }).click();
+  await expect(name).toHaveValue("");
+  await name.fill("Second truck");
+  await page.getByRole("button", { name: "Add and continue" }).click();
+  await expect(page).toHaveURL(/\/item\/[^/]+\/edit/);
+});
+
 test("suggests the items with a vehicle tag first", async ({ page, request }) => {
   const { session, headers, item } = await garage(request);
   const tag = await request.post("/api/v1/tags", { headers, data: { name: "Vehicles", isVehicle: true } });

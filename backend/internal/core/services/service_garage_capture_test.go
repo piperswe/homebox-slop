@@ -544,7 +544,7 @@ func checkCaptureArchive(t *testing.T, f garageFixture, ctx Context, sources int
 		require.Equal(t, source.EntityID, doc.EntityID)
 		require.Equal(t, *source.AttachmentID, doc.AttachmentID)
 		if doc.Title == "Inspection invoice" && source.ServiceVisitID != nil {
-			issues, err := f.svc.Garage.Issues(dest, source.EntityID, uuid.Nil, 10, true)
+			issues, err := f.svc.Garage.Issues(dest, source.EntityID, "", 10, true)
 			require.NoError(t, err)
 			require.Len(t, issues.Issues, 1)
 			issue, err := f.svc.Garage.IssueHistory(dest, source.EntityID, issues.Issues[0].ID, nil, uuid.Nil, 10)

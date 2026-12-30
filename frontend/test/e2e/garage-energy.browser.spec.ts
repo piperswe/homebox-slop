@@ -2,6 +2,8 @@ import { expect, test, type APIRequestContext } from "../playwright";
 import { setSessionCookies } from "./session";
 import { choose, offered } from "./form-controls";
 
+test.use({ serviceWorkers: "block" });
+
 async function createEnergyVehicle(request: APIRequestContext) {
   const email = `garage-energy-${crypto.randomUUID()}@example.com`;
   const password = "Garage energy browser fixture";
@@ -97,6 +99,16 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await expect(energy.getByText("Updated station")).toBeVisible();
 
   await show.getByRole("button", { name: "All", exact: true }).click();
+  // The log hides the names at once, also when the list without them does not load.
+  await expect(log.getByText("Updated station")).toBeVisible();
+  await page.route("**/energy**", route => route.fulfill({ status: 500, json: { error: "failed" } }));
+  await energy.getByLabel("Show private station names").uncheck();
+  await expect(energy.getByRole("alert")).toBeVisible();
+  await expect(log.getByText(/5 US gallons/)).toBeVisible();
+  await expect(page.getByText("Updated station")).toHaveCount(0);
+  await page.unroute("**/energy**");
+  await energy.getByRole("button", { name: "Try again" }).click();
+  await expect(energy.getByRole("alert")).toHaveCount(0);
   await energy.getByRole("button", { name: "Record charge session" }).click();
   await energy.getByLabel(/Date and time/).fill("2024-03-03T09:00");
   await energy.getByLabel("Quantity", { exact: true }).fill("20.125");

@@ -62,7 +62,7 @@ func issueRead[T any](call func(*http.Request, services.Context, uuid.UUID) (T, 
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleIssues() errchain.HandlerFunc {
 	return issueRead(func(r *http.Request, auth services.Context, item uuid.UUID) (repo.IssuePage, error) {
-		cursor, limit, err := usagePagination(r)
+		limit, err := usageLimit(r)
 		if err != nil {
 			return repo.IssuePage{}, err
 		}
@@ -73,7 +73,7 @@ func (ctrl *V1Controller) HandleIssues() errchain.HandlerFunc {
 				return repo.IssuePage{}, garage.ErrIssueInput
 			}
 		}
-		return ctrl.svc.Garage.Issues(auth, item, cursor, limit, open)
+		return ctrl.svc.Garage.Issues(auth, item, r.URL.Query().Get("cursor"), limit, open)
 	})
 }
 

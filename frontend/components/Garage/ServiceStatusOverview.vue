@@ -9,6 +9,7 @@
   import FormSelect from "~/components/Form/Select.vue";
   import ScheduleStatusList from "~/components/Garage/ScheduleStatusList.vue";
   import { Button } from "~/components/ui/button";
+  import { focusLost } from "~/lib/focus-form";
   import { groupServiceStatuses, serviceStatusKey, shownServices } from "~/lib/garage-service-status";
 
   /**
@@ -66,14 +67,21 @@
   const plans = computed(() => new Set(props.statuses.map(status => status.planId)).size);
   const short = computed(() => total.value <= shownServices);
   const everything = computed(() => groupServiceStatuses(props.statuses, props.upcoming));
+  // An editor is not taken away with its service, neither by the filter nor by the short list.
+  const isSelected = (status: GarageServicePlanProgress) => serviceStatusKey(status) === props.selected;
   const listed = computed(() =>
     plan.value
       ? groupServiceStatuses(
-          props.statuses.filter(status => status.planId === plan.value),
+          props.statuses.filter(status => status.planId === plan.value || isSelected(status)),
           props.upcoming
         )
       : everything.value
   );
+  /** The lines of the short list. */
+  const first = computed(() => {
+    const shown = everything.value.attention.slice(0, shownServices);
+    return [...shown, ...props.statuses.filter(status => isSelected(status) && !shown.includes(status))];
+  });
 
   const summary = computed(() => {
     const { counts, reviewCount } = everything.value;
@@ -101,13 +109,7 @@
   };
   const sections = computed<Section[]>(() => {
     const { attention, reviews, later, inactive } = listed.value;
-    if (!all.value && !short.value) {
-      const shown = attention.slice(0, shownServices);
-      // An editor is not taken away with its service.
-      const selected = props.statuses.find(status => serviceStatusKey(status) === props.selected);
-      if (selected && !shown.includes(selected)) shown.push(selected);
-      return [{ id: "attention", statuses: shown }];
-    }
+    if (!all.value && !short.value) return [{ id: "attention", statuses: first.value }];
     const single = reviews.filter(review => review.statuses.length === 1).flatMap(review => review.statuses);
     const parts: Section[] = [
       { id: "attention", heading: t("garage.schedules.group_attention"), statuses: attention },
@@ -143,20 +145,39 @@
   /** What the short list leaves out although it asks for something. */
   const hidden = computed(() => {
     if (all.value || short.value) return [];
-    const { attention, reviews, reviewCount } = everything.value;
-    const more = attention.length - shownServices;
+    const { attention, reviews, reviewCount } = groupServiceStatuses(
+      props.statuses.filter(status => !first.value.includes(status)),
+      props.upcoming
+    );
     return [
-      more > 0 && t("garage.schedules.more_due", more),
+      attention.length && t("garage.schedules.more_due", attention.length),
       reviewCount &&
         (reviews.length === 1
           ? reviewText(reviewCount, reviews[0]!.reasons)
           : t("garage.schedules.review_several", reviewCount)),
     ].filter(text => !!text) as string[];
   });
+
+  // A line can go when its editor closes or its service is done. The focus that was in it
+  // goes to the button that shows all services, unless the line itself is still there.
+  const root = ref<HTMLElement>();
+  let edited = props.selected;
+  let held = false;
+  onBeforeUpdate(() => {
+    const closed = !!edited && !props.selected;
+    edited = props.selected;
+    held = !!root.value?.contains(document.activeElement) || (closed && focusLost(root.value));
+  });
+  onUpdated(async () => {
+    if (!held) return;
+    held = false;
+    await nextTick();
+    if (focusLost(root.value)) (toggle.value?.$el as HTMLElement | undefined)?.focus({ preventScroll: true });
+  });
 </script>
 
 <template>
-  <div class="space-y-1">
+  <div ref="root" class="space-y-1">
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <h3 :id="id" class="font-semibold">{{ t("garage.schedules.component_status") }}</h3>
       <Button

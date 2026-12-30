@@ -112,7 +112,7 @@ func verifyArchivedWorkDocuments(t *testing.T, f garageFixture, sc Context, item
 	restored, err := f.client.Entity.Query().Where(entity.Name(item.Name), entity.HasGroupWith(entGroup.ID(group.ID))).Only(dest)
 	require.NoError(t, err)
 	g := f.svc.Garage
-	open, err := g.Issues(dest, restored.ID, uuid.Nil, 10, true)
+	open, err := g.Issues(dest, restored.ID, "", 10, true)
 	require.NoError(t, err)
 	require.Len(t, open.Issues, 1)
 	issue, err := g.IssueHistory(dest, restored.ID, open.Issues[0].ID, nil, uuid.Nil, 20)

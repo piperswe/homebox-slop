@@ -238,14 +238,14 @@ test("lists completed visits and evidence in one history, newest first, without 
   const flush = rowOf(page, "Coolant flush");
   await expect(flush).toHaveCount(1);
   await expect(flush).toContainText("Confirmed visit");
-  await flush.getByRole("button", { name: "Was a record without an exact date" }).click();
+  await flush.getByRole("button", { name: "From a historical record" }).click();
   const dialog = page.getByRole("dialog", { name: "Coolant flush" });
   await expect(dialog.getByText("Historical service evidence")).toBeVisible();
   await dialog.getByRole("button", { name: "Back to service visit" }).click();
-  await dialog.getByRole("button", { name: "Turn back into an undated record" }).click();
+  await dialog.getByRole("button", { name: "Turn back into a historical record" }).click();
   await page
     .getByRole("alertdialog")
-    .getByRole("button", { name: "Turn back into an undated record", exact: true })
+    .getByRole("button", { name: "Turn back into a historical record", exact: true })
     .click();
   await expect(flush).toContainText("Verified evidence");
   await expect(flush).toContainText("Feb 2024");

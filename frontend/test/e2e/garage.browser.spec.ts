@@ -719,7 +719,7 @@ test.describe("usage forecasts", () => {
     await choose(usage.getByLabel("What happened to the counter?"), "rollover");
     await usage.getByLabel("Rollover capacity", { exact: true }).fill("100000");
     await usage.getByRole("button", { name: "Review change" }).click();
-    await expect(usage.getByText("The total tracked at this reading would be 45 mi.")).toBeVisible();
+    await expect(usage.getByText("The known total at this reading would be 45 mi.")).toBeVisible();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(usage.getByText("00025 mi", { exact: true })).toBeVisible();
     await expect(usage.getByText("45 mi", { exact: true })).toBeVisible();
@@ -733,7 +733,7 @@ test.describe("usage forecasts", () => {
     await usage.getByLabel("Value shown on the counter").fill("00027");
     await usage.getByLabel("Reason for correction").fill("Checked the original note");
     await usage.getByRole("button", { name: "Review change" }).click();
-    await expect(usage.getByText("The total tracked at this reading would be 47 mi.")).toBeVisible();
+    await expect(usage.getByText("The known total at this reading would be 47 mi.")).toBeVisible();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await latest.getByRole("button", { name: "Correction history" }).click();
     await expect(latest.getByText("Checked the original note")).toBeVisible();

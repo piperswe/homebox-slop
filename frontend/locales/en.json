@@ -2956,7 +2956,8 @@
         "snooze": "Snoozed",
         "skip": "Skipped",
         "clear": ""
-      }
+      },
+      "usage_past": "Past the {amount} {unit} limit"
     },
     "tabs": {
       "label": "Vehicle sections",
@@ -3027,7 +3028,7 @@
       "review": "Review change",
       "latest": "Latest confirmed reading",
       "lifetime": "Total use since new",
-      "coverage_unknown": "Counted from the first reading recorded here. Earlier use is not included.",
+      "coverage_unknown": "Some earlier or unrecorded use may be missing, so the real total can be higher.",
       "basis": {
         "annual_override": "{value} {unit} per year from your estimate",
         "confirmed_history": "{value} {unit} per year from readings since {date}"
@@ -3072,12 +3073,12 @@
       "new_start": "Initial reading on the new counter (optional)",
       "gap_help": "Leave an unknown reading blank to preserve the gap in lifetime history.",
       "reason": "Reason for correction",
-      "preview_total": "The total tracked at this reading would be {value} {unit}.",
+      "preview_total": "The known total at this reading would be {value} {unit}.",
       "tracked": {
-        "distance": "Distance tracked in HomeBox",
-        "duration": "Time tracked in HomeBox",
-        "cycles": "Cycles tracked in HomeBox",
-        "volume": "Volume tracked in HomeBox"
+        "distance": "Known distance",
+        "duration": "Known time in use",
+        "cycles": "Known cycles",
+        "volume": "Known volume"
       },
       "estimate_today": "About {value} {unit} by today ({date}):",
       "trip_began": "Started {date}{time}"
@@ -3215,7 +3216,8 @@
       "all": "Search all items"
     },
     "tracking_paused": "{count, plural, =0 {Tracking is paused.} one {Tracking is paused. # maintenance task is not done.} other {Tracking is paused. # maintenance tasks are not done.}}",
-    "resume_ask": "{count, plural, =0 {Return this vehicle to active?} one {Return this vehicle to active? # maintenance task is not done. Review it before confirming.} other {Return this vehicle to active? # maintenance tasks are not done. Review them before confirming.}}"
+    "resume_ask": "{count, plural, =0 {Return this vehicle to active?} one {Return this vehicle to active? # maintenance task is not done. Review it before confirming.} other {Return this vehicle to active? # maintenance tasks are not done. Review them before confirming.}}",
+    "item_added": "“{name}” added to your items"
   },
   "global": {
     "actions": "Actions",
@@ -6446,11 +6448,11 @@
     },
     "more_tasks": "Show {count} more task | Show {count} more tasks",
     "fewer_tasks": "Show fewer tasks",
-    "make_dated": "Turn into a dated visit",
-    "made_dated_notice": "This visit came from a record without an exact date. Undo that first to correct its lines.",
-    "undo_dated": "Turn back into an undated record",
-    "made_dated_from": "Was a record without an exact date",
-    "undo_dated_confirm": "This removes the dated visit and puts its services back in the original record."
+    "make_visit": "Turn into a dated visit",
+    "made_visit_from": "From a historical record",
+    "undo_visit": "Turn back into a historical record",
+    "undo_visit_confirm": "This removes the dated visit and puts its services back in the original record.",
+    "made_visit_notice": "This visit was made from a historical record. Undo that first to correct its lines."
   },
   "languages.ar-AA": "Arabic",
   "languages.bg": "Bulgarian",

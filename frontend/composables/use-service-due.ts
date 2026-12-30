@@ -31,7 +31,16 @@ export function useServiceDue() {
   }
 
   function usageText({ usage }: GarageServicePlanProgress) {
-    if (!usage?.remaining) return "";
+    if (!usage) return "";
+    // After a gap in the readings, only the least possible use is known.
+    if (!usage.remaining) {
+      if (usage.state === GarageScheduleState.ScheduleDue) return t("garage.schedules.usage_reached");
+      if (usage.state !== GarageScheduleState.ScheduleOverdue) return "";
+      return t("garage.schedules.usage_past", {
+        amount: usageDecimal(usage.threshold, locale.value),
+        unit: t(`garage.usage.units.${usage.unit}`, usage.unit),
+      });
+    }
     const amount = usageDecimal(usage.remaining.replace(/^-/, ""), locale.value);
     const unit = t(`garage.usage.units.${usage.unit}`, usage.unit);
     if (/^-?0*(\.0*)?$/.test(usage.remaining)) return t("garage.schedules.usage_reached");
@@ -48,8 +57,8 @@ export function useServiceDue() {
     ].filter(part => part.text);
     // Of two limits, name the one that is reached: the other can be months away.
     const deciding = urgent.includes(status.state) ? parts.filter(part => part.state === status.state) : parts;
-    const texts = (deciding.length ? deciding : parts).map(part => part.text);
-    return texts.length ? texts.join(" · ") : reasonText(status.reasons ?? []);
+    const join = (texts: typeof parts) => texts.map(part => part.text).join(" · ");
+    return join(deciding) || reasonText(status.reasons ?? []) || join(parts);
   }
 
   return { dueText, reasonText };

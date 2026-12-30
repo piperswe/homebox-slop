@@ -2,6 +2,7 @@
   import type { GarageServiceOccurrenceKey, GarageServicePlanProgress } from "~/lib/api/types/data-contracts";
   import { GarageScheduleState } from "~/lib/api/types/data-contracts";
   import { maintenanceRecordLocation, serviceDayRange, wholeItemRole } from "~/lib/garage-schedules";
+  import { focusLost } from "~/lib/focus-form";
   import { serviceStatusKey } from "~/lib/garage-service-status";
   import { Badge } from "~/components/ui/badge";
   import { Button } from "~/components/ui/button";
@@ -110,7 +111,7 @@
     async (now, before) => {
       const key = now ?? before;
       await nextTick();
-      if (!key || (document.activeElement && document.activeElement !== document.body)) return;
+      if (!key || !focusLost(list.value)) return;
       const place = now ? "[data-service-editor] :is([role='combobox'], select, input)" : "[data-service-manage]";
       row(key)?.querySelector<HTMLElement>(place)?.focus({ preventScroll: true });
     }

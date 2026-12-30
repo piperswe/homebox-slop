@@ -98,7 +98,12 @@
     )
   );
   const statuses = computed(() =>
-    (data.value?.statuses ?? []).filter(status => plans.value.some(plan => plan.id === status.planId))
+    (data.value?.statuses ?? []).filter(
+      status =>
+        plans.value.some(plan => plan.id === status.planId) ||
+        // The filter does not take away an editor and what it says.
+        (occurrence.value && serviceStatusKey(status) === serviceStatusKey(occurrence.value))
+    )
   );
   // Off the vehicle's tab, the panel also names what a failed load left out.
   const shown = computed(() => !props.vehicle || !!data.value?.enabled);

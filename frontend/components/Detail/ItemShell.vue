@@ -1022,7 +1022,8 @@
     () =>
       cableEligible.value &&
       context.value?.cableAccess === "write" &&
-      (item.value?.quantity === 1 || !item.value?.archived)
+      // Services that used parts of a lot refer to it, so the server does not split it.
+      (item.value?.quantity === 1 || (!item.value?.archived && !context.value.suppliedParts))
   );
   const cablePanelShown = computed(
     () => (single.value && cableEligible.value) || (cableSetup.value && asked.has("cable"))
