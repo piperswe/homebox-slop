@@ -1,0 +1,24 @@
+frontend/locales/en.json
+  s_e2d9685f003a36::t_45df852c117aea 134-135,1977-1978,2002-2003
+frontend/test/e2e/sources.enrich.browser.spec.ts
+  s_e2d9685f003a36::t_97556a87ec3122 3,37-39,42-43,53
+  s_e2d9685f003a36::t_b5c270f5c42ac9 46,48-49,51-52,54-55
+  s_e2d9685f003a36::t_45df852c117aea 11,34-36,44-45,47,50,56-57
+  s_e2d9685f003a36::t_82caef79ad7816 40-41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "31dd4e85895dd4759cbcdc2b8918a3cd0a9151e8",
+  "prompts": {},
+  "sessions": {
+    "s_e2d9685f003a36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8be-7327-7753-9d80-300c0880ccd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
