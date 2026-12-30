@@ -16003,6 +16003,9 @@ const docTemplate = `{
                 "testedAt": {
                     "type": "integer"
                 },
+                "timeoutSeconds": {
+                    "type": "integer"
+                },
                 "unknownCost": {
                     "type": "boolean"
                 }

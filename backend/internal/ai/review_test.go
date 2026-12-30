@@ -219,3 +219,19 @@ func TestDataRulesMatchTheirDescription(t *testing.T) {
 	require.False(t, ok(FeatureRegions, Profile{}, providerWorkers, "photos"))
 	require.True(t, ok(FeatureRegions, Profile{}, providerWorkers, "photos", "name"))
 }
+
+func TestReviewInheritedEnrichment(t *testing.T) {
+	stage := FeatureEnrichIdentify
+	settings := func(mode string) Settings {
+		return Settings{Assignments: map[string]Assignment{
+			FeatureEnrichDefault: {Mode: ModeAssigned, Profile: "main"},
+			stage:                {Mode: mode},
+		}}
+	}
+	off, inherited := settings(ModeDisabled), settings(ModeDefault)
+	require.Equal(t, []Change{{sectionAssignment, kindAdded, stage, stage, []string{}}}, changes(off, inherited))
+	require.Equal(t, []Change{{sectionAssignment, kindRemoved, stage, stage, []string{}}}, changes(inherited, off))
+	own := settings(ModeAssigned)
+	own.Assignments[stage] = Assignment{Mode: ModeAssigned, Profile: "custom"}
+	require.Equal(t, []Change{{sectionAssignment, kindChanged, stage, stage, []string{"mode", "profile"}}}, changes(own, inherited))
+}

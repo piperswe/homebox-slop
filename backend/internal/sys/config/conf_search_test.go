@@ -287,8 +287,13 @@ func TestRobustOpenRouterRerankDefaults(t *testing.T) {
 
 func TestAIConfig(t *testing.T) {
 	t.Setenv("HBOXTEST_AI_INDEX_BYTES", "4567")
+	t.Setenv("HBOXTEST_AI_SEAL_KEY", "fixture-seal-key")
 	var cfg Config
 	_, err := conf.Parse("HBOXTEST", &cfg)
 	require.NoError(t, err)
 	require.EqualValues(t, 4567, cfg.AI.IndexBytes)
+	require.Equal(t, "fixture-seal-key", cfg.AI.SealKey)
+	raw, err := json.Marshal(cfg)
+	require.NoError(t, err)
+	require.NotContains(t, string(raw), cfg.AI.SealKey)
 }

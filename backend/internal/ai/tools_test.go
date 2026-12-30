@@ -30,6 +30,8 @@ type scripted struct {
 	path    string
 	delay   time.Duration
 	hold    chan struct{}
+	// respond, when set, chooses the reply and an optional gate from the request.
+	respond func(body []byte) (reply string, gate <-chan struct{})
 }
 
 func (s *scripted) handler(w http.ResponseWriter, r *http.Request) {
@@ -37,12 +39,19 @@ func (s *scripted) handler(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	s.bodies = append(s.bodies, raw)
 	n := len(s.bodies)
-	reply := s.replies[min(n, len(s.replies))-1]
-	path, delay, hold := s.path, s.delay, s.hold
+	reply := ""
+	if len(s.replies) > 0 {
+		reply = s.replies[min(n, len(s.replies))-1]
+	}
+	path, delay, respond := s.path, s.delay, s.respond
+	var hold <-chan struct{} = s.hold
 	s.mu.Unlock()
 	if path != "" && r.URL.Path != path {
 		w.WriteHeader(http.StatusNotFound)
 		return
+	}
+	if respond != nil {
+		reply, hold = respond(raw)
 	}
 	if hold != nil {
 		select {
@@ -176,7 +185,7 @@ func TestConverse_ImagesNeedPhotosDataClass(t *testing.T) {
 	_, b := converseFixture(t, opChat, FeatureEnrichIdentify, s, func(_ *Target, d *Settings) { d.Profiles[0].Vision = true })
 	msgs := []Message{{Role: "user", Text: "u", Images: [][]byte{picture(t, 8, 8)}}}
 	denied := b
-	denied.data = []string{"name", "serials"}
+	denied.data = []string{"name", classSerials}
 	_, err := denied.Converse(t.Context(), msgs, nil, "")
 	require.ErrorIs(t, err, ErrInvalid)
 	blind := b

@@ -329,6 +329,8 @@ definitions:
         type: string
       testedAt:
         type: integer
+      timeoutSeconds:
+        type: integer
       unknownCost:
         type: boolean
     type: object

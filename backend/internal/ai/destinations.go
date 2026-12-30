@@ -35,6 +35,7 @@ var identifier = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$`)
 
 // Options contains instance facts, never user-supplied network permissions.
 type Options struct {
+	sealKey     []byte
 	Local       bool
 	ManualOnly  bool
 	TestTargets []Target

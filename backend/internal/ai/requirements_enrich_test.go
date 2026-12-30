@@ -20,12 +20,17 @@ const (
 	otherProfile   = "other"
 	classDocuments = "documents"
 	classPaths     = "paths"
+	classSerials   = "serials"
+	classSummary   = keyDescription
+	agentModel     = "Example/Agent"
+	strongProfile  = "strong"
+	toolsSignal    = "tools"
 )
 
 // The single requirement table for enrichment (plan amendment F5).
 var enrichRows = map[string][]string{
-	FeatureEnrichIdentify:  {"name", "entityType", "description", maker, modelClass, "notes", "customFields", "serials", FeaturePhotos},
-	FeatureEnrichRecord:    {"name", "entityType", "description", maker, modelClass, "customFields", "tags"},
+	FeatureEnrichIdentify:  {"name", "entityType", classSummary, maker, modelClass, "notes", "customFields", classSerials, FeaturePhotos},
+	FeatureEnrichRecord:    {"name", "entityType", classSummary, maker, modelClass, "customFields", "tags"},
 	FeatureEnrichDocuments: {"name", maker, modelClass},
 	FeatureEnrichDrivers:   {"name", maker, modelClass},
 	FeatureEnrichPurchase:  {"name", maker, modelClass, "receipts", "purchaseDate", "purchaseSeller", "purchasePrice"},
@@ -44,7 +49,7 @@ func TestRequirements_EnrichFeatures(t *testing.T) {
 		r, ok := requirement(f)
 		require.True(t, ok, f)
 		assert.ElementsMatch(t, []string{opChat, opResponses}, r.Operations, f)
-		assert.Equal(t, []string{"tools"}, r.Required, f)
+		assert.Equal(t, []string{toolsSignal}, r.Required, f)
 		assert.ElementsMatch(t, enrichRows[f], r.Data, f)
 		if f != FeatureEnrichPurchase {
 			assert.NotContains(t, r.Data, "receipts", "only purchase reads receipts")
@@ -64,7 +69,7 @@ func TestRequirements_EnrichFeatures(t *testing.T) {
 	r, ok := requirement(FeatureEnrichDefault)
 	require.True(t, ok)
 	assert.ElementsMatch(t, []string{opChat, opResponses}, r.Operations)
-	assert.Equal(t, []string{"tools"}, r.Required)
+	assert.Equal(t, []string{toolsSignal}, r.Required)
 	assert.Equal(t, []string{signalVision}, r.Optional)
 	assert.ElementsMatch(t, union, r.Data)
 	for _, f := range []string{"receipts", "receipts.index"} {
@@ -76,7 +81,7 @@ func TestRequirements_EnrichFeatures(t *testing.T) {
 func TestRequirements_WebStagesNeverGetSerials(t *testing.T) {
 	for _, f := range []string{FeatureEnrichRecord, FeatureEnrichDocuments, FeatureEnrichDrivers, FeatureEnrichWarranty, FeatureEnrichValue, FeatureEnrichCable, FeatureEnrichGarage} {
 		r, _ := requirement(f)
-		assert.NotContains(t, r.Data, "serials", f)
+		assert.NotContains(t, r.Data, classSerials, f)
 		assert.NotContains(t, r.Data, "receipts", f)
 		assert.NotContains(t, r.Data, FeaturePhotos, f)
 		assert.NotContains(t, r.Data, "purchasePrice", f)
@@ -115,8 +120,8 @@ func enrichDraft() Settings {
 	return Settings{
 		Connections: []Connection{{ID: "one", Name: "Test", Provider: "text", Enabled: true, Timeout: 120, Attempts: 1, Concurrency: 1}},
 		Profiles: []Profile{
-			{ID: "fast", Name: "Fast", Connection: "one", Model: "Example/Agent", Operation: opChat, OutputLimit: 4096, OutputMode: schemaMode, Reasoning: "low"},
-			{ID: "strong", Name: "Strong", Connection: "one", Model: "Example/Agent", Operation: opChat, OutputLimit: 4096, OutputMode: schemaMode, Reasoning: "high"},
+			{ID: "fast", Name: "Fast", Connection: "one", Model: agentModel, Operation: opChat, OutputLimit: 4096, OutputMode: schemaMode, Reasoning: "low"},
+			{ID: strongProfile, Name: "Strong", Connection: "one", Model: agentModel, Operation: opChat, OutputLimit: 4096, OutputMode: schemaMode, Reasoning: "high"},
 			{ID: otherProfile, Name: "Other", Connection: "one", Model: "Example/Other", Operation: opResponses, OutputLimit: 4096, OutputMode: schemaMode},
 		},
 		Assignments: map[string]Assignment{FeatureEnrichDefault: {Mode: ModeAssigned, Profile: "fast", Data: []string{"name", maker, modelClass}}},
@@ -134,13 +139,13 @@ func TestEnrichAssignment_Rules(t *testing.T) {
 	data := []string{"name"}
 	// One model may appear twice with a different reasoning effort, as the escalation profile.
 	for _, f := range EnrichAssignable() {
-		require.NoError(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{"strong"}, Data: data}), f)
-		require.ErrorIs(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{"strong", otherProfile}, Data: data}), ErrInvalid, f)
+		require.NoError(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{strongProfile}, Data: data}), f)
+		require.ErrorIs(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{strongProfile, otherProfile}, Data: data}), ErrInvalid, f)
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{"fast"}, Data: data}), ErrInvalid, f)
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Data: []string{classDocuments}}), ErrPolicy, f)
 	}
 	// Garage still selects by model ID.
-	require.ErrorIs(t, check(FeatureInvoice, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{"strong"}, Data: []string{classDocuments, FeaturePhotos}}), ErrInvalid)
+	require.ErrorIs(t, check(FeatureInvoice, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{strongProfile}, Data: []string{classDocuments, FeaturePhotos}}), ErrInvalid)
 	require.NoError(t, check(FeatureInvoice, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{otherProfile}, Data: []string{classDocuments, FeaturePhotos}}))
 	for _, f := range EnrichFeatures() {
 		require.NoError(t, check(f, Assignment{Mode: ModeDefault}), f)
@@ -174,11 +179,11 @@ func TestEnrichValidData(t *testing.T) {
 	}{
 		{FeatureEnrichRecord, text, []string{"name", "tags"}, true},
 		{FeatureEnrichRecord, text, []string{"tags"}, false},
-		{FeatureEnrichRecord, text, []string{"name", "serials"}, false},
+		{FeatureEnrichRecord, text, []string{"name", classSerials}, false},
 		{FeatureEnrichRecord, vision, []string{"name"}, true},
 		{FeatureEnrichIdentify, text, []string{"name", FeaturePhotos}, false},
 		{FeatureEnrichIdentify, vision, []string{"name", FeaturePhotos}, true},
-		{FeatureEnrichIdentify, vision, []string{"name", "serials"}, true},
+		{FeatureEnrichIdentify, vision, []string{"name", classSerials}, true},
 		{FeatureEnrichDefault, text, []string{"name", "receipts", "condition"}, true},
 		{FeatureEnrichDefault, text, []string{"name", FeaturePhotos}, false},
 		{FeatureEnrichDefault, vision, []string{"name", FeaturePhotos}, true},

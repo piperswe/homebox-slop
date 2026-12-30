@@ -41,6 +41,14 @@ Choose **Local server** and enter an address reachable from Homebox, for example
 
 Members can request **Suggest tags** in the create and edit forms. If the owner enables **Review selected tags**, members can also review existing selections. Each proposed addition or removal changes only the open draft. Saving the item is a separate action. Tag review sends only selected candidate paths. The model cannot create tags or change other fields. Garage users must preview the source and recipient and confirm the extracted draft separately. A changed recipient requires a new preview.
 
+## Prepare enrichment profiles
+
+Choose Chat Completions or Responses and set the connection timeout to at least 120 seconds. The default is 25 seconds and the maximum is 300. The enrichment test asks the model to call a tool and then answer using its result. It uses synthetic data. Homebox refuses a test or comparison whose worst-case time, including ten seconds of overhead, exceeds 600 seconds. At 120 seconds per turn you can compare two enrichment profiles at a time.
+
+Under **Assignments**, set **Enrichment default** and grant the item name plus any other fields needed. Each of the nine stages can use this default, use a separate profile or stay off. A stage can only receive fields allowed by both its own requirements and its assignment. Changing which stages use the default requires approval again. **Retry with** selects one optional retry profile. To share photos, turn on **Allow photo input** on both profiles and grant photos on a feature that accepts them.
+
+Enrichment source secrets use a separate, optional instance key. Set `HBOX_AI_SEAL_KEY` to 32 random bytes encoded as standard base64 and keep the same key across replicas and restarts. Back it up separately. Missing or invalid keys prevent sealing and opening source secrets. This setting leaves the storage of connection API keys unchanged.
+
 ## Discovery, usage and limits
 
 Active catalogs refresh when stale at startup and after apply, then about every six hours with jitter. Draft connections require an explicit refresh. Failed pages leave the last complete catalog in place. Model disappearance does not change assignments.
@@ -65,6 +73,8 @@ The OpenRouter model list covers every kind of model, including embedding, image
 **Usage and costs** lets you enter a spending warning, a monthly spending limit and the most one request can cost for each model. Amounts are in US dollars with up to six decimal places. Enter 0.0004 for a request that costs $0.0004, zero for a free model or leave it blank for unknown pricing. A zero monthly limit disables the cap. The warning cannot be higher than a non-zero limit. An amount that is not valid is marked at its field and blocks saving until it is corrected.
 
 A monthly limit needs the amount you entered. Before a request is sent, Homebox reserves that amount, and it blocks a request to a model without one. Neither a listed price nor a cost reported earlier lets a request through a limit. After the reply, the reported cost replaces the reservation. The page shows the amount counted against the limit separately from the cost, because it includes amounts reserved for requests that have not finished.
+
+For enrichment, you can instead enter both input and output prices per million tokens. Any request fee is added to those charges. If input tokens cost money, also enter the maximum tokens the provider can charge for one image with a long edge of 1,568 pixels. Homebox blocks photos under a limit without this bound. A turn sends at most six JPEG images. A charge above the reserved maximum counts in full and suspends that profile for enrichment. Check the price and retest before using it again.
 
 Enter a separate price for one model list refresh, including zero if listing models is free. Retries can incur additional charges. Check actual costs with your provider.
 

@@ -18,6 +18,7 @@ import (
 // Binding is an immutable assignment. The transport owns the credential,
 // recipient, retry options and model, even for native providers.
 type Binding struct {
+	inherits []string
 	route
 	data []string
 }

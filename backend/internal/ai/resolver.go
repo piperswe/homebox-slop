@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"database/sql"
+	"encoding/base64"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -15,6 +16,9 @@ import (
 // Open keeps the runtime available for the first Apply without a restart.
 func Open(db *sql.DB, cfg *config.Config, limits *embed.InferenceLimits, check IndexCheck) *Runtime {
 	rt := NewRuntime(NewStore(db, Options{Local: !cfg.Options.AllowRegistration && !cfg.Demo}), limits)
+	if key, err := base64.StdEncoding.DecodeString(cfg.AI.SealKey); err == nil && len(key) == 32 {
+		rt.options.sealKey = key
+	}
 	rt.deployment = LegacySettings(cfg)
 	rt.robust = cfg.Search.Embedding.RobustSearch()
 	rt.index = check
@@ -214,7 +218,11 @@ func (rt *Runtime) Resolve(ctx context.Context, scope Scope) (Snapshot, error) {
 
 // Lookup authorizes the default or an explicitly allowed task alternative.
 func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
-	a := s.Settings.Assignments[f]
+	a, stage := s.Settings.Assignments[f], ""
+	if a.Mode == ModeDefault && enrichStage(f) {
+		stage, f = f, FeatureEnrichDefault
+		a = s.Settings.Assignments[f]
+	}
 	if !s.Managed || a.Mode != ModeAssigned || !s.rt.available(f) {
 		return Binding{}, ErrPolicy
 	}
@@ -244,7 +252,46 @@ func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
 	if err := b.ready(ctx, s.rt.db); err != nil {
 		return Binding{}, err
 	}
+	if stage != "" {
+		if b, err = b.narrow(stage); err != nil {
+			return Binding{}, err
+		}
+	}
 	return b, b.check(ctx)
 }
 
 const embeddingDriver = "embedding"
+
+// inheriting lists, in order, the stages that follow the enrichment default.
+func (s Settings) inheriting() []string {
+	stages := []string{}
+	for _, stage := range EnrichFeatures() {
+		if s.Assignments[stage].Mode == ModeDefault {
+			stages = append(stages, stage)
+		}
+	}
+	slices.Sort(stages)
+	return stages
+}
+
+// effective reports whether a feature has a model behind it, directly or
+// through the enrichment default.
+func (s Settings) effective(feature string) bool {
+	switch s.Assignments[feature].Mode {
+	case ModeAssigned:
+		return true
+	case ModeDefault:
+		return enrichStage(feature) && s.Assignments[FeatureEnrichDefault].Mode == ModeAssigned
+	}
+	return false
+}
+
+// narrow limits a binding approved for the enrichment default to one stage's row.
+func (b Binding) narrow(stage string) (Binding, error) {
+	r, _ := requirement(stage)
+	b.data = slices.DeleteFunc(slices.Clone(b.data), func(class string) bool { return !slices.Contains(r.Data, class) })
+	if !b.validEnrichData(stage) {
+		return Binding{}, ErrPolicy
+	}
+	return b, nil
+}

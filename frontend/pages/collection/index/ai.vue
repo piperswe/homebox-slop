@@ -330,12 +330,19 @@
         t(view.value?.unpublished || !view.value?.state.activeRevision ? "ai.notices.saved" : "ai.notices.saved_same")
     );
 
-  function setPrice(connection: string, model: string, micros: number | undefined) {
+  function priceFields(connection: string, model: string): (keyof AiPrice)[] {
+    const generation = draft.value?.profiles.some(
+      p => p.connection === connection && p.model === model && ["chat/completions", "responses"].includes(p.operation)
+    );
+    return generation ? ["request", "inputPerMillion", "outputPerMillion", "imageTokens"] : ["request"];
+  }
+  function setPrice(connection: string, model: string, value: number | undefined, field: keyof AiPrice = "request") {
     const c = draft.value?.connections.find(row => row.id === connection);
     if (!c) return;
     // Blank means the price is not known, which is different from free. Token rates are kept.
-    const { request: _request, ...rest } = c.prices?.[model] ?? {};
-    const entry = micros === undefined ? rest : { ...rest, request: micros };
+    const entry: Partial<AiPrice> = { ...c.prices?.[model] };
+    if (value === undefined) Reflect.deleteProperty(entry, field);
+    else entry[field] = value;
     const others = Object.fromEntries(Object.entries(c.prices ?? {}).filter(([name]) => name !== model));
     c.prices = Object.keys(entry).length ? { ...others, [model]: entry as AiPrice } : others;
   }
@@ -539,9 +546,38 @@
       const p = draft.value?.profiles.find(p => p.id === id);
       const g = destination(draft.value?.connections.find(c => c.id === p?.connection)?.provider ?? "");
       if (!g?.data.includes(k)) return t("ai.data_blocked.provider", { profile: p?.name ?? "" });
-      if (k === "photos" && f === "tags" && !p?.vision) return t("ai.data_blocked.vision", { profile: p?.name ?? "" });
+      if (
+        k === "photos" &&
+        setup.value?.requirements.find(r => r.feature === f)?.optional?.includes("vision") &&
+        !p?.vision
+      )
+        return t("ai.data_blocked.vision", { profile: p?.name ?? "" });
     }
     return "";
+  }
+  const enrichment = (f: string) => f === "enrich" || f.startsWith("enrich.");
+  // The profile a stage gets from the enrichment default, if that is assigned.
+  function defaultProfile() {
+    const a = draft.value?.assignments.enrich;
+    return a?.mode === "assigned" ? draft.value?.profiles.find(p => p.id === a.profile) : undefined;
+  }
+  // Profiles that would send photos with no owner-set bound on what an image costs.
+  function unboundedPhotos(f: string) {
+    const a = draft.value?.assignments[f];
+    if (a?.mode !== "assigned" || !a.data.includes("photos")) return [];
+    return [a.profile, ...a.alternatives].flatMap(id => {
+      const p = draft.value?.profiles.find(p => p.id === id);
+      if (!p) return [];
+      const price = draft.value?.connections.find(c => c.id === p.connection)?.prices?.[p.model];
+      if (!price) return [p];
+      const tokens = price.inputPerMillion != null || price.outputPerMillion != null;
+      const bounded = tokens
+        ? price.inputPerMillion != null &&
+          price.outputPerMillion != null &&
+          (!price.inputPerMillion || !!price.imageTokens)
+        : price.request != null;
+      return bounded ? [] : [p];
+    });
   }
   const dataLabel = (k: string) => t("ai.fields." + k);
   const needs = (operations: string[]) => operations.map(op => words("operations", op)).join(t("ai.or"));
@@ -733,11 +769,15 @@
     return (draft.value?.connections ?? []).filter(c => ids.has(c.id) && revoked(c.id)).map(c => c.name);
   });
   /** What the published settings do for a feature, for the overview badge. */
+  function activeAssignment(f: string) {
+    const assignments = view.value?.state.active.assignments;
+    return assignments?.[f]?.mode === "default" ? assignments.enrich : assignments?.[f];
+  }
   function published(f: string) {
     const st = view.value?.state;
     if (!st?.activeRevision)
       return view.value?.legacy.routes.some(x => x.feature === f && x.available) ? "legacy" : "off";
-    const a = st.active.assignments?.[f];
+    const a = activeAssignment(f);
     if (a?.mode !== "assigned") return "off";
     const p = st.active.profiles?.find(x => x.id === a.profile);
     if (p && st.disabled?.includes(p.connection)) return a.alternatives?.length ? "default_stopped" : "stopped";
@@ -876,9 +916,7 @@
               </template>
               <template v-else
                 ><p
-                  v-for="p in view.state.active.profiles?.filter(
-                    x => x.id === view?.state.active.assignments?.[r.feature]?.profile
-                  )"
+                  v-for="p in view.state.active.profiles?.filter(x => x.id === activeAssignment(r.feature)?.profile)"
                   :key="p.id"
                 >
                   {{ p.name }} · {{ p.model
@@ -1135,122 +1173,163 @@
           <p>{{ t("ai.assignments_help") }}</p>
           <p>{{ t("ai.sensitive") }}</p>
           <label><Checkbox v-model="includeUnverified" /> {{ t("ai.include_unverified") }}</label>
-          <Card
-            v-for="r in setup.requirements"
-            :id="'ai-assignment-' + r.feature"
-            :key="r.feature"
-            class="grid grid-cols-1 gap-3 p-5"
-            data-ai-assignment
-          >
-            <div>
-              <h3>{{ label(r.feature) }}</h3>
-              <small>{{ t("ai.feature_help." + featureKey(r.feature)) }}</small>
-            </div>
-            <p v-if="where.anchor === 'ai-assignment-' + r.feature && error" role="alert">{{ error }}</p>
-            <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
-              {{ t("ai.model_disappeared", { model: p.model }) }}
-            </p>
-            <p v-if="setup.unavailable.includes(r.feature)">
-              {{ t("ai.driver", { driver: view.legacy.driver }) }}
-            </p>
-            <label
-              >{{ t("ai.mode")
-              }}<FormSelect
-                :model-value="draft.assignments[r.feature]!.mode"
-                :options="[
-                  { value: 'disabled', label: t('ai.disabled') },
-                  { value: 'assigned', label: t('ai.assigned'), disabled: setup.unavailable.includes(r.feature) },
-                ]"
-                @update:model-value="changeMode(r.feature, $event)"
-            /></label>
-            <template v-if="draft.assignments[r.feature]!.mode === 'assigned'">
-              <label
-                >{{ t("ai.profile")
-                }}<FormSelect
-                  v-model="draft.assignments[r.feature]!.profile"
-                  data-field="profile"
-                  :options="[
-                    { value: '', label: t('ai.choose'), disabled: true },
-                    ...choices(r.feature).map(p => ({
-                      value: p.id,
-                      label: t('ai.profile_choice', {
-                        name: p.name,
-                        model: p.model,
-                        status: words('status', verification(p, r.feature)),
-                      }),
-                    })),
-                  ]"
-                  @change="
-                    draft.assignments[r.feature]!.data = [];
-                    draft.assignments[r.feature]!.alternatives = [];
-                  "
-              /></label>
-              <p v-if="!options(r.feature).length" data-ai-empty>
-                {{ t("ai.no_profile_for", { use: needs(r.operations) }) }}
-                <Button size="sm" variant="outline" class="ml-1" @click="section = 'profiles'">{{
-                  t("ai.review.go", { tab: t("ai.profiles") })
-                }}</Button>
-              </p>
-              <p v-else-if="!choices(r.feature).length" data-ai-empty>{{ t("ai.no_tested_profile") }}</p>
-              <template
-                v-for="p in options(r.feature).filter(x => x.id === draft?.assignments[r.feature]?.profile)"
-                :key="p.id"
-              >
-                <p v-if="verification(p, r.feature) !== 'supported'" role="status" data-ai-untested>
-                  {{ t("ai.default_untested", { status: words("status", verification(p, r.feature)) }) }}
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    class="ml-1"
-                    @click="go({ section: 'profiles', anchor: 'ai-test' })"
-                    >{{ t("ai.review.go", { tab: t("ai.profiles") }) }}</Button
-                  >
-                </p>
-              </template>
-              <template v-if="['invoice', 'odometer'].includes(r.feature)">
-                <p>{{ t("ai.alternatives") }}</p>
-                <label
-                  v-for="p in choices(r.feature).filter(p => p.id !== draft?.assignments[r.feature]?.profile)"
-                  :key="p.id"
-                  ><Checkbox
-                    :model-value="draft.assignments[r.feature]!.alternatives.includes(p.id)"
-                    @update:model-value="
-                      draft.assignments[r.feature]!.alternatives = toggled(
-                        draft.assignments[r.feature]!.alternatives,
-                        p.id,
-                        $event === true
-                      )
-                    "
-                  />
-                  {{ p.name }}</label
-                >
-              </template>
-              <div>
-                <p class="!font-medium !text-foreground">{{ t("ai.data") }}</p>
-                <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature.split(".")[0]) }}</small>
-                <small v-if="!draft.assignments[r.feature]!.profile">{{ t("ai.data_blocked.no_profile") }}</small>
-              </div>
-              <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-field="data">
-                <label v-for="k in r.data" :key="k"
-                  ><Checkbox
-                    :model-value="draft.assignments[r.feature]!.data.includes(k)"
-                    :disabled="!!dataBlocked(r.feature, k) && !draft.assignments[r.feature]!.data.includes(k)"
-                    @update:model-value="
-                      draft.assignments[r.feature]!.data = toggled(
-                        draft.assignments[r.feature]!.data,
-                        k,
-                        $event === true
-                      )
-                    "
-                  />
-                  {{ dataLabel(k) }}
-                  <small v-if="draft.assignments[r.feature]!.profile && dataBlocked(r.feature, k)">{{
-                    dataBlocked(r.feature, k)
-                  }}</small></label
-                >
-              </div>
+          <template v-for="r in setup.requirements" :key="r.feature">
+            <template v-if="r.feature === 'enrich'">
+              <h3>{{ t("ai.enrichment") }}</h3>
+              <p>{{ t("ai.enrichment_help") }}</p>
             </template>
-          </Card>
+            <Card
+              :id="'ai-assignment-' + r.feature"
+              :data-ai-enrichment="enrichment(r.feature) ? '' : undefined"
+              class="grid grid-cols-1 gap-3 p-5"
+              data-ai-assignment
+            >
+              <div>
+                <h4 v-if="enrichment(r.feature)">{{ label(r.feature) }}</h4>
+                <h3 v-else>{{ label(r.feature) }}</h3>
+                <small>{{ t("ai.feature_help." + featureKey(r.feature)) }}</small>
+              </div>
+              <p v-if="where.anchor === 'ai-assignment-' + r.feature && error" role="alert">{{ error }}</p>
+              <p v-for="p in disappeared(r.feature)" :key="p.id" role="status">
+                {{ t("ai.model_disappeared", { model: p.model }) }}
+              </p>
+              <p v-if="setup.unavailable.includes(r.feature)">
+                {{ t("ai.driver", { driver: view.legacy.driver }) }}
+              </p>
+              <label
+                >{{ t("ai.mode")
+                }}<FormSelect
+                  :model-value="draft.assignments[r.feature]!.mode"
+                  :options="[
+                    ...(r.feature.startsWith('enrich.') ? [{ value: 'default', label: t('ai.use_default') }] : []),
+                    { value: 'disabled', label: t('ai.disabled') },
+                    { value: 'assigned', label: t('ai.assigned'), disabled: setup.unavailable.includes(r.feature) },
+                  ]"
+                  @update:model-value="changeMode(r.feature, $event)"
+              /></label>
+              <p v-if="draft.assignments[r.feature]!.mode === 'default'">
+                {{
+                  defaultProfile()
+                    ? t("ai.uses_default_profile", { profile: defaultProfile()!.name })
+                    : draft.assignments.enrich?.mode === "assigned"
+                      ? t("ai.uses_default")
+                      : t("ai.default_off")
+                }}
+              </p>
+              <template v-if="draft.assignments[r.feature]!.mode === 'assigned'">
+                <label
+                  >{{ t("ai.profile")
+                  }}<FormSelect
+                    v-model="draft.assignments[r.feature]!.profile"
+                    data-field="profile"
+                    :options="[
+                      { value: '', label: t('ai.choose'), disabled: true },
+                      ...choices(r.feature).map(p => ({
+                        value: p.id,
+                        label: t('ai.profile_choice', {
+                          name: p.name,
+                          model: p.model,
+                          status: words('status', verification(p, r.feature)),
+                        }),
+                      })),
+                    ]"
+                    @change="
+                      draft.assignments[r.feature]!.data = [];
+                      draft.assignments[r.feature]!.alternatives = [];
+                    "
+                /></label>
+                <p v-if="!options(r.feature).length" data-ai-empty>
+                  {{ t("ai.no_profile_for", { use: needs(r.operations) }) }}
+                  <Button size="sm" variant="outline" class="ml-1" @click="section = 'profiles'">{{
+                    t("ai.review.go", { tab: t("ai.profiles") })
+                  }}</Button>
+                </p>
+                <p v-else-if="!choices(r.feature).length" data-ai-empty>{{ t("ai.no_tested_profile") }}</p>
+                <template
+                  v-for="p in options(r.feature).filter(x => x.id === draft?.assignments[r.feature]?.profile)"
+                  :key="p.id"
+                >
+                  <p v-if="verification(p, r.feature) !== 'supported'" role="status" data-ai-untested>
+                    {{ t("ai.default_untested", { status: words("status", verification(p, r.feature)) }) }}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      class="ml-1"
+                      @click="go({ section: 'profiles', anchor: 'ai-test' })"
+                      >{{ t("ai.review.go", { tab: t("ai.profiles") }) }}</Button
+                    >
+                  </p>
+                </template>
+                <template v-if="['invoice', 'odometer'].includes(r.feature)">
+                  <p>{{ t("ai.alternatives") }}</p>
+                  <label
+                    v-for="p in choices(r.feature).filter(p => p.id !== draft?.assignments[r.feature]?.profile)"
+                    :key="p.id"
+                    ><Checkbox
+                      :model-value="draft.assignments[r.feature]!.alternatives.includes(p.id)"
+                      @update:model-value="
+                        draft.assignments[r.feature]!.alternatives = toggled(
+                          draft.assignments[r.feature]!.alternatives,
+                          p.id,
+                          $event === true
+                        )
+                      "
+                    />
+                    {{ p.name }}</label
+                  >
+                </template>
+                <label v-if="enrichment(r.feature)"
+                  >{{ t("ai.escalate")
+                  }}<FormSelect
+                    :model-value="draft.assignments[r.feature]!.alternatives[0] ?? ''"
+                    :options="[
+                      { value: '', label: t('ai.no_escalation') },
+                      ...choices(r.feature)
+                        .filter(p => p.id !== draft?.assignments[r.feature]?.profile)
+                        .map(p => ({
+                          value: p.id,
+                          label: t('ai.profile_choice', {
+                            name: p.name,
+                            model: p.model,
+                            status: words('status', verification(p, r.feature)),
+                          }),
+                        })),
+                    ]"
+                    @update:model-value="draft.assignments[r.feature]!.alternatives = $event ? [$event] : []"
+                  /><small>{{ t("ai.escalate_help") }}</small></label
+                >
+                <div>
+                  <p class="!font-medium !text-foreground">{{ t("ai.data") }}</p>
+                  <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature.split(".")[0]) }}</small>
+                  <small v-if="!draft.assignments[r.feature]!.profile">{{ t("ai.data_blocked.no_profile") }}</small>
+                </div>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-field="data">
+                  <label v-for="k in r.data" :key="k"
+                    ><Checkbox
+                      :model-value="draft.assignments[r.feature]!.data.includes(k)"
+                      :disabled="!!dataBlocked(r.feature, k) && !draft.assignments[r.feature]!.data.includes(k)"
+                      @update:model-value="
+                        draft.assignments[r.feature]!.data = toggled(
+                          draft.assignments[r.feature]!.data,
+                          k,
+                          $event === true
+                        )
+                      "
+                    />
+                    {{ dataLabel(k) }}
+                    <small v-if="draft.assignments[r.feature]!.profile && dataBlocked(r.feature, k)">{{
+                      dataBlocked(r.feature, k)
+                    }}</small></label
+                  >
+                </div>
+                <template v-if="enrichment(r.feature)">
+                  <p v-for="p in unboundedPhotos(r.feature)" :key="p.id" role="status">
+                    {{ t("ai.photos_unbounded", { profile: p.name, model: p.model }) }}
+                  </p>
+                </template>
+              </template>
+            </Card>
+          </template>
         </template>
         <template v-else-if="section === 'usage'">
           <Card id="ai-budget" :key="loads" class="grid grid-cols-1 gap-3 p-5" data-ai-budget>
@@ -1284,19 +1363,44 @@
                     @update:model-value="setPrice(c.id, '', $event)"
                   />
                 </label>
-                <label
+                <fieldset
                   v-for="model in new Set(
                     draft.profiles.filter(p => p.connection === c.id && p.model).map(p => p.model)
                   )"
                   :key="model"
+                  class="grid min-w-0 gap-2"
                 >
-                  {{ t("ai.price", { connection: c.name, model }) }}
-                  <MoneyInput
-                    :model-value="c.prices?.[model]?.request"
-                    :placeholder="t('ai.price_unknown')"
-                    @update:model-value="setPrice(c.id, model, $event)"
-                  />
-                </label>
+                  <legend class="break-all font-medium">{{ c.name }} · {{ model }}</legend>
+                  <label v-for="field in priceFields(c.id, model)" :key="field">
+                    <template v-if="field === 'imageTokens'">
+                      {{ t("ai.imageTokens") }}
+                      <input
+                        type="number"
+                        min="1"
+                        max="1048576"
+                        :value="c.prices?.[model]?.imageTokens"
+                        @change="
+                          setPrice(
+                            c.id,
+                            model,
+                            ($event.target as HTMLInputElement).value
+                              ? ($event.target as HTMLInputElement).valueAsNumber
+                              : undefined,
+                            field
+                          )
+                        "
+                      />
+                    </template>
+                    <template v-else>
+                      {{ field === "request" ? t("ai.price", { connection: c.name, model }) : t("ai." + field) }}
+                      <MoneyInput
+                        :model-value="c.prices?.[model]?.[field]"
+                        :placeholder="t('ai.price_unknown')"
+                        @update:model-value="setPrice(c.id, model, $event, field)"
+                      />
+                    </template>
+                  </label>
+                </fieldset>
               </template>
             </div>
           </Card>

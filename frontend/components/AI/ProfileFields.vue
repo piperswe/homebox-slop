@@ -46,6 +46,8 @@
     embeddings: ["normalize", "omitDimensions"],
     image: ["crossModal", "joint"],
     decisions: ["vision", "reviewSelected"],
+    responses: ["vision"],
+    "chat/completions": ["vision"],
   };
   const capability: Record<string, string> = { crossModal: "cross-modal", joint: "joint" };
   const offered = computed(() =>

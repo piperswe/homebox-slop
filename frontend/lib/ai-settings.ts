@@ -106,6 +106,11 @@ export function describeBlocker(code: string, draft: AiSettings | undefined, t: 
     const named = { feature, profile: profile?.name || t("ai.a_profile"), connection: connection?.name ?? "" };
     const key = "ai.blockers." + parts[2];
     const places: Record<string, Place> = {
+      connection_timeout: {
+        section: "connections",
+        anchor: connection && "ai-connection-" + connection.id,
+        field: "timeout",
+      },
       probe: { section: "profiles", anchor: profile && "ai-test" },
       key: { section: "connections", anchor: connection && "ai-connection-" + connection.id },
       data: { section: "assignments", anchor: "ai-assignment-" + parts[0] },
@@ -141,6 +146,7 @@ function changedValue(field: string, v: unknown, s: AiSettings, t: Translate, te
   }
   if (v === undefined || v === null || v === "") return t("ai.value_none");
   if (field.endsWith("Micros") && typeof v === "number") return formatMicros(v);
+  if (field === "mode") return v === "default" ? t("ai.use_default") : known("ai.", String(v));
   if (field === "operation") return known("ai.operations_short.", String(v));
   if (field === "outputMode") return known("ai.output_modes.", String(v));
   if (field === "reasoning") return known("ai.effort.", String(v));

@@ -446,6 +446,7 @@ export interface AiEvidence {
   signals: string[];
   status: string;
   testedAt: number;
+  timeoutSeconds: number;
   unknownCost: boolean;
 }
 
