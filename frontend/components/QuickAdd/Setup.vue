@@ -46,6 +46,7 @@
         v-model="location"
         :error="message('location') || undefined"
         @update:model-value="changed.location = true"
+        @close="changed.location = true"
         @focusout="leaveLocation"
       />
 

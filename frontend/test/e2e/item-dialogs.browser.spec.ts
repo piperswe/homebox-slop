@@ -274,6 +274,80 @@ test.describe("adding before the form is ready", () => {
     expect(sent).toHaveLength(1);
   });
 
+  test("a slow clipboard belongs to the item it was asked for", async ({ page, request }) => {
+    await withTemplate(page, request, false);
+    // A clipboard of the page's own, so the one of this computer stays out of it.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { read: () => new Promise((_, reject) => Object.assign(window, { failClipboard: reject })) },
+      });
+    });
+    await page.goto("/profile");
+    const sent = additions(page);
+    const dialog = await openAdd(page, "Item");
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    await dialog.getByLabel(/^Item name/).fill("First bottle");
+    await dialog.getByTestId("paste-image-button").click();
+    const another = dialog.getByRole("button", { name: "Add and start another" });
+    await another.click();
+    await expect(another).toBeDisabled();
+    expect(sent).toEqual([]);
+    // Without the photo, it is up to the user again.
+    await page.evaluate(() =>
+      (window as unknown as { failClipboard: (error: Error) => void }).failClipboard(new Error())
+    );
+    await expect(another).toBeEnabled();
+    expect(sent).toEqual([]);
+    await another.click();
+    await expect.poll(() => sent.length).toBe(1);
+  });
+
+  test("a new tag goes with the item it was made for", async ({ page, request }) => {
+    await withTemplate(page, request);
+    const sent = additions(page);
+    const dialog = await openAdd(page, "Item");
+    await expect(dialog.getByText("Using template: Bottle")).toBeVisible();
+    await dialog.getByLabel(/^Item name/).fill("First bottle");
+    let release = () => {};
+    const held = new Promise<void>(resolve => (release = resolve));
+    await page.route(/\/api\/v1\/tags$/, async route => {
+      if (route.request().method() === "POST") await held;
+      await route.fallback();
+    });
+    const asked = page.waitForRequest(call => call.method() === "POST" && call.url().endsWith("/tags"));
+    await dialog.getByPlaceholder("Select tags").fill("Camping");
+    await page.getByRole("option", { name: "Add Camping" }).click();
+    await asked;
+    const another = page.locator('[role="dialog"] button', { hasText: "Add and start another" });
+    await another.dispatchEvent("click");
+    await expect(another).toBeDisabled();
+    expect(sent).toEqual([]);
+    release();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0]).toMatchObject({ name: "First bottle", tagIds: [expect.any(String)] });
+    await expect(dialog.getByLabel(/^Item name/)).toHaveValue("Template name");
+    await expect(dialog.getByText("Camping")).toHaveCount(0);
+  });
+
+  test("what was cleared stays empty after a lookup", async ({ page, request }) => {
+    const { url } = await withTemplate(page, request);
+    const sent = additions(page);
+    const template = await hold(page, url);
+    const dialog = await openAdd(page, "Item");
+    await template.asked;
+    await dialog.getByLabel(/^Item name/).fill("Jam");
+    await dialog.getByLabel(/^Item description/).fill("Sweet");
+    await dialog.getByLabel(/^Item description/).fill("");
+    await dialog.getByRole("button", { name: "Enter barcode", exact: true }).click();
+    const lookup = page.getByRole("dialog", { name: "Import product" });
+    await lookup.getByLabel("Product's barcode").fill("4006381333931");
+    await lookup.getByRole("button", { name: "Use barcode only" }).click();
+    await dialog.getByRole("button", { name: "Add", exact: true }).click();
+    template.release();
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent).toMatchObject([{ name: "Jam", description: "", productBarcode: "4006381333931" }]);
+  });
+
   test("a barcode brought by a lookup is not lost when another template is chosen", async ({ page, request }) => {
     const { post, url } = await withTemplate(page, request);
     await post("/templates", { name: "Jar", defaultQuantity: 1, defaultTagIds: [], fields: [] });
@@ -404,16 +478,21 @@ test("a location is added to the location of the page, also when that is new", a
   await data.location("Shelf");
   const attic = await data.location("Attic");
   let fresh = false;
+  const answers = { stale: 0, fresh: 0 };
   await page.route(/\/api\/v1\/entities\?.*isLocation=true/, async route => {
-    if (fresh || route.request().method() !== "GET") return route.fallback();
+    if (route.request().method() !== "GET") return route.fallback();
     const response = await route.fetch();
     const body = await response.json();
-    const items = body.items.filter((entry: { id: string }) => entry.id !== attic);
-    await route.fulfill({ response, json: { ...body, items } });
+    const items = body.items.filter((entry: { id: string }) => fresh || entry.id !== attic);
+    const total = body.total - (body.items.length - items.length);
+    answers[fresh ? "fresh" : "stale"]++;
+    await route.fulfill({ response, json: { ...body, items, total } });
   });
   await page.goto(`/location/${attic}`);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.waitForLoadState("networkidle");
+  // The list without this location is the one the app has.
+  expect(answers.stale).toBeGreaterThan(0);
   fresh = true;
   const sent = additions(page);
   const dialog = await openAdd(page, "Location");
@@ -421,6 +500,8 @@ test("a location is added to the location of the page, also when that is new", a
   await dialog.getByRole("button", { name: "Add", exact: true }).click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent).toMatchObject([{ name: "Corner", parentId: attic }]);
+  expect(answers.fresh).toBeGreaterThan(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a cancelled item leaves nothing behind for the next one", async ({ page, request }) => {
@@ -713,9 +794,13 @@ test("Quick add names a problem once its field was left", async ({ page, request
   await place.click();
   await expect(page.locator("input:focus")).toHaveAttribute("placeholder", /./);
   await expect(place).not.toHaveAttribute("aria-invalid", "true");
-  await page.keyboard.press("Escape");
-  await expect(place).toBeFocused();
-  await page.keyboard.press("Tab");
+  // An empty part of the page: the list may cover the other fields.
+  // It listens for clicks outside a moment after it has opened.
+  await expect(async () => {
+    await page.mouse.click(1270, 700);
+    await expect(place).toHaveAttribute("aria-expanded", "false", { timeout: 500 });
+  }).toPass();
+  await expect(place).toHaveText("Select a location");
   await expect(place).toHaveAttribute("aria-invalid", "true");
 });
 

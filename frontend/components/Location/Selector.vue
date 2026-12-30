@@ -94,7 +94,7 @@
   };
 
   const props = defineProps<Props>();
-  const emit = defineEmits(["update:modelValue"]);
+  const emit = defineEmits(["update:modelValue", "close"]);
 
   const open = ref(false);
   const search = ref("");
@@ -130,7 +130,9 @@
 
   // A newly opened list must reveal its selected option, not a stale filter.
   watch(open, isOpen => {
-    if (!isOpen) search.value = "";
+    if (isOpen) return;
+    search.value = "";
+    emit("close");
   });
   watch(selectedId, id => {
     if (!id) search.value = "";

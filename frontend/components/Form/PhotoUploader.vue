@@ -28,7 +28,7 @@
             @change="onFilesSelected"
           />
         </div>
-        <PasteImageButton @paste="readPhotos" />
+        <PasteImageButton @start="startPaste" @paste="readPhotos($event, pasting)" @fail="pasting?.(null)" />
       </div>
     </div>
   </div>
@@ -46,13 +46,15 @@
   import PasteImageButton from "~/components/Form/PasteImageButton.vue";
   import { filesToPhotoPreviews, type PhotoPreview } from "./photo-uploader";
 
+  type Deliver = (photos: PhotoPreview[] | null) => void;
+
   const props = withDefaults(
     defineProps<{
       label?: string;
       buttonLabel?: string;
       existingCount?: number;
       /** Called when photos were chosen; what it returns gets them once they are read, or null. */
-      receive: () => (photos: PhotoPreview[] | null) => void;
+      receive: () => Deliver;
     }>(),
     {
       label: undefined,
@@ -71,26 +73,35 @@
   const buttonLabel = computed(() => props.buttonLabel || t("components.entity.create_modal.upload_photos"));
 
   const { activeDialog, activeAlerts } = useDialog();
-  usePasteImage(readPhotos, () => activeDialog.value === DialogID.CreateEntity && activeAlerts.value.length === 0);
+  usePasteImage(
+    files => void readPhotos(files),
+    () => activeDialog.value === DialogID.CreateEntity && activeAlerts.value.length === 0
+  );
 
   function openFilePicker() {
     fileInput.value?.click();
   }
 
   const queue = createSerialQueue();
+  // Who gets the photos of the button, from the moment it was pressed.
+  let pasting: Deliver | undefined;
 
-  function readPhotos(files: FileList | File[]) {
+  function startPaste() {
+    pasting = props.receive();
+  }
+
+  function readPhotos(files: FileList | File[], deliver?: Deliver) {
     const selected = Array.from(files);
     if (selected.length === 0) return;
-    const deliver = props.receive();
+    deliver ??= props.receive();
     return queue.run(async () => {
       try {
         const photos = await filesToPhotoPreviews(selected, 1);
         if (props.existingCount === 0 && photos[0]) photos[0].primary = true;
-        deliver(photos);
+        deliver?.(photos);
         await nextTick();
       } catch {
-        deliver(null);
+        deliver?.(null);
         toast.error(t("components.entity.create_modal.toast.some_photos_failed", { count: selected.length }));
       }
     });

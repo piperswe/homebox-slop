@@ -214,7 +214,13 @@
         :max-length="1000"
         @update:model-value="edits.description++"
       />
-      <TagSelector v-model="form.tags" :tags="tags ?? []" @update:model-value="chooseTags" />
+      <TagSelector
+        :key="draftKey"
+        v-model="form.tags"
+        :tags="tags ?? []"
+        @update:model-value="chooseTags"
+        @creating="createTag"
+      />
       <TagSuggestions
         v-if="activeDialog === DialogID.CreateEntity && selectedEntityType && !selectedEntityType.isLocation"
         v-model="form.tags"
@@ -382,6 +388,8 @@
   // request starts. Within one dialog, the newest template choice wins.
   let dialogGeneration = 0;
   let draftGeneration = 0;
+  // Starts the tag field anew with each draft, so that a tag still being created stays out of the next.
+  const draftKey = ref(0);
   let locationChosen = false;
   // A subitem starts out where its parent is. Once shown, that place stays, also
   // for another parent, until the user changes it.
@@ -599,8 +607,24 @@
     locationMissing.value = false;
   });
 
+  // A tag that is being created while the form is open, and the ones that were there before.
+  let creatingTag: { known: Set<string>; done: () => void } | undefined;
+  const hasCreatedTag = () => !!creatingTag && form.tags.some(id => !creatingTag?.known.has(id));
+
+  /** The form waits for a new tag, which belongs to this draft only. */
+  function createTag(active: boolean) {
+    if (active) {
+      cancelQueued();
+      creatingTag = { known: new Set([...tags.value.map(tag => tag.id), ...form.tags]), done: wait() };
+      return;
+    }
+    if (!hasCreatedTag()) cancelQueued();
+    creatingTag?.done();
+    creatingTag = undefined;
+  }
+
   function chooseTags() {
-    cancelQueued();
+    if (!hasCreatedTag()) cancelQueued();
     tagsChosen = true;
   }
 
@@ -1121,8 +1145,8 @@
       applyTemplateContext(data);
       if (form.quantity === 1 && !edits.quantity) form.quantity = templateQuantity = data.defaultQuantity;
       applyTemplateBarcode(data);
-      if (!form.name.trim() && data.defaultName) form.name = autoFilled.name = data.defaultName;
-      if (!form.description.trim() && data.defaultDescription) {
+      if (!form.name.trim() && !edits.name && data.defaultName) form.name = autoFilled.name = data.defaultName;
+      if (!form.description.trim() && !edits.description && data.defaultDescription) {
         form.description = autoFilled.description = data.defaultDescription;
       }
     });
@@ -1330,6 +1354,8 @@
 
   function resetDraft() {
     draftGeneration++;
+    draftKey.value++;
+    creatingTag = undefined;
     pendingDefaults.value = 0;
     Object.assign(edits, { name: 0, description: 0, quantity: 0 });
     importedProduct = false;

@@ -20,6 +20,8 @@
   import MdiContentPaste from "~icons/mdi/content-paste";
 
   const emit = defineEmits<{
+    /** The clipboard is being read; "paste" or "fail" follows. */
+    (e: "start" | "fail"): void;
     (e: "paste", files: File[]): void;
   }>();
 
@@ -34,12 +36,14 @@
   async function paste() {
     if (busy.value) return;
     busy.value = true;
+    emit("start");
     let images: File[];
 
     try {
       images = await readClipboardImages();
     } catch {
       toast.error(t("items.toast.clipboard_read_failed"));
+      emit("fail");
       return;
     } finally {
       busy.value = false;
@@ -47,6 +51,7 @@
 
     if (images.length === 0) {
       toast.error(t("items.toast.no_image_in_clipboard"));
+      emit("fail");
       return;
     }
 
