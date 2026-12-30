@@ -1,0 +1,39 @@
+backend/go.mod
+  s_1672d6d2f39feb::t_3ea2791fa064a3 49,79
+backend/go.sum
+  s_1672d6d2f39feb::t_33fabc07976a02 519-520
+docs/package.json
+  s_5d21d95f23807f::t_d67b31d4465696 23,37
+docs/pnpm-lock.yaml
+  s_5d21d95f23807f::t_07ef1eec9e61ed 25,28,31,42-43,55,58,61,64,67,79-80,86,231-232,259-260,695-696,1680-1681,3431,3433,3435,3440,3593,3597,3611,3621,3623,3626,3629,3634-3635,3671,3675,4014,4777,4779,4791,4796,4798,6765,6767,6772,6774-6775,6786,6788,6792,6795,6797,6804,6806-6807,6810,6826
+frontend/components/Enrich/LimitsCard.vue
+  s_5d21d95f23807f::t_0f7e1d5877b92d 161-163
+frontend/package.json
+  s_5d21d95f23807f::t_404ab681ae5de8 48,80,97,132,145
+frontend/pnpm-lock.yaml
+  s_5d21d95f23807f::t_5f7643974292cf 16,29,120-121,171-172,251,328-329,1317-1318,1321-1322,1329-1332,1341-1344,1379-1380,3034-3035,5075-5076,5118-5119,6195-6196,6885-6886,8273,8275-8276,8285,8287,8289-8291,8293,8295-8296,8298,8300,8303,8305,8312-8314,8317,8319,8333,8343,8350,8355,8414,9837,10358,11228,11693,12493,12495,12533,13316,13987,14638,14640-14642
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1281ecf334544ebad03d5965f20ff83143df74f7",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_5d21d95f23807f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c619-c586-7473-bcd7-29fc365ea9c0",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
