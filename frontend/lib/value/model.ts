@@ -3,6 +3,7 @@ import { neutralizeCsvCell } from "../csv";
 import { joinPath } from "../path";
 import { knownSum } from "./sum";
 import type { ValueItem, ValueLocation, ValueReport, ValueTag } from "../api/types/data-contracts";
+import { compareNames } from "../list-controls";
 
 export type Filters = {
   q: string;
@@ -107,7 +108,7 @@ function searchText(index: Index, item: ValueItem): string {
 function compare(sort: Filters["sort"]): (a: SortableValue, b: SortableValue) => number {
   switch (sort) {
     case "name":
-      return (a, b) => a.name.localeCompare(b.name);
+      return (a, b) => compareNames(a.name, b.name);
     case "date":
       // ISO dates sort as text, and an empty one lands last.
       return (a, b) => b.asOf.localeCompare(a.asOf);
@@ -186,7 +187,7 @@ type GroupLook = Pick<ValueGroup, "label" | "direct" | "selectable" | "color">;
 function toGroups(members: Map<string, ValueItem[]>, look: (id: string) => GroupLook): ValueGroup[] {
   return [...members]
     .map(([id, items]) => ({ id, ...look(id), value: total(items), count: items.length }))
-    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.label.localeCompare(b.label));
+    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || compareNames(a.label, b.label));
 }
 
 function addTo(members: Map<string, ValueItem[]>, id: string, item: ValueItem) {
@@ -282,7 +283,7 @@ export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string
 
 /** A tree flattened for a select: each node after its parent, siblings by name. */
 export function treeOptions(map: Map<string, { id: string; name: string; parentId?: string | null }>) {
-  const nodes = [...map.values()].sort((a, b) => a.name.localeCompare(b.name));
+  const nodes = [...map.values()].sort((a, b) => compareNames(a.name, b.name));
   const children = new Map<string, typeof nodes>();
   for (const node of nodes) {
     const parent = node.parentId && map.has(node.parentId) ? node.parentId : "";

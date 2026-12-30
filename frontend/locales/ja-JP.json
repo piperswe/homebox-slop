@@ -217,7 +217,6 @@
         "yesterday": "昨日"
       },
       "page_qr_code": {
-        "page_url": "ページ URL",
         "qr_alt": "このページのQRコード",
         "qr_tooltip": "QRコードを表示"
       },
@@ -268,7 +267,6 @@
         "table": {
           "dropdown": {
             "actions": "操作",
-            "change_location": "ロケーションを変更",
             "change_location_success": "ロケーションを変更しました",
             "change_tags": "タグを変更",
             "change_tags_success": "タグを変更しました",
@@ -290,11 +288,9 @@
             "print_labels_selected": "選択したアイテムのラベルを印刷",
             "quick_print_failed": "ラベルを印刷できませんでした",
             "quick_print_item": "クイック印刷",
-            "quick_print_selected": "選択したアイテムをクイック印刷",
             "quick_print_success": "ラベルをプリンターに送信しました",
             "toggle_expand": "展開 / 折りたたみ",
-            "view_item": "アイテムを見る",
-            "view_items": "アイテムを見る"
+            "view_item": "アイテムを見る"
           },
           "headers": "ヘッダー",
           "page": "ページ",
@@ -302,8 +298,6 @@
           "pagination_top": "ページ送り(上)",
           "quick_actions": "クイック操作と選択を有効にする",
           "rows_per_page": "表示件数",
-          "selected_rows": "{total} 件中 {selected} 件選択済み",
-          "table_settings": "テーブル設定",
           "view_item": "アイテムを見る"
         }
       }
@@ -587,7 +581,6 @@
         "choose": "テンプレートや枚数を選択…",
         "download_png": "ラベルをPNGでダウンロード",
         "more": "その他の印刷オプション",
-        "no_defaults": "クイック印刷には既定のテンプレートとサーバー印刷が必要です",
         "print_label": "ラベルを印刷",
         "quick_hint": "既定のテンプレートでラベルプリンターに1枚印刷します。",
         "quick_with": "{template}で印刷",
@@ -673,7 +666,6 @@
     },
     "quick_menu": {
       "no_results": "該当する操作がありません。",
-      "shortcut_hint": "数字キーで操作をすばやく選べます。",
       "title": "クイックメニュー"
     },
     "search": {
@@ -692,8 +684,7 @@
         "toast": {
           "already_creating": "タグを作成中です",
           "create_failed": "タグを作成できません",
-          "create_success": "タグを作成しました",
-          "tag_name_too_long": "タグ名は50文字以内にしてください"
+          "create_success": "タグを作成しました"
         }
       },
       "selector": {
@@ -918,7 +909,6 @@
     },
     "edit_details": "詳細の編集",
     "field": "項目",
-    "field_selector": "カスタム項目でフィルター",
     "field_value": "値",
     "first": "最初",
     "include_archive": "アーカイブ済みアイテムを含める",
@@ -936,18 +926,13 @@
     "match_all_tags": "選択したタグをすべて含む",
     "model_number": "型番",
     "name": "名前",
-    "negate_tags": "選択したタグを除外する",
     "next_page": "次の ページ",
     "no_attachments": "添付ファイルはありません",
     "no_results": "アイテムがありません",
     "no_saved_searches": "保存した検索条件がありません",
     "notes": "メモ",
     "notify_warranty_expiration": "期限の30日前に通知",
-    "only_with_photo": "写真付きのアイテムのみ",
-    "only_without_photo": "写真のないアイテムのみ",
-    "options": "オプション",
     "order_by": "並べ替え",
-    "order_direction": "並び順の方向",
     "own_location": "独自のロケーション",
     "pages": "{ page } / { totalPages } ページ",
     "parent_item": "親アイテム",
@@ -1330,13 +1315,10 @@
   "scanner": {
     "barcode_detected_message": "製品のバーコードを検出しました",
     "barcode_fetch_data": "製品情報を取得",
-    "error": "スキャン中にエラーが発生しました",
     "invalid_url": "バーコードのURLが正しくありません",
-    "no_sources": "利用できるカメラがありません",
     "permission_denied": "カメラへのアクセスが拒否されました。設定でカメラへのアクセスを許可してください",
     "select_video_source": "カメラを選択",
-    "title": "スキャナー",
-    "unsupported": "Media Stream APIはHTTPSでないと利用できません"
+    "title": "スキャナー"
   },
   "tools": {
     "actions": "インベントリの操作",

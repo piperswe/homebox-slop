@@ -298,7 +298,6 @@
         "asset_id": "Asset-ID",
         "download_png": "Last ned PNG",
         "failed": "Kunne ikke opprette QR-etiketten",
-        "page_url": "Nettadresse til siden",
         "qr_alt": "QR-kode som lenker til denne siden",
         "qr_tooltip": "Vis QR-kode",
         "share": "Del QR-etikett",
@@ -398,8 +397,7 @@
           "results_changed": "Resultatene har endret seg. Velg dem på nytt.",
           "select_all_matching": "Velg alle {count} treff",
           "select_page": "Velg alle på siden",
-          "selected": "{count} valgt",
-          "tag": "Legg til merkelapp"
+          "selected": "{count} valgt"
         },
         "selectable": {
           "card": "Kort",
@@ -419,7 +417,6 @@
             "archive_selected": "Arkiver valgte objekter",
             "archive_success": "{count, plural, one {Arkiverte # oppføring} other {Arkiverte # oppføringer}}",
             "bulk_failed": "{failed} av {total} mislyktes",
-            "change_location": "Endre lokasjon",
             "change_location_success": "Lokasjonen ble endret",
             "change_tags": "Endre merkelapper",
             "change_tags_success": "Merkelappene ble endret",
@@ -446,10 +443,8 @@
             "restore_success": "{count, plural, one {Gjenopprettet # oppføring} other {Gjenopprettet # oppføringer}}",
             "toggle_expand": "Utvid eller skjul",
             "view_item": "Vis objekt",
-            "view_items": "Vis objekter",
             "print_labels_selected": "Skriv ut etiketter for valgte objekter",
             "print_label_item": "Skriv ut etikett",
-            "quick_print_selected": "Hurtigutskrift for valgte objekter",
             "quick_print_item": "Hurtigutskrift",
             "quick_print_success": "Etikettene ble sendt til skriveren",
             "quick_print_failed": "Kunne ikke skrive ut etikettene"
@@ -460,8 +455,6 @@
           "pagination_top": "Sidenavigasjon (øverst)",
           "quick_actions": "Slå på hurtighandlinger og valg",
           "rows_per_page": "Rader per side",
-          "selected_rows": "{selected} av {total} rader valgt.",
-          "table_settings": "Tabellinnstillinger",
           "view_item": "Vis objekt"
         }
       },
@@ -504,7 +497,6 @@
         "local_error": "Kunne ikke søke gjennom hele inventaret. Sjekk tilkoblingen og prøv igjen.",
         "location": "Lokasjon",
         "none": "Fant ingen objekter som samsvarer.",
-        "open": "Produktets UPC-kode",
         "searching_local": "Søker i inventaret …",
         "searching_providers": "Slår opp produktet …",
         "title": "Har jeg denne fra før?",
@@ -523,7 +515,6 @@
     },
     "quick_menu": {
       "no_results": "Ingen treff.",
-      "shortcut_hint": "Bruk talltastene for å velge en handling raskt.",
       "title": "Hurtigmeny"
     },
     "search": {
@@ -542,8 +533,7 @@
         "toast": {
           "already_creating": "En merkelapp opprettes allerede",
           "create_failed": "Kunne ikke opprette merkelappen",
-          "create_success": "Merkelappen ble opprettet",
-          "tag_name_too_long": "Navnet på merkelappen kan være maks 50 tegn"
+          "create_success": "Merkelappen ble opprettet"
         }
       },
       "selector": {
@@ -978,7 +968,6 @@
         "quick_hint": "Skriver ut ett eksemplar på etikettskriveren med standardmalen din.",
         "choose": "Velg mal og antall eksemplarer…",
         "download_png": "Last ned etiketten som PNG",
-        "no_defaults": "Hurtigutskrift krever en standardmal og utskrift via serveren",
         "sent": "Etikett sendt til skriveren",
         "set_default": "Velg standardmal…",
         "change_default": "Endre standardmal…"
@@ -2592,7 +2581,6 @@
       "modified": "Endret",
       "archived": "Arkivert"
     },
-    "quick_links": "Hurtiglenker",
     "server": {
       "checking": "Kontrollerer …",
       "custom": "Egendefinert navn",
@@ -2763,7 +2751,6 @@
     },
     "edit_details": "Rediger detaljer",
     "field": "Felt",
-    "field_selector": "Feltvelger",
     "field_value": "Feltverdi",
     "first": "Første",
     "include_archive": "Ta med arkiverte objekter",
@@ -2783,18 +2770,13 @@
     "match_all_tags": "Krev alle valgte merkelapper",
     "model_number": "Modellnummer",
     "name": "Navn",
-    "negate_tags": "Utelat valgte merkelapper",
     "next_page": "Neste side",
     "no_attachments": "Fant ingen vedlegg",
     "no_results": "Fant ingen objekter",
     "no_saved_searches": "Ingen lagrede søk",
     "notes": "Notater",
     "notify_warranty_expiration": "Varsle 30 dager før utløp",
-    "only_with_photo": "Bare objekter med bilde",
-    "only_without_photo": "Bare objekter uten bilde",
-    "options": "Alternativer",
     "order_by": "Sorter etter",
-    "order_direction": "Sorteringsretning",
     "own_location": "egen lokasjon",
     "pages": "Side { page } av { totalPages }",
     "parent_item": "Overordnet objekt",
@@ -3414,15 +3396,12 @@
   "scanner": {
     "barcode_detected_message": "Produktstrekkode funnet",
     "barcode_fetch_data": "Hent produktdata",
-    "error": "Det oppstod en feil under skanning",
     "invalid_url": "Ugyldig URL i strekkoden",
-    "no_sources": "Ingen tilgjengelige videokilder",
     "permission_denied": "Tilgang til kameraet ble avvist. Tillat kameratilgang i nettleserinnstillingene.",
     "select_video_source": "Velg en videokilde",
     "title": "Skanner",
     "torch_off": "Slå av lyset",
     "torch_on": "Slå på lyset",
-    "unsupported": "Media Stream API krever HTTPS",
     "barcode_find_owned": "Har jeg allerede dette produktet?",
     "feedback": {
       "empty": "Fant ingen strekkode",

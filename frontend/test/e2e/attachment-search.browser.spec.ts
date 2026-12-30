@@ -45,6 +45,7 @@ test("attachment search lists, downloads and links stored attachments", async ({
   await check();
 
   await page.goto("/items");
+  await page.locator("summary", { hasText: "Filter by attachment" }).click();
   await page.getByRole("link", { name: "Browse attachments" }).click();
   await expect(page).toHaveURL(url => url.pathname === "/attachment-search");
   await check();

@@ -34,7 +34,7 @@
   usePageTitle(() => t("collection.tabs.entity_types"));
 
   const app = useNuxtApp();
-  const preferences = useViewPreferences();
+  const collection = useCurrentCollection();
   const auth = useAuthContext();
   const confirm = useConfirm();
   const { activeDialog, openDialog, closeDialog, registerOpenDialogCallback } = useDialog();
@@ -47,10 +47,10 @@
   onScopeDispose(() => (active = false));
 
   function operationScope() {
-    const tenant = preferences.value.collectionId;
+    const tenant = collection.value;
     const session = auth.sessionVersion;
     return {
-      isCurrent: () => active && tenant === preferences.value.collectionId && session === auth.sessionVersion,
+      isCurrent: () => active && tenant === collection.value && session === auth.sessionVersion,
       client: () => app.runWithContext(() => useUserApi(tenant)),
     };
   }
@@ -73,7 +73,7 @@
   const edits = reactive(new Map<string, symbol>());
   const deletions = reactive(new Map<string, symbol>());
   watch(
-    [() => preferences.value.collectionId, () => auth.sessionVersion],
+    [collection, () => auth.sessionVersion],
     () => {
       refreshVersion++;
       reloadFailed.value = false;
@@ -283,6 +283,7 @@
           <FormCheckbox
             v-model="createForm.isLocation"
             :label="t('components.entityTypes.create_dialog.is_container_location_type_label')"
+            :hint="t('components.entityTypes.is_location_hint')"
           />
           <ColorSelector
             v-model="createForm.color"
@@ -318,6 +319,7 @@
           <FormCheckbox
             v-model="updateForm.isLocation"
             :label="t('components.entityTypes.update_dialog.is_container_location_type_label')"
+            :hint="t('components.entityTypes.is_location_hint')"
           />
           <ColorSelector
             v-model="updateForm.color"

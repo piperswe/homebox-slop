@@ -1,5 +1,6 @@
 import type { CoverageItem, GarageWarrantyOverview } from "../api/types/data-contracts";
 import { dateOrEmpty, daysBetween } from "./dates";
+import { compareNames } from "../list-controls";
 
 export const WARRANTY_KINDS = ["expiring", "active", "lifetime", "expired"] as const;
 export type WarrantyKind = (typeof WARRANTY_KINDS)[number];
@@ -27,7 +28,7 @@ export function groupWarranties(
     if (status) groups[status.kind].push({ ...status, item, expires: dateOrEmpty(item.warrantyExpires) });
   }
 
-  const byName = (a: WarrantyRow, b: WarrantyRow) => a.item.name.localeCompare(b.item.name);
+  const byName = (a: WarrantyRow, b: WarrantyRow) => compareNames(a.item.name, b.item.name);
   const soonest = (a: WarrantyRow, b: WarrantyRow) => a.days! - b.days! || byName(a, b);
   groups.expiring.sort(soonest);
   groups.active.sort(soonest);
@@ -102,7 +103,7 @@ export function groupOverviewWarranties(
       expires: row.expiresOn,
     });
   }
-  const compareName = (a: OverviewWarrantyRow, b: OverviewWarrantyRow) => a.name.localeCompare(b.name);
+  const compareName = (a: OverviewWarrantyRow, b: OverviewWarrantyRow) => compareNames(a.name, b.name);
   const byExpiry = (a: OverviewWarrantyRow, b: OverviewWarrantyRow) =>
     (a.days ?? Infinity) - (b.days ?? Infinity) || compareName(a, b);
   for (const kind of ["expiring", "active"] as const) groups[kind].sort(byExpiry);

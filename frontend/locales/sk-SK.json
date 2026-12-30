@@ -213,7 +213,6 @@
                 "yesterday": "včera"
             },
             "page_qr_code": {
-                "page_url": "URL adresa stránky",
                 "qr_alt": "QR kód s odkazom na túto stránku",
                 "qr_tooltip": "Zobraziť QR kód"
             },
@@ -264,7 +263,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Akcie",
-                        "change_location": "Zmeniť miesto",
                         "change_location_success": "Miesto bolo zmenené",
                         "change_tags": "Zmeniť štítky",
                         "change_tags_success": "Štítky boli zmenené",
@@ -286,11 +284,9 @@
                         "print_labels_selected": "Vytlačiť etikety pre vybrané položky",
                         "quick_print_failed": "Etikety sa nepodarilo vytlačiť",
                         "quick_print_item": "Rýchla tlač",
-                        "quick_print_selected": "Rýchla tlač vybraných",
                         "quick_print_success": "Etikety boli odoslané do tlačiarne",
                         "toggle_expand": "Prepnúť rozbalenie",
-                        "view_item": "Zobraziť položku",
-                        "view_items": "Zobraziť položky"
+                        "view_item": "Zobraziť položku"
                     },
                     "headers": "Hlavička",
                     "page": "Strana",
@@ -298,8 +294,6 @@
                     "pagination_top": "Stránkovanie (hore)",
                     "quick_actions": "Povoliť rýchle akcie a výber",
                     "rows_per_page": "Počet riadkov na stranu",
-                    "selected_rows": "{selected} z {total} riadkov je vybraných.",
-                    "table_settings": "Nastavenie tabuľky",
                     "view_item": "Zobraziť položku"
                 }
             }
@@ -583,7 +577,6 @@
                 "choose": "Zvoliť šablónu, počet kópií…",
                 "download_png": "Stiahnuť etiketu ako PNG",
                 "more": "Ďalšie možnosti tlače",
-                "no_defaults": "Rýchla tlač vyžaduje predvolenú šablónu a tlač na serveri",
                 "print_label": "Vytlačiť etiketu",
                 "quick_hint": "Vytlačí 1 kópiu na tlačiarni etikiet s vašou predvolenou šablónou.",
                 "quick_with": "Vytlačiť so šablónou {template}",
@@ -669,7 +662,6 @@
         },
         "quick_menu": {
             "no_results": "Nenašli sa žiadne výsledky.",
-            "shortcut_hint": "Pomocou klávesov s číslami rýchlo vyberte akciu.",
             "title": "Rýchle menu"
         },
         "search": {
@@ -688,8 +680,7 @@
                 "toast": {
                     "already_creating": "Už vytvárate štítok",
                     "create_failed": "Štítok sa nepodarilo vytvoriť",
-                    "create_success": "Štítok bol vytvorený",
-                    "tag_name_too_long": "Názov štítku nesmie byť dlhší ako 50 znakov"
+                    "create_success": "Štítok bol vytvorený"
                 }
             },
             "selector": {
@@ -914,7 +905,6 @@
         },
         "edit_details": "Upraviť podrobnosti",
         "field": "Pole",
-        "field_selector": "Výber poľa",
         "field_value": "Hodnota poľa",
         "first": "Prvý",
         "include_archive": "Zahrnúť archivované položky",
@@ -932,18 +922,13 @@
         "match_all_tags": "Vyžadovať všetky vybrané štítky",
         "model_number": "Číslo modelu",
         "name": "Názov",
-        "negate_tags": "Negovať vybrané štítky",
         "next_page": "Ďalšia strana",
         "no_attachments": "Neboli nájdené žiadne prílohy",
         "no_results": "Nenašli sa žiadne položky",
         "no_saved_searches": "Žiadne uložené vyhľadávania",
         "notes": "Poznámky",
         "notify_warranty_expiration": "Upozorniť 30 dní pred skončením platnosti",
-        "only_with_photo": "Iba položky s fotografiou",
-        "only_without_photo": "Iba položky bez fotografie",
-        "options": "Možnosti",
         "order_by": "Radiť podľa",
-        "order_direction": "Smer radenia",
         "own_location": "vlastné miesto",
         "pages": "Strana { page } z { totalPages }",
         "parent_item": "Nadradená položka",
@@ -1329,13 +1314,10 @@
     "scanner": {
         "barcode_detected_message": "bol zistený čiarový kód produktu",
         "barcode_fetch_data": "Načítať údaje produktu",
-        "error": "Počas skenovania sa vyskytla chyba",
         "invalid_url": "Neplatná URL adresa čiarového kódu",
-        "no_sources": "Nie sú k dispozícii žiadne zdroje videa",
         "permission_denied": "Prístup k kamere bol zamietnutý, povoľte prístup k kamere v nastaveniach prehliadača",
         "select_video_source": "Vyberte zdroj videa",
-        "title": "Skener",
-        "unsupported": "Media Stream API nie je podporované bez protokolu HTTPS"
+        "title": "Skener"
     },
     "scanner_ar": {
         "ar_mode": "Režim AR",

@@ -309,9 +309,9 @@ test.describe("label template editor", () => {
     await expect.poll(async () => (await menu.boundingBox())!.y).toBeGreaterThanOrEqual(0);
     const { y, height } = (await menu.boundingBox())!;
     expect(y + height).toBeLessThanOrEqual(320);
-    // Again when the menu, which is still opening, has moved.
+    // Again when the menu, which is still opening, has moved. By key, as its focus may undo a scripted scroll.
     await expect(async () => {
-      await menu.evaluate(element => element.scrollTo(0, element.scrollHeight));
+      await page.keyboard.press("End");
       await expect(last).toBeInViewport({ ratio: 0.95, timeout: 500 });
     }).toPass();
   });

@@ -207,7 +207,6 @@
                 "yesterday": "ontem"
             },
             "page_qr_code": {
-                "page_url": "URL da página",
                 "qr_tooltip": "Exibir o Código QR"
             },
             "password_score": {
@@ -256,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Ações",
-                        "change_location": "Trocar localização",
                         "change_location_success": "Localização alterada",
                         "change_tags": "Alterar Tags",
                         "change_tags_success": "Tags Alteradas",
@@ -274,17 +272,13 @@
                         "error_duplicating": "Erro ao duplicar item",
                         "open_menu": "Abrir menu",
                         "open_multi_tab_warning": "Por razões de segurança, os navegadores não permitem que várias guias sejam abertas de uma só vez por padrão. Para alterar isso, siga a documentação:",
-                        "quick_print_selected": "Impressão rápida dos itens selecionados",
                         "toggle_expand": "Expandir",
-                        "view_item": "Ver item",
-                        "view_items": "Ver Items"
+                        "view_item": "Ver item"
                     },
                     "headers": "Cabeçalhos",
                     "page": "Página",
                     "quick_actions": "Ativar ações e seleção rápidas",
                     "rows_per_page": "Linhas por página",
-                    "selected_rows": "{selected} de {total} linhas selecionadas.",
-                    "table_settings": "Configurações da Tabela",
                     "view_item": "Visualizar item"
                 }
             }
@@ -300,8 +294,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nenhum resultado encontrado.",
-            "shortcut_hint": "Use as teclas numéricas para selecionar uma ação rapidamente."
+            "no_results": "Nenhum resultado encontrado."
         },
         "search": {
             "filter": {
@@ -319,8 +312,7 @@
                 "toast": {
                     "already_creating": "Tag já está sendo criada",
                     "create_failed": "Não deu pra criar a tag",
-                    "create_success": "Tag criada",
-                    "tag_name_too_long": "Nome da tag tem que ter 50 caracteres ou menos"
+                    "create_success": "Tag criada"
                 }
             },
             "selector": {
@@ -514,7 +506,6 @@
         },
         "edit_details": "Detalhes da Edição",
         "field": "Campo",
-        "field_selector": "Seletor de Campo",
         "field_value": "Valor do Campo",
         "first": "Primeiro",
         "include_archive": "Incluir itens arquivados",
@@ -527,14 +518,10 @@
         "manufacturer": "Fabricante",
         "model_number": "Modelo",
         "name": "Nome",
-        "negate_tags": "Inverter Tags Selecionadas",
         "next_page": "Próxima página",
         "no_attachments": "Nenhum anexo encontrado",
         "no_results": "Nenhum Item Encontrado",
         "notes": "Anotações",
-        "only_with_photo": "Somente itens com foto",
-        "only_without_photo": "Somente itens sem foto",
-        "options": "Opções",
         "order_by": "Ordenar Por",
         "pages": "Página { page } de { totalPages }",
         "parent_item": "Item Pai",
@@ -745,13 +732,10 @@
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",
         "barcode_fetch_data": "Buscar dados do produto",
-        "error": "Ocorreu um erro durante a digitalização",
         "invalid_url": "Código de barras inválido",
-        "no_sources": "Nenhuma fonte de vídeo disponível",
         "permission_denied": "Permissão de câmera negada, permita o acesso à câmera nas configurações do seu navegador",
         "select_video_source": "Escolha uma fonte de vídeo",
-        "title": "Scanner",
-        "unsupported": "A API do Fluxo de Mídia não é suportada sem o protocolo HTTPS"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Modo RA",

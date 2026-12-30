@@ -208,7 +208,6 @@
                 "yesterday": "вчера"
             },
             "page_qr_code": {
-                "page_url": "URL-адрес страницы",
                 "qr_tooltip": "Показать QR-код"
             },
             "password_score": {
@@ -258,7 +257,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Действия",
-                        "change_location": "Изменить расположение",
                         "change_location_success": "Расположение изменено",
                         "change_tags": "Изменить метки",
                         "change_tags_success": "Метки изменены",
@@ -281,15 +279,12 @@
                         "quick_print_failed": "Не удалось напечатать этикетку",
                         "quick_print_success": "Этикетки отправлены на печать",
                         "toggle_expand": "Развернуть/Свернуть",
-                        "view_item": "Просмотреть элемент",
-                        "view_items": "Просмотреть элементы"
+                        "view_item": "Просмотреть элемент"
                     },
                     "headers": "Заголовки",
                     "page": "Страница",
                     "quick_actions": "Включить быстрые действия и выбор",
                     "rows_per_page": "Строк на странице",
-                    "selected_rows": "{selected} из {total} строк выбрано.",
-                    "table_settings": "Настройки таблицы",
                     "view_item": "Просмотр элемента"
                 }
             }
@@ -321,8 +316,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Результаты не найдены.",
-            "shortcut_hint": "Используйте цифровые клавиши, чтобы быстро выбрать действие."
+            "no_results": "Результаты не найдены."
         },
         "search": {
             "filter": {
@@ -340,8 +334,7 @@
                 "toast": {
                     "already_creating": "Метка уже создана",
                     "create_failed": "Невозможно создать метку",
-                    "create_success": "Метка создана",
-                    "tag_name_too_long": "Имя метки не может быть длиннее 50-ти символов"
+                    "create_success": "Метка создана"
                 }
             },
             "selector": {
@@ -547,7 +540,6 @@
         },
         "edit_details": "Редактирование деталей",
         "field": "Поле",
-        "field_selector": "Поле выбора",
         "field_value": "Значение поля",
         "first": "Первый",
         "include_archive": "Включая архивированные элементы",
@@ -560,14 +552,10 @@
         "manufacturer": "Производитель",
         "model_number": "Номер модели",
         "name": "Название",
-        "negate_tags": "Отменить выбор меток",
         "next_page": "Следующая страница",
         "no_attachments": "Вложения не найдены",
         "no_results": "Элементы не найдены",
         "notes": "Заметки",
-        "only_with_photo": "Только элементы с фото",
-        "only_without_photo": "Только элементы без фото",
-        "options": "Параметры",
         "order_by": "Сортировка по",
         "pages": "Страница {page} из {totalPages}",
         "parent_item": "Родительский элемент",
@@ -799,13 +787,10 @@
     "scanner": {
         "barcode_detected_message": "обнаружен штрих-код продукта",
         "barcode_fetch_data": "Получить данные о продукте",
-        "error": "Произошла ошибка при сканировании",
         "invalid_url": "Недействительный URL штрих-кода",
-        "no_sources": "Видеоисточники недоступны",
         "permission_denied": "Доступ к камере запрещён, пожалуйста, разрешите доступ к камере в настройках браузера",
         "select_video_source": "Выберите видеоисточник",
-        "title": "Сканер",
-        "unsupported": "Media Stream API не поддерживается без HTTPS"
+        "title": "Сканер"
     },
     "scanner_ar": {
         "ar_mode": "Режим AR",

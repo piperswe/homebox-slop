@@ -207,7 +207,6 @@
                 "yesterday": "igår"
             },
             "page_qr_code": {
-                "page_url": "Sidans URL",
                 "qr_tooltip": "Visa QR-kod"
             },
             "password_score": {
@@ -256,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Funktioner",
-                        "change_location": "Ändra plats",
                         "change_location_success": "Plats ändrad",
                         "change_tags": "Ändra taggar",
                         "change_tags_success": "Taggar ändrade",
@@ -275,15 +273,12 @@
                         "open_menu": "Öppna meny",
                         "open_multi_tab_warning": "Av säkerhetsskäl tillåter webbläsare inte att flera flikar öppnas samtidigt som standard, följ dokumentationen för att ändra detta:",
                         "toggle_expand": "Växla Expandera",
-                        "view_item": "Visa objekt",
-                        "view_items": "Visa objekt"
+                        "view_item": "Visa objekt"
                     },
                     "headers": "Rubriker",
                     "page": "Sida",
                     "quick_actions": "Aktivera snabbåtgärder och val",
                     "rows_per_page": "Rader per sida",
-                    "selected_rows": "{selected} av {total} rader valda.",
-                    "table_settings": "Bordsinställningar",
                     "view_item": "Visa objekt"
                 }
             }
@@ -299,8 +294,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Inga resultat hittades.",
-            "shortcut_hint": "Använd siffertangenterna för att snabbt välja en åtgärd."
+            "no_results": "Inga resultat hittades."
         },
         "search": {
             "filter": {
@@ -318,8 +312,7 @@
                 "toast": {
                     "already_creating": "Skapar redan en tagg",
                     "create_failed": "Kunde inte skapa tagg",
-                    "create_success": "Tagg skapad",
-                    "tag_name_too_long": "Taggnamn får inte vara längre än 50 tecken"
+                    "create_success": "Tagg skapad"
                 }
             },
             "selector": {
@@ -525,7 +518,6 @@
         },
         "edit_details": "Ändra detaljer",
         "field": "Fält",
-        "field_selector": "Fält alternativ",
         "field_value": "Fält värde",
         "first": "Första",
         "include_archive": "Inkludera arkiverade föremål",
@@ -538,14 +530,10 @@
         "manufacturer": "Tillverkare",
         "model_number": "Modellnummer",
         "name": "Namn",
-        "negate_tags": "Negera valda taggar",
         "next_page": "Nästa sida",
         "no_attachments": "Inga bilagor hittades",
         "no_results": "Inga föremål hittades",
         "notes": "Anteckningar",
-        "only_with_photo": "Endast artiklar med foto",
-        "only_without_photo": "Endast artiklar utan foto",
-        "options": "Alternativ",
         "order_by": "Ordning via",
         "pages": "Sida { page } av { totalPages }",
         "parent_item": "Överordnat objekt",
@@ -779,13 +767,10 @@
     "scanner": {
         "barcode_detected_message": "produktstreckkod upptäckt",
         "barcode_fetch_data": "Hämta produktdata",
-        "error": "Ett fel uppstod vid skanning",
         "invalid_url": "Ogiltig streckkods-URL",
-        "no_sources": "Inga videokällor tillgängliga",
         "permission_denied": "Kameratillstånd nekas, vänligen tillåt åtkomst till kameran i din webbläsares inställningar",
         "select_video_source": "Välj en videokälla",
-        "title": "Skanner",
-        "unsupported": "Media Stream API stöds inte utan HTTPS"
+        "title": "Skanner"
     },
     "scanner_ar": {
         "ar_mode": "AR-läge",

@@ -47,10 +47,10 @@ async function fixture(page: Page) {
   await page.getByRole("button", { name: "Card", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Select card" })).toHaveCount(2);
   const bar = page.getByRole("region", { name: "Selected items" });
-  await page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select all" }).click();
+  await page.getByRole("checkbox", { name: "Select all on this page" }).click();
   await expect(bar).toContainText("2 selected");
   const open = async () => {
-    await bar.getByRole("button", { name: "Tag", exact: true }).click();
+    await bar.getByRole("button", { name: "Change tags", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Change item details" });
     await expect(dialog).toBeVisible();
     return dialog;

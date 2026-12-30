@@ -11,7 +11,8 @@
 
   const { t } = useI18n();
 
-  const columns = computed(() => makeColumns({ t }).filter(c => c.enableHiding !== false));
+  // The caller has put them in the order that they are about.
+  const columns = computed(() => makeColumns({ t, disableSort: true }).filter(c => c.enableHiding !== false));
 </script>
 
 <template>

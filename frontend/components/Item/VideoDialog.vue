@@ -27,9 +27,9 @@
   defineProps<{ readOnly?: boolean }>();
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemVideo, () => video);
   const auth = useAuthContext();
-  const prefs = useViewPreferences();
+  const collection = useCurrentCollection();
   watch(
-    [() => auth.sessionVersion, () => prefs.value.collectionId],
+    [() => auth.sessionVersion, collection],
     () => {
       if (activeDialog.value === DialogID.ItemVideo) closeDialog(DialogID.ItemVideo);
     },

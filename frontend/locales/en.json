@@ -480,7 +480,10 @@
       "datasheet": "Use “Datasheet” for a dedicated specification sheet. “Technical reference” covers broader material.",
       "invoice": "An invoice requests payment. A receipt records payment.",
       "inspection_report": "An inspection documents findings. Service history records work performed."
-    }
+    },
+    "filter_items": "Filter by attachment",
+    "apply_filter": "Apply filter",
+    "clear_filter": "Clear filter"
   },
   "box_finder": {
     "close": "Close",
@@ -755,11 +758,15 @@
           "upload_failed": "Failed to upload photo: { photoName }",
           "upload_success": "{count, plural, =0 {No photos uploaded.} =1 {Photo uploaded successfully.} other {All photos uploaded successfully.}}",
           "uploading_photos": "{count, plural, =0 {No photos to upload} =1 {Uploading 1 photo…} other {Uploading {count} photos…}}",
-          "kept_barcode": "The barcode you entered was kept; the looked-up product has a different one."
+          "kept_barcode": "The barcode you entered was kept; the looked-up product has a different one.",
+          "defaults_failed": "Not everything this form starts with could be loaded. Check it, then add it again."
         },
         "upload_photos": "Upload photos",
         "uploaded": "Uploaded photo",
-        "product_barcode": "Product barcode (optional)"
+        "product_barcode": "Product barcode (optional)",
+        "title_item": "Add item",
+        "title_location": "Add location",
+        "preparing": "Loading the defaults. It is added right after."
       },
       "selector": {
         "placeholder": "Select a type…"
@@ -809,7 +816,8 @@
         "is_container_location_type_label": "This is a type of location",
         "name_label": "Name",
         "title": "Edit item type"
-      }
+      },
+      "is_location_hint": "Things of this type are places. They get a page of their own among the locations, and items can be stored in them."
     },
     "form": {
       "too_short": "Enter at least {min, plural, one {# character} other {# characters}}.",
@@ -817,6 +825,29 @@
       "too_long_characters": "Use at most {max} characters.",
       "password": {
         "toggle_show": "Show or hide the password"
+      },
+      "icons": {
+        "tag-outline": "Tag",
+        "tree-outline": "Tree",
+        "bag-suitcase-outline": "Suitcase",
+        "bed-outline": "Bed",
+        "bathtub-outline": "Bathtub",
+        "kitchen-counter-outline": "Kitchen",
+        "sofa-outline": "Sofa",
+        "dresser-outline": "Dresser",
+        "file-cabinet-outline": "Folder",
+        "garage-variant": "Garage door",
+        "map-marker-outline": "Map pin",
+        "package-variant": "Open box",
+        "package-variant-closed": "Closed box",
+        "book-open-variant-outline": "Book",
+        "laptop": "Laptop",
+        "toolbox-outline": "Toolbox",
+        "lightbulb-outline": "Light bulb",
+        "power-plug-outline": "Power plug",
+        "wrench-outline": "Wrench",
+        "dumbbell": "Dumbbell",
+        "palette-outline": "Palette"
       }
     },
     "global": {
@@ -857,11 +888,11 @@
         "asset_id": "Asset ID",
         "download_png": "Download PNG",
         "failed": "Could not make the QR label",
-        "page_url": "Page URL",
         "qr_alt": "QR code linking to this page",
         "qr_tooltip": "Show QR code",
         "share": "Share QR label",
-        "this_page": "This page"
+        "this_page": "This page",
+        "title": "QR code"
       },
       "password_score": {
         "does_not_meet_requirement": "Doesn't meet password strength requirement",
@@ -1036,8 +1067,7 @@
           "results_changed": "The results changed. Select them again.",
           "select_all_matching": "Select all {count} matching",
           "select_page": "Select page",
-          "selected": "{count} selected",
-          "tag": "Tag"
+          "selected": "{count} selected"
         },
         "selectable": {
           "card": "Card",
@@ -1046,7 +1076,8 @@
           "select_all": "Select all",
           "select_card": "Select card",
           "select_row": "Select row",
-          "table": "Table"
+          "table": "Table",
+          "select_page": "Select all on this page"
         },
         "table": {
           "dropdown": {
@@ -1057,20 +1088,19 @@
             "archive_selected": "Archive selected items",
             "archive_success": "{count, plural, one {Archived # entry} other {Archived # entries}}",
             "bulk_failed": "{failed} of {total} failed",
-            "change_location": "Change location",
             "change_location_success": "Location changed",
             "change_tags": "Change tags",
             "change_tags_success": "Tags changed",
             "create_maintenance_item": "Add maintenance entry",
-            "create_maintenance_selected": "Add maintenance entry to selected items",
+            "create_maintenance_selected": "Add maintenance entry",
             "create_maintenance_success": "Maintenance entries added",
             "delete_confirmation": "Are you sure you want to delete the selected items? This action cannot be undone.",
             "delete_count_confirmation": "{count, plural, one {Delete # entry? This action cannot be undone.} other {Delete # entries? This action cannot be undone.}}",
             "delete_item": "Delete item",
             "delete_locations_note": "{count, plural, one {# of them is a location.} other {# of them are locations.}}",
             "delete_selected": "Delete selected items",
-            "download_csv": "Download table as CSV",
-            "download_json": "Download table as JSON",
+            "download_csv": "Download as CSV",
+            "download_json": "Download as JSON",
             "duplicate_confirmation": "{count, plural, one {Duplicate # entry?} other {Duplicate # entries?}}",
             "duplicate_item": "Duplicate item",
             "duplicate_selected": "Duplicate selected items",
@@ -1084,13 +1114,12 @@
             "restore_success": "{count, plural, one {Restored # entry} other {Restored # entries}}",
             "toggle_expand": "Expand or collapse",
             "view_item": "View item",
-            "view_items": "View items",
-            "print_labels_selected": "Print labels for selected items",
+            "print_labels_selected": "Print labels",
             "print_label_item": "Print label",
-            "quick_print_selected": "Quick print selected",
             "quick_print_item": "Quick print",
             "quick_print_success": "Labels sent to printer",
-            "quick_print_failed": "Failed to print labels"
+            "quick_print_failed": "Failed to print labels",
+            "open_tabs": "Open in new tabs"
           },
           "headers": "Headers",
           "page": "Page",
@@ -1098,10 +1127,12 @@
           "pagination_top": "Pagination (top)",
           "quick_actions": "Quick actions and selection",
           "rows_per_page": "Rows per page",
-          "selected_rows": "{selected} of {total} rows selected.",
-          "table_settings": "Table settings",
-          "view_item": "View item"
-        }
+          "view_item": "View item",
+          "first_page": "First page",
+          "last_page": "Last page",
+          "page_number": "Page {page}"
+        },
+        "list_settings": "List settings"
       },
       "product_lookup": {
         "duplicate_field": "An item can hold only one product barcode field and one raw value field.",
@@ -1142,7 +1173,6 @@
         "local_error": "Your inventory could not be searched completely. Check your connection and try again.",
         "location": "Location",
         "none": "No matching item found.",
-        "open": "Product UPC",
         "searching_local": "Searching your inventory…",
         "searching_providers": "Looking the product up…",
         "title": "Do I already own this?",
@@ -1164,8 +1194,8 @@
     },
     "quick_menu": {
       "no_results": "No results found.",
-      "shortcut_hint": "Hold the Shift key and press a number to choose an action.",
-      "title": "Quick menu"
+      "title": "Quick menu",
+      "placeholder": "Search pages and actions"
     },
     "search": {
       "filter": {
@@ -1203,8 +1233,7 @@
         "toast": {
           "already_creating": "Already adding a tag",
           "create_failed": "Could not add the tag",
-          "create_success": "Tag added",
-          "tag_name_too_long": "Tag name must not be longer than 50 characters"
+          "create_success": "Tag added"
         }
       },
       "selector": {
@@ -1255,7 +1284,7 @@
       "save_as_template": "Save as template",
       "selector": {
         "clear": "Clear template selection",
-        "label": "Template (Optional)",
+        "label": "Template (optional)",
         "not_found": "No template found",
         "search": "Search templates…",
         "select": "Select template…"
@@ -1650,11 +1679,13 @@
         "quick_hint": "Prints 1 copy on the label printer with your default template.",
         "choose": "Choose template, copies…",
         "download_png": "Download label as PNG",
-        "no_defaults": "Quick print needs a default template and server printing",
+        "no_defaults": "To print with one click, set a default template.",
         "sent": "Label sent to the printer",
-        "server_print_hint": "This server is not set up to print. Whoever runs it can turn that on.",
+        "server_print_hint": "This server is not set up to print, so there is no printing with one click. Whoever runs it can turn that on.",
         "set_default": "Set a default template…",
-        "change_default": "Change the default template…"
+        "change_default": "Change the default template…",
+        "sheet_default": "There is no printing with one click, because “{template}” prints whole sheets.",
+        "unknown_label": "There is no printing with one click, because the label size of “{template}” is not known."
       },
       "ptouch_error": {
         "wrong_tape": "The printer has {loaded} mm tape, but this template needs {needed} mm.",
@@ -3598,7 +3629,6 @@
       "modified": "Modified",
       "archived": "Archived"
     },
-    "quick_links": "Quick links",
     "server": {
       "checking": "Checking…",
       "custom": "Custom name",
@@ -3976,11 +4006,11 @@
       "warranty_renewed": "Renewed the warranty?",
       "warranty_renew_link": "Start a new period in Ownership",
       "lookup_applied": "Applied. Save the item to keep the changes.",
-      "view_video": "View video"
+      "view_video": "View video",
+      "title": "Edit {name}"
     },
     "edit_details": "Edit details",
     "field": "Field",
-    "field_selector": "Field selector",
     "field_value": "Field value",
     "first": "First",
     "include_archive": "Include archived items",
@@ -4000,18 +4030,13 @@
     "match_all_tags": "Require all selected tags",
     "model_number": "Model number",
     "name": "Name",
-    "negate_tags": "Negate selected tags",
     "next_page": "Next page",
     "no_attachments": "No attachments found",
     "no_results": "No items found",
     "no_saved_searches": "No saved searches",
     "notes": "Notes",
     "notify_warranty_expiration": "Notify 30 days before expiration",
-    "only_with_photo": "Only items with photo",
-    "only_without_photo": "Only items without photo",
-    "options": "Options",
     "order_by": "Order by",
-    "order_direction": "Order direction",
     "own_location": "own location",
     "pages": "Page { page } of { totalPages }",
     "parent_item": "Parent item",
@@ -4034,7 +4059,7 @@
     "receipts": "Receipts",
     "remove_field_filter": "Remove filter {name}",
     "reset_search": "Reset search",
-    "results": "{ total } results",
+    "results": "{ total } result | { total } results",
     "saved_search_name": "Save search as…",
     "saved_searches": "Saved searches",
     "select_field": "Select a field",
@@ -4120,7 +4145,14 @@
       "hint": "Drag over the object to focus the search.",
       "whole": "Whole photo",
       "too_large": "Choose an image smaller than {size} MiB."
-    }
+    },
+    "count": "{count} item | {count} items",
+    "more_filters": "More filters",
+    "exclude_tags": "Exclude the selected tags",
+    "filter_custom_fields": "Filter by custom fields",
+    "with_photo": "With photo",
+    "without_photo": "Without photo",
+    "order_direction_is": "Order direction: {direction}"
   },
   "languages": {
     "af-ZA": "Afrikaans",
@@ -4687,16 +4719,16 @@
   "scanner": {
     "barcode_detected_message": "product barcode detected",
     "barcode_fetch_data": "Fetch product data",
-    "error": "An error occurred while scanning",
+    "error": "The camera could not be started. Try again, or choose another camera.",
     "invalid_url": "Invalid barcode URL",
     "no_match": "Scan a HomeBox item or location label, or a product barcode.",
-    "no_sources": "No video sources available",
-    "permission_denied": "Camera permission denied, please allow access to the camera in your browser settings",
+    "no_sources": "No camera was found. Connect one, or use a device that has one.",
+    "permission_denied": "This page may not use the camera. Allow it in the settings of your browser, then try again.",
     "select_video_source": "Pick a video source",
     "title": "Scanner",
     "torch_off": "Turn flashlight off",
     "torch_on": "Turn flashlight on",
-    "unsupported": "The camera needs a secure (HTTPS) connection",
+    "unsupported": "The camera only works over a secure (HTTPS) connection, in a browser that supports it.",
     "barcode_find_owned": "Do I already own this?",
     "feedback": {
       "empty": "No barcode detected",
@@ -4724,7 +4756,13 @@
       "move_failed": "Could not move {name}. Scan it again to retry.",
       "unconfirmed": "Could not confirm the move for {name}. Scan it again to check and retry.",
       "session_ended": "Bulk move ended. Reopen it to select a destination in the current inventory."
-    }
+    },
+    "camera_busy": "The camera does not answer. Another app or browser tab may be using it. Close that, then try again.",
+    "camera_gone": "The chosen camera is not available any more. Connect it, or choose another one.",
+    "playback_blocked": "The browser did not start the camera picture. Try again.",
+    "decoder_failed": "The barcode reader stopped working. Try again, or reload the page.",
+    "lookup_failed": "This code was read, but it could not be opened. Check your connection, then scan it again.",
+    "retry": "Try again"
   },
   "scanner_ar": {
     "ar_mode": "AR mode",

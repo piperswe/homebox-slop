@@ -207,7 +207,6 @@
         "yesterday": "dün"
       },
       "page_qr_code": {
-        "page_url": "Sayfa URL'si",
         "qr_tooltip": "QR Kodu Göster"
       },
       "password_score": {
@@ -256,7 +255,6 @@
         "table": {
           "dropdown": {
             "actions": "Eylemler",
-            "change_location": "Bölge Değiştir",
             "change_location_success": "Bölge Değişti",
             "change_tags": "Etiketleri Değiştir",
             "change_tags_success": "Etiketler Değiştirildi",
@@ -275,15 +273,12 @@
             "open_menu": "Menüyü aç",
             "open_multi_tab_warning": "Güvenlik sebepleri nedeniyle bir browserda birden fazla sekme açılması yasak. Bunu değiştirmek için dokümantasyona bakın:",
             "toggle_expand": "Genişletmeyi Aç/Kapat",
-            "view_item": "Ürünü göster",
-            "view_items": "Ürünleri göster"
+            "view_item": "Ürünü göster"
           },
           "headers": "Başlıklar",
           "page": "Sayfa",
           "quick_actions": "Hızlı İşlemleri ve Seçimi Etkinleştir",
           "rows_per_page": "Sayfa başına satır sayısı",
-          "selected_rows": "{total} satırdan {selected} tanesi seçildi.",
-          "table_settings": "Tablo Ayarları",
           "view_item": "Ürünü Göster"
         }
       }
@@ -299,8 +294,7 @@
       }
     },
     "quick_menu": {
-      "no_results": "Sonuç bulunamadı.",
-      "shortcut_hint": "Bir eylemi hızlı bir şekilde seçmek için sayı tuşlarını kullanın."
+      "no_results": "Sonuç bulunamadı."
     },
     "search": {
       "filter": {
@@ -318,8 +312,7 @@
         "toast": {
           "already_creating": "Zaten bir etiket oluşturuluyor",
           "create_failed": "Etiket oluşturulamadı",
-          "create_success": "Etiket oluşturuldu",
-          "tag_name_too_long": "Etiket adı 50 karakterden uzun olamaz"
+          "create_success": "Etiket oluşturuldu"
         }
       },
       "selector": {
@@ -528,7 +521,6 @@
     },
     "edit_details": "Detayları Düzenle",
     "field": "Alan",
-    "field_selector": "Alan Seçici",
     "field_value": "Alan Değeri",
     "first": "Birinci",
     "include_archive": "Arşivlenen Öğeleri Dahil Et",
@@ -542,15 +534,11 @@
     "match_all_tags": "Seçili Tüm Etiketler Gerekli",
     "model_number": "Model Numarası",
     "name": "İsim",
-    "negate_tags": "Seçili Etiketleri Hariç Tut",
     "next_page": "Sonraki Sayfa",
     "no_attachments": "Ek bulunamadı",
     "no_results": "Öğe Bulunamadı",
     "no_saved_searches": "Kayıtlı arama yok",
     "notes": "Notlar",
-    "only_with_photo": "Sadece fotoğraflı öğeler",
-    "only_without_photo": "Sadece fotoğrafsız öğeler",
-    "options": "Seçenekler",
     "order_by": "Sıralama ölçütü",
     "pages": "Sayfa { page }/{ totalPages }",
     "parent_item": "Ana Öğe",
@@ -786,13 +774,10 @@
   "scanner": {
     "barcode_detected_message": "ürün barkodu algılandı",
     "barcode_fetch_data": "Ürün verilerini getir",
-    "error": "Tarama yapılırken bir hata oluştu",
     "invalid_url": "Geçersiz barkod URL'si",
-    "no_sources": "Video kaynağı mevcut değil",
     "permission_denied": "Kamera izni reddedildi, lütfen tarayıcı ayarlarınızda kameraya erişime izin verin",
     "select_video_source": "Video kaynağı seçin",
-    "title": "Tarayıcı",
-    "unsupported": "Media Stream API, HTTPS olmadan desteklenmez"
+    "title": "Tarayıcı"
   },
   "tools": {
     "actions": "Envanter İşlemleri",

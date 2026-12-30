@@ -633,7 +633,7 @@ test.describe("mobile media", () => {
           await route.fulfill({ response });
         }
       );
-      await page.getByRole("link", { name: "Overview", exact: true }).click();
+      await page.getByRole("link", { name: /^Back to / }).click();
       await answered;
 
       await page.getByRole("tab", { name: "Attachments" }).click();

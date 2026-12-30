@@ -156,7 +156,6 @@
                 "yesterday": "eilen"
             },
             "page_qr_code": {
-                "page_url": "Sivun URL",
                 "qr_tooltip": "Näytä QR-koodi"
             },
             "password_score": {
@@ -204,7 +203,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Toiminnot",
-                        "change_location": "Vaihda sijaintia",
                         "change_location_success": "Sijainti muutettu",
                         "change_tags": "Muuta tunnisteita",
                         "change_tags_success": "Tunnisteita muutettu",
@@ -223,15 +221,12 @@
                         "open_menu": "Avaa valikko",
                         "open_multi_tab_warning": "Turvallisuussyistä selaimet eivät salli useiden välilehtien avaamista kerralla oletuksena. Jos haluat muuttaa tätä, noudata ohjeita:",
                         "toggle_expand": "Laajenna",
-                        "view_item": "Näytä esine",
-                        "view_items": "Näytä esineet"
+                        "view_item": "Näytä esine"
                     },
                     "headers": "Otsikko",
                     "page": "Sivu",
                     "quick_actions": "Ota pikatoiminnot ja valinta käyttöön",
                     "rows_per_page": "Rivejä sivua kohti",
-                    "selected_rows": "{selected}/{total} riviä valittu.",
-                    "table_settings": "Taulukon asetukset",
                     "view_item": "Näytä esine"
                 }
             }
@@ -246,8 +241,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Tuloksia ei löytynyt.",
-            "shortcut_hint": "Valitse toiminto nopeasti numeronäppäimillä."
+            "no_results": "Tuloksia ei löytynyt."
         },
         "search": {
             "filter": {
@@ -263,8 +257,7 @@
                 "toast": {
                     "already_creating": "Luodaan jo tunnistetta",
                     "create_failed": "Tunnistetta ei voitu luoda",
-                    "create_success": "Tunniste luotu",
-                    "tag_name_too_long": "Tunnisteen nimi ei tule olla yli 50 merkkiä pitkä"
+                    "create_success": "Tunniste luotu"
                 }
             },
             "selector": {
@@ -449,7 +442,6 @@
         },
         "edit_details": "Muokkaa tietoja",
         "field": "Kenttä",
-        "field_selector": "Kentän valitsin",
         "field_value": "Kentän arvo",
         "first": "Ensimmäinen",
         "include_archive": "Sisällytä arkistoidut esineet",
@@ -462,14 +454,10 @@
         "manufacturer": "Valmistaja",
         "model_number": "Mallinumero",
         "name": "Nimi",
-        "negate_tags": "Käännä valittu tunniste",
         "next_page": "Seuraava sivu",
         "no_attachments": "Liitteitä ei löytynyt",
         "no_results": "Esineitä ei löytynyt",
         "notes": "Muistiinpanot",
-        "only_with_photo": "Vain esineet, joissa on valokuva",
-        "only_without_photo": "Vain esineet ilman valokuvaa",
-        "options": "Valinnat",
         "order_by": "Lajittele",
         "pages": "Sivu { page } / { totalPages }",
         "parent_item": "Yläesine",
@@ -680,13 +668,10 @@
     "scanner": {
         "barcode_detected_message": "Tuotteen viivakoodi tunnistettu",
         "barcode_fetch_data": "Hae tuotteen tiedot",
-        "error": "Skannattaessa tapahtui virhe",
         "invalid_url": "Virheellinen viivakoodin URL",
-        "no_sources": "Videolähteitä ei ole saatavilla",
         "permission_denied": "Kameran käyttöoikeus evätty. Hyväksy kameran käyttö selaimessasi",
         "select_video_source": "Valitse videolähde",
-        "title": "Skanneri",
-        "unsupported": "Media Stream API ei ole tuettu ilman HTTPS:ää"
+        "title": "Skanneri"
     },
     "tags": {
         "no_results": "Tunnisteita ei löytynyt",

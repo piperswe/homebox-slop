@@ -363,6 +363,8 @@
     item.value.serialNumber = result.data.itemSerial ?? "";
     originalSerial = item.value.serialNumber;
     serialVisible.value = true;
+    // The button that had the focus is gone.
+    await reveal("edit-serialNumber");
   }
 
   const errorNotice = ref<HTMLElement>();
@@ -628,13 +630,17 @@
     }
   }
 
-  const mainFields = computed(() =>
-    itemFormFields.main.filter(
-      field =>
-        !(field.ref === "serialNumber" && draft.value?.vehicle && !serialVisible.value) &&
-        !(field.ref === "quantity" && props.adaptiveContext.identityLocked)
-    )
-  );
+  const typeFieldId = useId();
+  const fieldGrid = "grid gap-x-6 gap-y-5 px-4 py-5 sm:px-6 md:grid-cols-2";
+  const serialHidden = computed(() => !!draft.value?.vehicle && !serialVisible.value);
+  // What the item is called and how many there are come first, then where it belongs.
+  const mainFields = computed(() => {
+    const fields = itemFormFields.main.filter(
+      field => !(field.ref === "quantity" && props.adaptiveContext.identityLocked)
+    );
+    const isHead = (field: ItemFormField) => field.ref === "name" || field.ref === "quantity";
+    return { head: fields.filter(isHead), rest: fields.filter(field => !isHead(field)) };
+  });
 
   const canNotifyWarrantyExpiration = computed(
     () => !!item.value && !item.value.lifetimeWarranty && !!item.value.warrantyExpires
@@ -675,7 +681,7 @@
       },
       {
         id: "warranty",
-        title: "items.warranty_details",
+        title: "items.warranty",
         fields: (warranty as ItemFormField[]).filter(
           field => field.ref !== "notifyWarrantyExpiration" || canNotifyWarrantyExpiration.value
         ),
@@ -1087,13 +1093,17 @@
           embedded
           :disabled="saving"
         />
-        <Button v-if="draft?.vehicle && !serialVisible" variant="outline" @click="showSerial">{{
-          t("detail_tabs.edit_serial")
-        }}</Button>
         <BaseCard class="overflow-visible">
           <template #title> {{ $t("items.edit_details") }} </template>
-          <div class="mb-6 grid gap-4 border-t px-5 pt-2 md:grid-cols-2">
-            <div id="edit-location" class="flex scroll-mt-32 flex-col gap-1">
+          <div :class="fieldGrid" class="border-t">
+            <ItemEditField
+              v-for="field in mainFields.head"
+              :key="field.ref"
+              v-model="item[field.ref]"
+              :field="field"
+              :class="{ 'md:col-span-2': mainFields.head.length === 1 }"
+            />
+            <div id="edit-location" class="flex min-w-0 scroll-mt-32 flex-col gap-1">
               <LocationSelector v-model="location" @update:model-value="onLocationChanged()" />
               <p v-if="parent?.id && location?.id" class="px-1 text-xs text-muted-foreground">
                 {{ locationExplicit ? $t("items.location_hint_own") : $t("items.location_hint_inherited") }}
@@ -1112,16 +1122,16 @@
               :trigger-search="triggerSearch"
               @update:model-value="maybeSyncWithParentLocation()"
             />
-            <div class="flex flex-col gap-2">
-              <Label for="sync-child-locations" class="px-1">{{ $t("items.sync_child_locations") }}</Label>
+            <div class="flex items-center gap-2 px-1 md:col-span-2">
               <Switch
                 id="sync-child-locations"
                 v-write-guard
                 :model-value="item.syncChildEntityLocations"
                 @update:model-value="syncChildEntityLocations"
               />
+              <Label for="sync-child-locations">{{ $t("items.sync_child_locations") }}</Label>
             </div>
-            <div class="flex min-w-0 flex-col gap-2">
+            <div class="flex min-w-0 flex-col gap-2 md:col-span-2">
               <TagSelector v-model="item.tagIds" :tags="tags" @creating="creatingTag = $event" />
               <TagSuggestions
                 v-if="!item.entityType?.isLocation"
@@ -1131,37 +1141,42 @@
                 :attachments="item.attachments"
               />
             </div>
-            <div class="flex flex-col gap-1">
-              <Label class="px-1">{{ $t("global.entity_type") }}</Label>
+            <div v-if="!adaptiveContext?.identityLocked" class="flex min-w-0 flex-col gap-1.5">
+              <Label :for="typeFieldId" class="px-1">{{ $t("global.entity_type") }}</Label>
               <EntitySelector
-                v-if="!adaptiveContext?.identityLocked"
+                :id="typeFieldId"
                 :entity-types="entityTypeStore.allTypes"
                 :selected-entity-type="item.entityType?.id"
                 @entity-type-changed="id => (item.entityType = entityTypeStore.findById(id))"
               />
             </div>
-          </div>
-
-          <div class="border-t sm:p-0">
-            <div id="edit-barcode" class="flex scroll-mt-32 flex-col gap-2 border-b px-4 pb-4 pt-2 sm:px-6">
+            <div
+              id="edit-barcode"
+              class="flex min-w-0 scroll-mt-32 flex-col gap-2 sm:flex-row sm:items-end"
+              :class="{ 'md:col-span-2': adaptiveContext?.identityLocked }"
+            >
               <FormTextField
                 v-model="productBarcode"
                 inputmode="numeric"
                 :label="$t('components.item.product_lookup.product_barcode')"
-                inline
               />
-              <Button
-                v-write-guard
-                type="button"
-                variant="outline"
-                class="w-full sm:w-auto sm:self-end"
-                @click="lookupBarcode"
-              >
-                <MdiBarcodeScan class="mr-2 size-5" aria-hidden="true" />
+              <Button v-write-guard type="button" variant="outline" class="sm:h-10" @click="lookupBarcode">
+                <MdiBarcodeScan class="size-5" aria-hidden="true" />
                 {{ $t("items.edit.lookup_barcode") }}
               </Button>
             </div>
-            <ItemEditField v-for="field in mainFields" :key="field.ref" v-model="item[field.ref]" :field="field" />
+            <template v-for="field in mainFields.rest" :key="field.ref">
+              <!-- The list of a vehicle's details leaves its serial number out until it is asked for. -->
+              <div
+                v-if="field.ref === 'serialNumber' && serialHidden"
+                id="edit-serialNumber"
+                class="flex min-w-0 scroll-mt-32 flex-col items-start gap-1.5"
+              >
+                <span class="px-1 text-sm font-medium leading-none">{{ $t(field.label) }}</span>
+                <Button variant="outline" class="h-10" @click="showSerial">{{ t("detail_tabs.edit_serial") }}</Button>
+              </div>
+              <ItemEditField v-else v-model="item[field.ref]" :field="field" />
+            </template>
           </div>
         </BaseCard>
 
@@ -1177,10 +1192,10 @@
               :key="field.clientRef || field.id || `field-${idx}`"
               role="group"
               :aria-label="field.name"
-              class="grid grid-cols-2 gap-2 pt-4 md:grid-cols-4"
+              class="grid gap-2 pt-4 md:grid-cols-4"
             >
               <FormTextField v-model="field.name" :label="$t('global.name')" />
-              <div class="col-span-3 flex items-end">
+              <div class="flex items-end md:col-span-3">
                 <FormCustomFieldValue v-model="item.fields[idx]!" />
                 <Tooltip>
                   <TooltipTrigger as-child>
@@ -1214,7 +1229,9 @@
           :title="$t(section.title)"
           :filled="section.filled"
         >
-          <ItemEditField v-for="field in section.fields" :key="field.ref" v-model="item[field.ref]" :field="field" />
+          <div v-if="section.fields.length" :class="fieldGrid">
+            <ItemEditField v-for="field in section.fields" :key="field.ref" v-model="item[field.ref]" :field="field" />
+          </div>
           <div
             v-if="section.id === 'warranty' && adaptiveContext.garage.canWrite && item.quantity === 1"
             class="border-t px-4 py-3 text-sm sm:px-6"

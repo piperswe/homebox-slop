@@ -201,7 +201,6 @@
                 "yesterday": "昨天"
             },
             "page_qr_code": {
-                "page_url": "頁面網址",
                 "qr_tooltip": "顯示二維修碼"
             },
             "password_score": {
@@ -249,7 +248,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "功能",
-                        "change_location": "修改位置",
                         "change_location_success": "位置已修改",
                         "change_tags": "修改標籤",
                         "change_tags_success": "標籤已修改",
@@ -268,15 +266,12 @@
                         "open_menu": "開啟選單",
                         "open_multi_tab_warning": "為了安全，預設禁止瀏覽器同時開啟多個分頁，若要修改此設定請參考官方文件：",
                         "toggle_expand": "開啟/關閉展開",
-                        "view_item": "檢視物品",
-                        "view_items": "檢視物品"
+                        "view_item": "檢視物品"
                     },
                     "headers": "標頭",
                     "page": "頁",
                     "quick_actions": "啟用快速功能和選取",
                     "rows_per_page": "列/頁",
-                    "selected_rows": "{total}中{selected}已選擇。",
-                    "table_settings": "表單選項",
                     "view_item": "檢視物品"
                 }
             }
@@ -291,8 +286,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "無結果。",
-            "shortcut_hint": "使用數字鍵以快速操作。"
+            "no_results": "無結果。"
         },
         "search": {
             "filter": {
@@ -310,8 +304,7 @@
                 "toast": {
                     "already_creating": "建立標籤中",
                     "create_failed": "無法建立標籤",
-                    "create_success": "已建立標籤",
-                    "tag_name_too_long": "標籤名稱不得超過50個字元"
+                    "create_success": "已建立標籤"
                 }
             },
             "selector": {
@@ -498,7 +491,6 @@
         },
         "edit_details": "編輯詳細資料",
         "field": "欄位",
-        "field_selector": "欄位選擇",
         "field_value": "欄位值",
         "first": "第一項",
         "include_archive": "包含已封存物品",
@@ -511,14 +503,10 @@
         "manufacturer": "製造商",
         "model_number": "型號",
         "name": "名稱",
-        "negate_tags": "移除選取標籤",
         "next_page": "下一頁",
         "no_attachments": "未找到附件",
         "no_results": "未找到物品",
         "notes": "備註",
-        "only_with_photo": "僅包含圖片物品",
-        "only_without_photo": "僅未包含圖片物品",
-        "options": "選項",
         "order_by": "排序",
         "pages": "第{ page } 頁(共{ totalPages })",
         "parent_item": "母物品",
@@ -729,13 +717,10 @@
     "scanner": {
         "barcode_detected_message": "條碼掃描成功",
         "barcode_fetch_data": "取得物品資訊",
-        "error": "掃描時發生錯誤",
         "invalid_url": "無效的條碼網址",
-        "no_sources": "未偵測到影像輸入裝置",
         "permission_denied": "無法存取相機，請於瀏覽器設定中允許存取相機",
         "select_video_source": "請選擇影像輸入裝置",
-        "title": "掃描",
-        "unsupported": "不支援非HTTPS協議使用媒體串流API"
+        "title": "掃描"
     },
     "tags": {
         "no_results": "找不到標籤",

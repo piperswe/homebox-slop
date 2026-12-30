@@ -25,8 +25,10 @@
           class="flex cursor-pointer justify-between gap-2 px-4 py-2 text-sm hover:bg-accent hover:text-accent-foreground"
         >
           <div class="min-w-0 break-words">
-            <span>{{ v.name }}</span>
-            <span v-if="v.treeString && v.treeString !== v.name" class="ml-auto text-xs">{{ v.treeString }}</span>
+            <div>{{ v.name }}</div>
+            <div v-if="v.treeString && v.treeString !== v.name" class="text-xs text-muted-foreground">
+              {{ v.treeString }}
+            </div>
           </div>
           <Checkbox
             class="shrink-0"
@@ -42,7 +44,7 @@
         >
           <div class="min-w-0 break-words">
             <div>{{ v.name }}</div>
-            <div v-if="v.treeString && v.treeString !== v.name" class="ml-auto text-xs">
+            <div v-if="v.treeString && v.treeString !== v.name" class="text-xs text-muted-foreground">
               {{ v.treeString }}
             </div>
           </div>
@@ -92,7 +94,11 @@
   const matches = (option: Props["options"][number]) =>
     [option.name, option.treeString ?? ""].some(text => text.toLowerCase().includes(searchFold.value));
 
-  const selectedView = computed(() => selected.value.filter(matches));
+  // What was chosen may come from an address, which has no path; the option does.
+  const optionsById = computed(() => new Map(props.options.map(option => [option.id, option])));
+  const selectedView = computed(() =>
+    selected.value.map(value => optionsById.value.get(value.id) ?? value).filter(matches)
+  );
   const unselected = computed(() =>
     props.options.filter(option => matches(option) && selected.value.every(value => value.id !== option.id))
   );

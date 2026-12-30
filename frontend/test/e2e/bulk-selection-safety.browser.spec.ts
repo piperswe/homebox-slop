@@ -62,7 +62,7 @@ test("deselecting one item retains the other matches across unlisted pages", asy
   try {
     await page.getByRole("searchbox", { name: "Search", exact: true }).fill("Selection fixture 12");
     await requested.promise;
-    await expect(page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select all" })).toBeDisabled();
+    await expect(page.getByRole("checkbox", { name: "Select all on this page" })).toBeDisabled();
     release.resolve();
     await expect(page.getByRole("heading", { name: "Selection fixture 12", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Selection fixture 00", exact: true })).toHaveCount(0);
@@ -75,8 +75,10 @@ test("deselecting one item retains the other matches across unlisted pages", asy
 test("bulk controls fail closed while loading or empty, in card and table views", async ({ page }) => {
   await fixture(page);
   const bar = page.getByRole("region", { name: "Selected items" });
-  const cardControls = page.locator("#selectable-subtitle");
-  await expect(cardControls.getByRole("button", { name: "Open menu" })).toBeDisabled();
+  const selectPage = page.getByRole("checkbox", { name: "Select all on this page" });
+  const more = bar.getByRole("button", { name: "More" });
+  await expect(selectPage).toBeEnabled();
+  await expect(more).toHaveCount(0);
   const release = Promise.withResolvers<void>();
   const requested = Promise.withResolvers<void>();
   const unpaged = (url: URL) => url.searchParams.get("q") === "Selection fixture" && !url.searchParams.has("pageSize");
@@ -89,15 +91,15 @@ test("bulk controls fail closed while loading or empty, in card and table views"
     await page.getByRole("checkbox", { name: "Select card" }).first().click();
     await bar.getByRole("button", { name: `Select all ${total} matching` }).click();
     await requested.promise;
-    await expect(cardControls.getByRole("checkbox", { name: "Select all" })).toBeDisabled();
-    await expect(cardControls.getByRole("button", { name: "Open menu" })).toBeDisabled();
+    await expect(selectPage).toBeDisabled();
+    await expect(more).toBeDisabled();
     await expect(page.getByRole("checkbox", { name: "Select card" }).first()).toBeDisabled();
     await expect(bar.getByRole("button", { name: "Select page" })).toBeDisabled();
     await expect(bar.getByRole("button", { name: "Delete" })).toBeDisabled();
     await bar.getByRole("button", { name: "Clear selection" }).click();
     release.resolve();
     await expect(bar).toBeHidden();
-    await expect(cardControls.getByRole("checkbox", { name: "Select all" })).toBeEnabled();
+    await expect(selectPage).toBeEnabled();
   } finally {
     release.resolve();
     await page.unroute(unpaged);
@@ -107,12 +109,14 @@ test("bulk controls fail closed while loading or empty, in card and table views"
   const headerCheckbox = header.getByRole("checkbox", { name: "Select all" });
   await expect(headerCheckbox).toBeEnabled();
   await expect(headerCheckbox).toHaveAttribute("aria-checked", "false");
-  await expect(header.getByRole("button", { name: "Open menu" })).toBeDisabled();
+  // The menu for several items is in the bar, not in the header row.
+  await expect(header.getByRole("button", { name: "Open menu" })).toHaveCount(0);
+  await expect(page.getByRole("table").getByRole("button", { name: "Open menu" })).toHaveCount(12);
   await page.getByRole("checkbox", { name: "Select row" }).first().click();
   await expect(headerCheckbox).toHaveAttribute("aria-checked", "mixed");
-  await expect(header.getByRole("button", { name: "Open menu" })).toBeEnabled();
+  await expect(more).toBeEnabled();
   await bar.getByRole("button", { name: "Clear selection" }).click();
-  await expect(header.getByRole("button", { name: "Open menu" })).toBeDisabled();
+  await expect(more).toHaveCount(0);
 });
 
 test("synced table preferences update mounted rows, persist order, and drive export", async ({ page }) => {
@@ -139,8 +143,8 @@ test("synced table preferences update mounted rows, persist order, and drive exp
   const header = page.getByRole("table").getByRole("row").first();
   await expect(header.getByRole("columnheader").nth(1)).toContainText("Quantity");
   await expect(header.getByRole("columnheader").nth(2)).toContainText("Name");
-  await expect(header.getByRole("button", { name: "Open menu" })).toBeVisible();
-  await page.getByRole("button", { name: "Table settings" }).first().click();
+  await expect(page.getByRole("table").getByRole("button", { name: "Open menu" })).toHaveCount(total);
+  await page.getByRole("button", { name: "List settings" }).first().click();
   const settings = page.getByRole("dialog");
   await expect(settings.getByText("ghost", { exact: false })).toHaveCount(0);
   const nameHeader = settings.locator("label", { hasText: "Name" }).locator("..");
@@ -157,24 +161,23 @@ test("synced table preferences update mounted rows, persist order, and drive exp
     )
     .toEqual(["name", "quantity", "location"]);
   await rows.first().click();
-  await header.getByRole("button", { name: "Open menu" }).click();
+  const more = page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "More" });
+  await more.click();
   const downloadJSON = page.waitForEvent("download");
-  // Delete is the last entry, after the exports.
+  // The exports are the last entries. Delete has its own button in the bar.
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toHaveCount(0);
   await page.getByRole("menu").press("End");
-  await expect(page.getByRole("menuitem", { name: "Delete selected items" })).toBeFocused();
-  await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("menuitem", { name: "Download table as JSON" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Download as JSON" })).toBeFocused();
   await page.keyboard.press("Enter");
   const json = JSON.parse(await readFile(await (await downloadJSON).path(), "utf8"));
   expect(json.headers.slice(0, 3)).toEqual(["name", "quantity", "location"]);
   expect(json.data).toHaveLength(1);
   expect(json.data[0].location.name).toBe("Synthetic garage");
-  await header.getByRole("button", { name: "Open menu" }).click();
+  await more.click();
   const downloadCSV = page.waitForEvent("download");
   await page.getByRole("menu").press("End");
   await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("ArrowUp");
-  await expect(page.getByRole("menuitem", { name: "Download table as CSV" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Download as CSV" })).toBeFocused();
   await page.keyboard.press("Enter");
   const csv = await readFile(await (await downloadCSV).path(), "utf8");
   expect(csv.split("\n")[0]).toMatch(/^"name","quantity","location"/);
@@ -191,7 +194,7 @@ test("detail paging retains manual selections and exports across pages", async (
   await page.goto(`/location/${location}`);
   await page.getByRole("button", { name: "Card", exact: true }).click();
   const cards = page.getByRole("checkbox", { name: "Select card" });
-  const header = page.locator("#selectable-subtitle").getByRole("checkbox", { name: "Select all" });
+  const header = page.getByRole("checkbox", { name: "Select all on this page" });
   await expect(cards).toHaveCount(12);
   await cards.first().click();
   await expect(header).toHaveAttribute("aria-checked", "mixed");
@@ -210,10 +213,10 @@ test("detail paging retains manual selections and exports across pages", async (
   const table = page.getByRole("table");
   await expect(table.getByRole("checkbox", { name: "Select row" })).toHaveCount(1);
   await page.screenshot({ path: info.outputPath("detail-paging.png") });
-  await table.getByRole("row").first().getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("region", { name: "Selected items" }).getByRole("button", { name: "More" }).click();
   await page.context().setOffline(true);
   const download = page.waitForEvent("download", { timeout: 8000 });
-  await page.getByRole("menuitem", { name: "Download table as JSON" }).click();
+  await page.getByRole("menuitem", { name: "Download as JSON" }).click();
   const json = JSON.parse(await readFile(await (await download).path(), "utf8"));
   expect(json.data.map((row: { name: string }) => row.name).sort()).toEqual([
     "Selection fixture 00",

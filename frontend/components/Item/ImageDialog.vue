@@ -38,9 +38,9 @@
   const { opened, deleteAttachment, deletionPending } = useAttachmentViewerDeletion(DialogID.ItemImage, () => image);
 
   const auth = useAuthContext();
-  const prefs = useViewPreferences();
+  const collection = useCurrentCollection();
   watch(
-    [() => auth.sessionVersion, () => prefs.value.collectionId],
+    [() => auth.sessionVersion, collection],
     () => {
       if (activeDialog.value === DialogID.ItemImage) closeDialog(DialogID.ItemImage);
     },

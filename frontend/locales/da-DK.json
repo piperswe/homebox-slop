@@ -217,7 +217,6 @@
         "yesterday": "i går"
       },
       "page_qr_code": {
-        "page_url": "Side URL",
         "qr_alt": "QR-kode, der linker til denne side",
         "qr_tooltip": "Vis QR-kode"
       },
@@ -268,7 +267,6 @@
         "table": {
           "dropdown": {
             "actions": "Handlinger",
-            "change_location": "Skift placering",
             "change_location_success": "Placering ændret",
             "change_tags": "Skift mærke(r)",
             "change_tags_success": "Mærker ændret",
@@ -290,11 +288,9 @@
             "print_labels_selected": "Udskriv etiketter for de valgte genstande",
             "quick_print_failed": "Etiketudskrivning mislykkedes",
             "quick_print_item": "Hurtig udskrivning",
-            "quick_print_selected": "Hurtig udskrivning er valgt",
             "quick_print_success": "Etiketter sendt til printer",
             "toggle_expand": "Skift Til/Fra",
-            "view_item": "Vis element",
-            "view_items": "Vis elementer"
+            "view_item": "Vis element"
           },
           "headers": "Overskrifter",
           "page": "Side",
@@ -302,8 +298,6 @@
           "pagination_top": "Sidenavigation (øverst)",
           "quick_actions": "Aktivér hurtige handlinger og valg",
           "rows_per_page": "Rækker per side",
-          "selected_rows": "{selected} af {total} rækker valgt.",
-          "table_settings": "Tabel-indstillinger",
           "view_item": "Se genstand"
         }
       }
@@ -587,7 +581,6 @@
         "choose": "Vælg skabelon, kopier…",
         "download_png": "Download etiket som PNG",
         "more": "Flere udskrivningsmuligheder",
-        "no_defaults": "Hurtig udskrivning har brug for en standardskabelon og serverudskrivning",
         "print_label": "Udskriv etiket",
         "quick_hint": "Udskriver 1 kopi på printeren med din standardskabelon.",
         "quick_with": "Udskriv med {template}",
@@ -673,7 +666,6 @@
     },
     "quick_menu": {
       "no_results": "Ingen resultater fundet.",
-      "shortcut_hint": "Brug de numeriske taster til hurtigt at vælge en handling.",
       "title": "Hurtig menu"
     },
     "search": {
@@ -692,8 +684,7 @@
         "toast": {
           "already_creating": "Er allerede ved at oprette et mærke",
           "create_failed": "Kunne ikke oprette mærke",
-          "create_success": "Mærke oprettet",
-          "tag_name_too_long": "Navn på mærke må max være på 50 tegn"
+          "create_success": "Mærke oprettet"
         }
       },
       "selector": {
@@ -918,7 +909,6 @@
     },
     "edit_details": "Redigér detaljer",
     "field": "Felt",
-    "field_selector": "Feltvælger",
     "field_value": "Feltværdi",
     "first": "Første",
     "include_archive": "Medtag arkiverede elementer",
@@ -936,18 +926,13 @@
     "match_all_tags": "Kræv alle valgte mærker",
     "model_number": "Modelnummer",
     "name": "Navn",
-    "negate_tags": "Sig fra til valgte mærker",
     "next_page": "Næste side",
     "no_attachments": "Ingen vedhæftede filer fundet",
     "no_results": "Ingen elementer fundet",
     "no_saved_searches": "Ingen gemte søgninger",
     "notes": "Noter",
     "notify_warranty_expiration": "Giv besked 30 dage før udløb",
-    "only_with_photo": "Kun elementer med billede",
-    "only_without_photo": "Kun elementer uden billede",
-    "options": "Muligheder",
     "order_by": "Sortér efter",
-    "order_direction": "Sorteringsorden",
     "own_location": "egen placering",
     "pages": "Side { page } af { totalPages }",
     "parent_item": "Overordnet element",
@@ -1333,13 +1318,10 @@
   "scanner": {
     "barcode_detected_message": "produktstregkode opdaget",
     "barcode_fetch_data": "Hent produktdata",
-    "error": "Fejl opstod under skanningen",
     "invalid_url": "Ugyldig stregkode-URL",
-    "no_sources": "Ingen videokilder er tilgængelig",
     "permission_denied": "Kameratilladelse nægtet. Tillad adgang til kameraet i dine browserindstillinger",
     "select_video_source": "Vælg en videokilde",
-    "title": "Skanner",
-    "unsupported": "Media Stream API understøttes ikke uden HTTPS"
+    "title": "Skanner"
   },
   "scanner_ar": {
     "ar_mode": "AR tilstand",

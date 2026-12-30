@@ -90,7 +90,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   const saved = await (await page.request.get(`/api/v1/entities/${firstId}`)).json();
   expect(saved).toMatchObject({ archived: true, quantity: 2 });
   await page.unroute(itemApi);
-  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await page.getByRole("link", { name: /^Back to / }).click();
 
   // A change still waiting its turn must survive leaving the page. The one ahead of it fails, so nothing
   // refills the unmounted page before it runs, as when a bulk run on the sub-items is ahead.
@@ -123,10 +123,8 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
 
   // The edit form would save over an archive made behind its back, however its URL is spelled.
   await page.goto(`/item/${firstId}/edit/`);
-  await page.getByRole("button", { name: "More actions" }).click();
-  await expect(page.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Archive" })).toBeHidden();
-  await page.keyboard.press("Escape");
+  await expect(page.locator("#edit-name").getByRole("textbox")).toBeVisible();
+  await expect(page.getByRole("button", { name: "More actions" })).toHaveCount(0);
 
   const bar = page.getByRole("region", { name: "Selected items" });
   const confirmDialog = page.getByRole("alertdialog");
@@ -189,7 +187,8 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
   });
   await bar.getByRole("button", { name: "Archive" }).click();
   await confirmDialog.getByRole("button", { name: "Archive selected items" }).click();
-  await page.getByRole("link", { name: /Widget 12/ }).click();
+  // The last of the first page: 12 comes after 11, on the second.
+  await page.getByRole("link", { name: /Widget 11/ }).click();
   await page.getByRole("link", { name: "Edit", exact: true }).click();
   await expect(page).toHaveURL(/\/edit$/);
   await expect(archivedBox).toBeHidden();
@@ -231,7 +230,7 @@ test("item actions and bulk operations on a phone", async ({ page }) => {
     ).toBeTruthy();
   }
 
-  await bar.getByRole("button", { name: "Tag" }).click();
+  await bar.getByRole("button", { name: "Change tags" }).click();
   await dialog.getByRole("combobox", { name: "Add tags" }).click();
   await page.getByRole("option", { name: "Added now" }).click();
   await page.keyboard.press("Escape");

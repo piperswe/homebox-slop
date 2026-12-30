@@ -1,8 +1,8 @@
 import type { SelectionItem } from "~/lib/item-selection";
 import type { PreviewFormat } from "~/lib/attachments/preview-formats";
-import { computed, type ComputedRef } from "vue";
+import type { ComputedRef } from "vue";
 import { createContext } from "reka-ui";
-import { useMagicKeys, useActiveElement } from "@vueuse/core";
+import { useMagicKeys } from "@vueuse/core";
 import type {
   BarcodeProduct,
   GroupInvitation,
@@ -274,19 +274,15 @@ export function useDialogHotkey(
 ) {
   const { openDialog } = useDialog();
 
-  const activeElement = useActiveElement();
-
-  const notUsingInput = computed(
-    () =>
-      activeElement.value?.tagName !== "INPUT" &&
-      activeElement.value?.tagName !== "TEXTAREA",
-  );
+  // Asked at each key: Firefox and Safari report nothing when a focused field is removed.
+  const usingInput = () =>
+    ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "");
 
   useMagicKeys({
     passive: false,
     onEventFired: (event) => {
       if (
-        notUsingInput.value &&
+        !usingInput() &&
         event.type === "keydown" &&
         event.code === key.code &&
         (key.shift === undefined || event.shiftKey === key.shift) &&

@@ -149,7 +149,6 @@
                 "yesterday": "أمس"
             },
             "page_qr_code": {
-                "page_url": "رابط الصفحة",
                 "qr_tooltip": "عرض رمز QR"
             },
             "password_score": {
@@ -197,7 +196,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "الإجراءات",
-                        "change_location": "تغيير الموقع",
                         "change_location_success": "تم تغيير الموقع",
                         "change_tags": "تغيير الوسوم",
                         "change_tags_success": "تم تغيير الوسوم",
@@ -216,15 +214,12 @@
                         "open_menu": "فتح القائمة",
                         "open_multi_tab_warning": "لأسباب أمنية، لا تسمح المتصفحات افتراضيًا بفتح عدة علامات تبويب دفعة واحدة. لتغيير ذلك، يُرجى اتباع التوثيق:",
                         "toggle_expand": "تبديل التوسيع",
-                        "view_item": "عرض العنصر",
-                        "view_items": "عرض العناصر"
+                        "view_item": "عرض العنصر"
                     },
                     "headers": "العناوين",
                     "page": "الصفحة",
                     "quick_actions": "تفعيل الإجراءات السريعة والتحديد",
                     "rows_per_page": "الصفوف في كل صفحة",
-                    "selected_rows": "تم تحديد {selected} من {total} صف.",
-                    "table_settings": "إعدادات الجدول",
                     "view_item": "عرض العنصر"
                 }
             }
@@ -239,8 +234,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "لم يتم العثور على نتائج.",
-            "shortcut_hint": "استخدم مفاتيح الأرقام لتحديد إجراء بسرعة."
+            "no_results": "لم يتم العثور على نتائج."
         },
         "search": {
             "filter": {
@@ -258,8 +252,7 @@
                 "toast": {
                     "already_creating": "يتم إنشاء وسم بالفعل",
                     "create_failed": "تعذر إنشاء الوسم",
-                    "create_success": "تم إنشاء الوسم",
-                    "tag_name_too_long": "يجب ألا يتجاوز اسم الوسم 50 حرفًا"
+                    "create_success": "تم إنشاء الوسم"
                 }
             },
             "selector": {
@@ -463,7 +456,6 @@
         },
         "edit_details": "تعديل التفاصيل",
         "field": "الحقل",
-        "field_selector": "محدد الحقل",
         "field_value": "قيمة الحقل",
         "first": "الأول",
         "include_archive": "تضمين العناصر المؤرشفة",
@@ -476,14 +468,10 @@
         "manufacturer": "الشركة المصنعة",
         "model_number": "رقم الطراز",
         "name": "الاسم",
-        "negate_tags": "استبعاد الوسوم المحددة",
         "next_page": "الصفحة التالية",
         "no_attachments": "لم يتم العثور على مرفقات",
         "no_results": "لم يتم العثور على عناصر",
         "notes": "ملاحظات",
-        "only_with_photo": "العناصر التي تحتوي على صورة فقط",
-        "only_without_photo": "العناصر التي لا تحتوي على صورة فقط",
-        "options": "الخيارات",
         "order_by": "ترتيب حسب",
         "pages": "الصفحة { page } من { totalPages }",
         "parent_item": "العنصر الأب",
@@ -714,13 +702,10 @@
     "scanner": {
         "barcode_detected_message": "تم اكتشاف باركود المنتج",
         "barcode_fetch_data": "جلب بيانات المنتج",
-        "error": "حدث خطأ أثناء المسح",
         "invalid_url": "رابط الباركود غير صالح",
-        "no_sources": "لا توجد مصادر فيديو متاحة",
         "permission_denied": "تم رفض إذن الكاميرا، يُرجى السماح بالوصول إلى الكاميرا من إعدادات المتصفح",
         "select_video_source": "اختر مصدر فيديو",
-        "title": "الماسح",
-        "unsupported": "واجهة Media Stream API غير مدعومة دون HTTPS"
+        "title": "الماسح"
     },
     "scanner_ar": {
         "ar_mode": "وضع الواقع المعزز",

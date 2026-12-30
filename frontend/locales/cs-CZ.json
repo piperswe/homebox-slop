@@ -213,7 +213,6 @@
                 "yesterday": "včera"
             },
             "page_qr_code": {
-                "page_url": "URL stránky",
                 "qr_alt": "QR kód odkazující na tuto stránku",
                 "qr_tooltip": "Zobrazit QR kód"
             },
@@ -264,7 +263,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Akce",
-                        "change_location": "Změnit umístění",
                         "change_location_success": "Umístění bylo změněno",
                         "change_tags": "Změnit štítky",
                         "change_tags_success": "Štítky byly změněny",
@@ -286,11 +284,9 @@
                         "print_labels_selected": "Vytisknout štítky pro vybrané položky",
                         "quick_print_failed": "Tisk štítků se nezdařil",
                         "quick_print_item": "Rychlý tisk",
-                        "quick_print_selected": "Rychlý tisk vybraných položek",
                         "quick_print_success": "Štítky odeslané do tiskárny",
                         "toggle_expand": "Přepnout rozbalení",
-                        "view_item": "Zobrazit položku",
-                        "view_items": "Zobrazit položky"
+                        "view_item": "Zobrazit položku"
                     },
                     "headers": "Záhlaví",
                     "page": "Stránka",
@@ -298,8 +294,6 @@
                     "pagination_top": "Stránkování (nahoře)",
                     "quick_actions": "Povolit rychlé akce a výběr",
                     "rows_per_page": "Řádků na stránku",
-                    "selected_rows": "{selected} z {total} řádků vybráno.",
-                    "table_settings": "Nastavení tabulky",
                     "view_item": "Zobrazit položku"
                 }
             }
@@ -583,7 +577,6 @@
                 "choose": "Vyberte šablonu, počet kopií…",
                 "download_png": "Stáhnout štítek ve formátu PNG",
                 "more": "Další možnosti tisku",
-                "no_defaults": "Funkce „Rychlý tisk“ vyžaduje výchozí šablonu a tisk přes server",
                 "print_label": "Vytisknout štítek",
                 "quick_hint": "Vytiskne 1 kopii na štítkovači pomocí vaší výchozí šablony.",
                 "quick_with": "Vytisknout pomocí {template}",
@@ -669,7 +662,6 @@
         },
         "quick_menu": {
             "no_results": "Nebyly nalezeny žádné výsledky.",
-            "shortcut_hint": "Pomocí číselných tlačítek rychle vyberte akci.",
             "title": "Rychlá nabídka"
         },
         "search": {
@@ -688,8 +680,7 @@
                 "toast": {
                     "already_creating": "Již vytváříte štítek",
                     "create_failed": "Nepovedlo se vytvořit štítek",
-                    "create_success": "Štítek vytvořen",
-                    "tag_name_too_long": "Název štítku nesmí být delší než 50 znaků"
+                    "create_success": "Štítek vytvořen"
                 }
             },
             "selector": {
@@ -914,7 +905,6 @@
         },
         "edit_details": "Upravit podrobnosti",
         "field": "Pole",
-        "field_selector": "Výběr pole",
         "field_value": "Hodnota pole",
         "first": "První",
         "include_archive": "Zahrnout archivované položky",
@@ -932,18 +922,13 @@
         "match_all_tags": "Vyžadovat všechny vybrané štítky",
         "model_number": "Číslo modelu",
         "name": "Název",
-        "negate_tags": "Negovat vybrané štítky",
         "next_page": "Další stránka",
         "no_attachments": "Nebyly nalezeny žádné přílohy",
         "no_results": "Nebyly nalezeny žádné položky",
         "no_saved_searches": "Žádná uložená vyhledávání",
         "notes": "Poznámky",
         "notify_warranty_expiration": "Upozornit 30 dní před vypršením platnosti",
-        "only_with_photo": "Pouze položky s fotkou",
-        "only_without_photo": "Pouze položky bez fotky",
-        "options": "Možnosti",
         "order_by": "Seřadit podle",
-        "order_direction": "Směr seřazení",
         "own_location": "vlastní umístění",
         "pages": "Stránka { page } z { totalPages }",
         "parent_item": "Nadřazená položka",
@@ -1330,13 +1315,10 @@
     "scanner": {
         "barcode_detected_message": "byl zjištěn čárový kód produktu",
         "barcode_fetch_data": "Načíst produktová data",
-        "error": "Při skenování došlo k chybě",
         "invalid_url": "Neplatná adresa URL čárového kódu",
-        "no_sources": "Nejsou k dispozici žádné zdroje videa",
         "permission_denied": "Oprávnění k použití kamery je odepřeno, povolte prosím přístup ke kameře v nastavení prohlížeče",
         "select_video_source": "Vybrat zdroj videa",
-        "title": "Skener",
-        "unsupported": "Rozhraní Media Stream API není podporováno bez protokolu HTTPS"
+        "title": "Skener"
     },
     "scanner_ar": {
         "ar_mode": "Režim AR",

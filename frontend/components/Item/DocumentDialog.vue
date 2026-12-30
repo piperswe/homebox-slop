@@ -43,9 +43,9 @@
   );
 
   const auth = useAuthContext();
-  const prefs = useViewPreferences();
+  const collection = useCurrentCollection();
   watch(
-    [() => auth.sessionVersion, () => prefs.value.collectionId],
+    [() => auth.sessionVersion, collection],
     () => {
       if (activeDialog.value === DialogID.ItemDocument) closeDialog(DialogID.ItemDocument);
     },

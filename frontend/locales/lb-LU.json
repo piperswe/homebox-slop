@@ -67,7 +67,6 @@
                 "yesterday": "Gëschter"
             },
             "page_qr_code": {
-                "page_url": "URL vun der Säit",
                 "qr_tooltip": "QR Code weisen"
             },
             "password_score": {
@@ -113,7 +112,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Aktiounen",
-                        "change_location": "Plaz änneren",
                         "change_location_success": "Plaz geännert",
                         "change_tags": "Tags änneren",
                         "change_tags_success": "Tags geännert",
@@ -131,14 +129,11 @@
                         "error_duplicating": "Fehler beim Duplizéieren vum Artikel",
                         "open_menu": "Menü opmaachen",
                         "open_multi_tab_warning": "Aus Sécherheetsgrënn erlaben d'Browser net datt verschidde Tabs gläichzäiteg opgemaach ginn, fir dëst ze änneren befollegt w.e.g. d'Dokumentatioun:",
-                        "view_item": "Artikel uweisen",
-                        "view_items": "Artikelen uweisen"
+                        "view_item": "Artikel uweisen"
                     },
                     "page": "Säit",
                     "quick_actions": "Schnell Aktiounen & Auswiel aktivéieren",
                     "rows_per_page": "Reien pro Säit",
-                    "selected_rows": "{selected} vun {total} Reien ausgewielt.",
-                    "table_settings": "Tabellastellungen",
                     "view_item": "Artikel uweisen"
                 }
             }
@@ -152,8 +147,7 @@
                 "toast": {
                     "already_creating": "Schonn eng Etikett am gaangen gemaach ze ginn",
                     "create_failed": "Konnt Etikett net maachen",
-                    "create_success": "Etikett gemaach",
-                    "tag_name_too_long": "Den Numm vun der Etikett däerf net méi wéi 50 Zeechen hunn"
+                    "create_success": "Etikett gemaach"
                 }
             },
             "selector": {

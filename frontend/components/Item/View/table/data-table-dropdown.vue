@@ -51,23 +51,28 @@
 
   const props = defineProps<{
     item?: EntitySummary;
-    /** Set for the bulk menu, which acts on the table's selection. */
-    multi?: {
-      columns: Column<EntitySummary>[];
-    };
+    /**
+     * The menu acts on the table's selection. It holds what the bar for the
+     * selection has no button for.
+     */
+    multi?: boolean;
     view: "table" | "card";
     table: Table<EntitySummary>;
+    /**
+     * Listens to `@refresh`. Called as a function: an action can end after the menu is
+     * gone with its row or the bar, and a component that is gone emits nothing.
+     */
+    onRefresh?: () => void;
   }>();
 
   const emit = defineEmits<{
     (e: "expand"): void;
-    (e: "refresh"): void;
   }>();
 
   const resetSelection = () => {
     props.table.resetRowSelection();
     props.table.resetExpanded();
-    emit("refresh");
+    props.onRefresh?.();
   };
 
   const openMultiTab = async (items: SelectionItem[]) => {
@@ -167,6 +172,11 @@
   const canPrint = () => !blocked.value && targets().length <= MAX_PRINT_ENTRIES;
   const canSetArchived = (archived: boolean) => needsArchiveChange(targets(), archived).length > 0;
 
+  const expand = () => {
+    if (props.multi) props.table.getSelectedRowModel().rows.forEach(row => row.toggleExpanded());
+    else emit("expand");
+  };
+
   const run = async (action: Promise<boolean>) => {
     if (await action) {
       resetSelection();
@@ -177,36 +187,36 @@
 <template>
   <DropdownMenu v-model:open="menuOpen">
     <DropdownMenuTrigger as-child>
-      <Button
-        :disabled="blocked"
-        :variant="view === 'table' ? 'ghost' : 'outline'"
-        class="size-8 p-0 hover:bg-primary hover:text-primary-foreground"
-      >
-        <span class="sr-only">{{ t("components.item.view.table.dropdown.open_menu") }}</span>
-        <MoreHorizontal class="size-4" />
-      </Button>
+      <slot name="trigger" :disabled="blocked">
+        <Button :disabled="blocked" variant="ghost" class="size-8 p-0 hover:bg-primary hover:text-primary-foreground">
+          <span class="sr-only">{{ t("components.item.view.table.dropdown.open_menu") }}</span>
+          <MoreHorizontal class="size-4" />
+        </Button>
+      </slot>
     </DropdownMenuTrigger>
     <DropdownMenuContent v-if="!blocked" align="end">
-      <DropdownMenuLabel>{{ t("components.item.view.table.dropdown.actions") }}</DropdownMenuLabel>
-      <DropdownMenuSeparator />
+      <template v-if="!multi">
+        <DropdownMenuLabel>{{ t("components.item.view.table.dropdown.actions") }}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+      </template>
       <DropdownMenuItem v-if="item" as-child>
         <NuxtLink :to="`/${item.entityType?.isLocation ? 'location' : 'item'}/${item.id}`" class="hover:underline">
           {{ t("components.item.view.table.dropdown.view_item") }}
         </NuxtLink>
       </DropdownMenuItem>
       <DropdownMenuItem v-if="multi && !isMultiPage()" @click="act(openMultiTab)">
-        {{ t("components.item.view.table.dropdown.view_items") }}
+        {{ t("components.item.view.table.dropdown.open_tabs") }}
       </DropdownMenuItem>
-      <DropdownMenuItem v-if="view === 'table'" @click="act(() => $emit('expand'))">
+      <DropdownMenuItem v-if="view === 'table'" @click="act(expand)">
         {{ t("components.item.view.table.dropdown.toggle_expand") }}
       </DropdownMenuItem>
-      <DropdownMenuSeparator />
+      <DropdownMenuSeparator v-if="!multi || view === 'table' || !isMultiPage()" />
       <!-- change location -->
-      <DropdownMenuItem v-write-guard @click="act(items => changeLocation(items, resetSelection))">
-        {{ t("components.item.view.table.dropdown.change_location") }}
+      <DropdownMenuItem v-if="!multi" v-write-guard @click="act(items => changeLocation(items, resetSelection))">
+        {{ t("components.item.view.bulk_bar.move") }}
       </DropdownMenuItem>
       <!-- change tags -->
-      <DropdownMenuItem v-write-guard @click="act(items => changeTags(items, resetSelection))">
+      <DropdownMenuItem v-if="!multi" v-write-guard @click="act(items => changeTags(items, resetSelection))">
         {{ t("components.item.view.table.dropdown.change_tags") }}
       </DropdownMenuItem>
       <!-- maintenance -->
@@ -241,11 +251,7 @@
         v-write-guard
         @click="act(items => run(duplicateItems(items, { confirmFirst: isMultiPage() })))"
       >
-        {{
-          multi
-            ? t("components.item.view.table.dropdown.duplicate_selected")
-            : t("components.item.view.table.dropdown.duplicate_item")
-        }}
+        {{ t("global.duplicate") }}
       </DropdownMenuItem>
       <!-- quick print (default template and server label printer configured) -->
       <DropdownMenuItem
@@ -253,11 +259,7 @@
         :disabled="isQuickPrinting"
         @click="act(items => handleQuickPrint(items.map(item => item.id)))"
       >
-        {{
-          multi
-            ? t("components.item.view.table.dropdown.quick_print_selected")
-            : t("components.item.view.table.dropdown.quick_print_item")
-        }}
+        {{ t("components.item.view.table.dropdown.quick_print_item") }}
       </DropdownMenuItem>
       <!-- print labels (with dialog) -->
       <DropdownMenuItem
@@ -277,23 +279,19 @@
         }}
       </DropdownMenuItem>
       <!-- archive / restore -->
-      <DropdownMenuItem v-if="canSetArchived(true)" v-write-guard @click="act(items => run(setArchived(items, true)))">
-        {{
-          multi
-            ? t("components.item.view.table.dropdown.archive_selected")
-            : t("components.item.view.table.dropdown.archive_item")
-        }}
+      <DropdownMenuItem
+        v-if="!multi && canSetArchived(true)"
+        v-write-guard
+        @click="act(items => run(setArchived(items, true)))"
+      >
+        {{ t("components.item.view.bulk_bar.archive") }}
       </DropdownMenuItem>
       <DropdownMenuItem
-        v-if="canSetArchived(false)"
+        v-if="!multi && canSetArchived(false)"
         v-write-guard
         @click="act(items => run(setArchived(items, false)))"
       >
-        {{
-          multi
-            ? t("components.item.view.table.dropdown.restore_selected")
-            : t("components.item.view.table.dropdown.restore_item")
-        }}
+        {{ t("components.item.view.bulk_bar.restore") }}
       </DropdownMenuItem>
       <!-- download -->
       <DropdownMenuSeparator v-if="multi && view === 'table'" />
@@ -304,14 +302,12 @@
         {{ t("components.item.view.table.dropdown.download_json") }}
       </DropdownMenuItem>
       <!-- delete -->
-      <DropdownMenuSeparator />
-      <DropdownMenuItem v-write-guard variant="destructive" @click="act(items => run(deleteItems(items)))">
-        {{
-          multi
-            ? t("components.item.view.table.dropdown.delete_selected")
-            : t("components.item.view.table.dropdown.delete_item")
-        }}
-      </DropdownMenuItem>
+      <template v-if="!multi">
+        <DropdownMenuSeparator />
+        <DropdownMenuItem v-write-guard variant="destructive" @click="act(items => run(deleteItems(items)))">
+          {{ t("global.delete") }}
+        </DropdownMenuItem>
+      </template>
     </DropdownMenuContent>
   </DropdownMenu>
 </template>

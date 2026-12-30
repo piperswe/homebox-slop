@@ -207,7 +207,6 @@
                 "yesterday": "ieri"
             },
             "page_qr_code": {
-                "page_url": "URL della Pagina",
                 "qr_tooltip": "Mostra codice QR"
             },
             "password_score": {
@@ -256,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Azioni",
-                        "change_location": "Cambia posizione",
                         "change_location_success": "Posizione cambiata",
                         "change_tags": "Cambia Etichette",
                         "change_tags_success": "Etichette Cambiate",
@@ -278,18 +276,14 @@
                         "print_labels_selected": "Stampa etichetta per gli elementi selezionati",
                         "quick_print_failed": "Stampa delle etichetta fallita",
                         "quick_print_item": "Stampa Rapida",
-                        "quick_print_selected": "Selzionata Stampa Rapida",
                         "quick_print_success": "Etichetta inviate alla stampante",
                         "toggle_expand": "Apri/Chiudi Espandi",
-                        "view_item": "Visualizza Oggetto",
-                        "view_items": "Visualizza Oggetti"
+                        "view_item": "Visualizza Oggetto"
                     },
                     "headers": "Intestazioni",
                     "page": "Pagina",
                     "quick_actions": "Abilita Selezione & Azioni Rapide",
                     "rows_per_page": "Righe per pagina",
-                    "selected_rows": "{selected} di {total} righe selezionate.",
-                    "table_settings": "Impostazioni Tabella",
                     "view_item": "Visualizzare articolo"
                 }
             }
@@ -344,8 +338,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Non sono stati trovati risultati.",
-            "shortcut_hint": "Utilizzare i tasti numerici per selezionare rapidamente un'azione."
+            "no_results": "Non sono stati trovati risultati."
         },
         "search": {
             "filter": {
@@ -363,8 +356,7 @@
                 "toast": {
                     "already_creating": "Creazione dell'etichetta già in corso",
                     "create_failed": "Non è stato possibile creare l'etichetta",
-                    "create_success": "Etichetta creata",
-                    "tag_name_too_long": "Il nome dell'etichetta non deve superare i 50 caratteri"
+                    "create_success": "Etichetta creata"
                 }
             },
             "selector": {
@@ -573,7 +565,6 @@
         },
         "edit_details": "Modifica dettagli",
         "field": "Campo",
-        "field_selector": "Selezione in base ai campi",
         "field_value": "Campo valore",
         "first": "Primo",
         "include_archive": "Includi Articoli Archiviati",
@@ -587,15 +578,11 @@
         "match_all_tags": "Richiedi tutti i Tag selezionati",
         "model_number": "Numero modello",
         "name": "Nome",
-        "negate_tags": "Nega tag selezionati",
         "next_page": "Pagina Successiva",
         "no_attachments": "Nessun allegato trovato",
         "no_results": "Nessun Articolo Trovato",
         "no_saved_searches": "Nessuna ricerca salvata",
         "notes": "Note",
-        "only_with_photo": "Solo articoli con foto",
-        "only_without_photo": "Solo articoli senza foto",
-        "options": "Opzioni",
         "order_by": "Ordina Per",
         "pages": "Pagina { page } di { totalPages }",
         "parent_item": "Articolo principale",
@@ -840,13 +827,10 @@
     "scanner": {
         "barcode_detected_message": "Codice a barre del prodotto rilevato",
         "barcode_fetch_data": "Recupera dati del prodotto",
-        "error": "Si è verificato un errore durante la scansione",
         "invalid_url": "URL del codice a barre non valido",
-        "no_sources": "Nessuna sorgente video disponibile",
         "permission_denied": "Autorizzazione della fotocamera negata, consenti l'accesso alla fotocamera nelle impostazioni del browser",
         "select_video_source": "Scegli una fonte video",
-        "title": "Scanner",
-        "unsupported": "L'API del flusso multimediale non è supportata senza HTTPS"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Modalità RA",

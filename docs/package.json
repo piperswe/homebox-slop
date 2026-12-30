@@ -20,7 +20,7 @@
     "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
     "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.5.3",
+    "astro": "^7.5.5",
     "astro-icon": "^1.2.0",
     "astro-theme-toggle": "^0.8.2",
     "sharp": "^0.35.6",
@@ -34,7 +34,7 @@
   "devDependencies": {
     "@iconify-json/fluent-emoji-flat": "^1.2.6",
     "@iconify-json/material-symbols": "^1.2.103",
-    "@iconify-json/simple-icons": "^1.2.107",
+    "@iconify-json/simple-icons": "^1.2.108",
     "rollup-plugin-visualizer": "^7.3.0",
     "starlight-openapi": "^0.26.3",
     "wrangler": "^4.177.0"

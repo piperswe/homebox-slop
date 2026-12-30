@@ -149,7 +149,6 @@
                 "yesterday": "duh"
             },
             "page_qr_code": {
-                "page_url": "URL-a rûpelê",
                 "qr_tooltip": "Koda QR nîşan bide"
             },
             "password_score": {
@@ -197,7 +196,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Çalakî",
-                        "change_location": "Cihê biguherîne",
                         "change_location_success": "Cih hat guhertin",
                         "change_tags": "Etîketan biguherîne",
                         "change_tags_success": "Etîket hatin guhertin",
@@ -216,15 +214,12 @@
                         "open_menu": "Menuyê veke",
                         "open_multi_tab_warning": "Ji ber sedemên ewlehiyê, gerok bi pêşdanasînê destûr nadin ku çend tab bi carekê vebin; ji bo guhartina vê yekê ji kerema xwe belgekirinê bişopîne:",
                         "toggle_expand": "Firehbûnê veguherîne",
-                        "view_item": "Tiştê bibîne",
-                        "view_items": "Tiştan bibîne"
+                        "view_item": "Tiştê bibîne"
                     },
                     "headers": "Sernav",
                     "page": "Rûpel",
                     "quick_actions": "Çalakiyên bilez û hilbijartinê çalak bike",
                     "rows_per_page": "Rêz di her rûpelê de",
-                    "selected_rows": "{selected} ji {total} rêzan hatin hilbijartin.",
-                    "table_settings": "Mîhengên tabloyê",
                     "view_item": "Tiştê bibîne"
                 }
             }
@@ -239,8 +234,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Tu encam nehat dîtin.",
-            "shortcut_hint": "Ji bo hilbijartina bilez a çalakiyekê bişkojkên hejmaran bikar bîne."
+            "no_results": "Tu encam nehat dîtin."
         },
         "search": {
             "filter": {
@@ -258,8 +252,7 @@
                 "toast": {
                     "already_creating": "Etîket jixwe tê çêkirin",
                     "create_failed": "Etîket nehate çêkirin",
-                    "create_success": "Etîket hate çêkirin",
-                    "tag_name_too_long": "Navê etîketê divê ji 50 tîpan dirêjtir nebe"
+                    "create_success": "Etîket hate çêkirin"
                 }
             },
             "selector": {
@@ -463,7 +456,6 @@
         },
         "edit_details": "Hûrgiliyan sererast bike",
         "field": "Qad",
-        "field_selector": "Hilbijêrê qadê",
         "field_value": "Nirxa qadê",
         "first": "Yekem",
         "include_archive": "Tiştên arşîvkirî jî tê de bike",
@@ -476,14 +468,10 @@
         "manufacturer": "Çêker",
         "model_number": "Hejmara modelê",
         "name": "Nav",
-        "negate_tags": "Etîketên hilbijartî berevajî bike",
         "next_page": "Rûpela bê",
         "no_attachments": "Tu pêvek nehat dîtin",
         "no_results": "Tu tişt nehat dîtin",
         "notes": "Têbînî",
-        "only_with_photo": "Tenê tiştên bi wêne",
-        "only_without_photo": "Tenê tiştên bê wêne",
-        "options": "Vebijêrk",
         "order_by": "Li gorî rêz bike",
         "pages": "Rûpel { page } ji { totalPages }",
         "parent_item": "Tiştê dêûbav",
@@ -714,13 +702,10 @@
     "scanner": {
         "barcode_detected_message": "barkoda hilberê hate dîtin",
         "barcode_fetch_data": "Daneyên hilberê bîne",
-        "error": "Di dema scannerkirinê de çewtiyek çêbû",
         "invalid_url": "URL-a barkodê nederbasdar e",
-        "no_sources": "Çavkaniyên vîdeoyê berdest tune ne",
         "permission_denied": "Destûra kamerayê hate redkirin; ji kerema xwe di mîhengên gerokê de destûra gihîştina kamerayê bide",
         "select_video_source": "Çavkaniyek vîdeoyê hilbijêre",
-        "title": "Scanner",
-        "unsupported": "API ya Media Stream bê HTTPS nayê piştgirîkirin"
+        "title": "Scanner"
     },
     "scanner_ar": {
         "ar_mode": "Moda AR",

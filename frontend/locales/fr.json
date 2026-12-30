@@ -208,7 +208,6 @@
                 "yesterday": "hier"
             },
             "page_qr_code": {
-                "page_url": "URL de la page",
                 "qr_alt": "QR code pointant sur cette page",
                 "qr_tooltip": "Afficher le QR code"
             },
@@ -259,7 +258,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Interventions",
-                        "change_location": "Changer de lieu",
                         "change_location_success": "Lieu changé",
                         "change_tags": "Modifier les étiquettes",
                         "change_tags_success": "Étiquettes modifiées",
@@ -281,18 +279,14 @@
                         "print_labels_selected": "Imprimer l'étiquette pour les articles sélectionnés",
                         "quick_print_failed": "Echec de l'impression des étiquettes",
                         "quick_print_item": "Impression rapide",
-                        "quick_print_selected": "Impression rapide de l'étiquette",
                         "quick_print_success": "Etiquettes envoyées à l'imprimante",
                         "toggle_expand": "Voir plus",
-                        "view_item": "Afficher article",
-                        "view_items": "Afficher les articles"
+                        "view_item": "Afficher article"
                     },
                     "headers": "En-têtes",
                     "page": "Page",
                     "quick_actions": "Activer les sélections et actions rapides",
                     "rows_per_page": "Lignes par page",
-                    "selected_rows": "{selected} sur {total} lignes sélectionnées.",
-                    "table_settings": "Paramètres du Tableau",
                     "view_item": "Afficher l'élément"
                 }
             }
@@ -589,8 +583,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Aucun résultat trouvé.",
-            "shortcut_hint": "Utilisez les touches numériques pour sélectionner rapidement une action."
+            "no_results": "Aucun résultat trouvé."
         },
         "search": {
             "filter": {
@@ -608,8 +601,7 @@
                 "toast": {
                     "already_creating": "Étiquette déjà en cours de création",
                     "create_failed": "Impossible de créer l'étiquette",
-                    "create_success": "Étiquette créer",
-                    "tag_name_too_long": "Le nom des étiquettes est limité à 50 caractères"
+                    "create_success": "Étiquette créer"
                 }
             },
             "selector": {
@@ -819,7 +811,6 @@
         },
         "edit_details": "Éditez les détails",
         "field": "champ",
-        "field_selector": "Sélecteur de champ",
         "field_value": "Valeur du champ",
         "first": "Premier",
         "include_archive": "Inclure les éléments archivés",
@@ -833,15 +824,11 @@
         "match_all_tags": "Nécessite toutes les balises sélectionnées",
         "model_number": "Numéro de modèle",
         "name": "Nom",
-        "negate_tags": "Ignorer les balises sélectionnées",
         "next_page": "Page suivante",
         "no_attachments": "Aucune pièce jointe trouvée",
         "no_results": "Aucun élément trouvé",
         "no_saved_searches": "Pas de recherche sauvegardée",
         "notes": "Notes",
-        "only_with_photo": "Uniquement les articles avec photo",
-        "only_without_photo": "Uniquement les articles sans photo",
-        "options": "Options",
         "order_by": "Trier par",
         "pages": "Page { page } sur { totalPages }",
         "parent_item": "Article parent",
@@ -1124,13 +1111,10 @@
     "scanner": {
         "barcode_detected_message": "Le code-barre du produit a été détecté",
         "barcode_fetch_data": "Récupérer les données du produit",
-        "error": "Une erreur s'est produite lors du scan",
         "invalid_url": "URL de code-barres non valide",
-        "no_sources": "Aucune source vidéo disponible",
         "permission_denied": "Autorisation de la caméra refusée, veuillez autoriser l'accès à la caméra dans les paramètres de votre navigateur",
         "select_video_source": "Choisir une source vidéo",
-        "title": "Numériser",
-        "unsupported": "L’API <i>Media Stream</i> n’est pas prise en charge sans HTTPS"
+        "title": "Numériser"
     },
     "scanner_ar": {
         "ar_mode": "Mode RA",

@@ -207,7 +207,6 @@
                 "yesterday": "wczoraj"
             },
             "page_qr_code": {
-                "page_url": "Adres URL strony",
                 "qr_tooltip": "Pokaż kod QR"
             },
             "password_score": {
@@ -256,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Akcje",
-                        "change_location": "Zmień lokalizację",
                         "change_location_success": "Oznaczenie lokalizacji zmienione",
                         "change_tags": "Zmień tagi",
                         "change_tags_success": "Tagi zmieniono",
@@ -278,18 +276,14 @@
                         "print_labels_selected": "Wydrukuj etykiety dla wybranych pozycji",
                         "quick_print_failed": "Nie udało się wydrukować etykiety",
                         "quick_print_item": "Szybki wydruk",
-                        "quick_print_selected": "Szybki wydruk dla zaznaczonych",
                         "quick_print_success": "Etykiety wysłano do drukarki",
                         "toggle_expand": "Włącz/wyłącz rozwiń",
-                        "view_item": "Pokaż przedmiot",
-                        "view_items": "Pokaż przedmioty"
+                        "view_item": "Pokaż przedmiot"
                     },
                     "headers": "Nagłówki",
                     "page": "Strona",
                     "quick_actions": "Aktywuj Szybkie Akcje i Zaznaczenie",
                     "rows_per_page": "Ilość wierszy na stronę",
-                    "selected_rows": "Zaznaczono {selected} z {total} wierszy.",
-                    "table_settings": "Ustawienia Tabeli",
                     "view_item": "Zobacz przedmiot"
                 }
             }
@@ -573,7 +567,6 @@
                 "choose": "Wybierz szablon, ilość kopii…",
                 "download_png": "Pobierz jako PNG",
                 "more": "Więcej opcji wydruku",
-                "no_defaults": "Funkcja szybkiego drukowania wymaga ustawionego domyślnego szablonu i włączonego drukowania na serwerze",
                 "print_label": "Drukuj etykietę",
                 "quick_hint": "Drukuje jedną etykietę używając domyślnego szablonu.",
                 "quick_with": "Drukuj z szablonu {template}",
@@ -658,8 +651,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nie znaleziono wyników.",
-            "shortcut_hint": "Użyj klawiszy numerycznych, aby szybko wybrać akcję."
+            "no_results": "Nie znaleziono wyników."
         },
         "search": {
             "filter": {
@@ -677,8 +669,7 @@
                 "toast": {
                     "already_creating": "Tag w trakcie tworzenia",
                     "create_failed": "Nie udało się utworzyć tagu",
-                    "create_success": "Utworzono tag",
-                    "tag_name_too_long": "Nazwa tagu nie może być dłuższa niż 50 znaków"
+                    "create_success": "Utworzono tag"
                 }
             },
             "selector": {
@@ -889,7 +880,6 @@
         },
         "edit_details": "Edytuj szczegóły",
         "field": "Pole",
-        "field_selector": "Selektor pól",
         "field_value": "Wartość pola",
         "first": "Pierwszy",
         "include_archive": "Uwzględnij zarchiwizowane przedmioty",
@@ -903,15 +893,11 @@
         "match_all_tags": "Wymagaj wszystkich wybranych tagów",
         "model_number": "Model",
         "name": "Nazwa",
-        "negate_tags": "Neguj wybrane tagi",
         "next_page": "Następna strona",
         "no_attachments": "Nie znaleziono załączników",
         "no_results": "Nie znaleziono przedmiotów",
         "no_saved_searches": "Brak zapisanych wyszukiwań",
         "notes": "Notatki",
-        "only_with_photo": "Tylko przedmioty ze zdjęciem",
-        "only_without_photo": "Tylko przedmioty bez zdjęcia",
-        "options": "Opcje",
         "order_by": "Ułóż według",
         "pages": "Strona {page} z {totalPages}",
         "parent_item": "Nadrzędny obiekt",
@@ -1242,13 +1228,10 @@
     "scanner": {
         "barcode_detected_message": "wykryto kod kreskowy przedmiotu",
         "barcode_fetch_data": "Pobierz dane przedmiotu",
-        "error": "Wystąpił błąd podczas skanowania",
         "invalid_url": "Nieprawidłowy URL kodu kreskowego",
-        "no_sources": "Brak dostępnych źródeł wideo",
         "permission_denied": "Odmowa dostępu do aparatu, zezwól na dostęp do aparatu w ustawieniach przeglądarki",
         "select_video_source": "Wybierz źródło wideo",
-        "title": "Skaner",
-        "unsupported": "Media Stream API nie jest obsługiwany bez HTTPS"
+        "title": "Skaner"
     },
     "scanner_ar": {
         "ar_mode": "Tryb AR",

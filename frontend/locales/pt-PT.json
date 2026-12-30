@@ -207,7 +207,6 @@
                 "yesterday": "ontem"
             },
             "page_qr_code": {
-                "page_url": "URL da Página",
                 "qr_tooltip": "Mostrar Código QR"
             },
             "password_score": {
@@ -256,7 +255,6 @@
                 "table": {
                     "dropdown": {
                         "actions": "Ações",
-                        "change_location": "Alterar Localização",
                         "change_location_success": "Localização alterada",
                         "change_tags": "Alterar as marcações",
                         "change_tags_success": "Alterar etiquetas",
@@ -278,18 +276,14 @@
                         "print_labels_selected": "Imprimr as etiquetas dos item seleccionados",
                         "quick_print_failed": "A impressão de etiquetas falhou",
                         "quick_print_item": "Imprimir rapidamente",
-                        "quick_print_selected": "Seleccionada a impressão rápida",
                         "quick_print_success": "As etiquetas foram enviadas para a impressora",
                         "toggle_expand": "Alternar Expandir",
-                        "view_item": "Ver item",
-                        "view_items": "Ver items"
+                        "view_item": "Ver item"
                     },
                     "headers": "Cabeçalhos",
                     "page": "Página",
                     "quick_actions": "Ativar Ações Rápidas e Seleção",
                     "rows_per_page": "Linhas por página",
-                    "selected_rows": "{selected} de {total} linha(s) selecionada(s).",
-                    "table_settings": "Definições da Tabela",
                     "view_item": "Ver item"
                 }
             }
@@ -317,8 +311,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nenhum resultado encontrado.",
-            "shortcut_hint": "Use as teclas numéricas para selecionar rapidamente uma ação."
+            "no_results": "Nenhum resultado encontrado."
         }
     },
     "global": {
@@ -425,7 +418,6 @@
             "view_image": "Ver Imagem"
         },
         "edit_details": "Editar Detalhes",
-        "field_selector": "Seletor de Campo",
         "field_value": "Valor do Campo",
         "first": "Primeiro",
         "include_archive": "Incluir Itens Arquivados",
@@ -442,9 +434,6 @@
         "no_attachments": "Sem anexos encontrados",
         "no_results": "Nenhum Item Encontrado",
         "notes": "Notas",
-        "only_with_photo": "Apenas itens com foto",
-        "only_without_photo": "Apenas itens sem foto",
-        "options": "Opções",
         "order_by": "Ordenar Por",
         "pages": "Página { page } de { totalPages }",
         "parent_item": "Item Principal",
@@ -635,13 +624,10 @@
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",
         "barcode_fetch_data": "Buscar dados do produto",
-        "error": "Ocorreu um erro ao digitalizar",
         "invalid_url": "URL de código de barras inválido",
-        "no_sources": "Sem fontes de vídeo disponíveis",
         "permission_denied": "Permissão da câmara negada. Permita o acesso à câmara nas definições do navegador",
         "select_video_source": "Escolha uma fonte de vídeo",
-        "title": "Leitor",
-        "unsupported": "A API Media Stream não é suportada sem HTTPS"
+        "title": "Leitor"
     },
     "tools": {
         "actions": "Ações de Inventário",
