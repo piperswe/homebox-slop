@@ -267,9 +267,7 @@
         "template": {
             "apply_template": "Käytä mallipohjaa",
             "card": {
-                "delete": "Poista malli",
-                "duplicate": "Monista mallipohja",
-                "edit": "Muokkaa mallipohjaa"
+                "delete": "Poista malli"
             },
             "confirm_delete": "Poista mallipohja?",
             "create_modal": {
@@ -403,13 +401,11 @@
     },
     "items": {
         "add": "Lisää",
-        "advanced": "Edistyksellinen",
         "archived": "Arkistoitu",
         "asset_id": "Resurssitunnus",
         "associated_with_multiple": "Tämä resurssitunnus liittyy useampaan esineeseen",
         "attachment": "Liite",
         "attachments": "Liitteet",
-        "changes_persisted_immediately": "Liitteiden muutokset tallennetaan välittömästi",
         "created_at": "Luotu",
         "custom_fields": "Mukautetut kentät",
         "delete_attachment_confirm": "Haluatko varmasti poistaa tämän liitteen?",
@@ -477,7 +473,6 @@
         "select_field": "Valitse kenttä",
         "select_value": "Valitse arvo",
         "serial_number": "Sarjanumero",
-        "show_advanced_view_options": "Näytä näkymän lisäasetukset",
         "show_empty": "Näytä tyhjät",
         "sold_at": "Myyty",
         "sold_details": "Myynnin tiedot",

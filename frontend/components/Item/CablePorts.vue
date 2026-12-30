@@ -184,7 +184,7 @@
             @click="edit(p)"
             >{{ $t("cables.ui.edit_port") }}</Button
           >
-          <NuxtLink class="underline" :to="{ path: '/cables', query: finderQuery(p) }">{{
+          <NuxtLink class="underline" :to="{ path: '/cables', query: { tab: 'finder', ...finderQuery(p) } }">{{
             $t("cables.ui.find_cable")
           }}</NuxtLink>
         </template>

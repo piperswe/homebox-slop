@@ -1,6 +1,6 @@
 <template>
   <Select :model-value="selectedEntityType" @update:model-value="id => onEntityTypeChanged(id as string)">
-    <SelectTrigger :id="id" :aria-label="$t('global.entity_type')">
+    <SelectTrigger :id="id" :aria-label="label ?? $t('global.entity_type')">
       <SelectValue :placeholder="$t('components.entity.selector.placeholder')" />
     </SelectTrigger>
     <SelectContent>
@@ -27,5 +27,7 @@
     onEntityTypeChanged: (id: string) => void;
     /** For a label beside it. */
     id?: string;
+    /** What it is called when it is not for an item. */
+    label?: string;
   }>();
 </script>

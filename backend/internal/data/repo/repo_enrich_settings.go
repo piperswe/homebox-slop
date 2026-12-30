@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsecret"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/enrichsettings"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
 )
 
@@ -114,21 +116,33 @@ func enrichStageKnown(name string) bool {
 	return slices.Contains(spec.Stages(), spec.Stage(name))
 }
 
-// Validate checks the settings against the source catalog. knownSources maps
-// every source name to whether it needs a secret. An enabled source that
-// needs one is usable when the collection has stored it (SecretsSet) or the
-// operator supplies a token for it (OperatorSecrets).
-func (s EnrichSettings) Validate(knownSources map[string]bool) error {
+// Validate requires the complete credential set for every enabled source.
+func (s EnrichSettings) Validate(knownSources map[string][]string) error {
 	if err := s.check(); err != nil {
 		return err
 	}
 	for name, source := range s.Sources {
-		needsSecret, known := knownSources[name]
+		names, known := knownSources[name]
 		if !known {
 			return enrichInvalid("unknown source %q", name)
 		}
-		if source.Enabled && needsSecret && !slices.Contains(s.SecretsSet, name) && !slices.Contains(s.OperatorSecrets, name) {
-			return enrichInvalid("source %q is enabled without its key", name)
+		if (name == "pricecharting" || name == "discogs_market") && len(source.Options) > 0 {
+			return enrichInvalid("invalid options on source %q", name)
+		}
+		if name == "ebay" {
+			for key, v := range source.Options {
+				if key != "marketplace" || !slices.Contains([]string{"EBAY_US", "EBAY_GB", "EBAY_CA", "EBAY_AU", "EBAY_DE", "EBAY_FR", "EBAY_IT", "EBAY_ES"}, v) {
+					return enrichInvalid("invalid marketplace on source %q", name)
+				}
+			}
+		}
+		if !source.Enabled {
+			continue
+		}
+		for _, key := range names {
+			if !slices.Contains(s.SecretsSet, key) && !slices.Contains(s.OperatorSecrets, key) {
+				return enrichInvalid("source %q is enabled without its key", name)
+			}
 		}
 	}
 	return nil
@@ -162,7 +176,7 @@ func (s EnrichSettings) check() error {
 			return enrichInvalid("a retired field name must have 1 to %d characters", enrichMaxRetiredField)
 		}
 	}
-	if s.SearchBackend != enrichDefaultSearch && s.SearchBackend != enrichAlternativeSearch {
+	if s.SearchBackend != enrichDefaultSearch && s.SearchBackend != enrichAlternativeSearch && (sources.FixtureSearch() == nil || sources.FixtureSearch().Name() != s.SearchBackend) {
 		return enrichInvalid("search backend must be %q or %q", enrichDefaultSearch, enrichAlternativeSearch)
 	}
 	for name, source := range s.Sources {
@@ -424,4 +438,38 @@ func (r *EnrichRepository) Secret(ctx context.Context, gid uuid.UUID, name strin
 		return nil, false, err
 	}
 	return row.Sealed, true, nil
+}
+
+// SetSourceSecrets replaces all sealed values or rolls back the whole set.
+func (r *EnrichRepository) SetSourceSecrets(ctx context.Context, gid uuid.UUID, values map[string][]byte) error {
+	return r.transact(ctx, func(tx *ent.Tx) error {
+		store := NewEnrichRepository(tx.Client())
+		for _, name := range slices.Sorted(maps.Keys(values)) {
+			if err := store.SetSecret(ctx, gid, name, values[name]); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// DeleteSourceSecrets removes a set atomically in one statement.
+func (r *EnrichRepository) DeleteSourceSecrets(ctx context.Context, gid uuid.UUID, names []string) error {
+	_, err := r.db.EnrichSecret.Delete().Where(enrichsecret.GroupID(gid), enrichsecret.NameIn(names...)).Exec(ctx)
+	return err
+}
+
+// SourceSecretSet reads sealed values and their generation in the same snapshot.
+func (r *EnrichRepository) SourceSecretSet(ctx context.Context, gid uuid.UUID, names []string) (map[string][]byte, string, error) {
+	rows, err := r.db.EnrichSecret.Query().Where(enrichsecret.GroupID(gid), enrichsecret.NameIn(names...)).Order(ent.Asc(enrichsecret.FieldName)).All(ctx)
+	if err != nil {
+		return nil, "", err
+	}
+	values := make(map[string][]byte, len(rows))
+	var generation strings.Builder
+	for _, row := range rows {
+		values[row.Name] = row.Sealed
+		fmt.Fprintf(&generation, "%s:%s:%d/", row.Name, row.ID, row.Version)
+	}
+	return values, generation.String(), nil
 }

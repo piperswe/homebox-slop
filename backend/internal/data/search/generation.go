@@ -274,6 +274,11 @@ func (e *EmbeddingEngine) buildGeneration(ctx context.Context, s ai.Snapshot) (a
 	}
 	report, err := child.Progress(ctx, gid)
 	if err != nil {
+		// The failure of the work says what to do next. A count that could
+		// not be read does not.
+		if workErr != nil {
+			return progress, workErr
+		}
 		return progress, err
 	}
 	for _, c := range []IndexCounts{report.Text, report.Photos} {

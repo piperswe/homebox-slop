@@ -6,6 +6,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
+
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/productlookup"
@@ -73,6 +77,9 @@ type Ask struct {
 
 // Result is an attempt's proposal before the writer classifies each change.
 type Result struct {
+	Value        *ValueProposal        `json:"value,omitempty"`
+	Warranty     *WarrantyProposal     `json:"warranty,omitempty"`
+	Candidates   []uuid.UUID           `json:"candidates,omitempty"`
 	Observations *Observations         `json:"-"`
 	State        State                 `json:"state"`
 	Reason       string                `json:"reason"`
@@ -94,11 +101,13 @@ type Limits struct {
 // Inputs captures the evaluated snapshot. Extra contains generated or cached
 // material that does not reopen a stage. ImageIDs parallel Images for auditing.
 type Inputs struct {
-	Text, Extra string
-	Images      [][]byte
-	ImageIDs    []uuid.UUID
+	PrivateDigest string
+	Text, Extra   string
+	Images        [][]byte
+	ImageIDs      []uuid.UUID
 	// PhotoIDs lists every photo on the item, including those not sent as
 	// Images, so adding or removing any one reopens the stage.
+	SkippedReceipt  bool
 	PhotoIDs        []uuid.UUID
 	Values          map[string]json.RawMessage
 	Revision        time.Time
@@ -115,9 +124,10 @@ var _ Model = ai.Binding{}
 
 // Research holds only the adapters enabled for this attempt.
 type Research struct {
-	Archive sources.Requester
-	Search  sources.SearchBackend
-	Reader  interface {
+	Listings []sources.ListingSource
+	Archive  sources.Requester
+	Search   sources.SearchBackend
+	Reader   interface {
 		Read(context.Context, string) (sources.Page, error)
 	}
 	Barcode productlookup.Config
@@ -128,8 +138,16 @@ type Research struct {
 // RunContext is scoped to one stage attempt. Item is already projected.
 // Neither the original entity nor the observations belong here.
 type RunContext struct {
-	FromCache  *ProductFindings
-	settlement *fileSettlement
+	value       ValueSnapshot
+	researchDay types.Date
+	warranty    warrantyInputs
+	purchase    bool
+	Currencies  *currencies.CurrencyRegistry
+	FromCache   *ProductFindings
+	settlement  *fileSettlement
+	// collectionLeft is how many more bytes enrichment may archive in the
+	// collection, read before each file plan. Nil means it was not read.
+	collectionLeft *int64
 	// filePolicy is the download policy the attempt researched under. The
 	// writer publishes no file once the stored policy differs.
 	filePolicy string

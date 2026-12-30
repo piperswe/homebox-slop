@@ -109,6 +109,9 @@ func deleteAttachmentRows(ctx context.Context, tx *ent.Tx, gid uuid.UUID, origin
 		}
 	}
 
+	if err := checkReceiptProof(ctx, tx.Client(), gid, ids); err != nil {
+		return err
+	}
 	// Determine which thumbnails have no surviving original before mutating.
 	// Never follow a corrupt link into another collection.
 	thumbs, err := tx.Attachment.Query().Where(

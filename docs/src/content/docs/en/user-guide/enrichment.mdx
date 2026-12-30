@@ -23,11 +23,30 @@ Open an item and look under **Enrichment**. Expand a stage and choose **Transcri
 - **Record** can write an AI description, add existing tags and fill existing custom fields. A final **AI Researched** section can move from the description into the AI description. HomeBox keeps the earlier text intact and asks before an ambiguous move.
 - **Documents** looks for manuals, data sheets, installation instructions, drawings and other technical references. It needs an exact identification with a brand and model.
 - **Drivers** looks for drivers, firmware, companion software and release notes. It also works for a known brand and model family when the family shares drivers. Otherwise, look for the marking named in the blocked stage.
+- **Value** estimates what the whole item could fetch in a private sale. Expand **Saved estimate** for its research date, method and explanation. The stage below it describes the latest attempt.
+- **Purchase** matches an item to [receipt lines](/en/user-guide/receipts/#match-a-purchase). Open the item from Inbox to compare candidates or decline the match.
+- **Warranty** looks up manufacturer coverage. HomeBox calculates the expiry locally using the purchase date. [Review coverage](/en/user-guide/receipts/#check-coverage) before replacing existing terms.
 - **Verify** checks results against the item. It needs no model. A **Verified** stage doesn't guarantee that every product claim is correct. Check the evidence before relying on it.
 
 **Waiting on you** means a decision is open. A dependent stage can be **Blocked** until you answer. Compare **Current value**, **Proposed value** and **Evidence** on the item or in the Inbox. **Accept all renames** on the batch page applies the proposed names together after confirmation. A **Finished** batch may still have questions. Answering one can restart the affected work. Starting another real run on the item can supersede earlier questions when processing begins. Previews and skipped items leave them alone.
 
 **Not applicable** can mean a stage is off. **Unresolved** means the model couldn't settle the question. For **Retry needed** or **Failed**, inspect the reason and transcript, correct the problem and choose **Run again**.
+
+## Review a market estimate
+
+The amount covers the entire record in your collection currency. For example, a box of six mugs with an estimate of $30 adds $30 to the collection total. The date is the UTC day of the research, even if you approve it later. HomeBox keeps the previous date when research fails or the stage is skipped.
+
+Enable a search provider for **Value** in collection enrichment settings. You can also allow page reads. Web results alone count as **Limited evidence** and need a decision. HomeBox has no live eBay, PriceCharting or Discogs marketplace integration because their terms do not support retaining the evidence for this use. No source verifies completed sales. An asking price tells you what a seller wants. A price guide gives a reference amount. Neither proves what a buyer paid. HomeBox keeps cited amounts in their original currencies and does no automatic currency conversion.
+
+A guide alone, a stated limitation, a match with the purchase price or a risk of counting an item twice requires a note when you apply or skip the estimate. For example, a bicycle estimate may already include its factory wheels. Check the scope before adding a separate value or purchase price for the wheels. A part included in its parent can have an explicit zero, which takes precedence over its purchase price. Answering a question never changes the related items.
+
+The model receives the collection currency and precision, plus the permitted name, manufacturer and model number. Owners can also allow quantity and the names of related items. The valuation conversation excludes notes, serial numbers, photos, receipts, sellers, purchase prices, earlier explanations and the amounts on related items. HomeBox compares these amounts locally. Configure the optional server seal key to encrypt stored provider credentials.
+
+## Refresh old estimates
+
+Save a revaluation age in days in **Collection → Enrichment**. Zero disables the age check. Choose **Revalue stale estimates** beside the age, check the spending limit and choose whether to preview or apply safe changes. You can also choose **Silent**. Nothing runs on a schedule.
+
+HomeBox selects up to 5,000 active items with dated estimates older than the cutoff, oldest first. It repeats the selection when you start and shows the actual items on the batch page. This runs Value with identification and verification. A remembered unsuccessful search stays skipped until relevant inputs or sources change, or you choose **Run every stage again** on the item.
 
 ## Review files and links
 
@@ -55,13 +74,13 @@ To reverse an item's changes, select the run under **Enrichment**, choose **Undo
 
 Owners can open **Collection → Tools → Open enrichment settings**. Use **Model settings** to [assign and price models](/en/quick-start/configure/ai/#prepare-enrichment-profiles). Without an active **Identify** assignment, members can't start a batch.
 
-Under **Stages**, Identify and Verify stay on. Record, Documents and Drivers each need an enabled stage and an active model assignment. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
+Under **Stages**, Identify and Verify stay on. Record, Documents, Drivers, Purchase and Warranty each need an enabled stage and an active model assignment. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
 
 ### Choose download sites and limits
 
-1. Enable **Download files**. Under **Used by**, select **Documents**, **Drivers** or both. Check the same choices for existing search and page sources. Enabling a new stage doesn't expand their saved permissions.
+1. Enable **Download files**. Under **Used by**, select any of **Documents**, **Drivers** and **Warranty**. Check the same choices for existing search and page sources. Enabling a new stage doesn't expand their saved permissions.
 2. Add the manufacturer's download host under **Trusted download sites**. Enter one lowercase host per line, up to 50, without a protocol or path. A host includes its subdomains, so choose the narrowest host you trust. This list starts empty. **Approved archives** starts with `web.archive.org` and `archive.org`.
-3. Set **Bytes per file** and **Bytes per item** and choose **Save settings**. Defaults are 200 MiB per file and 2 GiB per item. Zero removes that byte limit. The item total counts files added by enrichment, excluding generated manifests.
+3. Set **Bytes per file** and **Bytes per item** and choose **Save settings**. Defaults are 200 MiB per file and 2 GiB per item. Zero removes that byte limit. The item total counts files added by enrichment, excluding generated manifests. The server also limits what enrichment archives across the whole collection, 50 GiB unless the operator changes `HBOX_ENRICH_MAX_COLLECTION_GB`. A second limit covers every collection on the server together, 200 GiB unless the operator changes `HBOX_ENRICH_MAX_INSTANCE_GB`. Once either limit is reached, enrichment saves links instead of files.
 
 HomeBox checks the download host and each redirect against those lists. Reading a website or identifying a manufacturer never grants download permission. There's no Inbox question to trust a new site. If a link names an untrusted host, check the site independently before adding it and running the stage again.
 

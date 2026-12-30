@@ -20,6 +20,7 @@ type Secrets interface {
 
 // SourceInfo describes what an adapter sends and how it is billed.
 type SourceInfo struct {
+	Credentials []string `json:"credentials"`
 	Name        string   `json:"name"`
 	Receives    []string `json:"receives"`
 	NeedsSecret bool     `json:"needsSecret"`
@@ -30,27 +31,54 @@ type SourceInfo struct {
 
 // Free and PerCall are the supported source pricing models.
 const (
-	barcodeData = "Product barcode"
-	Free        = "free"
-	PerCall     = "per_call"
+	searchQueryData = "Search query"
+	barcodeData     = "Product barcode"
+	Free            = "free"
+	PerCall         = "per_call"
 )
 
-// Catalog returns independently editable metadata without credentials.
+func sourceInfo(name string, receives []string, pricing string, micros int64, perSecond float64) SourceInfo {
+	keys := Credentials(name)
+	return SourceInfo{Name: name, Receives: receives, Credentials: keys, NeedsSecret: len(keys) > 0, Pricing: pricing, PriceMicros: micros, PerSecond: perSecond}
+}
+
+// Catalog returns independently editable metadata without credential values.
 func Catalog() []SourceInfo {
-	return []SourceInfo{
-		{"download", []string{"File URL"}, false, Free, 0, 1},
-		{"wayback", []string{"Page URL"}, false, Free, 0, 1},
-		{"icecat", []string{barcodeData}, true, Free, 0, 1},
-		{"fetch", []string{"Page URL"}, false, Free, 0, 1},
-		{"exa", []string{"Search query"}, true, PerCall, 7000, 1},
-		{"kagi", []string{"Search query"}, true, PerCall, 12000, 1},
-		{"browser_run", []string{"Page URL"}, true, PerCall, 0, 1},
-		{"nhtsa", []string{"Vehicle identification number"}, false, Free, 0, 1},
-		{"upcitemdb", []string{barcodeData}, false, Free, 0, 1},
-		{"openfacts", []string{barcodeData}, false, Free, 0, 1},
-		{"barcodespider", []string{barcodeData}, true, PerCall, 0, 1},
-		{"discogs", []string{barcodeData, "Release ID"}, true, PerCall, 0, 1},
+	catalog := []SourceInfo{
+		sourceInfo("download", []string{"File URL"}, Free, 0, 1),
+		sourceInfo("wayback", []string{"Page URL"}, Free, 0, 1),
+		sourceInfo("icecat", []string{barcodeData}, Free, 0, 1),
+		sourceInfo("fetch", []string{"Page URL"}, Free, 0, 1),
+		sourceInfo("exa", []string{searchQueryData}, PerCall, 7000, 1),
+		sourceInfo("kagi", []string{searchQueryData}, PerCall, 12000, 1),
+		sourceInfo("browser_run", []string{"Page URL"}, PerCall, 0, 1),
+		sourceInfo("nhtsa", []string{"Vehicle identification number"}, Free, 0, 1),
+		sourceInfo("upcitemdb", []string{barcodeData}, Free, 0, 1),
+		sourceInfo("openfacts", []string{barcodeData}, Free, 0, 1),
+		sourceInfo("barcodespider", []string{barcodeData}, PerCall, 0, 1),
+		sourceInfo("discogs", []string{barcodeData, "Release ID"}, PerCall, 0, 1),
+		// No live listing adapter is licensed for retained, model-visible evidence.
+		sourceInfo("ebay", []string{searchQueryData}, Unavailable, 0, 0),
+		sourceInfo("pricecharting", []string{searchQueryData}, Unavailable, 0, 0),
+		sourceInfo("discogs_market", []string{searchQueryData}, Unavailable, 0, 0),
 	}
+	return append(catalog, fixtureCatalog()...)
+}
+
+// Unavailable identifies a source with no permitted live adapter.
+const Unavailable = "unavailable"
+
+// Credentials returns storage names, never secret values.
+func Credentials(name string) []string {
+	switch name {
+	case "ebay":
+		return []string{"ebay_client_id", "ebay_client_secret"}
+	case "discogs_market":
+		return []string{"discogs"}
+	case "icecat", "exa", "kagi", "browser_run", "barcodespider", "discogs", "pricecharting":
+		return []string{name}
+	}
+	return []string{}
 }
 
 // Price validates an optional collection override in micro-USD.
@@ -71,6 +99,9 @@ type limits map[string]*rate.Limiter
 func newLimits(catalog []SourceInfo) limits {
 	l := limits{}
 	for _, s := range catalog {
+		if s.Pricing == Unavailable {
+			continue
+		}
 		l[s.Name] = rate.NewLimiter(rate.Limit(s.PerSecond), 1)
 	}
 	return l

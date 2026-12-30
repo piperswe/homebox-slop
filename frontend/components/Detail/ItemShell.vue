@@ -56,13 +56,6 @@
   import MdiCrosshairsGps from "~icons/mdi/crosshairs-gps";
   import MdiShapePlusOutline from "~icons/mdi/shape-plus-outline";
   import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-  import {
-    Breadcrumb,
-    BreadcrumbItem,
-    BreadcrumbLink,
-    BreadcrumbList,
-    BreadcrumbSeparator,
-  } from "@/components/ui/breadcrumb";
   import { Button } from "@/components/ui/button";
   import { Badge } from "@/components/ui/badge";
   import { useDialog } from "@/components/ui/dialog-provider";
@@ -79,7 +72,8 @@
   import { withAdded } from "~/lib/attachments/upload";
   import ItemDuplicateSettings from "~/components/Item/DuplicateSettings.vue";
   import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-  import TagChip from "~/components/Tag/Chip.vue";
+  import TagChipList from "~/components/Tag/ChipList.vue";
+  import EntityPath from "~/components/Entity/Path.vue";
   import Currency from "~/components/global/Currency.vue";
   import DateTime from "~/components/global/DateTime.vue";
   import PageQRCode from "~/components/global/PageQRCode.vue";
@@ -801,7 +795,7 @@
       {
         name: "items.estimated_market_value_justification",
         field: "estimatedMarketValueJustification",
-        type: "markdown",
+        type: "text",
         text: item.value?.estimatedMarketValueJustification || "",
       },
     ];
@@ -1113,6 +1107,7 @@
     if (!recordsShown.value) missing.push("warranties");
     if (!context.value) return missing;
     if (!plansShown.value || !garageEnabled.value) missing.push("plans");
+    if (cablePage.value) missing.push(spool.value ? "compatibility" : "stock");
     if (context.value.profile !== "ordinary") return missing;
     // A reader still finds the ports that a device already has.
     if (!cableSetup.value && !(cablePanelShown.value && records.value?.equipment)) missing.push("cable");
@@ -1121,7 +1116,6 @@
   });
   const features = computed<DetailFeatures>(() => ({
     profile: context.value?.profile ?? "ordinary",
-    cable: cablePage.value ? { testing: true, compatibility: !spool.value, spool: spool.value } : undefined,
     issues: issuesShown.value,
     missingSections: missingSections.value,
     inventory: baseTabs.value
@@ -1135,10 +1129,7 @@
     const labels: Partial<Record<ItemTab, string>> = {
       files: "items.attachments",
       service: "global.maintenance",
-      testing: "detail_tabs.testing",
-      specifications: "detail_tabs.specifications",
-      compatibility: "detail_tabs.compatibility",
-      stock: "detail_tabs.stock",
+      specifications: "cables.values.cable",
       more: "detail_tabs.more",
       maintenance: "global.maintenance",
       usage: "detail_tabs.usage",
@@ -1216,6 +1207,9 @@
     }
     await router.push(itemPath(path, itemId.value, { tab: tab as ItemTab, section: sectionOf(tab) }));
   }
+  async function openCable(section?: string) {
+    await router.push(itemPath(route.fullPath, itemId.value, { tab: "specifications", section }));
+  }
   watch([context, () => route.fullPath], ([detail, path]) => {
     if (!detail || isEditing.value || route.params.id !== itemId.value || router.currentRoute.value.fullPath !== path)
       return;
@@ -1239,6 +1233,8 @@
     { flush: "post" }
   );
 
+  // The parts of the Cable tab load on their own, and those above push the wanted one down.
+  const keepInView = useKeepInView();
   // Saving something reloads the item. That must not scroll the page again.
   let scrolledSection: string | undefined;
   watch(
@@ -1264,6 +1260,7 @@
         if (hash === "#cable-profile") target.focus({ preventScroll: true });
         target.scrollIntoView({ block: "start" });
         scrolledSection = section;
+        if (selected === "specifications") keepInView(target);
       });
       onCleanup(() => cancelAnimationFrame(frame));
     },
@@ -1527,35 +1524,13 @@
         </template>
         <!-- While editing, only what is being edited. -->
         <template v-if="!isEditing" #eyebrow>
-          <Breadcrumb v-if="ancestors.length">
-            <BreadcrumbList>
-              <BreadcrumbItem v-for="(part, idx) in ancestors" :key="part.id">
-                <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
-                  <NuxtLink :to="`/${part.type}/${part.id}`">
-                    {{ part.name }}
-                  </NuxtLink>
-                </BreadcrumbLink>
-                <BreadcrumbSeparator v-if="idx < ancestors.length - 1" :key="`sep-${part.id}`" />
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
+          <EntityPath :parts="ancestors" />
           <div
             v-if="ownLocationPath && ownLocationPath.length > 0"
             class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
           >
             <MdiMapMarkerOutline class="size-4 shrink-0" />
-            <Breadcrumb :aria-label="$t('items.location')">
-              <BreadcrumbList>
-                <BreadcrumbItem v-for="(part, idx) in ownLocationPath" :key="part.id">
-                  <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
-                    <NuxtLink :to="`/${part.type}/${part.id}`">
-                      {{ part.name }}
-                    </NuxtLink>
-                  </BreadcrumbLink>
-                  <BreadcrumbSeparator v-if="idx < ownLocationPath.length - 1" :key="`sep-${part.id}`" />
-                </BreadcrumbItem>
-              </BreadcrumbList>
-            </Breadcrumb>
+            <EntityPath :aria-label="$t('items.location')" :parts="ownLocationPath" />
             <span>({{ $t("items.own_location") }})</span>
           </div>
         </template>
@@ -1567,9 +1542,7 @@
           </Badge>
         </template>
         <template v-if="!isEditing" #description>
-          <div v-if="itemTags?.length" class="flex flex-wrap gap-2 py-1">
-            <TagChip v-for="tag in itemTags" :key="tag.id" :tag="tag" size="sm" :ancestors="tag.ancestors" />
-          </div>
+          <TagChipList v-if="itemTags?.length" :key="itemId" :tags="itemTags" />
           <DotList v-slot="{ part }" class="text-xs" :parts="['created', 'updated']">
             {{ $t(part === "created" ? "global.created" : "items.updated_at") }}
             <DateTime :date="part === 'created' ? item.createdAt : item.updatedAt" />
@@ -1777,7 +1750,23 @@
         </template>
       </VehiclePanels>
       <template v-if="cablePage && cableData && !hasNested">
-        <TabsContent :inert="cableBlocked" value="specifications" class="space-y-3">
+        <TabsContent :inert="cableBlocked" value="specifications" class="space-y-4">
+          <section
+            v-if="spool && opened.has('specifications')"
+            aria-labelledby="cable-stock"
+            class="rounded-lg bg-card p-4 text-card-foreground shadow"
+          >
+            <h2 id="cable-stock" class="mb-3 scroll-mt-24 text-lg font-semibold">{{ $t("cables.ui.wire_stock") }}</h2>
+            <WireStock
+              :key="stockGeneration"
+              :revision="cableData.detail.revision"
+              :item-id="item.id"
+              :readonly="context?.cableAccess !== 'write'"
+              :original="cableData.detail.profile"
+              @observed="testChanged"
+              @changed="stockChanged"
+            />
+          </section>
           <section
             :aria-label="$t('cables.ui.profile')"
             class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
@@ -1809,46 +1798,45 @@
               @converted="reload"
             />
           </section>
-        </TabsContent>
-        <TabsContent v-if="opened.has('testing')" :inert="cableBlocked" value="testing">
-          <CableTests
-            :item="item"
-            :detail="cableData.detail"
-            :catalog="cableData.catalog"
-            :readonly="context?.cableAccess !== 'write'"
-            @observed="testChanged"
-            @changed="testChanged"
-            @uploaded="reload"
-          />
-        </TabsContent>
-        <TabsContent
-          v-if="!spool && opened.has('compatibility')"
-          :inert="cableBlocked"
-          value="compatibility"
-          class="space-y-4"
-        >
-          <CablePorts
-            :readonly="context?.cableAccess !== 'write'"
-            :item-id="item.id"
-            :catalog="cableData.catalog"
-            @changed="reload"
-          />
-          <CableFinder
-            :catalog="cableData.catalog"
-            :query="cableQuery"
-            :required-item="{ id: item.id, name: item.name }"
-            :revision="cableData.detail.revision"
-          />
-        </TabsContent>
-        <TabsContent v-if="spool && opened.has('stock')" :inert="cableBlocked" value="stock">
-          <WireStock
-            :key="stockGeneration"
-            :revision="cableData.detail.revision"
-            :item-id="item.id"
-            :readonly="context?.cableAccess !== 'write'"
-            @observed="testChanged"
-            @changed="stockChanged"
-          />
+          <section
+            v-if="opened.has('specifications')"
+            aria-labelledby="cable-evidence"
+            class="rounded-lg bg-card p-4 text-card-foreground shadow"
+          >
+            <h2 id="cable-evidence" class="mb-3 scroll-mt-24 text-lg font-semibold">
+              {{ $t("cables.ui.capabilities_evidence") }}
+            </h2>
+            <CableTests
+              :item="item"
+              :detail="cableData.detail"
+              :catalog="cableData.catalog"
+              :readonly="context?.cableAccess !== 'write'"
+              @observed="testChanged"
+              @changed="testChanged"
+              @uploaded="reload"
+            />
+          </section>
+          <section
+            v-if="!spool && opened.has('specifications')"
+            aria-labelledby="cable-compatibility"
+            class="space-y-3 rounded-lg bg-card p-4 text-card-foreground shadow"
+          >
+            <h2 id="cable-compatibility" class="scroll-mt-24 text-lg font-semibold">
+              {{ $t("cables.ui.connections_compatibility") }}
+            </h2>
+            <CablePorts
+              :readonly="context?.cableAccess !== 'write'"
+              :item-id="item.id"
+              :catalog="cableData.catalog"
+              @changed="reload"
+            />
+            <CableFinder
+              :catalog="cableData.catalog"
+              :query="cableQuery"
+              :required-item="{ id: item.id, name: item.name }"
+              :revision="cableData.detail.revision"
+            />
+          </section>
         </TabsContent>
       </template>
       <TabsContent v-if="!hasNested" value="overview">
@@ -1864,7 +1852,7 @@
           />
           <div class="min-w-0 grow">
             <section v-if="cablePage && cableData" class="mb-4 rounded-lg bg-card p-4 text-card-foreground shadow">
-              <CableFacts summary :data="cableData" @select="selectTab" />
+              <CableFacts summary :data="cableData" @select="openCable" />
             </section>
             <VehicleOverview
               v-if="vehicle && context"

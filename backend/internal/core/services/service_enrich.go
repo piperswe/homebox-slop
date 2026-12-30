@@ -4,9 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strings"
+	"time"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
@@ -58,6 +62,7 @@ type Estimate struct {
 
 // EnrichService mediates collection access and projects all worker data.
 type EnrichService struct {
+	now     func() time.Time
 	repos   *repo.AllRepos
 	rt      *ai.Runtime
 	writer  *enrich.Writer
@@ -66,8 +71,8 @@ type EnrichService struct {
 }
 
 // NewEnrichService uses the same runtime and repository ledger as the runner.
-func NewEnrichService(repos *repo.AllRepos, rt *ai.Runtime, barcode config.BarcodeAPIConf, send EnrichSender) *EnrichService {
-	return &EnrichService{repos: repos, rt: rt, writer: enrich.NewWriter(repos), barcode: barcode, send: send}
+func NewEnrichService(repos *repo.AllRepos, rt *ai.Runtime, barcode config.BarcodeAPIConf, send EnrichSender, registries ...*currencies.CurrencyRegistry) *EnrichService {
+	return &EnrichService{now: time.Now, repos: repos, rt: rt, writer: enrich.NewWriter(repos, registries...), barcode: barcode, send: send}
 }
 
 func (s *EnrichService) member(ctx context.Context, c EnrichCaller) error {
@@ -154,6 +159,9 @@ func (s *EnrichService) Estimate(ctx context.Context, c EnrichCaller, in StartIn
 		return e, err
 	}
 	for _, d := range enrich.Definitions() {
+		if d.Stage == spec.StageValue && !enrich.ValueSourceAvailable(settings) {
+			continue
+		}
 		if d.Run != nil || slices.Contains(settings.DisabledStages, string(d.Stage)) || d.Stage != spec.StageIdentify && len(in.Stages) > 0 && !slices.Contains(in.Stages, d.Stage) {
 			continue
 		}
@@ -272,10 +280,10 @@ func (s *EnrichService) Settings(ctx context.Context, c EnrichCaller) (repo.Enri
 	return settings, err
 }
 
-func sourceCatalog() map[string]bool {
-	names := map[string]bool{}
+func sourceCatalog() map[string][]string {
+	names := map[string][]string{}
 	for _, v := range sources.Catalog() {
-		names[v.Name] = v.NeedsSecret
+		names[v.Name] = v.Credentials
 	}
 	return names
 }
@@ -291,6 +299,9 @@ func (s *EnrichService) SaveSettings(ctx context.Context, c EnrichCaller, expect
 		return 0, err
 	}
 	for _, src := range sources.Catalog() {
+		if src.Pricing == sources.Unavailable && in.Sources[src.Name].Enabled {
+			return 0, fmt.Errorf("%w: source %q is unavailable", repo.ErrEnrichInvalid, src.Name)
+		}
 		if _, err := src.Price(in.Sources[src.Name].Options); err != nil {
 			return 0, fmt.Errorf("%w: %w", repo.ErrEnrichInvalid, err)
 		}
@@ -304,7 +315,7 @@ func (s *EnrichService) SetSourceSecret(ctx context.Context, c EnrichCaller, nam
 	if err := s.owner(ctx, c); err != nil {
 		return err
 	}
-	if !sourceCatalog()[name] || strings.TrimSpace(value) == "" {
+	if !slices.Equal(sources.Credentials(name), []string{name}) || strings.TrimSpace(value) == "" {
 		return repo.ErrEnrichInvalid
 	}
 	data, err := s.rt.Protect([]byte(c.GroupID.String()+"/"+name), []byte(value))
@@ -319,7 +330,7 @@ func (s *EnrichService) DeleteSourceSecret(ctx context.Context, c EnrichCaller, 
 	if err := s.owner(ctx, c); err != nil {
 		return err
 	}
-	if !sourceCatalog()[name] {
+	if !slices.Equal(sources.Credentials(name), []string{name}) {
 		return repo.ErrEnrichInvalid
 	}
 	return s.repos.Enrich.DeleteSecret(ctx, c.GroupID, name)
@@ -331,4 +342,52 @@ func (s *EnrichService) ClearProductCache(ctx context.Context, c EnrichCaller) (
 		return 0, err
 	}
 	return s.repos.Enrich.ClearProductCache(ctx, c.GroupID)
+}
+
+// SetSourceSecrets protects every credential before entering the write transaction.
+func (s *EnrichService) SetSourceSecrets(ctx context.Context, c EnrichCaller, values map[string]string) error {
+	if err := s.owner(ctx, c); err != nil {
+		return err
+	}
+	if !credentialSet(slices.Sorted(maps.Keys(values))) {
+		return repo.ErrEnrichInvalid
+	}
+	sealed := make(map[string][]byte, len(values))
+	for name, value := range values {
+		if strings.TrimSpace(value) == "" {
+			return repo.ErrEnrichInvalid
+		}
+		data, err := s.rt.Protect([]byte(c.GroupID.String()+"/"+name), []byte(value))
+		if err != nil {
+			return err
+		}
+		sealed[name] = data
+	}
+	return s.repos.Enrich.SetSourceSecrets(ctx, c.GroupID, sealed)
+}
+
+func credentialSet(names []string) bool {
+	if len(names) == 0 {
+		return false
+	}
+	for _, src := range sources.Catalog() {
+		slices.Sort(src.Credentials)
+		if slices.Equal(names, src.Credentials) {
+			return true
+		}
+	}
+	return false
+}
+
+// DeleteSourceSecrets accepts only the complete set belonging to one source.
+func (s *EnrichService) DeleteSourceSecrets(ctx context.Context, c EnrichCaller, names []string) error {
+	if err := s.owner(ctx, c); err != nil {
+		return err
+	}
+	names = slices.Clone(names)
+	slices.Sort(names)
+	if !credentialSet(names) {
+		return repo.ErrEnrichInvalid
+	}
+	return s.repos.Enrich.DeleteSourceSecrets(ctx, c.GroupID, names)
 }

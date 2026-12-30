@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/hay-kot/httpkit/errchain"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/receipts/admit"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -196,4 +197,29 @@ func (ctrl *V1Controller) HandleReceiptReparse() errchain.HandlerFunc {
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleReceiptDelete() errchain.HandlerFunc {
 	return receiptAction(ctrl.repo.Receipts.Delete)
+}
+
+// ReceiptStatus contains only the published assignment flag visible to members.
+type ReceiptStatus struct {
+	ParserAssigned bool `json:"parserAssigned"`
+}
+
+// HandleReceiptStatus reports parser availability without exposing the owner's settings.
+//
+//	@Summary	Get receipt parser availability
+//	@Tags		Receipts
+//	@Produce	json
+//	@Success	200	{object}	ReceiptStatus
+//	@Router		/v1/receipts/status [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleReceiptStatus() errchain.HandlerFunc {
+	return receiptResponse(adapters.Command(func(r *http.Request) (ReceiptStatus, error) {
+		sc := services.NewContext(r.Context())
+		snapshot, err := ctrl.svc.AI.Resolve(sc, ai.Scope{Group: sc.GID, Actor: sc.UID})
+		if err != nil {
+			return ReceiptStatus{}, err
+		}
+		assigned := snapshot.Managed && snapshot.Settings.Assignments[ai.FeatureReceipts].Mode == ai.ModeAssigned
+		return ReceiptStatus{ParserAssigned: assigned}, nil
+	}, http.StatusOK))
 }

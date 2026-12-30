@@ -87,7 +87,13 @@
             </div>
             <div class="space-y-1">
               <p>{{ statement(entry) }}</p>
-              <p v-if="entry.detail || entry.source === 'enrichment'" class="whitespace-pre-wrap font-medium">
+              <p
+                v-if="
+                  entry.detail ||
+                  (entry.source === 'enrichment' && !entry.actions.some(action => action.href?.endsWith('#enrichment')))
+                "
+                class="whitespace-pre-wrap font-medium"
+              >
                 {{
                   entry.source === "garage" ? t("inbox.stages." + entry.detail) : entry.detail || t("inbox.withheld")
                 }}

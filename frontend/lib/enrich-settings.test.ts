@@ -31,6 +31,8 @@ async function fixture() {
       Object.assign(data, draft, { version: draft.version + 1 });
       return { data: { ...data } };
     }),
+    setSecrets: vi.fn().mockResolvedValue({ status: 204 }),
+    deleteSecrets: vi.fn().mockResolvedValue({ status: 204 }),
     setSecret: vi.fn().mockResolvedValue({ status: 204 }),
     clearCache: vi.fn().mockResolvedValue({ data: 0 }),
     deleteSecret: vi.fn().mockResolvedValue({ status: 204 }),
@@ -112,7 +114,14 @@ describe("enrichment settings", () => {
     toggle("kagi", true);
     expect(state.draft?.searchBackend).toBe("kagi");
     expect(state.draft?.sources.nhtsa?.stages).toEqual(["identify"]);
-    expect(state.draft?.sources.kagi?.stages).toEqual(["identify", "record", "documents", "drivers"]);
+    expect(state.draft?.sources.kagi?.stages).toEqual([
+      "identify",
+      "record",
+      "documents",
+      "drivers",
+      "warranty",
+      "value",
+    ]);
     state.draft!.sources.kagi!.stages = ["record"];
     toggle("kagi", false);
     toggle("kagi", true);
@@ -121,9 +130,11 @@ describe("enrichment settings", () => {
   it.each([
     ...["exa", "kagi", "fetch", "browser_run"].map(name => ({
       name,
-      expected: ["identify", "record", "documents", "drivers"],
+      expected: ["identify", "record", "documents", "drivers", "warranty", "value"],
     })),
-    ...["download", "wayback"].map(name => ({ name, expected: ["documents", "drivers"] })),
+    { name: "download", expected: ["documents", "drivers", "warranty"] },
+    { name: "wayback", expected: ["documents", "drivers"] },
+    ...["ebay", "pricecharting", "discogs_market"].map(name => ({ name, expected: ["value"] })),
     ...["icecat", "nhtsa", "upcitemdb", "barcodespider", "openfacts", "discogs"].map(name => ({
       name,
       expected: ["identify"],
@@ -203,4 +214,36 @@ it.each([0, 60])("persists the warranty lead of %i days", async days => {
   await save();
   await load();
   expect(state.draft!.warrantyLeadDays).toBe(days);
+});
+
+it("saves and removes both keys together without putting them in the draft", async () => {
+  const { state, secret, api } = await fixture();
+  state.catalog.push({
+    name: "ebay",
+    credentials: ["ebay_client_id", "ebay_client_secret"],
+    needsSecret: true,
+    pricing: "",
+    priceMicros: 0,
+    perSecond: 0,
+    receives: [],
+  });
+  const inputs = [{ value: "first-private" }, { value: "" }] as HTMLInputElement[];
+  await secret("ebay", inputs);
+  expect(state.reason).toBe("key_pair");
+  expect(api.setSecrets).not.toHaveBeenCalled();
+  expect(inputs[0]!.value).toBe("");
+  inputs[0]!.value = "first-private";
+  inputs[1]!.value = "second-private";
+  await secret("ebay", inputs);
+  expect(api.setSecrets).toHaveBeenCalledWith(
+    "tenant",
+    "ebay",
+    { ebay_client_id: "first-private", ebay_client_secret: "second-private" },
+    expect.any(AbortSignal)
+  );
+  expect(state.draft?.secretsSet).toEqual(["ebay_client_id", "ebay_client_secret"]);
+  expect(JSON.stringify(state)).not.toContain("-private");
+  await secret("ebay");
+  expect(api.deleteSecrets).toHaveBeenCalled();
+  expect(state.draft?.secretsSet).toEqual([]);
 });

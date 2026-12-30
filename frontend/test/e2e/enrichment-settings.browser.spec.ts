@@ -106,3 +106,29 @@ test("source keys stay write-only and conflicting edits survive until reload", a
   await page.getByRole("link", { name: "Model settings for Record" }).click();
   await expect(page.locator('[id="ai-assignment-enrich.record"]')).toBeVisible();
 });
+
+test("listing credentials have one status and do not enable a provider", async ({ page }) => {
+  await signIn(page, "listing-keys");
+  await page.goto("/collection/enrichment");
+  const ebay = page.locator('[data-source="ebay"]');
+  const status = ebay.getByRole("status");
+  await expect(ebay.getByRole("switch")).toBeDisabled();
+  await expect(ebay.getByText("Value", { exact: true })).toBeVisible();
+  await expect(ebay.getByText("EBAY_US", { exact: true }).first()).toBeVisible();
+  await expect(status).toHaveText("Not set");
+  const id = ebay.getByLabel("Client ID", { exact: true });
+  const secret = ebay.getByLabel("Client secret", { exact: true });
+  await id.fill("fixture-id");
+  await ebay.getByRole("button", { name: "Save key" }).click();
+  await expect(ebay.getByRole("alert")).toHaveText("Enter both the client ID and the client secret.");
+  await expect(id).toHaveValue("");
+  await id.fill("fixture-id");
+  await secret.fill("fixture-secret");
+  await ebay.getByRole("button", { name: "Save key" }).click();
+  await expect(status).toHaveText("Saved");
+  await expect(secret).toHaveValue("");
+  await page.reload();
+  await expect(status).toHaveText("Saved");
+  await ebay.getByRole("button", { name: "Remove" }).click();
+  await expect(status).toHaveText("Not set");
+});

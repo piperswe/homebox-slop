@@ -75,15 +75,24 @@ type FileProposal struct {
 	Source   Evidence `json:"source"`
 }
 
+// PurchaseAllocation records a whole-unit claim, including simulated decisions.
+type PurchaseAllocation struct {
+	LineID      uuid.UUID `json:"lineId"`
+	Quantity    int64     `json:"quantity"`
+	AmountMinor int64     `json:"amountMinor"`
+	Extra       int64     `json:"extra"`
+}
+
 // Decision records the same classifications for simulated and real writes.
 type Decision struct {
-	Applied   []DecisionChange `json:"applied"`
-	Agreed    []DecisionChange `json:"agreed"`
-	Asked     []DecisionChange `json:"asked"`
-	Rejected  []DecisionChange `json:"rejected"`
-	Files     []FileOutcome    `json:"files"`
-	Platforms []PlatformStatus `json:"platforms"`
-	Simulated bool             `json:"simulated"`
+	Purchase  *PurchaseAllocation `json:"purchase,omitempty"`
+	Applied   []DecisionChange    `json:"applied"`
+	Agreed    []DecisionChange    `json:"agreed"`
+	Asked     []DecisionChange    `json:"asked"`
+	Rejected  []DecisionChange    `json:"rejected"`
+	Files     []FileOutcome       `json:"files"`
+	Platforms []PlatformStatus    `json:"platforms"`
+	Simulated bool                `json:"simulated"`
 }
 
 // Conflict limits identity disagreements to the field and its two values.
@@ -98,6 +107,9 @@ type Identity struct {
 	Confidence                                               float64
 	Conflicts                                                []Conflict
 	ManufacturerDomain                                       string
+	// Basis is set by the writer, never by a model: a digest of the item's
+	// manufacturer and model as they stood when the identity settled.
+	Basis string `json:"Basis,omitempty"`
 }
 
 // LineClaim assigns a quantity of one receipt line to the item.

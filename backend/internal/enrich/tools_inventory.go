@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/attachment"
 )
 
 func itemRead(_ context.Context, rc *RunContext, _ json.RawMessage) (ToolOutput, error) {
@@ -51,7 +50,7 @@ func attachmentsList(ctx context.Context, rc *RunContext, _ json.RawMessage) (To
 	rows, err := rc.Repos.Attachments.ListOriginals(ctx, rc.GroupID, rc.EntityID)
 	var out []uuid.UUID
 	for _, row := range rows {
-		if row.Type == attachment.TypePhoto {
+		if rc.Repos.Attachments.ProductPhoto(ctx, rc.GroupID, row) {
 			out = append(out, row.ID)
 			rc.Retrieved.AddID(row.ID)
 		}
@@ -69,7 +68,7 @@ func photoFull(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolO
 	}
 	attachments := rc.Repos.Attachments
 	row, err := attachments.GetForEntity(ctx, rc.GroupID, rc.EntityID, a.ID)
-	if err != nil || row.Type != attachment.TypePhoto {
+	if err != nil || !attachments.ProductPhoto(ctx, rc.GroupID, row) {
 		return ToolOutput{}, errors.New("photo unavailable")
 	}
 	photo, err := attachments.ReadCaptureAttachment(ctx, rc.GroupID, rc.EntityID, a.ID, nil, 32<<20)

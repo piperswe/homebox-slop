@@ -179,6 +179,7 @@ func (r *EntityRepository) scanPhotoVectors(ctx context.Context, gid uuid.UUID, 
 	}
 	defer func() { _ = bucket.Close() }()
 	scan := photoVectorScan{engine: engine, bucket: bucket, repo: r, gid: gid, query: qvec, local: local, identities: identities}
+	r.filterReceiptPhotos(ctx, gid, rows)
 	scores, scanErr := scan.run(ctx, rows, minScore, warm)
 	if errors.Is(scanErr, embed.ErrImageProvider) {
 		return nil, scanErr

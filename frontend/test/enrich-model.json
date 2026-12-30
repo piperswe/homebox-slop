@@ -45,6 +45,53 @@
         "Input": 50,
         "Output": 32
       }
+    ],
+    "value": [
+      {
+        "Tool": "web_search",
+        "Arguments": "{\"query\": \"Fictum X10 lamp offers\"}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Checked current offers\", \"value\": {\"amount\": \"38.50\", \"currency\": \"USD\", \"basis\": \"limited\", \"listings\": [], \"limitation\": \"No matching offers were available.\", \"adjustments\": \"Assumes the lamp works and has its original shade.\", \"scope\": \"standalone\", \"ownership\": \"personal\"}}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "web_search",
+        "Arguments": "{\"query\": \"Fictum X10 lamp offers\"}",
+        "Input": 50,
+        "Output": 32
+      },
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\": \"verified\", \"reason\": \"Checked current offers\", \"value\": {\"amount\": \"38.50\", \"currency\": \"USD\", \"basis\": \"limited\", \"listings\": [], \"limitation\": \"No matching offers were available.\", \"adjustments\": \"Assumes the lamp works and has its original shade.\", \"scope\": \"standalone\", \"ownership\": \"personal\"}}",
+        "Input": 50,
+        "Output": 32
+      }
+    ],
+    "reader": [
+      {
+        "Text": "{\"kind\": \"paid_receipt\", \"merchant\": \"Orchard tools\", \"orderNumber\": \"OT-521\", \"date\": \"2026-12-11\", \"currency\": \"USD\", \"subtotal\": 80, \"discount\": 0, \"tax\": 0, \"shipping\": 0, \"total\": 80, \"lines\": [{\"description\": \"Fictum X10 desk lamp\", \"sku\": \"X10-desk\", \"quantity\": 1, \"unitPrice\": 32, \"total\": 32, \"discount\": 0, \"page\": 1}, {\"description\": \"Fictum X10 work lamp\", \"sku\": \"X10-work\", \"quantity\": 1, \"unitPrice\": 48, \"total\": 48, \"discount\": 0, \"page\": 1}]}",
+        "Input": 50,
+        "Output": 300
+      }
+    ],
+    "purchase": [
+      {
+        "Tool": "receipt_search",
+        "Arguments": "{}",
+        "Input": 40,
+        "Output": 10
+      },
+      {
+        "Tool": "submit_result",
+        "Arguments": "{\"state\":\"verified\",\"reason\":\"Two matching lamps\",\"claims\":[],\"candidates\":{{receiptLines}}}",
+        "Input": 80,
+        "Output": 30
+      }
     ]
   }
 }

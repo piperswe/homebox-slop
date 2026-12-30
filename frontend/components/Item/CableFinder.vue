@@ -19,6 +19,8 @@
     query: CableQuery;
     requiredItem?: { id: string; name: string };
     revision?: number;
+    /** On a tab of its own, where there is nothing to fold away. */
+    expanded?: boolean;
   }>();
   const api = useUserApi();
   const route = useRoute();
@@ -72,12 +74,11 @@
     keys.some(side => deviceMode[side] && !ports[side].some(port => port.id === sockets[side].portId))
   );
   const message = ref("");
-  const open = ref(false);
+  const open = ref(!!props.expanded);
   let generation = 0;
   const connector = (key: string) => connectorLabel(key, props.catalog.connectors);
   for (const side of keys) {
-    const startDevice = route.query[`${side}Device`];
-    const startPort = route.query[`${side}Port`];
+    let wanted: string | undefined;
     watch(
       () => deviceMode[side],
       enabled => {
@@ -101,33 +102,64 @@
           return;
         }
         ports[side] = res.data.ports.filter(p => !res.data.links.some(l => l.portId === p.id && !l.disconnectedAt));
-        if (typeof startPort === "string" && id === startDevice && ports[side].some(p => p.id === startPort))
-          sockets[side].portId = startPort;
+        choosePort();
       }
     );
-    if (typeof startDevice === "string" && startDevice && typeof startPort === "string" && startPort) {
-      open.value = true;
-      deviceMode[side] = true;
-      sockets[side].deviceId = startDevice;
-    }
+    const choosePort = () => {
+      if (wanted) sockets[side].portId = ports[side].some(p => p.id === wanted) ? wanted : null;
+      wanted = undefined;
+    };
+    // A link can name a port, and Back can return to such a link.
+    watch(
+      [() => route.query[`${side}Device`], () => route.query[`${side}Port`]],
+      ([device, port]) => {
+        if (typeof device !== "string" || !device || typeof port !== "string" || !port) return;
+        open.value = true;
+        wanted = port;
+        deviceMode[side] = true;
+        if (sockets[side].deviceId === device && ports[side].length) choosePort();
+        else sockets[side].deviceId = device;
+      },
+      { immediate: true }
+    );
   }
-  watch(
-    [sockets, deviceMode, intermediates, input, output, () => props.query, () => props.revision],
-    () => {
-      generation++;
-      results.value = undefined;
-      busy.value = false;
-      message.value = "";
-    },
-    { deep: true }
-  );
+  /** What is asked for beside the fields of this form. */
+  const shared = computed(() => {
+    const { protocol, signals, requirements, minimumMm, includeUnknown } = props.query;
+    return {
+      protocol,
+      signals: signals ?? [],
+      requirements: requirements ?? [],
+      minimumMm: minimumMm ?? 0,
+      includeUnknown,
+    };
+  });
+  function outdate() {
+    generation++;
+    results.value = undefined;
+    busy.value = false;
+    message.value = "";
+  }
+  watch([sockets, deviceMode, intermediates, input, output, () => props.revision], outdate, { deep: true });
+  // The list of cables can answer again with the same filters, which changes nothing here.
+  watch(() => JSON.stringify(shared.value), outdate);
+  /** The filters of the list of cables that count here too. */
+  const used = computed(() => {
+    const q = props.query;
+    return [
+      q.minimumMm && t("cables.ui.at_least", { length: length(q.minimumMm) }),
+      q.protocol && `${t("cables.ui.protocol")}: ${q.protocol}`,
+      q.signals?.length && `${t("cables.ui.signals")}: ${q.signals.join(", ")}`,
+      ...(q.requirements ?? []).map(r => propertyLabel(r.property, props.catalog.properties)),
+      q.includeUnknown && t("cables.ui.include_unknown"),
+    ].filter(Boolean);
+  });
   async function find() {
     if (busy.value || missingPort.value) return;
     const ticket = ++generation;
     busy.value = true;
     message.value = "";
     results.value = undefined;
-    const q = props.query;
     try {
       const res = await api.items.findCables({
         ...sockets,
@@ -135,11 +167,7 @@
         intermediates: intermediates.value,
         inputMv: input.value || null,
         outputMv: output.value || null,
-        protocol: q.protocol,
-        signals: q.signals ?? [],
-        requirements: q.requirements ?? [],
-        minimumMm: q.minimumMm ?? 0,
-        includeUnknown: q.includeUnknown,
+        ...shared.value,
       });
       if (ticket !== generation) return;
       if (res.error) {
@@ -155,16 +183,23 @@
   const cableDestination = useCableDestination();
 </script>
 <template>
-  <details
-    class="rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5"
-    :open="open"
-    @toggle="open = ($event.target as HTMLDetailsElement).open"
+  <component
+    :is="expanded ? 'section' : 'details'"
+    :class="expanded ? 'rounded-lg bg-card p-4 text-card-foreground shadow sm:p-5' : 'rounded border p-3'"
+    :aria-label="expanded ? $t('cables.ui.finder') : undefined"
+    :open="expanded ? undefined : open"
+    @toggle="expanded || (open = ($event.target as HTMLDetailsElement).open)"
   >
-    <summary class="cable-disclosure text-lg">{{ $t("cables.ui.finder") }}</summary>
+    <summary v-if="!expanded" class="cable-disclosure">{{ $t("cables.ui.finder") }}</summary>
     <p v-if="requiredItem" class="mt-2">{{ $t("detail_tabs.require_item", { name: requiredItem.name }) }}</p>
-    <form v-if="open" class="mt-4 space-y-4 border-t pt-4" @submit.prevent="find">
+    <form v-if="open" class="space-y-4" :class="{ 'mt-4 border-t pt-4': !expanded }" @submit.prevent="find">
       <p class="text-sm text-muted-foreground">
         {{ $t("cables.ui.finder_help") }}
+      </p>
+      <p v-if="expanded" class="text-sm" data-testid="finder-filters">
+        {{
+          used.length ? $t("cables.ui.finder_uses", { filters: used.join(" · ") }) : $t("cables.ui.finder_uses_none")
+        }}
       </p>
       <div class="grid gap-4 md:grid-cols-2">
         <fieldset v-for="side in keys" :key="side" class="grid min-w-0 gap-2 rounded-md border p-3">
@@ -242,7 +277,7 @@
         <label class="cable-label"
           >{{ $t("cables.ui.output") }}<input v-model.number="output" class="cable-field" type="number" min="1"
         /></label>
-        <Button variant="outline" type="submit" :disabled="busy || missingPort">{{
+        <Button :variant="expanded ? 'default' : 'outline'" type="submit" :disabled="busy || missingPort">{{
           $t("cables.ui.find_compatible")
         }}</Button>
       </div>
@@ -279,5 +314,5 @@
         </article>
       </section>
     </form>
-  </details>
+  </component>
 </template>

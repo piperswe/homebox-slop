@@ -3,6 +3,8 @@ package services
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -181,6 +183,11 @@ func (s TagSuggestions) Decide(auth Context, in TagDraft, files [][]byte, review
 		}
 	}
 	for _, file := range files {
+		digest := sha256.Sum256(file)
+		found, err := s.repos.Receipts.IsReceiptDigest(ctx, auth.GID, hex.EncodeToString(digest[:]))
+		if err != nil || found {
+			continue
+		}
 		photo, err := embed.DecisionPhoto(file)
 		if err != nil {
 			return nil, docextract.ErrFile
@@ -260,7 +267,10 @@ func (s *TagSuggestions) rank(ctx context.Context, auth Context, client decision
 }
 
 func managedError(err error) error {
-	if errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrCapacity) || errors.Is(err, ai.ErrBudget) || embed.IsRateLimited(err) {
+	// Usage records that could not be written stop a request before it is
+	// sent, so trying again later is right for them too.
+	if errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrCapacity) || errors.Is(err, ai.ErrBudget) || embed.IsRateLimited(err) ||
+		errors.Is(err, ai.ErrReservation) || errors.Is(err, ai.ErrAccounting) {
 		return docextract.ErrBusy
 	}
 	return docextract.ErrProvider

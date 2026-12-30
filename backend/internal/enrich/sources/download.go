@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -73,6 +74,7 @@ var refusals = []struct {
 	{ErrRobots, "robots", "Blocked by the site's robots rules"},
 	{errFailed, "failed", "The download failed"},
 	{nil, "item_cap", "Item size cap reached"},
+	{nil, "collection_cap", "The collection's storage limit for archived files is reached"},
 	{nil, "no_model_match", "No page tied this file to the exact model"},
 	{nil, "not_downloaded", "Not downloaded"},
 }
@@ -231,13 +233,26 @@ func (s *Stager) stage(req *http.Request, expect string, allowed []string, inten
 	if left := s.maxTotal - s.total; s.maxTotal > 0 && (limit == 0 || left < limit) {
 		limit = left
 	}
-	check := func(ctx context.Context, u *url.URL) error {
+	hostPolicy := func(u *url.URL) error {
 		if !PublicHost(u.Hostname()) {
 			return httputil.ErrDestination
 		}
 		if !HostAllowed(u.Hostname(), allowed) {
 			intent.Host = normalizeHost(u.Hostname())
 			return ErrHostNotAllowed
+		}
+		return nil
+	}
+	// The offline transport refuses requests before it invokes hop checks.
+	// Preserve local policy refusals without touching robots or the network.
+	if offlineResearch {
+		if err := hostPolicy(req.URL); err != nil {
+			return f, err
+		}
+	}
+	check := func(ctx context.Context, u *url.URL) error {
+		if err := hostPolicy(u); err != nil {
+			return err
 		}
 		return s.reader.allowed(ctx, u)
 	}
@@ -307,8 +322,8 @@ func inspect(ctx context.Context, file *os.File, f *Staged, contentType, expect 
 		return ErrWrongType
 	}
 	if f.MIME == "application/zip" {
-		if _, err := zip.NewReader(file, f.Size); err != nil {
-			return ErrDamaged
+		if err := checkZip(file, f.Size); err != nil {
+			return err
 		}
 	}
 	if f.Kind == "pdf" && f.Size <= 8<<20 {
@@ -326,4 +341,56 @@ func inspect(ctx context.Context, file *os.File, f *Staged, contentType, expect 
 		}
 	}
 	return ctx.Err()
+}
+
+// maxZipDirectory bounds the part of an archive its directory may occupy. The
+// parser allocates per directory entry, so a byte cap on the file alone does
+// not bound its memory.
+const (
+	maxZipDirectory = 4 << 20
+	maxZipEntries   = 20000
+)
+
+// checkZip refuses an archive whose directory is larger than the bounds before
+// any of it is parsed, then confirms the directory reads.
+func checkZip(file io.ReaderAt, size int64) error {
+	const eocdLen, maxComment = 22, 65535
+	tail := int64(eocdLen + maxComment)
+	if tail > size {
+		tail = size
+	}
+	buf := make([]byte, tail)
+	if _, err := file.ReadAt(buf, size-tail); err != nil && !errors.Is(err, io.EOF) {
+		return ErrDamaged
+	}
+	at := -1
+	for i := len(buf) - eocdLen; i >= 0; i-- {
+		if binary.LittleEndian.Uint32(buf[i:]) == 0x06054b50 {
+			at = i
+			break
+		}
+	}
+	if at < 0 {
+		return ErrDamaged
+	}
+	entries := binary.LittleEndian.Uint16(buf[at+10:])
+	dirSize := binary.LittleEndian.Uint32(buf[at+12:])
+	dirOffset := binary.LittleEndian.Uint32(buf[at+16:])
+	end := size - tail + int64(at)
+	// The all-ones values mark a ZIP64 directory, which is only needed past these bounds.
+	if entries == 0xffff || dirSize == 0xffffffff || dirOffset == 0xffffffff {
+		return ErrDamaged
+	}
+	if int(entries) > maxZipEntries || dirSize > maxZipDirectory {
+		return ErrDamaged
+	}
+	// The parser reads entries from the stated offset to the end of the file,
+	// whatever the stated size says, so the offset itself must be near the end.
+	if int64(dirOffset) > end || end-int64(dirOffset) > maxZipDirectory {
+		return ErrDamaged
+	}
+	if _, err := zip.NewReader(file, size); err != nil {
+		return ErrDamaged
+	}
+	return nil
 }

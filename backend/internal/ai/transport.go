@@ -213,10 +213,16 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	}
 	timeout := r.deadline(req)
 	background := embed.BackgroundInference(ctx)
+	parent := ctx
 	if !background {
 		var cancel context.CancelFunc
 		ctx, cancel = context.WithTimeout(ctx, timeout)
 		defer cancel()
+	}
+	// Work that is part-way through an item waits here with what it already
+	// paid for, and does not start over.
+	if err := r.runtime.awaitSettled(ctx, r.scope.Group, r.runtime.gateBound()); err != nil {
+		return nil, err
 	}
 	key, release, err := r.acquire(ctx)
 	if err != nil {
@@ -241,18 +247,24 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 		if err := r.check(ctx); err != nil {
 			return nil, err
 		}
-		var settle Settle
-		if i > 0 || reserved == nil {
-			if reserved, settle, err = r.reserve(ctx, req); err != nil {
-				if settle != nil {
-					settle(context.WithoutCancel(ctx), 0, true)
-				}
+		// The caller's reservation covers the first attempt only. A retry
+		// reserves again.
+		if i > 0 {
+			reserved = nil
+		}
+		if result, err = r.attempt(ctx, req, key, reserved, i > 0); err != nil {
+			return nil, err
+		}
+		if result.err == nil {
+			// Recording the cost may have used up the request's own time.
+			// The answer is paid for, so it is checked on the caller's time.
+			if err := parent.Err(); err != nil {
 				return nil, err
 			}
-		}
-		result = r.dispatch(ctx, req, key, reserved, i > 0, settle)
-		if result.err == nil {
-			if err := r.check(ctx); err != nil {
+			verify, cancelVerify := context.WithTimeout(parent, settleWindow)
+			err := r.check(verify)
+			cancelVerify()
+			if err != nil {
 				return nil, err
 			}
 			return result.body, nil
@@ -277,6 +289,31 @@ func (r route) request(ctx context.Context, req outbound, reserved *Reservation)
 	return nil, result.err
 }
 
+// attempt reserves and sends one attempt. Without a reservation of the
+// caller's it makes its own, and moves that to the new UTC day when the day
+// changed while the request waited its turn: nothing was sent yet.
+func (r route) attempt(ctx context.Context, req outbound, key string, reserved *Reservation, retry bool) (wireResult, error) {
+	if reserved != nil {
+		return r.dispatch(ctx, req, key, reserved, retry, nil), nil
+	}
+	var result wireResult
+	for range 2 {
+		var settle Settle
+		var err error
+		if reserved, settle, err = r.reserve(ctx, req, reserved); err != nil {
+			if settle != nil {
+				settle(context.WithoutCancel(ctx), 0, true)
+			}
+			return result, err
+		}
+		result = r.dispatch(ctx, req, key, reserved, retry, settle)
+		if reservationReason(result.err) != reservationRollover {
+			break
+		}
+	}
+	return result, nil
+}
+
 func (result wireResult) retryable() bool {
 	return errors.Is(result.err, ErrProvider) && result.status >= 500 && result.status <= 599 && !embed.IsRateLimited(result.err)
 }
@@ -291,8 +328,9 @@ func (r route) dispatch(ctx context.Context, req outbound, key string, res *Rese
 	return r.send(ctx, req, key, res, retry)
 }
 
-// reserve admits one attempt. Retries reserve again.
-func (r route) reserve(ctx context.Context, req outbound) (*Reservation, Settle, error) {
+// reserve admits one attempt. Retries reserve again. A stale reservation is
+// one this request made on a UTC day that has since ended.
+func (r route) reserve(ctx context.Context, req outbound, stale *Reservation) (*Reservation, Settle, error) {
 	a := r.allowance()
 	// A per-request price is required for hard caps on images and other
 	// inputs for which an upper token bound cannot be established.
@@ -300,8 +338,13 @@ func (r route) reserve(ctx context.Context, req outbound) (*Reservation, Settle,
 		a.MaxInput = int64(len(req.payload))*2 + 4096
 	}
 	var settle Settle
-	if req.converse {
-		bounded, boundErr := r.bound(ctx, &a, req)
+	_, metered := ctx.Value(meterKey{}).(Meter)
+	if req.converse || metered && r.profile.Operation == opEmbed {
+		var boundErr error
+		_, bounded := a.Price.cost(a.MaxInput, a.MaxOutput)
+		if req.converse {
+			bounded, boundErr = r.bound(ctx, &a, req)
+		}
 		a.boundedTurn = bounded
 		if m, ok := ctx.Value(meterKey{}).(Meter); ok {
 			var maximum int64
@@ -317,6 +360,10 @@ func (r route) reserve(ctx context.Context, req outbound) (*Reservation, Settle,
 		if boundErr != nil {
 			return nil, settle, boundErr
 		}
+	}
+	if stale != nil {
+		res, err := stale.renew(ctx)
+		return res, settle, err
 	}
 	res, err := r.runtime.Reserve(ctx, a, 1)
 	return res, settle, err
@@ -354,6 +401,11 @@ func (r route) bound(ctx context.Context, a *Allowance, req outbound) (bool, err
 func (r route) send(ctx context.Context, req outbound, key string, res *Reservation, retry bool) wireResult {
 	var result wireResult
 	result.err = r.runtime.limits.ManagedAttempt(ctx, req.endpoint, key, r.profile.Model, func() error {
+		// Recording an earlier cost can suspend this profile, and settings
+		// can change during the wait, so the route is checked after it.
+		if err := r.runtime.awaitSettled(ctx, r.scope.Group, r.runtime.gateBound()); err != nil {
+			return err
+		}
 		if err := r.check(ctx); err != nil {
 			return err
 		}
@@ -397,8 +449,10 @@ func (r route) send(ctx context.Context, req outbound, key string, res *Reservat
 		}
 		settle, cancel := context.WithTimeout(context.WithoutCancel(ctx), settleWindow)
 		defer cancel()
-		if err := res.Finish(settle, time.Since(start), result.err != nil, m.input, m.output, paid); err != nil {
-			return ErrQuota
+		// The provider has answered. A cost that cannot be recorded now is
+		// recorded later, and never turns the answer into a refusal.
+		if st, err := res.settle(time.Since(start), result.err != nil, m.input, m.output, paid); err == nil {
+			r.runtime.record(settle, st)
 		}
 		if res.overrun(paid) {
 			return ErrUsage

@@ -44,6 +44,17 @@ func (m *AttemptMeter) Begin(ctx context.Context, bound int64, priced bool) (ai.
 	return m.reserve(ctx, "model", bound, priced)
 }
 
+type embeddingMeter struct{ *AttemptMeter }
+
+func (m embeddingMeter) Begin(ctx context.Context, bound int64, priced bool) (ai.Settle, error) {
+	return m.reserve(ctx, "embedding", bound, priced)
+}
+
+// WithEmbeddingMeter charges each private query wire attempt to this run.
+func (rc *RunContext) WithEmbeddingMeter(ctx context.Context) context.Context {
+	return ai.WithMeter(ctx, embeddingMeter{rc.Meter()})
+}
+
 // Reserve admits an individually priced source call.
 func (m *AttemptMeter) Reserve(ctx context.Context, kind string, micros int64) (func(context.Context, int64, bool), error) {
 	return m.reserve(ctx, kind, micros, true)
@@ -65,7 +76,7 @@ func (m *AttemptMeter) reserve(ctx context.Context, kind string, bound int64, pr
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		m.err = errors.Join(m.err, err)
-		if kind == "source" {
+		if kind == "source" || kind == "embedding" {
 			m.sourceCost += cost
 			m.unknown = m.unknown || !known
 		}

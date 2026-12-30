@@ -19,12 +19,15 @@ type ProductFindings = spec.ProductFindings
 // IdentityKey returns a cache key only for an exact product.
 func IdentityKey(id Identity) (string, bool) { return spec.IdentityKey(id) }
 
+// itemCap reports whether a size cap, the item's or the collection's, kept a
+// file out. Such a result must not be remembered: it changes when space frees.
 func (s *stageWrite) itemCap() bool {
-	return slices.ContainsFunc(s.decision.Files, func(o spec.FileOutcome) bool { return o.Blocker == sources.Refusal("item_cap").Sentence("") })
+	item, all := sources.Refusal("item_cap").Sentence(""), sources.Refusal(collectionCap).Sentence("")
+	return slices.ContainsFunc(s.decision.Files, func(o spec.FileOutcome) bool { return o.Blocker == item || o.Blocker == all })
 }
 
 func (s *stageWrite) saveFindings(state State) error {
-	if s.rc.Identity == nil {
+	if s.def.Stage != StageDocuments && s.def.Stage != StageDrivers || s.rc.Identity == nil {
 		return nil
 	}
 	key, ok := IdentityKey(*s.rc.Identity)
@@ -61,7 +64,7 @@ func (s *stageWrite) saveFindings(state State) error {
 
 func (e *evaluation) reuseFiles(ctx context.Context) error {
 	rc := e.rc
-	if !fileStage(e.def) || rc.Identity == nil {
+	if e.def.Stage != StageDocuments && e.def.Stage != StageDrivers || rc.Identity == nil {
 		return nil
 	}
 	key, ok := IdentityKey(*rc.Identity)

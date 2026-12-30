@@ -14,9 +14,10 @@ import (
 
 // ItemStatus shows the latest run and all open questions for an item.
 type ItemStatus struct {
-	Run       *repo.EnrichRun       `json:"run"       extensions:"x-nullable"`
+	Value     *SavedValue           `json:"value,omitempty"`
+	Run       *repo.EnrichRun       `json:"run"             extensions:"x-nullable"`
 	Questions []repo.EnrichQuestion `json:"questions"`
-	Attempts  []repo.EnrichAttempt  `json:"attempts"  extensions:"x-nullable"`
+	Attempts  []repo.EnrichAttempt  `json:"attempts"        extensions:"x-nullable"`
 }
 
 func projectBatch(b *repo.EnrichBatch, owner bool) {
@@ -233,6 +234,10 @@ func (s *EnrichService) ItemStatus(ctx context.Context, c EnrichCaller, id uuid.
 			return ItemStatus{}, err
 		}
 	}
+	out.Value, err = s.savedValue(ctx, c, id)
+	if err != nil {
+		return ItemStatus{}, err
+	}
 	out.Questions, err = s.Questions(ctx, c, repo.EnrichQuestionFilter{EntityID: &id, State: "open"})
 	return out, err
 }
@@ -255,6 +260,12 @@ func (s *EnrichService) Transcript(ctx context.Context, c EnrichCaller, id uuid.
 }
 
 func (s *EnrichService) projectQuestion(ctx context.Context, c EnrichCaller, q *repo.EnrichQuestion) error {
+	if q.Stage == string(spec.StageValue) {
+		q.Change = nil
+	}
+	if q.Kind == spec.QuestionReceiptChoice && q.State == "open" {
+		return s.writer.RefreshReceiptChoices(ctx, s.repos, c.GroupID, q)
+	}
 	if q.Stage == string(spec.StageCable) && !c.cables() {
 		return ErrEnrichForbidden
 	}
@@ -363,4 +374,30 @@ func canAnswerQuestion(c EnrichCaller, q repo.EnrichQuestion) bool {
 	default:
 		return true
 	}
+}
+
+func (s *EnrichService) savedValue(ctx context.Context, c EnrichCaller, id uuid.UUID) (*SavedValue, error) {
+	item, err := s.repos.Entities.GetOneByGroup(ctx, c.GroupID, id)
+	if err != nil || item.EstimatedMarketValue == nil {
+		return nil, err
+	}
+	g, err := s.repos.Groups.GroupByID(ctx, c.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	out := &SavedValue{Amount: *item.EstimatedMarketValue, Currency: g.Currency, Date: item.EstimatedMarketValueDate.String(), Lines: strings.Split(item.EstimatedMarketValueJustification, "\n"), Links: []string{}}
+	h, err := s.repos.Enrich.NewestValue(ctx, c.GroupID, id)
+	if err != nil {
+		return nil, err
+	}
+	var v enrich.Valuation
+	if !h.Imported && (h.Basis == "inferred" && h.Actor.Kind == repo.ActorEnrichment || h.Basis == "enrich_answer" && h.Actor.Kind == repo.ActorUser) && enrich.MatchesHistory(item, h) && json.Unmarshal(h.Source, &v) == nil {
+		out.Basis = v.Label()
+		for _, l := range v.Records {
+			if l.SafeForModel(enrich.Guard{}) {
+				out.Links = append(out.Links, l.URL)
+			}
+		}
+	}
+	return out, nil
 }

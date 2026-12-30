@@ -38,6 +38,7 @@ type Reservation struct {
 	store     *Store
 	allowance Allowance
 	day       string
+	size      int
 	maximum   int64
 	priced    bool
 	remaining atomic.Int64
@@ -99,6 +100,8 @@ func (p Price) cost(input, output int64) (int64, bool) {
 type ceiling struct {
 	key string
 	max int64
+	// name is the limit as QuotaLimit reports it.
+	name string
 }
 
 func (a Allowance) requests() []ceiling {
@@ -109,15 +112,15 @@ func (a Allowance) requests() []ceiling {
 		feature = "garage"
 	}
 	return []ceiling{
-		{"feature/" + feature, int64(a.GlobalLimit)},
-		{"tenant/" + feature + "/" + group, int64(a.GroupLimit)},
-		{"principal/" + feature + "/" + actor, int64(a.PrincipalLimit)},
-		{"profile/" + group + "/" + a.Profile, int64(a.ProfileLimit)},
+		{"feature/" + feature, int64(a.GlobalLimit), limitServer},
+		{"tenant/" + feature + "/" + group, int64(a.GroupLimit), limitCollection},
+		{"principal/" + feature + "/" + actor, int64(a.PrincipalLimit), limitMember},
+		{"profile/" + group + "/" + a.Profile, int64(a.ProfileLimit), limitProfile},
 	}
 }
 
 func (a Allowance) spending() []ceiling {
-	return []ceiling{{"collection/" + a.Scope.Group.String(), a.MonthlyMicros}}
+	return []ceiling{{key: "collection/" + a.Scope.Group.String(), max: a.MonthlyMicros}}
 }
 
 // charge performs the comparison in the upsert, serializing competitors for
@@ -147,11 +150,37 @@ func charge(ctx context.Context, tx *sql.Tx, period string, c ceiling, amount in
 
 // Reserve admits an entire run or none of it. Retries require a fresh
 // reservation. No database lock is held across a provider call.
+//
+// ErrQuota is returned only when a configured daily limit refuses the run.
+// A failure to write the records is ErrAccounting.
 func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, error) {
 	if a.Scope.Group == uuid.Nil || a.Feature == "" || n < 1 || n > 1000 {
 		return nil, ErrPolicy
 	}
-	r := &Reservation{store: s, allowance: a, day: s.now().UTC().Format(time.DateOnly)}
+	if s.owing(a.Scope.Group) {
+		return nil, errPending
+	}
+	r, err := s.reservation(a, n)
+	if err != nil {
+		return nil, err
+	}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, s.unrecorded(ctx, opReserve, a, err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err = s.reserveTx(ctx, tx, r, n); err == nil {
+		err = tx.Commit()
+	}
+	if err != nil {
+		return nil, s.unrecorded(ctx, opReserve, a, err)
+	}
+	return r, nil
+}
+
+// reservation prices a run for the current UTC day without recording it.
+func (s *Store) reservation(a Allowance, n int) (*Reservation, error) {
+	r := &Reservation{store: s, allowance: a, day: s.now().UTC().Format(time.DateOnly), size: n}
 	r.remaining.Store(int64(n))
 	r.maximum, r.priced = a.Price.cost(a.MaxInput, a.MaxOutput)
 	if a.Price.InputPerMillion != nil && a.MaxInput <= 0 {
@@ -164,40 +193,49 @@ func (s *Store) Reserve(ctx context.Context, a Allowance, n int) (*Reservation, 
 	if r.maximum > math.MaxInt64/int64(n) {
 		return nil, monthlyCap
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
+	return r, nil
+}
+
+// reserveTx charges every limit and counts the reservation.
+func (s *Store) reserveTx(ctx context.Context, tx *sql.Tx, r *Reservation, n int) error {
+	a := r.allowance
 	for _, c := range a.requests() {
-		if err = charge(ctx, tx, r.day, c, int64(n), ErrQuota); err != nil {
-			return nil, err
+		if err := charge(ctx, tx, r.day, c, int64(n), quotaError(c.name)); err != nil {
+			return err
 		}
 	}
 	for _, c := range a.spending() {
 		if c.max == 0 {
 			c.max = math.MaxInt64
 		}
-		if err = charge(ctx, tx, r.day[:7], c, int64(n)*r.maximum, monthlyCap); err != nil {
-			return nil, err
+		if err := charge(ctx, tx, r.day[:7], c, int64(n)*r.maximum, monthlyCap); err != nil {
+			return err
 		}
 	}
-	_, err = tx.ExecContext(ctx, `INSERT INTO ai_usage(group_id,day,principal,feature,profile_id,reserved) VALUES($1,$2,$3,$4,$5,$6)
+	_, err := tx.ExecContext(ctx, `INSERT INTO ai_usage(group_id,day,principal,feature,profile_id,reserved) VALUES($1,$2,$3,$4,$5,$6)
  ON CONFLICT(group_id,day,principal,feature,profile_id) DO UPDATE SET reserved=ai_usage.reserved+excluded.reserved`,
 		a.Scope.Group, r.day, a.Scope.Actor, a.Feature, a.Profile, n)
-	if err != nil {
-		return nil, err
-	}
-	return r, tx.Commit()
+	return err
 }
 
 // Attempt records one actual outbound request before dispatch, independently
 // from reservation. A crashed process therefore never frees a paid attempt.
+//
+// Every error means that nothing was sent and the reservation is unused.
 func (r *Reservation) Attempt(ctx context.Context, retry bool) error {
-	if r.remaining.Add(-1) < 0 || r.store.now().UTC().Format(time.DateOnly) != r.day {
-		return ErrQuota
-	}
 	a := r.allowance
+	if r.store.owing(a.Scope.Group) {
+		return errPending
+	}
+	// The day is checked first, so a reservation refused for it is known to
+	// be unused and can be renewed.
+	if r.store.now().UTC().Format(time.DateOnly) != r.day {
+		return reservationRollover
+	}
+	if r.remaining.Add(-1) < 0 {
+		r.remaining.Add(1)
+		return reservationExhausted
+	}
 	var extra int
 	if retry {
 		extra = 1
@@ -205,11 +243,17 @@ func (r *Reservation) Attempt(ctx context.Context, retry bool) error {
 	res, err := r.store.db.ExecContext(ctx, `UPDATE ai_usage SET attempts=attempts+1,retries=retries+$1
  WHERE group_id=$2 AND day=$3 AND principal=$4 AND feature=$5 AND profile_id=$6 AND attempts<reserved`,
 		extra, a.Scope.Group, r.day, a.Scope.Actor, a.Feature, a.Profile)
-	if err != nil {
-		return err
+	var n int64
+	if err == nil {
+		n, err = res.RowsAffected()
 	}
-	if n, err := res.RowsAffected(); err != nil || n != 1 {
-		return ErrQuota
+	if err != nil {
+		r.remaining.Add(1)
+		return r.store.unrecorded(ctx, opAttempt, a, err)
+	}
+	if n != 1 {
+		r.remaining.Add(1)
+		return reservationMismatch
 	}
 	r.unsettled.Add(1)
 	return nil
@@ -222,67 +266,44 @@ func (r *Reservation) Attempt(ctx context.Context, retry bool) error {
 // at that price, can give part of a reservation back. Any other known cost
 // is added to the month, so the limit counter is never short.
 func (r *Reservation) Finish(ctx context.Context, elapsed time.Duration, failed bool, input, output int64, paid bill) error {
-	a := r.allowance
+	st, err := r.settle(elapsed, failed, input, output, paid)
+	if err != nil {
+		return err
+	}
+	return r.store.apply(ctx, st)
+}
+
+// settle works out what one attempt adds to the records. Each attempt can be
+// settled once.
+func (r *Reservation) settle(elapsed time.Duration, failed bool, input, output int64, paid bill) (settlement, error) {
 	if r.unsettled.Add(-1) < 0 {
 		r.unsettled.Add(1)
-		return ErrConflict
+		return settlement{}, ErrConflict
 	}
-	var unknown, failures int
-	var estimated, delta int64
+	st := settlement{id: uuid.NewString(), at: r.store.now(), allowance: r.allowance, day: r.day,
+		latency: max(0, elapsed.Milliseconds()), suspend: r.overrun(paid)}
 	if failed {
-		failures = 1
+		st.failures = 1
 	}
 	switch {
 	case !paid.known:
-		unknown, paid.cost = 1, 0
+		st.unknown, paid.cost = 1, 0
 	case r.priced && paid.source != costDiscovered:
-		delta = paid.cost - r.maximum
+		st.delta = paid.cost - r.maximum
 	case !r.priced:
-		delta = paid.cost
+		st.delta = paid.cost
 	}
+	st.cost = paid.cost
 	if paid.source != costProvider {
-		estimated = paid.cost
+		st.estimated = paid.cost
 	}
-	if input < 0 || input > 1<<30 {
-		input = 0
+	if input >= 0 && input <= 1<<30 {
+		st.input = input
 	}
-	if output < 0 || output > 1<<30 {
-		output = 0
+	if output >= 0 && output <= 1<<30 {
+		st.output = output
 	}
-	tx, err := r.store.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = tx.Rollback() }()
-	for _, c := range a.spending() {
-		if delta == 0 {
-			break
-		}
-		// A request reserved at no cost may have no row for the month yet.
-		// Giving back part of a reservation always finds the row it charged.
-		query := `INSERT INTO ai_allowances(period,scope,amount) VALUES($1,$2,$3)
- ON CONFLICT(period,scope) DO UPDATE SET amount=ai_allowances.amount+excluded.amount`
-		if delta < 0 {
-			query = `UPDATE ai_allowances SET amount=amount+$3 WHERE period=$1 AND scope=$2`
-		}
-		_, err = tx.ExecContext(ctx, query, r.day[:7], c.key, delta)
-		if err != nil {
-			return err
-		}
-	}
-	_, err = tx.ExecContext(ctx, `UPDATE ai_usage SET errors=errors+$1,latency_ms=latency_ms+$2,input_tokens=input_tokens+$3,
- output_tokens=output_tokens+$4,cost_micros=cost_micros+$5,unknown_cost=unknown_cost+$6,estimated_micros=estimated_micros+$12,settled=settled+1
- WHERE group_id=$7 AND day=$8 AND principal=$9 AND feature=$10 AND profile_id=$11`,
-		failures, max(0, elapsed.Milliseconds()), input, output, paid.cost, unknown, a.Scope.Group, r.day, a.Scope.Actor, a.Feature, a.Profile, estimated)
-	if err != nil {
-		return err
-	}
-	if r.overrun(paid) {
-		if err := r.suspend(ctx, tx); err != nil {
-			return err
-		}
-	}
-	return tx.Commit()
+	return st, nil
 }
 
 func (r *Reservation) overrun(paid bill) bool {
@@ -293,8 +314,7 @@ const suspendedStatus = "suspended"
 
 // Withdraw enrichment evidence in the settlement transaction. Other replicas
 // see the change on dispatch and through the in-flight revocation watcher.
-func (r *Reservation) suspend(ctx context.Context, tx *sql.Tx) error {
-	a := r.allowance
+func suspend(ctx context.Context, tx *sql.Tx, a Allowance) error {
 	log.Warn().Str("group", a.Scope.Group.String()).Str("profile", a.Profile).Str("feature", a.Feature).Msg("AI provider exceeded its reservation, suspending enrichment until retested")
 	rows, err := tx.QueryContext(ctx, "SELECT scope,evidence FROM ai_probes WHERE group_id=$1 AND profile_id=$2", a.Scope.Group, a.Profile)
 	if err != nil {

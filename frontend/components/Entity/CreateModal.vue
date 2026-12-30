@@ -47,9 +47,10 @@
 
     <form class="flex min-w-0 flex-col gap-2" @submit.prevent="submit()" @input="cancelQueued">
       <div class="flex flex-col gap-1">
-        <Label :for="typeFieldId" class="px-1">{{ $t("global.entity_type") }}</Label>
+        <Label :for="typeFieldId" class="px-1">{{ typeLabel }}</Label>
         <EntitySelector
           :id="typeFieldId"
+          :label="typeLabel"
           :selected-entity-type="selectedEntityType?.id"
           :entity-types="subItemCreate ? entityTypes.filter(t => !t.isLocation) : entityTypes"
           @entity-type-changed="onEntityTypeChanged"
@@ -185,6 +186,7 @@
         :min-length="1"
         @update:model-value="edits.name++"
       />
+      <SameNameNote v-if="selectedEntityType?.isLocation" :name="form.name" :siblings="siblings" />
       <FormTextField
         v-if="!selectedEntityType?.isLocation"
         v-model.number="form.quantity"
@@ -314,6 +316,7 @@
   import LocationSelector from "~/components/Location/Selector.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
+  import SameNameNote from "~/components/Form/SameNameNote.vue";
   import PhotoUploader from "~/components/Form/PhotoUploader.vue";
   import PhotoUploaderPreview from "~/components/Form/PhotoUploaderPreview.vue";
   import {
@@ -351,6 +354,7 @@
   const entityTypeStore = useEntityTypeStore();
 
   const api = useUserApi();
+  const auth = useAuthContext();
   const uploadWithChoice = useAttachmentUploadWithChoice();
 
   const locationsStore = useLocationStore();
@@ -407,7 +411,8 @@
   }
 
   let tagsChosen = false;
-  let templateIntent: { id: string; explicit: boolean } | undefined;
+  // `once` is a template the dialog was opened with, which is not the one to remember.
+  let templateIntent: { id: string; explicit: boolean; once?: true } | undefined;
   let templateRequestGeneration = 0;
   const templateLoading = ref(false);
   // Ends the wait for the template that is loading, for when nobody needs it any more.
@@ -447,7 +452,8 @@
     let data: EntityTemplateOut | null = null;
     try {
       const result = await Promise.race([api.templates.get(templateId), superseded]);
-      data = !result || result.error ? null : result.data;
+      // An answer that broke off halfway is no template.
+      data = result && !result.error && result.data?.id === templateId ? result.data : null;
     } catch (error) {
       if (request === templateRequestGeneration) console.error("Template fetch error:", error);
     }
@@ -465,6 +471,7 @@
   const selectedEntityType = ref<EntityTypeSummary | null>(null);
 
   const typeFieldId = useId();
+  const typeLabel = computed(() => t(selectedEntityType.value?.isLocation ? "global.type" : "global.entity_type"));
   const title = computed(() => {
     if (subItemCreate.value) return t("global.create_subitem");
     return t(
@@ -603,6 +610,10 @@
 
   const locationField = useTemplateRef("locationField");
   const locationMissing = ref(false);
+  /** The locations that are where this one would be. */
+  const siblings = computed(() =>
+    locations.value.filter(location => (location.parent?.id ?? null) === (form.location?.id ?? null))
+  );
   watch([() => form.location?.id, () => form.parentId, () => selectedEntityType.value?.id], () => {
     locationMissing.value = false;
   });
@@ -646,11 +657,12 @@
     if (!id) return;
     const draft = draftGeneration;
     if (!routeTag()) {
+      const session = auth.sessionVersion;
       const done = wait();
       try {
         // The list is not here yet, or older than this tag.
         await tagStore.ensureAllTagsFetched();
-        if (!routeTag()) {
+        if (!routeTag() && session === auth.sessionVersion) {
           const { data, error } = await tagStore.refresh(true);
           if (!error && data.some(tag => tag.id === id)) foundPageTag = id;
         }
@@ -674,11 +686,12 @@
     const draft = draftGeneration;
     const listed = () => locationsStore.locationsWithArchived.some(location => location.id === id);
     if (!listed()) {
+      const session = auth.sessionVersion;
       const done = wait();
       try {
         // The list is not here yet, or older than this location.
         await locationsStore.ensureLocationsFetched();
-        if (!listed()) await locationsStore.refreshChildren();
+        if (!listed() && session === auth.sessionVersion) await locationsStore.refreshChildren();
       } catch (error) {
         console.error("Locations fetch error:", error);
       } finally {
@@ -740,6 +753,34 @@
     });
   }
 
+  /** Chosen from now on, so that another item type does not bring its own template meanwhile. */
+  function intendTemplate(id: string) {
+    templateIntent = { id, explicit: true, once: true };
+    templateUserSelected.value = true;
+  }
+
+  /** Starts with the template the dialog was opened for. */
+  async function applyGivenTemplate(id: string, before: FormText) {
+    intendTemplate(id);
+    await loadTemplate(id, data => {
+      if (!data) {
+        resetTemplateSelection();
+        toast.error(t("components.template.toast.load_failed"));
+        return;
+      }
+      takeTemplate(data, before);
+    });
+  }
+
+  function takeTemplate(data: EntityTemplateOut, before: FormText) {
+    selectedTemplate.value = { id: data.id, name: data.name, description: data.description } as EntityTemplateSummary;
+    templateData.value = data;
+    templateUserSelected.value = true;
+    applyTemplateText(data, before);
+    applyTemplateBarcode(data);
+    applyTemplateContext(data);
+  }
+
   async function restoreLastTemplate(before: FormText) {
     const lastTemplateId = localStorage.getItem(LAST_TEMPLATE_KEY);
     if (!lastTemplateId) return;
@@ -755,16 +796,7 @@
 
       // Set the template. A restored template reflects the user's last explicit
       // choice, so treat it as user-selected for override purposes.
-      selectedTemplate.value = {
-        id: data.id,
-        name: data.name,
-        description: data.description,
-      } as EntityTemplateSummary;
-      templateData.value = data;
-      templateUserSelected.value = true;
-      applyTemplateText(data, before);
-      applyTemplateBarcode(data);
-      applyTemplateContext(data);
+      takeTemplate(data, before);
     });
   }
 
@@ -782,8 +814,9 @@
 
   function clearTemplate() {
     cancelQueued();
+    const once = templateIntent?.once;
     resetTemplateSelection();
-    localStorage.removeItem(LAST_TEMPLATE_KEY);
+    if (!once) localStorage.removeItem(LAST_TEMPLATE_KEY);
   }
 
   // The location belongs to a particular parent. Until the current parent's
@@ -986,6 +1019,8 @@
       form.location = null;
       locationMissing.value = false;
       void applyPageTag();
+      // From the start, so that leaving for a barcode and coming back keeps it.
+      if (params.baseType === "item" && params.templateId) intendTemplate(params.templateId);
     }
     // On a phone the keyboard would cover most of the form.
     focused.value = window.matchMedia("(min-width: 768px)").matches;
@@ -1100,7 +1135,9 @@
 
       if (!params.product && !draft && openingTemplateRequest === templateRequestGeneration) {
         // A saved template must not override a newer deliberate choice.
-        const restoring = restoreLastTemplate(before);
+        const restoring = params.templateId
+          ? applyGivenTemplate(params.templateId, before)
+          : restoreLastTemplate(before);
         const restoreRequest = templateRequestGeneration;
         await restoring;
         if (dialog !== dialogGeneration || restoreRequest !== templateRequestGeneration) return;
@@ -1135,9 +1172,15 @@
   }
 
   /** Reloads a template for a kept draft, without undoing anything the user did. */
-  async function restoreDraftTemplate(intent: { id: string; explicit: boolean }) {
+  async function restoreDraftTemplate(intent: NonNullable<typeof templateIntent>) {
     await loadTemplate(intent.id, data => {
       if (!data) {
+        // It was asked for with this form, so say that it is not coming.
+        if (intent.once) {
+          resetTemplateSelection();
+          toast.error(t("components.template.toast.load_failed"));
+          return;
+        }
         selectedTemplate.value = null;
         templateData.value = null;
         templateUserSelected.value = false;
@@ -1146,7 +1189,7 @@
       selectedTemplate.value = { id: data.id, name: data.name, description: data.description } as EntityTemplateSummary;
       templateUserSelected.value = intent.explicit;
       templateData.value = data;
-      if (intent.explicit) localStorage.setItem(LAST_TEMPLATE_KEY, data.id);
+      if (intent.explicit && !intent.once) localStorage.setItem(LAST_TEMPLATE_KEY, data.id);
       applyTemplateContext(data);
       if (form.quantity === 1 && !edits.quantity) form.quantity = templateQuantity = data.defaultQuantity;
       applyTemplateBarcode(data);
@@ -1336,6 +1379,7 @@
       }
 
       if (draft !== draftGeneration) return;
+      const given = templateIntent?.once && templateIntent.id;
       resetDraft();
       const before = formText();
       if (dialog !== dialogGeneration) return;
@@ -1344,7 +1388,7 @@
         await navigateTo(isLocation ? `/location/${data.id}` : `/item/${data.id}`);
       } else if (!isLocation && chosenType) {
         await applyPageTag();
-        await restoreLastTemplate(before);
+        await (given ? applyGivenTemplate(given, before) : restoreLastTemplate(before));
         if (dialog === dialogGeneration && !templateUserSelected.value && chosenType.defaultTemplateId) {
           await applyTypeTemplate(chosenType.id, before);
         }

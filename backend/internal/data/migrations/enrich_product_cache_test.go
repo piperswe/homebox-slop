@@ -13,7 +13,7 @@ func TestEnrichProductCacheFresh(t *testing.T)   { testProductCacheMigration(t, 
 func TestEnrichProductCacheUpgrade(t *testing.T) { testProductCacheMigration(t, true) }
 
 func testProductCacheMigration(t *testing.T, upgrade bool) {
-	const version = 20261231000054
+	const version = 20261231000055
 	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
 		t.Run(driver, func(t *testing.T) {
 			db := prepareEnrichMigration(t, driver)

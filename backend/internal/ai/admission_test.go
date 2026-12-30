@@ -189,7 +189,15 @@ func TestAdmissionRetryAndQuota(t *testing.T) {
 		cause  error
 		status string
 		code   string
-	}{{err, "retrying", "quota"}, {ErrQuota, "paused", "daily"}, {ErrBudget, "paused", "budget"}} {
+	}{
+		{err, jobRetrying, "quota"}, {ErrQuota, jobPaused, "daily"}, {ErrBudget, jobPaused, "budget"},
+		{quotaError(limitProfile), jobPaused, "daily_profile"},
+		// Issue 1613: failures of HomeBox's own records are not allowances.
+		{reservationRollover, jobRetrying, "rollover"}, {reservationMismatch, jobRetrying, "reservation"},
+		{&accountingError{op: opReserve, contended: true}, jobRetrying, "contention"},
+		{&accountingError{op: opAttempt}, jobRetrying, "accounting"},
+		{errPending, jobPaused, "unrecorded"},
+	} {
 		_, dbErr = rt.db.Exec("INSERT OR REPLACE INTO ai_index_jobs(group_id,revision,request_key,status,lease) VALUES($1,1,'test','running','worker')", gid)
 		require.NoError(t, dbErr)
 		rt.runBuild(ctx, snap, 0, func(context.Context, Snapshot) (JobProgress, error) { return JobProgress{}, tc.cause })
@@ -197,8 +205,21 @@ func TestAdmissionRetryAndQuota(t *testing.T) {
 		require.NoError(t, jobErr)
 		require.Equal(t, tc.status, job.Status)
 		require.Equal(t, tc.code, job.Failure)
-		if tc.status == "retrying" {
+		if tc.status == jobRetrying {
 			require.Greater(t, job.RetryAt, rt.now().Unix())
+			continue
 		}
+		// Nothing starts a paused job by itself, so it names no time.
+		require.Zero(t, job.RetryAt)
+		var stored int64
+		require.NoError(t, rt.db.QueryRow("SELECT retry_at FROM ai_index_jobs WHERE group_id=$1", gid).Scan(&stored))
+		require.Zero(t, stored)
 	}
+	// A job paused by an older version stored the time it stopped.
+	_, dbErr = rt.db.Exec("UPDATE ai_index_jobs SET status='paused',failure='daily',retry_at=$1 WHERE group_id=$2", rt.now().Unix(), gid)
+	require.NoError(t, dbErr)
+	job, jobErr := rt.Job(ctx, gid)
+	require.NoError(t, jobErr)
+	require.Equal(t, "daily", job.Failure)
+	require.Zero(t, job.RetryAt)
 }

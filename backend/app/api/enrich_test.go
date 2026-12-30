@@ -15,6 +15,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai/aitest"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/migrations"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -29,7 +30,7 @@ func publishEnrichModel(t *testing.T, o *mcpOwner) {
 	ctx := t.Context()
 	files, err := migrations.Migrations(config.DriverSqlite3)
 	require.NoError(t, err)
-	for _, name := range []string{"20261231000042_ai_settings.sql", "20261231000045_household_ai.sql", "20261231000046_ai_cost_source.sql"} {
+	for _, name := range []string{"20261231000042_ai_settings.sql", "20261231000045_household_ai.sql", "20261231000046_ai_cost_source.sql", "20261231000054_ai_settlements.sql"} {
 		raw, err := fs.ReadFile(files, "sqlite3/"+name)
 		require.NoError(t, err)
 		up, _, _ := strings.Cut(string(raw), "-- +goose Down")
@@ -114,6 +115,19 @@ func TestEnrichSecrets(t *testing.T) {
 		require.Equal(t, code, res.Code, res.Body.String())
 		return res.Body.String()
 	}
+	const pair = "sources/ebay/secrets"
+	values := map[string]string{"ebay_client_id": "id", "ebay_client_secret": marker}
+	payload := map[string]any{"values": values}
+	call(member, "PUT", pair, payload, 403)
+	call(member, "DELETE", pair, nil, 403)
+	call(o.token, "PUT", "secrets/ebay_client_id", v1.EnrichSecret{Value: marker}, 422)
+	call(o.token, "DELETE", "secrets/ebay_client_secret", nil, 422)
+	call(o.token, "PUT", "sources/exa/secrets", payload, 422)
+	call(o.token, "PUT", pair, payload, 204)
+	delete(values, "ebay_client_secret")
+	call(o.token, "PUT", pair, payload, 422)
+	require.Contains(t, call(o.token, "GET", "settings", nil, 200), `"secretsSet":["ebay_client_id","ebay_client_secret"]`)
+	call(o.token, "DELETE", pair, nil, 204)
 	const path = "secrets/exa"
 	body := v1.EnrichSecret{Value: marker}
 	call(member, "PUT", path, body, 403)
@@ -195,4 +209,83 @@ func TestEnrichProjectionAndTenantIsolation(t *testing.T) {
 		res := f.request("POST", p, o.token, other.ID.String(), body)
 		require.Equal(t, 404, res.Code, p+" "+res.Body.String())
 	}
+}
+
+func TestStartRevaluation_RunsOnlyValue(t *testing.T) {
+	o := newContactOwner(t)
+	f := connectorFixture{owner: o}
+	uid, token := o.member("member-value@example.test")
+	ctx := t.Context()
+	item := o.item("Desk lamp", o.location("Office", uuid.Nil))
+	require.NoError(t, o.a.db.Entity.UpdateOneID(item).SetEstimatedMarketValue(0).SetEstimatedMarketValueDate(time.Now().UTC().AddDate(-2, 0, 0)).Exec(repo.FixtureCtx(ctx)))
+	call := func(method string, body any, code int) []byte {
+		r := f.request(method, enrichmentPath+"revalue", token, o.gid.String(), body)
+		require.Equal(t, code, r.Code, r.Body.String())
+		return r.Body.Bytes()
+	}
+	require.Contains(t, string(call("GET", nil, 200)), `"count":1`)
+	call("POST", map[string]bool{}, 422)
+	s := repo.DefaultEnrichSettings()
+	revision := 0
+	save := func() {
+		var err error
+		revision, err = o.a.repos.Enrich.SaveSettings(ctx, o.gid, revision, s)
+		require.NoError(t, err)
+	}
+	s.Sources["exa"] = repo.EnrichSourceConfig{Enabled: false, Stages: []string{string(spec.StageValue)}}
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"blocked":"no_source"`)
+	call("POST", map[string]bool{}, 422)
+	s.Sources["exa"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{string(spec.StageValue)}}
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"blocked":"no_model"`)
+	call("POST", map[string]bool{}, 422)
+	publishEnrichModel(t, o)
+	s.DisabledStages = []string{string(spec.StageValue)}
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"blocked":"value_off"`)
+	call("POST", map[string]bool{}, 422)
+	s.DisabledStages = nil
+	s.RevaluationDays = 0
+	save()
+	require.Contains(t, string(call("GET", nil, 200)), `"count":0`)
+	call("POST", map[string]bool{}, 422)
+	s.RevaluationDays = 365
+	save()
+	var batch repo.EnrichBatch
+	require.NoError(t, json.Unmarshal(call("POST", map[string]bool{"dryRun": true, "silent": true}, 201), &batch))
+	require.Equal(t, uid, batch.CreatedBy)
+	require.Equal(t, []string{string(spec.StageValue)}, batch.Stages)
+	require.True(t, batch.DryRun)
+	require.True(t, batch.Silent)
+}
+
+func TestRevaluationCap(t *testing.T) {
+	o := newContactOwner(t)
+	f := connectorFixture{owner: o}
+	_, token := o.member("reviewer@example.test")
+	room := o.location("Room", uuid.Nil)
+	extra := o.item("Extra lamp", room)
+	typ := o.entity(extra).EntityType.ID
+	old := time.Now().UTC().AddDate(-2, 0, 0)
+	ctx := repo.FixtureCtx(t.Context())
+	for range 50 {
+		items := make([]*ent.EntityCreate, 100)
+		for i := range items {
+			items[i] = o.a.db.Entity.Create().SetGroupID(o.gid).SetEntityTypeID(typ).SetParentID(room).SetName("Lamp").SetQuantity(1).SetEstimatedMarketValue(25).SetEstimatedMarketValueDate(old)
+		}
+		require.NoError(t, o.a.db.Entity.CreateBulk(items...).Exec(ctx))
+	}
+	check := func(capped bool) {
+		t.Helper()
+		r := f.request("GET", enrichmentPath+"revalue", token, o.gid.String(), nil)
+		require.Equal(t, 200, r.Code, r.Body.String())
+		var p services.RevaluePreview
+		require.NoError(t, json.Unmarshal(r.Body.Bytes(), &p))
+		require.Equal(t, 5000, p.Count)
+		require.Equal(t, capped, p.Capped)
+	}
+	check(false)
+	require.NoError(t, o.a.db.Entity.UpdateOneID(extra).SetEstimatedMarketValue(25).SetEstimatedMarketValueDate(old).Exec(ctx))
+	check(true)
 }

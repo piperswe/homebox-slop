@@ -51,6 +51,8 @@ func enrichError(err error) error {
 		return problem(http.StatusNotFound, "not_found", "Not found")
 	case errors.Is(err, repo.ErrEnrichVersion):
 		return problem(http.StatusConflict, "version_conflict", "Enrichment settings changed")
+	case errors.Is(err, repo.ErrLineClaimed):
+		return problem(http.StatusConflict, "proposal_changed", "That line is no longer available")
 	case errors.Is(err, enrich.ErrProposalChanged):
 		return problem(http.StatusConflict, "proposal_changed", err.Error())
 	case errors.Is(err, repo.ErrEnrichInvalid), errors.Is(err, enrich.ErrQuestionAction):
@@ -621,5 +623,94 @@ func (ctrl *V1Controller) HandleEnrichAnswerAll() errchain.HandlerFunc {
 func (ctrl *V1Controller) HandleEnrichCacheDelete() errchain.HandlerFunc {
 	return enrichCommand(ctrl, http.StatusOK, func(r *http.Request, c services.EnrichCaller) (int, error) {
 		return ctrl.svc.Enrich.ClearProductCache(r.Context(), c)
+	})
+}
+
+// EnrichSecrets is a write-only set of source credentials.
+type EnrichSecrets struct {
+	Values map[string]string `json:"values"`
+}
+
+// HandleEnrichSecretsPut godoc
+//
+//	@Summary	Store all source credentials
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Param		name	path	string	true	"Source name"
+//	@Accept		json
+//	@Param		payload				body	EnrichSecrets	true	"Request"
+//	@Success	204					"No content"
+//	@Failure	400,403,404,409,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/sources/{name}/secrets [put]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEnrichSecretsPut() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusNoContent, func(r *http.Request, c services.EnrichCaller) (struct{}, error) {
+		var zero struct{}
+		var in EnrichSecrets
+		if err := enrichBody(r, &in); err != nil {
+			return zero, err
+		}
+		names := sources.Credentials(chi.URLParam(r, "name"))
+		if len(names) != len(in.Values) {
+			return zero, repo.ErrEnrichInvalid
+		}
+		for _, name := range names {
+			if _, ok := in.Values[name]; !ok {
+				return zero, repo.ErrEnrichInvalid
+			}
+		}
+		return zero, ctrl.svc.Enrich.SetSourceSecrets(r.Context(), c, in.Values)
+	})
+}
+
+// HandleEnrichSecretsDelete godoc
+//
+//	@Summary	Delete all source credentials
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Param		name				path	string	true	"Source name"
+//	@Success	204					"No content"
+//	@Failure	400,403,404,409,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/sources/{name}/secrets [delete]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEnrichSecretsDelete() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusNoContent, func(r *http.Request, c services.EnrichCaller) (struct{}, error) {
+		return struct{}{}, ctrl.svc.Enrich.DeleteSourceSecrets(r.Context(), c, sources.Credentials(chi.URLParam(r, "name")))
+	})
+}
+
+// HandleRevaluePreview godoc
+//
+//	@Summary	Preview stale market estimates
+//	@Tags		Enrichment
+//	@Produce	json
+//	@Success	200		{object}	services.RevaluePreview
+//	@Failure	403,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/revalue [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleRevaluePreview() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusOK, func(r *http.Request, c services.EnrichCaller) (services.RevaluePreview, error) {
+		return ctrl.svc.Enrich.PreviewRevaluation(r.Context(), c)
+	})
+}
+
+// HandleStartRevaluation godoc
+//
+//	@Summary	Revalue stale market estimates
+//	@Tags		Enrichment
+//	@Accept		json
+//	@Produce	json
+//	@Param		payload		body		services.RevalueInput	true	"Options"
+//	@Success	201			{object}	repo.EnrichBatch
+//	@Failure	400,403,422	{object}	validate.ErrorResponse
+//	@Router		/v1/enrichment/revalue [post]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleStartRevaluation() errchain.HandlerFunc {
+	return enrichCommand(ctrl, http.StatusCreated, func(r *http.Request, c services.EnrichCaller) (repo.EnrichBatch, error) {
+		var in services.RevalueInput
+		if err := enrichBody(r, &in); err != nil {
+			return repo.EnrichBatch{}, err
+		}
+		return ctrl.svc.Enrich.StartRevaluation(r.Context(), c, in)
 	})
 }

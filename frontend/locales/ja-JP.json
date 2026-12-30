@@ -696,9 +696,7 @@
     "template": {
       "apply_template": "テンプレートを適用",
       "card": {
-        "delete": "テンプレートを削除",
-        "duplicate": "テンプレートを複製",
-        "edit": "テンプレートを編集"
+        "delete": "テンプレートを削除"
       },
       "confirm_delete": "このテンプレートを削除しますか?",
       "create_modal": {
@@ -865,14 +863,12 @@
   },
   "items": {
     "add": "項目を追加",
-    "advanced": "高度なオプション",
     "archived": "アーカイブ済み",
     "asc": "昇順",
     "asset_id": "Asset ID",
     "associated_with_multiple": "このAsset IDは複数のアイテムに紐付いています",
     "attachment": "添付ファイル",
     "attachments": "添付ファイル",
-    "changes_persisted_immediately": "添付ファイル項目は、追加や変更をした時点で、すぐに保存されます",
     "created_at": "作成日",
     "custom_fields": "カスタム項目",
     "decrease_quantity": "数量を減らす",
@@ -959,7 +955,6 @@
     "select_field": "フィールドを選択",
     "select_value": "値を選択",
     "serial_number": "シリアル番号(S/N)",
-    "show_advanced_view_options": "高度なオプションを表示",
     "show_empty": "空の項目も表示",
     "sold_at": "売却日",
     "sold_details": "売却について",

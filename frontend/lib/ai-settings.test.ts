@@ -403,16 +403,53 @@ test("a refused rollback names the connection and why", () => {
 });
 
 test("a test that was never sent says so, apart from a provider's limit", () => {
-  const said = (status: string) => describeOutcome({ status } as Parameters<typeof describeOutcome>[0], t, te);
-  expect(said("unpriced")).toMatch(/^Not sent: a monthly spending limit is set, and this model has no price/);
-  expect(said("budget")).toMatch(/^Not sent: this month’s spending limit has been reached/);
-  expect(said("quota")).toMatch(/^Failed: the provider’s rate limit was reached/);
-  expect(said("daily")).toMatch(/^Not sent: today’s request allowance is used up/);
+  const unsent = (status: string) =>
+    describeOutcome({ status, attempts: 0 } as Parameters<typeof describeOutcome>[0], t, te);
+  expect(unsent("unpriced")).toMatch(/^Not sent: a monthly spending limit is set, and this model has no price/);
+  expect(unsent("budget")).toMatch(/^Not sent: this month’s spending limit has been reached/);
+  expect(unsent("quota")).toMatch(/^Failed: the provider’s rate limit was reached/);
+  // A daily limit is named, and only a limit that applies is mentioned.
+  expect(unsent("daily_profile")).toMatch(/^Not sent: this profile’s daily request limit has been reached/);
+  expect(unsent("daily_profile")).not.toMatch(/server|member/);
+  expect(unsent("daily_server")).toMatch(/^Not sent: the server’s daily request limit/);
+  // HomeBox's own records failing is not a limit and promises no reset.
+  for (const status of ["rollover", "reservation", "contention", "accounting", "unrecorded"]) {
+    expect(unsent(status)).toMatch(/^Not sent: /);
+    expect(unsent(status)).not.toMatch(/limit|midnight/);
+  }
   // Once a request went out, the test is not described as unsent.
   const partly = (status: string) =>
     describeOutcome({ status, attempts: 1 } as Parameters<typeof describeOutcome>[0], t, te);
-  for (const status of ["unpriced", "budget", "daily"]) expect(partly(status)).toMatch(/^Stopped part-way: /);
+  for (const status of ["unpriced", "budget", "daily", "daily_profile", "accounting", "unrecorded"])
+    expect(partly(status)).toMatch(/^Stopped part-way: /);
   expect(partly("supported")).toBe("Passed");
+});
+
+test("a status shown without its attempts does not claim that nothing was sent", () => {
+  // Index jobs and model lists show the code alone.
+  const said = (status: string) => describeOutcome({ status } as Parameters<typeof describeOutcome>[0], t, te);
+  for (const status of [
+    "unpriced",
+    "budget",
+    "daily",
+    "daily_profile",
+    "daily_server",
+    "daily_collection",
+    "daily_member",
+    "rollover",
+    "reservation",
+    "contention",
+    "accounting",
+    "unrecorded",
+  ]) {
+    expect(said(status)).not.toBe(status);
+    expect(said(status)).not.toMatch(/Not sent/);
+  }
+  // A code stored by an earlier version cannot say which limit it was, or whether it was one.
+  expect(said("daily")).toMatch(/cause is uncertain/);
+  expect(said("daily")).not.toMatch(/midnight/);
+  expect(t("ai.status.retrying")).not.toBe("ai.status.retrying");
+  expect(t("ai.status.reconciling")).not.toBe("ai.status.reconciling");
 });
 
 test("a refusal without a name to give falls back to the general sentence", () => {
@@ -437,4 +474,14 @@ test("enrichment stages share a test while other features keep their own", () =>
   expect(evidenceFeature("enrich.documents")).toBe("enrich");
   expect(evidenceFeature("invoice")).toBe("invoice");
   expect(evidenceFeature("enrichment")).toBe("enrichment");
+});
+
+test("receipt features use independent probes and grant instructions", () => {
+  for (const feature of ["receipts", "receipts.index"]) {
+    expect(evidenceFeature(feature)).toBe(feature);
+    const key = feature.replaceAll(".", "_");
+    expect(te("ai.features." + key)).toBe(true);
+    expect(te("ai.feature_help." + key)).toBe(true);
+    expect(te("ai.data_rules." + key)).toBe(true);
+  }
 });

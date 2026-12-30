@@ -30,10 +30,10 @@ var (
 	stValue    = string(spec.StageValue)
 )
 
-// enrichTestSources is a stand-in for the source catalog: true means the
-// source needs a secret.
-var enrichTestSources = map[string]bool{
-	"exa": true, "kagi": true, "nhtsa": false, "discogs": true, "barcodespider": true,
+const discogsSourceName = "discogs"
+
+var enrichTestSources = map[string][]string{
+	"exa": {"exa"}, "kagi": {"kagi"}, "nhtsa": nil, discogsSourceName: {discogsSourceName}, "barcodespider": {"barcodespider"},
 }
 
 // enrichPostgres returns a repository on a scratch PostgreSQL database built
@@ -328,7 +328,7 @@ func TestEnrichSettings_ValidateAccepts(t *testing.T) {
 // Discogs and Barcode Spider may run on the operator's token when the
 // collection has no secret of its own.
 func TestEnrichSettings_ValidateOperatorTokens(t *testing.T) {
-	for _, source := range []string{"discogs", "barcodespider"} {
+	for _, source := range []string{discogsSourceName, "barcodespider"} {
 		t.Run(source, func(t *testing.T) {
 			s := DefaultEnrichSettings()
 			s.Sources = map[string]EnrichSourceConfig{source: {Enabled: true, Stages: []string{stIdentify}}}
@@ -363,7 +363,7 @@ func TestEnrichSecret_NeverReturnedInSettings(t *testing.T) {
 
 		s := DefaultEnrichSettings()
 		// What a client sends for the read-only fields is never stored.
-		s.SecretsSet = []string{"discogs"}
+		s.SecretsSet = []string{discogsSourceName}
 		s.OperatorSecrets = []string{"barcodespider"}
 		_, err := r.SaveSettings(ctx, gid, 0, s)
 		require.NoError(t, err)
@@ -382,7 +382,7 @@ func TestEnrichSecret_NeverReturnedInSettings(t *testing.T) {
 		require.NoError(t, err)
 		assert.NotContains(t, row.Body, "sealed")
 		assert.NotContains(t, row.Body, "secretsSet")
-		assert.NotContains(t, row.Body, "discogs")
+		assert.NotContains(t, row.Body, discogsSourceName)
 		assert.NotContains(t, row.Body, "barcodespider")
 
 		// The stored row does not print its bytes either.
@@ -456,4 +456,46 @@ func TestEnrichSettings_OldUnlimitedSizesAreBounded(t *testing.T) {
 	got := s.normalized()
 	assert.Equal(t, DefaultEnrichSettings().MaxFileBytes, got.MaxFileBytes)
 	assert.Equal(t, DefaultEnrichSettings().MaxItemBytes, got.MaxItemBytes)
+}
+
+func TestSourceSecretSet(t *testing.T) {
+	enrichDialects(t, func(t *testing.T, r *EnrichRepository, gid uuid.UUID) {
+		ctx := t.Context()
+		names := []string{"ebay_client_id", "ebay_client_secret"}
+		values := map[string][]byte{names[0]: []byte("one"), names[1]: []byte("two")}
+		require.NoError(t, r.SetSourceSecrets(ctx, gid, values))
+		got, gen, err := r.SourceSecretSet(ctx, gid, names)
+		require.NoError(t, err)
+		require.Equal(t, values, got)
+		require.NotEmpty(t, gen)
+		require.Error(t, r.SetSourceSecrets(ctx, gid, map[string][]byte{names[0]: []byte("other"), names[1]: nil}))
+		got, again, err := r.SourceSecretSet(ctx, gid, []string{names[1], names[0]})
+		require.NoError(t, err)
+		require.Equal(t, values, got)
+		require.Equal(t, gen, again)
+		require.NoError(t, r.SetSourceSecrets(ctx, gid, values))
+		_, rotated, err := r.SourceSecretSet(ctx, gid, names)
+		require.NoError(t, err)
+		require.NotEqual(t, gen, rotated)
+		require.NoError(t, r.DeleteSourceSecrets(ctx, gid, names))
+		require.NoError(t, r.SetSourceSecrets(ctx, gid, values))
+		_, recreated, err := r.SourceSecretSet(ctx, gid, names)
+		require.NoError(t, err)
+		require.NotEqual(t, gen, recreated)
+	})
+}
+
+func TestListingSettings(t *testing.T) {
+	s := DefaultEnrichSettings()
+	keys := map[string][]string{"ebay": {"ebay_client_id", "ebay_client_secret"}, "discogs_market": {discogsSourceName}}
+	s.Sources = map[string]EnrichSourceConfig{"ebay": {Enabled: true, Stages: []string{stValue}, Options: map[string]string{"marketplace": "EBAY_US"}}}
+	s.SecretsSet = []string{"ebay_client_id"}
+	require.ErrorIs(t, s.Validate(keys), ErrEnrichInvalid)
+	s.SecretsSet = keys["ebay"]
+	require.NoError(t, s.Validate(keys))
+	s.Sources["ebay"].Options["marketplace"] = "https://other.example"
+	require.ErrorIs(t, s.Validate(keys), ErrEnrichInvalid)
+	s.Sources = map[string]EnrichSourceConfig{"discogs_market": {Enabled: true, Stages: []string{stValue}}}
+	s.OperatorSecrets = []string{discogsSourceName}
+	require.NoError(t, s.Validate(keys))
 }

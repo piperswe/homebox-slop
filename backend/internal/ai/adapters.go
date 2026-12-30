@@ -94,7 +94,7 @@ func (b Binding) invoke(ctx context.Context, payload []byte, limit int64, res *R
 			return nil, ErrPolicy
 		}
 	}
-	return b.request(ctx, outbound{operation: b.profile.Operation, endpoint: endpoint, payload: payload, limit: limit}, res)
+	return b.request(ctx, outbound{paid: &tally{}, operation: b.profile.Operation, endpoint: endpoint, payload: payload, limit: limit}, res)
 }
 
 func (b Binding) payload(ctx context.Context, m map[string]any) ([]byte, error) {
@@ -113,6 +113,9 @@ func (b Binding) body(m map[string]any) ([]byte, error) {
 	}
 	return raw, nil
 }
+
+// VectorKey identifies a compatible embedding space, including endpoint and effective grants.
+func (b Binding) VectorKey() string { return b.fingerprint() }
 
 // Text returns an encoder scoped to this revision.
 func (b Binding) Text() embed.Provider { return textEncoder{b} }

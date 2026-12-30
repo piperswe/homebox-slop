@@ -49,7 +49,23 @@ func simulatedFiles(run repo.EnrichRun, stage Stage) ([]repo.EnrichAttachment, e
 	return out, nil
 }
 
+// lockedFiles reads the item's attachments and what the collection may still
+// archive, both under the publication lock.
+func lockedFiles(rc *RunContext, tx *repo.EnrichWrite) ([]repo.EnrichAttachment, error) {
+	left, err := tx.ArchivedLeft()
+	if err != nil {
+		return nil, err
+	}
+	rc.collectionLeft = &left
+	return tx.Attachments()
+}
+
 func readFiles(ctx context.Context, rc *RunContext, d Definition) ([]repo.EnrichAttachment, error) {
+	left, err := rc.Repos.Enrich.ArchivedLeft(ctx, rc.GroupID)
+	if err != nil {
+		return nil, err
+	}
+	rc.collectionLeft = &left
 	items, err := rc.Repos.Enrich.Attachments(ctx, rc.GroupID, rc.EntityID)
 	if err != nil || !rc.DryRun {
 		return items, err
@@ -215,24 +231,15 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		}
 		// An owner may have removed a trusted site or lowered a limit since
 		// the files were researched. Both plans would agree under the old policy.
-		changed := s.inputChanged(res)
-		reason, err := outdated(rc, tx, d.Stage, changed && retried(run, d.Stage))
-		if err != nil {
+		if proceed, err := s.checkFileInputs(run, res, &queued); !proceed {
 			return err
-		}
-		if reason != "" {
-			return s.finish(run, retry(reason))
-		}
-		if changed {
-			queued = true
-			return s.queueInputRetry()
 		}
 		if !rc.DryRun && plan.State != StateRetry {
 			if err := saveDigests(tx, digests); err != nil {
 				return err
 			}
 		}
-		current, err := tx.Attachments()
+		current, err := lockedFiles(rc, tx)
 		if err != nil {
 			return err
 		}
@@ -252,6 +259,14 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		res.State, res.Reason = locked.State, locked.Reason
 		res.Platforms = locked.Platforms
 		s.decision.Platforms = locked.Platforms
+		if d.Stage == StageWarranty {
+			if err := s.applyWarranty(&res); err != nil {
+				return err
+			}
+			if res.State != StateVerified {
+				return s.finish(run, res)
+			}
+		}
 		if locked.State != StateRetry {
 			s.decision.Files = locked.Outcomes
 			if !rc.DryRun {
@@ -363,7 +378,7 @@ func (s *stageWrite) presentation(o spec.FileOutcome, day string) (string, repo.
 // download policy differs from the one the attempt researched under, or the
 // item changed again after its one retry. Replanning attachments cannot
 // refresh the identity the files were researched for.
-func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChangedAgain bool) (string, error) {
+func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChanged bool) (string, error) {
 	if rc.filePolicy != "" {
 		settings, err := tx.Settings()
 		if err != nil {
@@ -373,7 +388,7 @@ func outdated(rc *RunContext, tx *repo.EnrichWrite, stage Stage, itemChangedAgai
 			return "The download settings changed while files were researched", nil
 		}
 	}
-	if itemChangedAgain {
+	if itemChanged {
 		return "The item changed while its files were researched", nil
 	}
 	return "", nil
@@ -386,4 +401,43 @@ func saveDigests(tx *repo.EnrichWrite, digests []repo.EnrichDigests) error {
 		}
 	}
 	return nil
+}
+
+func (s *stageWrite) checkFileInputs(run repo.EnrichRun, res Result, queued *bool) (bool, error) {
+	changed := s.inputChanged(res)
+	if s.def.Stage == StageWarranty {
+		now := warrantySnapshot(s.item)
+		if s.rc.DryRun {
+			var err error
+			now, err = now.simulated(run)
+			if err != nil {
+				return false, err
+			}
+		}
+		changed = changed || now != s.rc.warranty
+		if changed && retried(run, s.def.Stage) {
+			return false, s.finish(run, Result{State: StateUnresolved, Reason: "Warranty inputs changed again"})
+		}
+	}
+	// A changed item is not evaluated again for a product file stage: the
+	// run's product identity was settled from the old fields, and a second
+	// evaluation would research or reuse cached files for that old product.
+	// The same holds when the item changed between Identify and this stage's
+	// snapshot. Warranty reads the item's own terms and may try once more.
+	stale := changed || identityMoved(s.rc.Identity, s.item)
+	if s.def.Stage == StageWarranty {
+		stale = changed && retried(run, s.def.Stage)
+	}
+	reason, err := outdated(s.rc, s.tx, s.def.Stage, stale)
+	if err != nil {
+		return false, err
+	}
+	if reason != "" {
+		return false, s.finish(run, retry(reason))
+	}
+	if changed {
+		*queued = true
+		return false, s.queueInputRetry()
+	}
+	return true, nil
 }

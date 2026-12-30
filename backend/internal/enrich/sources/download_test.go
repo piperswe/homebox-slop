@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"io"
 	"net/http"
@@ -301,4 +302,39 @@ func TestStager_LimitsCannotBeSwitchedOff(t *testing.T) {
 	s := NewStager(t.TempDir(), client, nil, 10, 20)
 	require.Equal(t, int64(10), s.maxFile)
 	require.Equal(t, int64(20), s.maxTotal)
+}
+
+func TestCheckZip_BoundsTheDirectory(t *testing.T) {
+	build := func(n int) []byte {
+		var b bytes.Buffer
+		w := zip.NewWriter(&b)
+		for i := 0; i < n; i++ {
+			_, err := w.Create(fmt.Sprintf("f%06d", i))
+			require.NoError(t, err)
+		}
+		require.NoError(t, w.Close())
+		return b.Bytes()
+	}
+	small := build(3)
+	require.NoError(t, checkZip(bytes.NewReader(small), int64(len(small))))
+
+	many := build(maxZipEntries + 1)
+	require.ErrorIs(t, checkZip(bytes.NewReader(many), int64(len(many))), ErrDamaged)
+
+	zip64 := build(70000)
+	require.ErrorIs(t, checkZip(bytes.NewReader(zip64), int64(len(zip64))), ErrDamaged)
+
+	// A directory that claims to be small but starts far from the end is refused
+	// before the parser walks it.
+	lying := append([]byte{}, many...)
+	at := bytes.LastIndex(lying, []byte{0x50, 0x4b, 0x05, 0x06})
+	binary.LittleEndian.PutUint16(lying[at+8:], 3)
+	binary.LittleEndian.PutUint16(lying[at+10:], 3)
+	binary.LittleEndian.PutUint32(lying[at+12:], 100)
+	pad := append(make([]byte, 0, len(lying)+maxZipDirectory), lying[:at]...)
+	pad = append(pad, make([]byte, maxZipDirectory)...)
+	pad = append(pad, lying[at:]...)
+	require.ErrorIs(t, checkZip(bytes.NewReader(pad), int64(len(pad))), ErrDamaged)
+
+	require.ErrorIs(t, checkZip(bytes.NewReader([]byte("PK")), 2), ErrDamaged)
 }

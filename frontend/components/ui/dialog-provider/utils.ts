@@ -58,11 +58,7 @@ export enum DialogID {
 
 export type ProductEditRequest = {
   current: DiffCurrent;
-  onApply: (result: {
-    rows: DiffRow[];
-    barcode: ProductBarcode;
-    image?: string;
-  }) => void;
+  onApply: (result: { rows: DiffRow[]; barcode: ProductBarcode; image?: string }) => void;
 };
 
 /**
@@ -71,7 +67,7 @@ export type ProductEditRequest = {
  * - Keys not present       => no params allowed
  */
 export type DialogParamsMap = {
-  [DialogID.Enrich]: { itemIds: string[]; explicit: boolean };
+  [DialogID.Enrich]: { revalue?: boolean; itemIds: string[]; explicit: boolean };
   [DialogID.WipeInventory]: { name: string };
   [DialogID.ItemImage]: (
     | {
@@ -89,10 +85,27 @@ export type DialogParamsMap = {
     itemId: string;
     attachmentId: string;
     title?: string;
-    filename?: string; originalFilename?: string | null;
+    filename?: string;
+    originalFilename?: string | null;
   };
-  [DialogID.ItemDocument]: { itemId: string; attachmentId: string; title: string; filename?: string; originalFilename?: string | null; kind: PreviewFormat; mimeType?: string; thumbnailSrc?: string; thumbnailId?: string };
-  [DialogID.ItemVideo]: { itemId: string; attachmentId: string; title: string; filename?: string; originalFilename?: string | null };
+  [DialogID.ItemDocument]: {
+    itemId: string;
+    attachmentId: string;
+    title: string;
+    filename?: string;
+    originalFilename?: string | null;
+    kind: PreviewFormat;
+    mimeType?: string;
+    thumbnailSrc?: string;
+    thumbnailId?: string;
+  };
+  [DialogID.ItemVideo]: {
+    itemId: string;
+    attachmentId: string;
+    title: string;
+    filename?: string;
+    originalFilename?: string | null;
+  };
   [DialogID.ItemVideoUpload]: { category: AttachmentTypes; form?: symbol; customCategoryId?: string };
   [DialogID.CreateEntity]:
     | {
@@ -104,6 +117,8 @@ export type DialogParamsMap = {
         attachImage?: boolean;
         /** The lookup started from the create form, whose contents must be kept. */
         draft?: boolean;
+        /** A template to start with. It is for this dialog only and is not remembered. */
+        templateId?: string;
       }
     | { baseType: "location" };
   [DialogID.ProductImport]?: {
@@ -183,24 +198,20 @@ export type NoParamDialogIDs = Exclude<DialogID, SpecifiedDialogIDs>;
 export type RequiredDialogIDs = RequiredKeys<DialogParamsMap>;
 export type OptionalDialogIDs = OptionalKeys<DialogParamsMap>;
 
-type ParamsOf<T extends DialogID> = T extends SpecifiedDialogIDs
-  ? DialogParamsMap[T]
-  : never;
+type ParamsOf<T extends DialogID> = T extends SpecifiedDialogIDs ? DialogParamsMap[T] : never;
 
-type ResultOf<T extends DialogID> = T extends keyof DialogResultMap
-  ? DialogResultMap[T]
-  : void;
+type ResultOf<T extends DialogID> = T extends keyof DialogResultMap ? DialogResultMap[T] : void;
 
 type OpenDialog = {
   // Dialogs with no parameters
   <T extends NoParamDialogIDs>(
     dialogId: T,
-    options?: { onClose?: (result?: ResultOf<T>) => void; params?: never },
+    options?: { onClose?: (result?: ResultOf<T>) => void; params?: never }
   ): void;
   // Dialogs with required parameters
   <T extends RequiredDialogIDs>(
     dialogId: T,
-    options: { params: ParamsOf<T>; onClose?: (result?: ResultOf<T>) => void },
+    options: { params: ParamsOf<T>; onClose?: (result?: ResultOf<T>) => void }
   ): void;
   // Dialogs with optional parameters
   <T extends OptionalDialogIDs>(
@@ -208,7 +219,7 @@ type OpenDialog = {
     options?: {
       params?: ParamsOf<T>;
       onClose?: (result?: ResultOf<T>) => void;
-    },
+    }
   ): void;
 };
 
@@ -218,23 +229,14 @@ type CloseDialog = {
   // Close a specific dialog that has a defined result type.
   <T extends keyof DialogResultMap>(dialogId: T, result?: ResultOf<T>): void;
   // Close a specific dialog that has NO defined result type.
-  <T extends Exclude<DialogID, keyof DialogResultMap>>(
-    dialogId: T,
-    result?: never,
-  ): void;
+  <T extends Exclude<DialogID, keyof DialogResultMap>>(dialogId: T, result?: never): void;
   <T extends DialogID>(dialogId: T): void;
 };
 
 type OpenCallback = {
   <T extends NoParamDialogIDs>(dialogId: T, cb: () => void): () => void;
-  <T extends RequiredDialogIDs>(
-    dialogId: T,
-    cb: (params: ParamsOf<T>) => void,
-  ): () => void;
-  <T extends OptionalDialogIDs>(
-    dialogId: T,
-    cb: (params?: ParamsOf<T>) => void,
-  ): () => void;
+  <T extends RequiredDialogIDs>(dialogId: T, cb: (params: ParamsOf<T>) => void): () => void;
+  <T extends OptionalDialogIDs>(dialogId: T, cb: (params?: ParamsOf<T>) => void): () => void;
 };
 
 export const [useDialog, provideDialogContext] = createContext<{
@@ -258,29 +260,21 @@ type HotkeyKey = {
   code: string;
 };
 
-export function useDialogHotkey<T extends NoParamDialogIDs | OptionalDialogIDs>(
-  dialogId: T,
-  key: HotkeyKey,
-): void;
+export function useDialogHotkey<T extends NoParamDialogIDs | OptionalDialogIDs>(dialogId: T, key: HotkeyKey): void;
 export function useDialogHotkey<T extends RequiredDialogIDs>(
   dialogId: T,
   key: HotkeyKey,
-  getParams: () => ParamsOf<T>,
+  getParams: () => ParamsOf<T>
 ): void;
-export function useDialogHotkey(
-  dialogId: DialogID,
-  key: HotkeyKey,
-  getParams?: () => unknown,
-) {
+export function useDialogHotkey(dialogId: DialogID, key: HotkeyKey, getParams?: () => unknown) {
   const { openDialog } = useDialog();
 
   // Asked at each key: Firefox and Safari report nothing when a focused field is removed.
-  const usingInput = () =>
-    ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "");
+  const usingInput = () => ["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "");
 
   useMagicKeys({
     passive: false,
-    onEventFired: (event) => {
+    onEventFired: event => {
       if (
         !usingInput() &&
         event.type === "keydown" &&

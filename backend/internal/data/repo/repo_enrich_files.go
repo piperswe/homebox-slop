@@ -2,14 +2,17 @@ package repo
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"path"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"unicode/utf8"
 
 	"entgo.io/ent/dialect"
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/google/uuid"
 	"github.com/rs/zerolog/log"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
@@ -97,12 +100,12 @@ type EnrichAttachment struct {
 
 // ApplyFiles acquires the storage lock before fencing the worker's run.
 func (r *EnrichRepository) ApplyFiles(ctx context.Context, gid, id, token uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, token, false, true, fn)
+	return r.apply(ctx, gid, id, token, false, true, false, fn)
 }
 
 // ApplyUserFiles serializes a member's undo with uploads and item deletion.
 func (r *EnrichRepository) ApplyUserFiles(ctx context.Context, gid, id uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, uuid.Nil, true, true, fn)
+	return r.apply(ctx, gid, id, uuid.Nil, true, true, false, fn)
 }
 
 func (w *EnrichWrite) lockFiles() error {
@@ -370,4 +373,99 @@ func (r *EnrichRepository) HasEnrichFile(ctx context.Context, gid uuid.UUID, has
 		}
 	}
 	return false, nil
+}
+
+// DefaultEnrichCollectionCeiling bounds the bytes enrichment may archive in one
+// collection when the operator sets no other limit.
+const DefaultEnrichCollectionCeiling int64 = 50 << 30
+
+var enrichCollectionCeiling atomic.Int64
+
+// SetEnrichCollectionCeiling sets the operator's limit on the bytes enrichment
+// may archive in one collection. A collection cannot raise or remove it.
+func SetEnrichCollectionCeiling(n int64) {
+	if n < 1 {
+		n = DefaultEnrichCollectionCeiling
+	}
+	enrichCollectionCeiling.Store(n)
+}
+
+// EnrichCollectionCeiling returns the limit in force.
+func EnrichCollectionCeiling() int64 {
+	if n := enrichCollectionCeiling.Load(); n > 0 {
+		return n
+	}
+	return DefaultEnrichCollectionCeiling
+}
+
+// DefaultEnrichInstanceCeiling bounds the bytes enrichment may archive across
+// every collection when the operator sets no other limit.
+const DefaultEnrichInstanceCeiling int64 = 200 << 30
+
+var enrichInstanceCeiling atomic.Int64
+
+// SetEnrichInstanceCeiling sets the operator's limit on the bytes enrichment
+// may archive across every collection. Creating collections cannot raise it.
+func SetEnrichInstanceCeiling(n int64) {
+	if n < 1 {
+		n = DefaultEnrichInstanceCeiling
+	}
+	enrichInstanceCeiling.Store(n)
+}
+
+// EnrichInstanceCeiling returns the limit in force.
+func EnrichInstanceCeiling() int64 {
+	if n := enrichInstanceCeiling.Load(); n > 0 {
+		return n
+	}
+	return DefaultEnrichInstanceCeiling
+}
+
+// archived sums the files enrichment added that are still attached, in one
+// collection or, with no collection, in all of them.
+func (r *EnrichRepository) archived(ctx context.Context, gid *uuid.UUID) (int64, error) {
+	var rows []struct {
+		Sum sql.NullInt64 `json:"sum"`
+	}
+	q := r.db.Attachment.Query().Where(func(s *entsql.Selector) {
+		h := entsql.Table(itemhistory.Table)
+		added := []*entsql.Predicate{
+			entsql.EQ(h.C(itemhistory.FieldKind), HistoryAttachmentAdded),
+			entsql.EQ(h.C(itemhistory.FieldActorKind), ActorEnrichment),
+			entsql.EQ(h.C(itemhistory.FieldImported), false),
+		}
+		if gid != nil {
+			added = append(added, entsql.EQ(h.C(itemhistory.FieldGroupID), *gid))
+		}
+		s.Where(entsql.In(s.C(attachment.FieldID), entsql.Select(h.C(itemhistory.FieldRefID)).From(h).Where(entsql.And(added...))))
+	})
+	if gid != nil {
+		q = q.Where(attachment.HasEntityWith(entity.HasGroupWith(group.ID(*gid))))
+	}
+	if err := q.Aggregate(ent.Sum(attachment.FieldSize)).Scan(ctx, &rows); err != nil {
+		return 0, err
+	}
+	if len(rows) > 0 && rows[0].Sum.Valid {
+		return rows[0].Sum.Int64, nil
+	}
+	return 0, nil
+}
+
+// ArchivedLeft returns how many more bytes enrichment may archive in the
+// collection: the smaller of what its own ceiling and the instance's leave.
+func (r *EnrichRepository) ArchivedLeft(ctx context.Context, gid uuid.UUID) (int64, error) {
+	own, err := r.archived(ctx, &gid)
+	if err != nil {
+		return 0, err
+	}
+	all, err := r.archived(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	return max(min(EnrichCollectionCeiling()-own, EnrichInstanceCeiling()-all), 0), nil
+}
+
+// ArchivedLeft is ArchivedLeft inside the write transaction.
+func (w *EnrichWrite) ArchivedLeft() (int64, error) {
+	return NewEnrichRepository(w.tx.Client()).ArchivedLeft(w.ctx, w.run.GroupID)
 }

@@ -59,6 +59,9 @@ func TestReceiptRoutes(t *testing.T) {
 		require.Equal(t, 200, res.Code)
 		require.NotContains(t, res.Body.String(), "storage_path")
 	}
+	res = call("GET", root+"/status")
+	require.Equal(t, 200, res.Code)
+	require.JSONEq(t, `{"parserAssigned":false}`, res.Body.String())
 	res = call("GET", fmt.Sprintf("%s/contains?sha256=%x", root, sha256.Sum256(b.Bytes())))
 	require.JSONEq(t, `{"contains":true}`, res.Body.String())
 	require.Equal(t, 400, call("GET", root+"/contains?sha256=a").Code)

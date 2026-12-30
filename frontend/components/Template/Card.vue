@@ -1,11 +1,13 @@
 <script setup lang="ts">
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
-  import MdiPencil from "~icons/mdi/pencil";
+  import MdiPlus from "~icons/mdi/plus";
   import MdiDelete from "~icons/mdi/delete";
   import MdiContentCopy from "~icons/mdi/content-copy";
   import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
+  import { useDialog } from "@/components/ui/dialog-provider";
+  import { DialogID } from "@/components/ui/dialog-provider/utils";
   import AppMoreActions from "~/components/App/MoreActions.vue";
   import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
   import { utf8Length } from "~/lib/utils";
@@ -22,6 +24,8 @@
 
   const api = useUserApi();
   const confirm = useConfirm();
+  const { openDialog } = useDialog();
+  const heading = useId();
   const { t } = useI18n();
 
   async function handleDelete() {
@@ -109,31 +113,35 @@
 </script>
 
 <template>
-  <Card>
+  <Card class="flex h-full flex-col" role="group" :aria-labelledby="heading">
     <CardHeader>
-      <CardTitle as="h2" class="truncate">{{ template.name }}</CardTitle>
+      <CardTitle :id="heading" as="h2" class="truncate">
+        <NuxtLink class="hover:underline" :to="`/template/${template.id}`" :title="template.name">{{
+          template.name
+        }}</NuxtLink>
+      </CardTitle>
       <CardDescription v-if="template.description" class="line-clamp-2">
         {{ template.description }}
       </CardDescription>
     </CardHeader>
-    <CardFooter class="flex justify-end gap-1">
-      <Button size="icon" variant="outline" class="size-8" as-child :title="$t('components.template.card.edit')">
-        <NuxtLink :to="`/template/${template.id}`">
-          <MdiPencil class="size-4" />
-        </NuxtLink>
-      </Button>
+    <CardFooter class="mt-auto flex flex-wrap justify-end gap-2">
       <Button
         v-write-guard
-        size="icon"
+        size="sm"
         variant="outline"
-        class="size-8"
-        :title="$t('components.template.card.duplicate')"
-        :disabled="duplicating"
-        @click="handleDuplicate"
+        @click="openDialog(DialogID.CreateEntity, { params: { baseType: 'item', templateId: template.id } })"
       >
-        <MdiContentCopy class="size-4" />
+        <MdiPlus aria-hidden="true" />
+        {{ $t("components.location.create_item") }}
+      </Button>
+      <Button v-write-guard size="sm" variant="outline" as-child>
+        <NuxtLink :to="{ path: `/template/${template.id}`, query: { edit: '1' } }">{{ $t("global.edit") }}</NuxtLink>
       </Button>
       <AppMoreActions class="size-8">
+        <DropdownMenuItem v-write-guard :disabled="duplicating" @click="handleDuplicate">
+          <MdiContentCopy class="mr-2 size-5" aria-hidden="true" />
+          {{ $t("global.duplicate") }}
+        </DropdownMenuItem>
         <DropdownMenuItem v-write-guard variant="destructive" @click="handleDelete">
           <MdiDelete class="mr-2 size-5" aria-hidden="true" />
           {{ $t("global.delete") }}

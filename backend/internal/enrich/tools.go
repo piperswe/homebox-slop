@@ -11,6 +11,7 @@ import (
 const (
 	downloadTool = "download"
 	archiveTool  = "archive_find"
+	listingsTool = "listings_search"
 	searchTool   = "web_search"
 	barcodeTool  = "barcode_lookup"
 	serialClass  = "serials"
@@ -32,6 +33,8 @@ func toolSpec(name, description, field string) ai.ToolSpec {
 // RegisterTools installs the built-ins once at startup, before registering stages.
 func RegisterTools() {
 	for _, tool := range []Tool{
+		{Spec: toolSpec(receiptSearchTool, "Search the private directory using only the server-provided identity. No query arguments.", ""), Private: true, Run: receiptSearch},
+		{Spec: ai.ToolSpec{Name: receiptGetTool, Description: "Read more lines of a previously returned receipt. Pass nextOffset as offset.", Parameters: json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"receiptId":{"type":"string","format":"uuid"},"offset":{"type":"integer","minimum":0,"maximum":200}},"required":["receiptId"]}`)}, Private: true, Run: receiptGet},
 		{Spec: toolSpec(itemTool, "Read the projected item.", ""), Run: itemRead},
 		{Spec: toolSpec("tags_tree", "List collection tags and parent IDs.", ""), Run: tagsTree},
 		{Spec: toolSpec("custom_fields_list", "List available custom field names.", ""), Run: customFields},
@@ -39,6 +42,7 @@ func RegisterTools() {
 		{Spec: toolSpec(photoTool, "Inspect one original item photo by ID.", "id"), Run: photoFull},
 		{Spec: toolSpec(downloadTool, "Stage a file from a trusted site. Use the returned handle or propose a link on refusal.", ""), Web: true, Run: download},
 		{Spec: toolSpec(archiveTool, "Find an archived snapshot of a public URL.", "url"), Web: true, Run: archiveFind},
+		{Spec: toolSpec(listingsTool, "Find asking prices or price guides. Cite returned handles on a later turn.", "query"), Web: true, Run: listingsSearch},
 		{Spec: toolSpec(searchTool, "Search for public product information.", "query"), Web: true, Run: webSearch},
 		{Spec: toolSpec(pageTool, "Read a public page.", "url"), Web: true, Run: pageRead},
 		{Spec: toolSpec(barcodeTool, "Look up a product barcode.", "barcode"), Web: true, Run: barcodeLookup},
@@ -64,6 +68,10 @@ func ToolsFor(def Definition, rc *RunContext) []Tool {
 			continue
 		}
 		t.Spec.Parameters = slices.Clone(t.Spec.Parameters)
+		if name == listingsTool {
+			names, _ := json.Marshal(listingNames(rc))
+			t.Spec.Parameters = json.RawMessage(`{"type":"object","properties":{"query":{"type":"string","minLength":1},"source":{"type":"string","enum":` + string(names) + `}},"required":["query"],"additionalProperties":false}`)
+		}
 		if name == downloadTool {
 			var categories []string
 			for _, owned := range def.Owns {
@@ -97,6 +105,8 @@ func available(t Tool, def Definition, rc *RunContext) bool {
 	}
 	p := Projection{Stage: stage, Model: rc.Model, Caller: rc.Caller}
 	switch t.Spec.Name {
+	case receiptSearchTool, receiptGetTool:
+		return stage == StagePurchase && p.Allows(receiptClass) && rc.Repos != nil && rc.Repos.Receipts != nil
 	case "tags_tree":
 		return rc.Repos != nil && rc.Repos.Tags != nil && p.Allows("tags")
 	case "custom_fields_list":
@@ -116,9 +126,11 @@ func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 	}
 	switch name {
 	case downloadTool:
-		return (stage == StageDocuments || stage == StageDrivers) && rc.Stager != nil && enabled(rc, stage, "download")
+		return (stage == StageDocuments || stage == StageDrivers || stage == StageWarranty) && rc.Stager != nil && enabled(rc, stage, "download")
 	case archiveTool:
 		return (stage == StageDocuments || stage == StageDrivers) && rc.Research.Archive != nil && enabled(rc, stage, "wayback")
+	case listingsTool:
+		return stage == StageValue && len(listingNames(rc)) > 0
 	case searchTool:
 		s := rc.Research.Search
 		return s != nil && (rc.Settings.SearchBackend == "" || rc.Settings.SearchBackend == s.Name()) && enabled(rc, stage, s.Name())

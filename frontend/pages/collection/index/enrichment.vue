@@ -1,4 +1,7 @@
 <script setup lang="ts">
+  import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
+  import { read } from "~/components/Enrich/shared";
+  import type { RevaluePreview, SourcesSourceInfo } from "~/lib/api/types/data-contracts";
   import MoneyInput from "~/components/AI/MoneyInput.vue";
   import { fromMicros } from "~/lib/ai-settings";
   import { formatBytes } from "~/lib/format-bytes";
@@ -18,10 +21,11 @@
     search,
     reader,
     fileSources,
+    listingSources,
+    marketplaces,
     sourceStages,
     sizeCeilings,
   } from "~/lib/enrich-settings";
-  import type { SourcesSourceInfo } from "~/lib/api/types/data-contracts";
 
   definePageMeta({ middleware: ["auth"] });
   const { t, te, locale } = useI18n();
@@ -39,6 +43,22 @@
   const draft = computed(() => state.value?.draft);
   const spending = ref(false);
   const dirty = computed(() => editor.value?.dirty.value);
+  const { openDialog } = useDialog();
+  const stale = shallowRef<RevaluePreview>();
+  const staleFailed = ref(false);
+  watch([tenant, session, () => state.value?.baseline, dirty], async ([id], _, cleanup) => {
+    stale.value = undefined;
+    staleFailed.value = false;
+    if (!id || !draft.value || dirty.value || !owner.value) return;
+    const request = new AbortController();
+    cleanup(() => request.abort());
+    try {
+      const result = read(await api.enrich.revaluePreview(id, request.signal));
+      if (!request.signal.aborted) stale.value = result;
+    } catch {
+      if (!request.signal.aborted) staleFailed.value = true;
+    }
+  });
   function general() {
     if (!spending.value) return;
     spending.value = false;
@@ -68,11 +88,16 @@
     return [
       { id: "search", sources: catalog.filter(s => search.includes(s.name)) },
       { id: "reader", sources: catalog.filter(s => reader.includes(s.name)) },
+      { id: "listings", sources: catalog.filter(s => listingSources.includes(s.name)) },
       { id: "files", sources: catalog.filter(s => fileSources.includes(s.name)) },
       {
         id: "lookups",
         sources: catalog.filter(
-          s => !search.includes(s.name) && !reader.includes(s.name) && !fileSources.includes(s.name)
+          s =>
+            !search.includes(s.name) &&
+            !reader.includes(s.name) &&
+            !fileSources.includes(s.name) &&
+            !listingSources.includes(s.name)
         ),
       },
     ];
@@ -127,8 +152,11 @@
   function lines(e: Event) {
     return (e.target as HTMLTextAreaElement).value.split("\n");
   }
+  function stored(src: SourcesSourceInfo) {
+    return src.credentials.every(key => draft.value?.secretsSet.includes(key));
+  }
   function storeKey(id: string, e: Event) {
-    const input = (e.target as HTMLFormElement).querySelector("input")!;
+    const input = Array.from((e.target as HTMLFormElement).querySelectorAll("input"));
     void editor.value?.secret(id, input);
   }
   watch(
@@ -241,17 +269,30 @@
             <label class="flex items-center gap-2 font-medium"
               ><Switch
                 :model-value="!!draft.sources[src.name]?.enabled"
-                :disabled="state.busy || readOnly"
+                :disabled="state.busy || readOnly || src.pricing === 'unavailable'"
                 @update:model-value="editor.toggle(src.name, $event)"
               />{{ name(src.name) }}</label
             >
             <p class="text-sm text-muted-foreground">{{ disclosure(src) }}</p>
-            <fieldset v-if="draft.sources[src.name]?.enabled" class="space-y-2">
+            <label v-if="src.name === 'ebay'"
+              >{{ label("marketplace") }}
+              <FormSelect
+                class="max-w-xs"
+                :model-value="draft.sources.ebay?.options?.marketplace ?? 'EBAY_US'"
+                :options="marketplaces.map(value => ({ value, label: value }))"
+                @update:model-value="editor.source(src.name).options.marketplace = String($event)"
+              />
+            </label>
+            <fieldset
+              v-if="draft.sources[src.name]?.enabled || group.id === 'listings'"
+              :disabled="src.pricing === 'unavailable'"
+              class="space-y-2"
+            >
               <legend class="text-sm font-medium">{{ label("used_by") }}</legend>
               <div class="flex flex-wrap gap-x-5 gap-y-2">
                 <label v-for="id in sourceStages(src.name)" :key="id" class="flex items-center gap-2">
                   <Checkbox
-                    :model-value="draft.sources[src.name]!.stages.includes(id)"
+                    :model-value="!!draft.sources[src.name]?.stages?.includes(id)"
                     :disabled="state.busy || readOnly"
                     @update:model-value="editor.setStage(src.name, id, $event === true)"
                   />{{ label("stage." + id) }}
@@ -260,7 +301,9 @@
               <p
                 v-if="
                   (group.id === 'search' || group.id === 'reader') &&
-                  !draft.sources[src.name]!.stages.some(id => id === 'documents' || id === 'drivers')
+                  !draft.sources[src.name]!.stages.some(
+                    id => id === 'documents' || id === 'drivers' || id === 'warranty'
+                  )
                 "
                 class="text-sm text-muted-foreground"
               >
@@ -268,6 +311,7 @@
                   t("enrich_settings.unused_files", {
                     documents: label("stage.documents"),
                     drivers: label("stage.drivers"),
+                    warranty: label("stage.warranty"),
                   })
                 }}
               </p>
@@ -290,33 +334,34 @@
               <p v-if="issue('account')" role="alert">{{ issue("account") }}</p>
             </template>
             <form
-              v-if="src.needsSecret"
+              v-if="src.needsSecret && (src.pricing !== 'unavailable' || src.name === 'ebay')"
               class="flex flex-wrap items-end gap-2"
               @submit.prevent="storeKey(src.name, $event)"
             >
-              <div class="min-w-0 flex-1 basis-60">
-                <label :for="'secret-' + src.name">{{
-                  src.name === "browser_run"
-                    ? label("token")
-                    : src.name === "icecat"
-                      ? label("icecat_user")
-                      : t("enrich_settings.key", { name: name(src.name) })
+              <div v-for="key in src.credentials" :key="key" class="min-w-0 flex-1 basis-60">
+                <label :for="'secret-' + key">{{
+                  src.credentials.length > 1
+                    ? label(key)
+                    : src.name === "browser_run"
+                      ? label("token")
+                      : src.name === "icecat"
+                        ? label("icecat_user")
+                        : t("enrich_settings.key", { name: name(src.name) })
                 }}</label>
-                <span class="ml-2 text-sm text-muted-foreground" role="status">{{
-                  label(draft.secretsSet.includes(src.name) ? "stored" : "unset")
-                }}</span>
-                <input :id="'secret-' + src.name" type="password" autocomplete="new-password" required />
+                <input
+                  :id="'secret-' + key"
+                  type="password"
+                  autocomplete="new-password"
+                  :required="src.credentials.length === 1"
+                />
               </div>
-              <Button type="submit" variant="outline">{{
-                label(draft.secretsSet.includes(src.name) ? "replace" : "save_key")
+              <span class="text-sm text-muted-foreground" role="status">{{
+                label(stored(src) ? "stored" : "unset")
+              }}</span>
+              <Button type="submit" variant="outline">{{ label(stored(src) ? "replace" : "save_key") }}</Button>
+              <Button v-if="stored(src)" type="button" variant="outline" @click="editor.secret(src.name)">{{
+                label("remove")
               }}</Button>
-              <Button
-                v-if="draft.secretsSet.includes(src.name)"
-                type="button"
-                variant="outline"
-                @click="editor.secret(src.name)"
-                >{{ label("remove") }}</Button
-              >
             </form>
             <p v-if="issue(src.name)" role="alert">{{ issue(src.name) }}</p>
           </div>
@@ -362,6 +407,19 @@
               <label>{{ label(field) }}<input v-model.number="draft[field]" type="number" min="0" /></label>
               <p v-if="issue(field)" role="alert">{{ issue(field) }}</p>
             </div>
+          </div>
+          <div class="grid justify-items-start gap-2" data-testid="revalue">
+            <Button
+              variant="outline"
+              :disabled="dirty || !stale?.count || !!stale.blocked || state.busy || readOnly"
+              @click="openDialog(DialogID.Enrich, { params: { itemIds: [], explicit: false, revalue: true } })"
+            >
+              {{ t("enrich.revalue_count", stale?.count ?? 0) }}
+            </Button>
+            <p v-if="staleFailed" role="alert">{{ t("enrich.revalue_unavailable") }}</p>
+            <p v-else-if="dirty">{{ t("enrich.revalue_save") }}</p>
+            <p v-else-if="stale?.blocked">{{ t("enrich.revalue_unavailable") }}</p>
+            <p v-else-if="stale?.capped">{{ t("enrich.revalue_cap") }}</p>
           </div>
           <p>
             {{ label("notify_help") }}

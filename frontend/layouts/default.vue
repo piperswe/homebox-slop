@@ -280,6 +280,7 @@
   import { useLocationStore } from "~~/stores/locations";
   import { useEntityTypeStore } from "~~/stores/entityTypes";
 
+  import MdiReceipt from "~icons/mdi/receipt-text-outline";
   import MdiInbox from "~icons/mdi/inbox";
   import MdiHome from "~icons/mdi/home";
   import MdiCameraBurst from "~icons/mdi/camera-burst";
@@ -496,6 +497,7 @@
   const icons: Record<SectionId, Component> = {
     home: MdiHome,
     inbox: MdiInbox,
+    receipts: MdiReceipt,
     search: MdiMagnify,
     locations: MdiFileTree,
     tags: MdiTagMultiple,

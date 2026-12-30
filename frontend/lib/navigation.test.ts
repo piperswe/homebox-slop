@@ -17,6 +17,7 @@ const listed = [...navigationGroups.flatMap(group => group.sections), quickAddSe
 
 describe("sectionFor", () => {
   test.each([
+    ["/receipts", "receipts"],
     ["/home", "home"],
     ["/search", "search"],
     ["/item/1b2c", "search"],

@@ -14264,6 +14264,8 @@ definitions:
         allOf:
         - $ref: '#/definitions/repo.EnrichRun'
         x-nullable: true
+      value:
+        $ref: '#/definitions/services.SavedValue'
     type: object
   services.Latest:
     properties:
@@ -14271,6 +14273,43 @@ definitions:
         type: string
       version:
         type: string
+    type: object
+  services.RevalueInput:
+    properties:
+      dryRun:
+        type: boolean
+      silent:
+        type: boolean
+    type: object
+  services.RevaluePreview:
+    properties:
+      blocked:
+        type: string
+      capped:
+        type: boolean
+      count:
+        type: integer
+      estimate:
+        $ref: '#/definitions/services.Estimate'
+    type: object
+  services.SavedValue:
+    properties:
+      amount:
+        type: number
+      basis:
+        type: string
+      currency:
+        type: string
+      date:
+        type: string
+      lines:
+        items:
+          type: string
+        type: array
+      links:
+        items:
+          type: string
+        type: array
     type: object
   services.ScheduleWriteResult:
     properties:
@@ -14345,6 +14384,10 @@ definitions:
     type: object
   sources.SourceInfo:
     properties:
+      credentials:
+        items:
+          type: string
+        type: array
       name:
         type: string
       needsSecret:
@@ -14633,6 +14676,13 @@ definitions:
     properties:
       value:
         type: string
+    type: object
+  v1.EnrichSecrets:
+    properties:
+      values:
+        additionalProperties:
+          type: string
+        type: object
     type: object
   v1.EntityTemplateCreateItemRequest:
     properties:
@@ -15159,6 +15209,11 @@ definitions:
   v1.ReceiptContains:
     properties:
       contains:
+        type: boolean
+    type: object
+  v1.ReceiptStatus:
+    properties:
+      parserAssigned:
         type: boolean
     type: object
   v1.ReceiptUpload:
@@ -16377,6 +16432,62 @@ paths:
       summary: Answer one question
       tags:
       - Enrichment
+  /v1/enrichment/revalue:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/services.RevaluePreview'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Preview stale market estimates
+      tags:
+      - Enrichment
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Options
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/services.RevalueInput'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/repo.EnrichBatch'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Revalue stale market estimates
+      tags:
+      - Enrichment
   /v1/enrichment/runs/{id}:
     get:
       parameters:
@@ -16702,6 +16813,89 @@ paths:
       security:
       - Bearer: []
       summary: List research sources and prices
+      tags:
+      - Enrichment
+  /v1/enrichment/sources/{name}/secrets:
+    delete:
+      parameters:
+      - description: Source name
+        in: path
+        name: name
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Delete all source credentials
+      tags:
+      - Enrichment
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source name
+        in: path
+        name: name
+        required: true
+        type: string
+      - description: Request
+        in: body
+        name: payload
+        required: true
+        schema:
+          $ref: '#/definitions/v1.EnrichSecrets'
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Store all source credentials
       tags:
       - Enrichment
   /v1/entities:
@@ -25214,6 +25408,20 @@ paths:
       security:
       - Bearer: []
       summary: Check whether the collection has a receipt digest
+      tags:
+      - Receipts
+  /v1/receipts/status:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/v1.ReceiptStatus'
+      security:
+      - Bearer: []
+      summary: Get receipt parser availability
       tags:
       - Receipts
   /v1/reporting/bill-of-materials:

@@ -7275,11 +7275,33 @@ export interface ItemStatus {
   attempts?: EnrichAttempt[] | null;
   questions: EnrichQuestion[];
   run?: EnrichRun | null;
+  value: SavedValue;
 }
 
 export interface Latest {
   date: Date | string;
   version: string;
+}
+
+export interface RevalueInput {
+  dryRun: boolean;
+  silent: boolean;
+}
+
+export interface RevaluePreview {
+  blocked: string;
+  capped: boolean;
+  count: number;
+  estimate: Estimate;
+}
+
+export interface SavedValue {
+  amount: number;
+  basis: string;
+  currency: string;
+  date: Date | string;
+  lines: string[];
+  links: string[];
 }
 
 export interface ScheduleWriteResult {
@@ -7321,6 +7343,7 @@ export interface WorkloadIdentityConfigOut {
 }
 
 export interface SourcesSourceInfo {
+  credentials: string[];
   name: string;
   needsSecret: boolean;
   perSecond: number;
@@ -7445,6 +7468,10 @@ export interface EnrichAnswerAll {
 
 export interface EnrichSecret {
   value: string;
+}
+
+export interface EnrichSecrets {
+  values: Record<string, string>;
 }
 
 export interface EntityTemplateCreateItemRequest {
@@ -7767,6 +7794,10 @@ export interface PasskeyStatus {
 
 export interface ReceiptContains {
   contains: boolean;
+}
+
+export interface ReceiptStatus {
+  parserAssigned: boolean;
 }
 
 export interface ReceiptUpload {

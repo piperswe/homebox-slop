@@ -3,11 +3,15 @@ package enrich
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -19,10 +23,23 @@ import (
 var ErrStaleInput = errors.New("stage inputs changed, stage queued again")
 
 // Writer commits a classified result, questions and history atomically.
-type Writer struct{ store *repo.EnrichRepository }
+type Writer struct {
+	store    *repo.EnrichRepository
+	registry *currencies.CurrencyRegistry
+}
 
 // NewWriter binds the writer to the collection repositories.
-func NewWriter(repos *repo.AllRepos) *Writer { return &Writer{store: repos.Enrich} }
+func NewWriter(repos *repo.AllRepos, registries ...*currencies.CurrencyRegistry) *Writer {
+	var registry *currencies.CurrencyRegistry
+	if len(registries) > 0 {
+		registry = registries[0]
+	}
+	if registry == nil {
+		defaults, _ := currencies.CollectDefaults()()
+		registry = currencies.NewCurrencyService(defaults)
+	}
+	return &Writer{store: repos.Enrich, registry: registry}
+}
 
 type stageWrite struct {
 	tx       *repo.EnrichWrite
@@ -51,7 +68,14 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 		return w.applyFiles(repo.WithActor(ctx, actor), &s, res)
 	}
 	queued := false
-	err := w.store.Apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+	apply := w.store.Apply
+	if def.Stage == StageValue {
+		apply = w.store.ApplyValue
+	}
+	if def.Stage == StagePurchase {
+		apply = w.store.ApplyFiles
+	}
+	err := apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
 		s.tx = tx
 		run, err := tx.Run()
 		if err != nil {
@@ -69,6 +93,9 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 		if err != nil {
 			return err
 		}
+		if def.Stage == StageValue {
+			return w.writeValue(&s, run, res, &queued)
+		}
 		if res.State == "" {
 			res.State = StateVerified
 		}
@@ -81,6 +108,9 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 				return s.queueInputRetry()
 			}
 			s.stale = true
+		}
+		if def.Stage == StagePurchase {
+			return w.purchase(&s, run, res)
 		}
 		if err := s.process(res); err != nil {
 			return err
@@ -101,6 +131,19 @@ func (s *stageWrite) queueInputRetry() error {
 		State: string(StateQueued), Reason: "inputs_changed",
 		Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision),
 	})
+}
+
+// identityBasis digests the fields a product identity is read from. A file
+// stage compares it with the item it is about to write to.
+func identityBasis(item repo.EntityOut) string {
+	sum := sha256.Sum256(writerJSON([]json.RawMessage{snapshotValue(item, brandField), snapshotValue(item, modelField)}))
+	return hex.EncodeToString(sum[:])
+}
+
+// identityMoved reports whether the item's manufacturer or model changed
+// after the run's identity settled.
+func identityMoved(id *Identity, item repo.EntityOut) bool {
+	return id != nil && id.Basis != "" && id.Basis != identityBasis(item)
 }
 
 func retried(run repo.EnrichRun, stage Stage) bool {
@@ -253,6 +296,9 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 		if err != nil {
 			return err
 		}
+		if s.def.Stage == StageWarranty {
+			in.Values[warrantyKey] = writerJSON(inputDigest(writerJSON(warrantySnapshot(item))))
+		}
 		for _, v := range s.decision.Applied {
 			key := fieldKey(v.Change)
 			if _, ok := in.Values[key]; ok {
@@ -275,6 +321,11 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 	}
 	id := s.rc.Identity
 	if s.def.Stage == StageIdentify && out.Identity != nil {
+		item, err := s.tx.Item()
+		if err != nil {
+			return err
+		}
+		out.Identity.Basis = identityBasis(item)
 		id = out.Identity
 		if err := s.tx.SaveIdentity(writerJSON(id)); err != nil {
 			return err

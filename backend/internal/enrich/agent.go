@@ -74,6 +74,7 @@ func RunStage(ctx context.Context, m Model, def Definition, rc *RunContext, in I
 		def.Limits.Timeout = 10 * time.Minute
 	}
 	rc.Model = m
+	rc.purchase = def.Stage == StagePurchase
 	if def.Converse != nil {
 		run := def.Converse
 		def.Converse = nil
@@ -193,6 +194,7 @@ func (a *agent) run(ctx context.Context, def Definition, in Inputs) (Result, err
 			a.rc.Retrieved.AddImage(id)
 		}
 		a.ids = nil
+		a.rc.Retrieved.NextTurn()
 		result, err := a.reply(ctx, turn)
 		if err != nil {
 			return Result{}, err
@@ -253,9 +255,13 @@ func (a *agent) prepare(def Definition, in Inputs) error {
 // the provider can still match the tool error to the request.
 func (a *agent) replay(turn ai.Turn) ai.Message {
 	m := ai.Message{Role: "assistant", Text: turn.Text, Calls: turn.Calls, Opaque: turn.Opaque}
+	if a.tr.Stage == StageValue {
+		m.Opaque = nil
+		m.Text = scrubValue(a.rc.Guard, m.Text).(string)
+	}
 	for i, call := range turn.Calls {
 		tool, ok := a.tools[call.Name]
-		if !ok || tool.Web && (guardedJSON(a.rc.Guard, call.Arguments) || tool.validate(call.Arguments) != nil) {
+		if !ok || (tool.Web || a.tr.Stage == StageValue) && (guardedJSON(a.rc.Guard, call.Arguments) || tool.validate(call.Arguments) != nil) {
 			m.Calls = slices.Clone(m.Calls)
 			m.Calls[i].Arguments = []byte("{}")
 			m.Opaque = nil

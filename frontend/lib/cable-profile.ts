@@ -70,6 +70,21 @@ export function removeEndpoint(p: CablesProfile, id: string) {
 }
 
 export const units = { mm: 1, cm: 10, m: 1000, in: 25.4, ft: 304.8 };
-export function millimetres(value: number | "", unit: keyof typeof units) {
+export type LengthUnit = keyof typeof units;
+export function millimetres(value: number | "", unit: LengthUnit) {
   return value === "" ? null : Math.round(value * units[unit]);
+}
+
+/**
+ * Stored millimetres as an amount to edit: in the first unit that gives back exactly the same
+ * millimetres, with as few decimals as that takes. 1829 mm is 6 ft, as a cable of 6 ft is saved.
+ */
+export function editableLength(mm: number, preferred: LengthUnit): { value: number; unit: LengthUnit } {
+  for (const unit of [preferred, ...(["m", "cm", "mm"] as const)]) {
+    for (let decimals = 0; decimals <= 3; decimals++) {
+      const value = Number((mm / units[unit]).toFixed(decimals));
+      if (millimetres(value, unit) === mm) return { value, unit };
+    }
+  }
+  return { value: mm, unit: "mm" };
 }

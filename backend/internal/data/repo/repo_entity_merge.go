@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptclaim"
+
 	"github.com/google/uuid"
 	"gocloud.dev/blob"
 
@@ -106,10 +108,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 		}
 	}
 	if opts.DryRun {
-		if opts.AttachmentMode == "move" || opts.SourceDisposition == "delete" {
-			err = deleteAttachmentRows(ctx, tx, gid, documents)
-		}
-		return result, err
+		return result, previewMergeRemoval(ctx, tx, gid, opts, documents)
 	}
 
 	if opts.AttachmentMode == "copy" || opts.AttachmentMode == "move" {
@@ -118,7 +117,7 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 			return result, err
 		}
 	}
-	if opts.AttachmentMode == "move" {
+	if opts.AttachmentMode == "move" && opts.SourceDisposition != deleteMergedSource {
 		if err := deleteAttachmentRows(ctx, tx, gid, documents); err != nil {
 			return result, err
 		}
@@ -152,10 +151,10 @@ func (r *EntityRepository) Merge(ctx context.Context, gid uuid.UUID, opts Entity
 }
 
 func validateMergePlacement(ctx context.Context, tx *ent.Tx, gid, sourceID, targetID uuid.UUID, opts EntityMerge) error {
-	if err := checkGarageMerge(ctx, tx.Client(), gid, sourceID, targetID, opts.SourceDisposition == "delete"); err != nil {
+	if err := checkGarageMerge(ctx, tx.Client(), gid, sourceID, targetID, opts.SourceDisposition == deleteMergedSource); err != nil {
 		return err
 	}
-	if opts.MoveChildren || opts.SourceDisposition == "delete" {
+	if opts.MoveChildren || opts.SourceDisposition == deleteMergedSource {
 		inside, err := isPlacedInside(ctx, tx.Entity, gid, targetID, sourceID)
 		if err != nil {
 			return err
@@ -341,7 +340,7 @@ func disposeMergedSource(ctx context.Context, tx *ent.Tx, gid, sourceID uuid.UUI
 			update.SetMergeValuesTransferred(true)
 		}
 		return update.Exec(ctx)
-	case "delete":
+	case deleteMergedSource:
 		_, err := deleteEntities(ctx, tx, gid, false, entity.ID(sourceID))
 		return err
 	}
@@ -512,3 +511,16 @@ func checkMergeEvidenceSize(ctx context.Context, bucket *blob.Bucket, id uuid.UU
 	}
 	return nil
 }
+
+func previewMergeRemoval(ctx context.Context, tx *ent.Tx, gid uuid.UUID, opts EntityMerge, documents []*ent.Attachment) error {
+	if opts.SourceDisposition == deleteMergedSource {
+		if _, err := tx.ReceiptClaim.Delete().Where(receiptclaim.GroupID(gid), receiptclaim.EntityID(opts.SourceID)).Exec(ctx); err != nil {
+			return err
+		}
+	} else if opts.AttachmentMode != "move" {
+		return nil
+	}
+	return deleteAttachmentRows(ctx, tx, gid, documents)
+}
+
+const deleteMergedSource = "delete"
