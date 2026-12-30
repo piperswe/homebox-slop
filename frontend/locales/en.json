@@ -731,11 +731,15 @@
           "upload_failed": "Failed to upload photo: { photoName }",
           "upload_success": "{count, plural, =0 {No photos uploaded.} =1 {Photo uploaded successfully.} other {All photos uploaded successfully.}}",
           "uploading_photos": "{count, plural, =0 {No photos to upload} =1 {Uploading 1 photo…} other {Uploading {count} photos…}}",
-          "kept_barcode": "The barcode you entered was kept; the looked-up product has a different one."
+          "kept_barcode": "The barcode you entered was kept; the looked-up product has a different one.",
+          "defaults_failed": "Not everything this form starts with could be loaded. Check it, then add it again."
         },
         "upload_photos": "Upload photos",
         "uploaded": "Uploaded photo",
-        "product_barcode": "Product barcode (optional)"
+        "product_barcode": "Product barcode (optional)",
+        "title_item": "Add item",
+        "title_location": "Add location",
+        "preparing": "Loading the defaults. It is added right after."
       },
       "selector": {
         "placeholder": "Select a type…"
@@ -785,7 +789,8 @@
         "is_container_location_type_label": "This is a type of location",
         "name_label": "Name",
         "title": "Edit item type"
-      }
+      },
+      "is_location_hint": "Things of this type are places. They get a page of their own among the locations, and items can be stored in them."
     },
     "form": {
       "too_short": "Enter at least {min, plural, one {# character} other {# characters}}.",
@@ -793,6 +798,29 @@
       "too_long_characters": "Use at most {max} characters.",
       "password": {
         "toggle_show": "Show or hide the password"
+      },
+      "icons": {
+        "tag-outline": "Tag",
+        "tree-outline": "Tree",
+        "bag-suitcase-outline": "Suitcase",
+        "bed-outline": "Bed",
+        "bathtub-outline": "Bathtub",
+        "kitchen-counter-outline": "Kitchen",
+        "sofa-outline": "Sofa",
+        "dresser-outline": "Dresser",
+        "file-cabinet-outline": "Folder",
+        "garage-variant": "Garage door",
+        "map-marker-outline": "Map pin",
+        "package-variant": "Open box",
+        "package-variant-closed": "Closed box",
+        "book-open-variant-outline": "Book",
+        "laptop": "Laptop",
+        "toolbox-outline": "Toolbox",
+        "lightbulb-outline": "Light bulb",
+        "power-plug-outline": "Power plug",
+        "wrench-outline": "Wrench",
+        "dumbbell": "Dumbbell",
+        "palette-outline": "Palette"
       }
     },
     "global": {
@@ -833,11 +861,11 @@
         "asset_id": "Asset ID",
         "download_png": "Download PNG",
         "failed": "Could not make the QR label",
-        "page_url": "Page URL",
         "qr_alt": "QR code linking to this page",
         "qr_tooltip": "Show QR code",
         "share": "Share QR label",
-        "this_page": "This page"
+        "this_page": "This page",
+        "title": "QR code"
       },
       "password_score": {
         "does_not_meet_requirement": "Doesn't meet password strength requirement",
@@ -1140,8 +1168,8 @@
     },
     "quick_menu": {
       "no_results": "No results found.",
-      "shortcut_hint": "Hold the Shift key and press a number to choose an action.",
-      "title": "Quick menu"
+      "title": "Quick menu",
+      "placeholder": "Search pages and actions"
     },
     "search": {
       "filter": {
@@ -1179,8 +1207,7 @@
         "toast": {
           "already_creating": "Already adding a tag",
           "create_failed": "Could not add the tag",
-          "create_success": "Tag added",
-          "tag_name_too_long": "Tag name must not be longer than 50 characters"
+          "create_success": "Tag added"
         }
       },
       "selector": {
@@ -1231,7 +1258,7 @@
       "save_as_template": "Save as template",
       "selector": {
         "clear": "Clear template selection",
-        "label": "Template (Optional)",
+        "label": "Template (optional)",
         "not_found": "No template found",
         "search": "Search templates…",
         "select": "Select template…"
@@ -1626,9 +1653,9 @@
         "quick_hint": "Prints 1 copy on the label printer with your default template.",
         "choose": "Choose template, copies…",
         "download_png": "Download label as PNG",
-        "no_defaults": "Quick print needs a default template and server printing",
+        "no_defaults": "To print with one click, set a default template.",
         "sent": "Label sent to the printer",
-        "server_print_hint": "This server is not set up to print. Whoever runs it can turn that on.",
+        "server_print_hint": "This server is not set up to print, so there is no printing with one click. Whoever runs it can turn that on.",
         "set_default": "Set a default template…",
         "change_default": "Change the default template…"
       },
@@ -3933,7 +3960,8 @@
       "warranty_renewed": "Renewed the warranty?",
       "warranty_renew_link": "Start a new period in Ownership",
       "lookup_applied": "Applied. Save the item to keep the changes.",
-      "view_video": "View video"
+      "view_video": "View video",
+      "title": "Edit {name}"
     },
     "edit_details": "Edit details",
     "field": "Field",
@@ -4644,16 +4672,16 @@
   "scanner": {
     "barcode_detected_message": "product barcode detected",
     "barcode_fetch_data": "Fetch product data",
-    "error": "An error occurred while scanning",
+    "error": "The camera could not be started. Try again, or choose another camera.",
     "invalid_url": "Invalid barcode URL",
     "no_match": "Scan a HomeBox item or location label, or a product barcode.",
-    "no_sources": "No video sources available",
-    "permission_denied": "Camera permission denied, please allow access to the camera in your browser settings",
+    "no_sources": "No camera was found. Connect one, or use a device that has one.",
+    "permission_denied": "This page may not use the camera. Allow it in the settings of your browser, then try again.",
     "select_video_source": "Pick a video source",
     "title": "Scanner",
     "torch_off": "Turn flashlight off",
     "torch_on": "Turn flashlight on",
-    "unsupported": "The camera needs a secure (HTTPS) connection",
+    "unsupported": "The camera only works over a secure (HTTPS) connection, in a browser that supports it.",
     "barcode_find_owned": "Do I already own this?",
     "feedback": {
       "empty": "No barcode detected",
@@ -4681,7 +4709,13 @@
       "move_failed": "Could not move {name}. Scan it again to retry.",
       "unconfirmed": "Could not confirm the move for {name}. Scan it again to check and retry.",
       "session_ended": "Bulk move ended. Reopen it to select a destination in the current inventory."
-    }
+    },
+    "camera_busy": "The camera does not answer. Another app or browser tab may be using it. Close that, then try again.",
+    "camera_gone": "The chosen camera is not available any more. Connect it, or choose another one.",
+    "playback_blocked": "The browser did not start the camera picture. Try again.",
+    "decoder_failed": "The barcode reader stopped working. Try again, or reload the page.",
+    "lookup_failed": "This code was read, but it could not be opened. Check your connection, then scan it again.",
+    "retry": "Try again"
   },
   "scanner_ar": {
     "ar_mode": "AR mode",

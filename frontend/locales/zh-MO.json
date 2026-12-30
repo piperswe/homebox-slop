@@ -105,9 +105,6 @@
                 "years": "年",
                 "yesterday": "昨天"
             },
-            "page_qr_code": {
-                "page_url": "頁面網址"
-            },
             "password_score": {
                 "password_strength": "密碼強度"
             }
@@ -183,9 +180,6 @@
             "selector": {
                 "parent_location": "父页面"
             }
-        },
-        "quick_menu": {
-            "shortcut_hint": "用数字键以快速选择操作。"
         },
         "search": {
             "filter": {

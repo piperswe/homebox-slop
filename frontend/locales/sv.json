@@ -207,7 +207,6 @@
                 "yesterday": "igår"
             },
             "page_qr_code": {
-                "page_url": "Sidans URL",
                 "qr_tooltip": "Visa QR-kod"
             },
             "password_score": {
@@ -299,8 +298,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Inga resultat hittades.",
-            "shortcut_hint": "Använd siffertangenterna för att snabbt välja en åtgärd."
+            "no_results": "Inga resultat hittades."
         },
         "search": {
             "filter": {
@@ -318,8 +316,7 @@
                 "toast": {
                     "already_creating": "Skapar redan en tagg",
                     "create_failed": "Kunde inte skapa tagg",
-                    "create_success": "Tagg skapad",
-                    "tag_name_too_long": "Taggnamn får inte vara längre än 50 tecken"
+                    "create_success": "Tagg skapad"
                 }
             },
             "selector": {
@@ -779,9 +776,7 @@
     "scanner": {
         "barcode_detected_message": "produktstreckkod upptäckt",
         "barcode_fetch_data": "Hämta produktdata",
-        "error": "Ett fel uppstod vid skanning",
         "invalid_url": "Ogiltig streckkods-URL",
-        "no_sources": "Inga videokällor tillgängliga",
         "permission_denied": "Kameratillstånd nekas, vänligen tillåt åtkomst till kameran i din webbläsares inställningar",
         "select_video_source": "Välj en videokälla",
         "title": "Skanner",

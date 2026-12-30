@@ -207,7 +207,6 @@
                 "yesterday": "ieri"
             },
             "page_qr_code": {
-                "page_url": "URL della Pagina",
                 "qr_tooltip": "Mostra codice QR"
             },
             "password_score": {
@@ -344,8 +343,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Non sono stati trovati risultati.",
-            "shortcut_hint": "Utilizzare i tasti numerici per selezionare rapidamente un'azione."
+            "no_results": "Non sono stati trovati risultati."
         },
         "search": {
             "filter": {
@@ -363,8 +361,7 @@
                 "toast": {
                     "already_creating": "Creazione dell'etichetta già in corso",
                     "create_failed": "Non è stato possibile creare l'etichetta",
-                    "create_success": "Etichetta creata",
-                    "tag_name_too_long": "Il nome dell'etichetta non deve superare i 50 caratteri"
+                    "create_success": "Etichetta creata"
                 }
             },
             "selector": {
@@ -840,9 +837,7 @@
     "scanner": {
         "barcode_detected_message": "Codice a barre del prodotto rilevato",
         "barcode_fetch_data": "Recupera dati del prodotto",
-        "error": "Si è verificato un errore durante la scansione",
         "invalid_url": "URL del codice a barre non valido",
-        "no_sources": "Nessuna sorgente video disponibile",
         "permission_denied": "Autorizzazione della fotocamera negata, consenti l'accesso alla fotocamera nelle impostazioni del browser",
         "select_video_source": "Scegli una fonte video",
         "title": "Scanner",

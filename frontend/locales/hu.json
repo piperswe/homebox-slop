@@ -172,7 +172,6 @@
                 "yesterday": "tegnap"
             },
             "page_qr_code": {
-                "page_url": "Oldal URL-je",
                 "qr_tooltip": "QR-kód megjelenítése"
             },
             "password_score": {
@@ -337,8 +336,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Nincs találat.",
-            "shortcut_hint": "Használd a számgombokat egy művelet gyors kiválasztásához."
+            "no_results": "Nincs találat."
         },
         "search": {
             "filter": {
@@ -356,8 +354,7 @@
                 "toast": {
                     "already_creating": "Már létrehozol egy címkét",
                     "create_failed": "Nem sikerült létrehozni a címkét",
-                    "create_success": "Címke létrehozva",
-                    "tag_name_too_long": "A címke neve nem haladhatja meg az 50 karaktert"
+                    "create_success": "Címke létrehozva"
                 }
             },
             "selector": {
@@ -748,9 +745,7 @@
     "scanner": {
         "barcode_detected_message": "termék vonalkód észlelve",
         "barcode_fetch_data": "Termékadatok lekérése",
-        "error": "Hiba történt a szkennelés közben",
         "invalid_url": "Érvénytelen vonalkód URL",
-        "no_sources": "Nincs elérhető videóforrás",
         "permission_denied": "A kamera engedélye megtagadva, engedélyezd a kamerához való hozzáférést a böngésző beállításaiban",
         "select_video_source": "Videóforrás kiválasztása",
         "title": "Szkenner",

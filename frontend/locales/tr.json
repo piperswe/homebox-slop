@@ -207,7 +207,6 @@
         "yesterday": "dün"
       },
       "page_qr_code": {
-        "page_url": "Sayfa URL'si",
         "qr_tooltip": "QR Kodu Göster"
       },
       "password_score": {
@@ -299,8 +298,7 @@
       }
     },
     "quick_menu": {
-      "no_results": "Sonuç bulunamadı.",
-      "shortcut_hint": "Bir eylemi hızlı bir şekilde seçmek için sayı tuşlarını kullanın."
+      "no_results": "Sonuç bulunamadı."
     },
     "search": {
       "filter": {
@@ -318,8 +316,7 @@
         "toast": {
           "already_creating": "Zaten bir etiket oluşturuluyor",
           "create_failed": "Etiket oluşturulamadı",
-          "create_success": "Etiket oluşturuldu",
-          "tag_name_too_long": "Etiket adı 50 karakterden uzun olamaz"
+          "create_success": "Etiket oluşturuldu"
         }
       },
       "selector": {
@@ -786,9 +783,7 @@
   "scanner": {
     "barcode_detected_message": "ürün barkodu algılandı",
     "barcode_fetch_data": "Ürün verilerini getir",
-    "error": "Tarama yapılırken bir hata oluştu",
     "invalid_url": "Geçersiz barkod URL'si",
-    "no_sources": "Video kaynağı mevcut değil",
     "permission_denied": "Kamera izni reddedildi, lütfen tarayıcı ayarlarınızda kameraya erişime izin verin",
     "select_video_source": "Video kaynağı seçin",
     "title": "Tarayıcı",

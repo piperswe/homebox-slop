@@ -213,7 +213,6 @@
                 "yesterday": "včera"
             },
             "page_qr_code": {
-                "page_url": "URL stránky",
                 "qr_alt": "QR kód odkazující na tuto stránku",
                 "qr_tooltip": "Zobrazit QR kód"
             },
@@ -583,7 +582,6 @@
                 "choose": "Vyberte šablonu, počet kopií…",
                 "download_png": "Stáhnout štítek ve formátu PNG",
                 "more": "Další možnosti tisku",
-                "no_defaults": "Funkce „Rychlý tisk“ vyžaduje výchozí šablonu a tisk přes server",
                 "print_label": "Vytisknout štítek",
                 "quick_hint": "Vytiskne 1 kopii na štítkovači pomocí vaší výchozí šablony.",
                 "quick_with": "Vytisknout pomocí {template}",
@@ -669,7 +667,6 @@
         },
         "quick_menu": {
             "no_results": "Nebyly nalezeny žádné výsledky.",
-            "shortcut_hint": "Pomocí číselných tlačítek rychle vyberte akci.",
             "title": "Rychlá nabídka"
         },
         "search": {
@@ -688,8 +685,7 @@
                 "toast": {
                     "already_creating": "Již vytváříte štítek",
                     "create_failed": "Nepovedlo se vytvořit štítek",
-                    "create_success": "Štítek vytvořen",
-                    "tag_name_too_long": "Název štítku nesmí být delší než 50 znaků"
+                    "create_success": "Štítek vytvořen"
                 }
             },
             "selector": {
@@ -1330,9 +1326,7 @@
     "scanner": {
         "barcode_detected_message": "byl zjištěn čárový kód produktu",
         "barcode_fetch_data": "Načíst produktová data",
-        "error": "Při skenování došlo k chybě",
         "invalid_url": "Neplatná adresa URL čárového kódu",
-        "no_sources": "Nejsou k dispozici žádné zdroje videa",
         "permission_denied": "Oprávnění k použití kamery je odepřeno, povolte prosím přístup ke kameře v nastavení prohlížeče",
         "select_video_source": "Vybrat zdroj videa",
         "title": "Skener",

@@ -66,7 +66,6 @@
                 "yesterday": "jučer"
             },
             "page_qr_code": {
-                "page_url": "Link stranice",
                 "qr_tooltip": "Prikaži QR kod"
             },
             "password_score": {

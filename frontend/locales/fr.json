@@ -208,7 +208,6 @@
                 "yesterday": "hier"
             },
             "page_qr_code": {
-                "page_url": "URL de la page",
                 "qr_alt": "QR code pointant sur cette page",
                 "qr_tooltip": "Afficher le QR code"
             },
@@ -589,8 +588,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Aucun résultat trouvé.",
-            "shortcut_hint": "Utilisez les touches numériques pour sélectionner rapidement une action."
+            "no_results": "Aucun résultat trouvé."
         },
         "search": {
             "filter": {
@@ -608,8 +606,7 @@
                 "toast": {
                     "already_creating": "Étiquette déjà en cours de création",
                     "create_failed": "Impossible de créer l'étiquette",
-                    "create_success": "Étiquette créer",
-                    "tag_name_too_long": "Le nom des étiquettes est limité à 50 caractères"
+                    "create_success": "Étiquette créer"
                 }
             },
             "selector": {
@@ -1124,9 +1121,7 @@
     "scanner": {
         "barcode_detected_message": "Le code-barre du produit a été détecté",
         "barcode_fetch_data": "Récupérer les données du produit",
-        "error": "Une erreur s'est produite lors du scan",
         "invalid_url": "URL de code-barres non valide",
-        "no_sources": "Aucune source vidéo disponible",
         "permission_denied": "Autorisation de la caméra refusée, veuillez autoriser l'accès à la caméra dans les paramètres de votre navigateur",
         "select_video_source": "Choisir une source vidéo",
         "title": "Numériser",

@@ -67,7 +67,6 @@
                 "yesterday": "Gëschter"
             },
             "page_qr_code": {
-                "page_url": "URL vun der Säit",
                 "qr_tooltip": "QR Code weisen"
             },
             "password_score": {
@@ -152,8 +151,7 @@
                 "toast": {
                     "already_creating": "Schonn eng Etikett am gaangen gemaach ze ginn",
                     "create_failed": "Konnt Etikett net maachen",
-                    "create_success": "Etikett gemaach",
-                    "tag_name_too_long": "Den Numm vun der Etikett däerf net méi wéi 50 Zeechen hunn"
+                    "create_success": "Etikett gemaach"
                 }
             },
             "selector": {

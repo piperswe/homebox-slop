@@ -207,7 +207,6 @@
                 "yesterday": "jučer"
             },
             "page_qr_code": {
-                "page_url": "URL stranice",
                 "qr_tooltip": "Prikaži QR kod"
             },
             "password_score": {
@@ -306,8 +305,7 @@
                 "toast": {
                     "already_creating": "Oznaka se već izrađuje",
                     "create_failed": "Izrada oznake nije uspjela",
-                    "create_success": "Oznaka je izrađena",
-                    "tag_name_too_long": "Naziv oznake ne smije biti dulji od 50 znakova"
+                    "create_success": "Oznaka je izrađena"
                 }
             },
             "selector": {

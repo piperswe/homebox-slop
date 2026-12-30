@@ -217,7 +217,6 @@
         "yesterday": "i går"
       },
       "page_qr_code": {
-        "page_url": "Side URL",
         "qr_alt": "QR-kode, der linker til denne side",
         "qr_tooltip": "Vis QR-kode"
       },
@@ -587,7 +586,6 @@
         "choose": "Vælg skabelon, kopier…",
         "download_png": "Download etiket som PNG",
         "more": "Flere udskrivningsmuligheder",
-        "no_defaults": "Hurtig udskrivning har brug for en standardskabelon og serverudskrivning",
         "print_label": "Udskriv etiket",
         "quick_hint": "Udskriver 1 kopi på printeren med din standardskabelon.",
         "quick_with": "Udskriv med {template}",
@@ -673,7 +671,6 @@
     },
     "quick_menu": {
       "no_results": "Ingen resultater fundet.",
-      "shortcut_hint": "Brug de numeriske taster til hurtigt at vælge en handling.",
       "title": "Hurtig menu"
     },
     "search": {
@@ -692,8 +689,7 @@
         "toast": {
           "already_creating": "Er allerede ved at oprette et mærke",
           "create_failed": "Kunne ikke oprette mærke",
-          "create_success": "Mærke oprettet",
-          "tag_name_too_long": "Navn på mærke må max være på 50 tegn"
+          "create_success": "Mærke oprettet"
         }
       },
       "selector": {
@@ -1333,9 +1329,7 @@
   "scanner": {
     "barcode_detected_message": "produktstregkode opdaget",
     "barcode_fetch_data": "Hent produktdata",
-    "error": "Fejl opstod under skanningen",
     "invalid_url": "Ugyldig stregkode-URL",
-    "no_sources": "Ingen videokilder er tilgængelig",
     "permission_denied": "Kameratilladelse nægtet. Tillad adgang til kameraet i dine browserindstillinger",
     "select_video_source": "Vælg en videokilde",
     "title": "Skanner",

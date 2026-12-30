@@ -6,9 +6,6 @@
             }
         },
         "global": {
-            "page_qr_code": {
-                "page_url": "頁面網址"
-            },
             "password_score": {
                 "password_strength": "密碼強度"
             }

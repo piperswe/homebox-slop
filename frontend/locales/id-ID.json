@@ -145,7 +145,6 @@
                 "yesterday": "kemaren"
             },
             "page_qr_code": {
-                "page_url": "Halaman URL",
                 "qr_tooltip": "Tampilkan kode QR"
             },
             "password_score": {
@@ -179,8 +178,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Tidak ada hasil yang ditemukan.",
-            "shortcut_hint": "Gunakan tombol angka untuk memilih."
+            "no_results": "Tidak ada hasil yang ditemukan."
         }
     },
     "global": {

@@ -207,7 +207,6 @@
                 "yesterday": "ahir"
             },
             "page_qr_code": {
-                "page_url": "URL de la pàgina",
                 "qr_tooltip": "Mostra el codi QR"
             },
             "password_score": {
@@ -381,8 +380,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "Sense resultats.",
-            "shortcut_hint": "Fes servir les tecles numèriques per seleccionar ràpidament una acció."
+            "no_results": "Sense resultats."
         },
         "search": {
             "filter": {
@@ -400,8 +398,7 @@
                 "toast": {
                     "already_creating": "Ja s'està creant l'etiqueta",
                     "create_failed": "No s'ha pogut crear l'etiqueta",
-                    "create_success": "Etiqueta creada",
-                    "tag_name_too_long": "El nom de l'etiqueta no pot tenir més de 50 caràcters"
+                    "create_success": "Etiqueta creada"
                 }
             },
             "selector": {

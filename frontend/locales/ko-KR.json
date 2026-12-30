@@ -197,7 +197,6 @@
                 "yesterday": "어제"
             },
             "page_qr_code": {
-                "page_url": "페이지 URL",
                 "qr_tooltip": "QR 코드 표시"
             },
             "password_score": {
@@ -287,8 +286,7 @@
             }
         },
         "quick_menu": {
-            "no_results": "검색 결과가 없습니다.",
-            "shortcut_hint": "숫자 키를 사용해 빠르게 동작을 선택할 수 있습니다."
+            "no_results": "검색 결과가 없습니다."
         },
         "search": {
             "filter": {
@@ -306,8 +304,7 @@
                 "toast": {
                     "already_creating": "이미 태그를 생성 중입니다",
                     "create_failed": "태그를 생성할 수 없습니다",
-                    "create_success": "태그가 생성되었습니다",
-                    "tag_name_too_long": "태그 이름은 50자 이내여야 합니다"
+                    "create_success": "태그가 생성되었습니다"
                 }
             },
             "selector": {
@@ -750,9 +747,7 @@
     "scanner": {
         "barcode_detected_message": "제품 바코드가 감지되었습니다",
         "barcode_fetch_data": "제품 정보 가져오기",
-        "error": "스캔 중 오류가 발생했습니다",
         "invalid_url": "유효하지 않은 바코드 URL입니다",
-        "no_sources": "연결된 카메라를 찾을 수 없습니다. 장치 연결 상태를 확인해 주세요",
         "permission_denied": "카메라 권한이 거부되었습니다. 브라우저 설정에서 카메라 접근을 허용해 주세요",
         "select_video_source": "카메라를 선택해 주세요",
         "title": "스캐너",
