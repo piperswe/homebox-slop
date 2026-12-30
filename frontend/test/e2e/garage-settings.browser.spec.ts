@@ -112,10 +112,11 @@ test("collection owners can opt into Garage and preserve settings across reloads
   await page.goto("/collection/settings");
 
   const enabled = page.getByRole("checkbox", { name: "Turn on Garage for this collection" });
-  const paused = page.getByRole("checkbox", { name: "Pause Garage reminders" });
+  const reminders = page.getByRole("checkbox", { name: "Send Garage reminders" });
   const zone = page.getByRole("textbox", { name: "Garage time zone" });
   await expect(enabled).not.toBeChecked();
-  await expect(paused).toBeChecked();
+  // Turning Garage on does not start notifications without being asked.
+  await expect(reminders).not.toBeChecked();
   await expect(zone).toHaveValue("");
   await expect(zone).toHaveAttribute("placeholder", "Server time zone");
   await enabled.check();
@@ -126,8 +127,21 @@ test("collection owners can opt into Garage and preserve settings across reloads
   expect((await saved).ok()).toBeTruthy();
   await page.reload();
   await expect(enabled).toBeChecked();
-  await expect(paused).toBeChecked();
+  await expect(reminders).not.toBeChecked();
   await expect(zone).toHaveValue("America/Chicago");
+
+  // The notice leads to the choice.
+  await page.goto("/maintenance");
+  await expect(page.getByText("Garage reminders are off.")).toBeVisible();
+  await page.getByRole("link", { name: "Open the reminder setting" }).click();
+  await expect(reminders).toBeFocused();
+  await reminders.check();
+  const allowed = page.waitForResponse(r => r.url().includes("/api/v1/groups") && r.request().method() === "PUT");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  expect((await (await allowed).json()).garage).toMatchObject({ enabled: true, remindersPaused: false });
+  await page.goto("/maintenance");
+  await expect(page.getByRole("heading", { name: "Upcoming service" })).toBeVisible();
+  await expect(page.getByText("Garage reminders are off.")).toHaveCount(0);
 });
 
 test("changing collections invalidates an open restore confirmation", async ({ page }) => {
@@ -764,7 +778,8 @@ test("Cable Library finds a directional lead from a device port and records hist
   });
   expect(profile.ok()).toBeTruthy();
   await page.goto(`/item/${device}?tab=equipment`);
-  const profilePanel = page.getByRole("region", { name: "Cable profile" });
+  // A device has ports, and is not called a cable.
+  const profilePanel = page.getByRole("region", { name: "Device ports and connections" });
   const panel = profilePanel.or(page.getByRole("tabpanel", { name: /^(Testing|Stock|Compatibility)$/ }));
   await panel.getByText("Device ports and connections").click();
   await panel.getByText("Add port").click();

@@ -103,6 +103,21 @@ func summarizeIssue(row *ent.GarageIssue) IssueSummary {
 		Severity: row.Severity, FirstDate: row.FirstDate, Revision: row.Revision}
 }
 
+// issueRank sorts issues by what needs attention first. An issue that is resolved
+// comes after all others, however severe it was.
+func issueRank(state garage.IssueState, severity string, openOnly bool) int {
+	rank := map[string]int{"critical": 0, "high": 1, "moderate": 2, "low": 3}[severity]
+	if state == garage.IssueResolved && !openOnly {
+		rank += 4
+	}
+	return rank
+}
+
+func issueRankColumn(s *entsql.Selector) string {
+	return fmt.Sprintf(`(CASE %s WHEN 'critical' THEN 0 WHEN 'high' THEN 1 WHEN 'moderate' THEN 2 ELSE 3 END + CASE %s WHEN '%s' THEN 4 ELSE 0 END)`,
+		s.C(garageissue.FieldSeverity), s.C(garageissue.FieldState), garage.IssueResolved)
+}
+
 func (r *GarageRepository) Issues(ctx context.Context, gid, itemID, cursor uuid.UUID, limit int, open bool) (IssuePage, error) {
 	tx, err := usageReadTx(ctx, r.db)
 	if err != nil {
@@ -121,9 +136,25 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID, cursor uuid.
 		query.Where(garageissue.StateNEQ(string(garage.IssueResolved)))
 	}
 	if cursor != uuid.Nil {
-		query.Where(garageissue.IDGT(cursor))
+		// It can have been resolved since the last page, and still marks the place.
+		last, err := checkedIssue(ctx, tx.Client(), gid, itemID, cursor)
+		if err != nil {
+			return IssuePage{}, err
+		}
+		rank := issueRank(garage.IssueState(last.State), last.Severity, open)
+		query.Where(func(s *entsql.Selector) {
+			s.Where(entsql.P(func(b *entsql.Builder) {
+				column := issueRankColumn(s)
+				b.WriteString("(" + column + " > ").Arg(rank)
+				b.WriteString(" OR (" + column + " = ").Arg(rank)
+				b.WriteString(" AND " + s.C(garageissue.FieldID) + " > ").Arg(cursor)
+				b.WriteString("))")
+			}))
+		})
 	}
-	rows, err := query.Order(ent.Asc(garageissue.FieldID)).Limit(limit + 1).All(ctx)
+	rows, err := query.Order(func(s *entsql.Selector) {
+		s.OrderExpr(entsql.Expr(issueRankColumn(s) + ", " + s.C(garageissue.FieldID)))
+	}).Limit(limit + 1).All(ctx)
 	if err != nil {
 		return IssuePage{}, err
 	}

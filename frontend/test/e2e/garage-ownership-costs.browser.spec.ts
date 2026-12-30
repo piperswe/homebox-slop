@@ -174,7 +174,7 @@ test("reviews the sale and keeps a former vehicle's history", async ({ page, req
   await page.getByRole("tab", { name: "Ownership", exact: true }).click();
   await expect(page.getByText("$7,000.00", { exact: true })).toBeVisible();
   await page.goto("/garage");
-  await page.getByRole("button", { name: "Former vehicles" }).click();
+  await page.getByRole("button", { name: "No longer owned" }).click();
   await expect(page.getByRole("link", { name: "Ownership test motorcycle" })).toBeVisible();
 });
 
@@ -515,7 +515,7 @@ test("reviews a partial disposition CSV before making the vehicle former", async
   await panel.getByRole("checkbox", { name: "I’ve reviewed pending work and retained parts." }).check();
   await panel.getByRole("checkbox", { name: "I checked the original, selected item and corrected entries." }).check();
   await panel.getByRole("button", { name: "Confirm selected records" }).click();
-  await expect(page.getByText("Former vehicles", { exact: true })).toBeVisible();
+  await expect(page.getByText("No longer owned", { exact: true })).toBeVisible();
   const report = await (await request.get(`${path}/ownership-costs`, { headers })).json();
   expect(report.disposition).toMatchObject({
     kind: "other",

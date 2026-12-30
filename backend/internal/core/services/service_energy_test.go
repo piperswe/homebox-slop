@@ -176,9 +176,22 @@ func runEnergyLifecycle(t *testing.T, f garageFixture, sc Context, item repo.Ent
 	require.NoError(t, svc.RemoveEnergy(sc, item.ID, middle.ID, remove, usageTestNow))
 	feed, err := f.repos.Garage.DetailActivity(sc, sc.GID, item.ID, "", 50)
 	require.NoError(t, err)
+	stops := 0
 	for _, event := range feed.Events {
 		require.NotEqual(t, middle.ID, event.RecordID)
+		if event.RecordID == last.ID {
+			stops++
+			require.Equal(t, "fuel", event.Stream)
+			require.Equal(t, "6", event.Quantity)
+			require.Equal(t, last.Unit, event.Unit)
+			require.Equal(t, last.Expense.ID, event.Expense.ID)
+			require.Equal(t, "29.00", *event.Expense.Amount)
+		}
 	}
+	require.Equal(t, 1, stops)
+	encoded, err := json.Marshal(feed)
+	require.NoError(t, err)
+	require.NotContains(t, string(encoded), "Private fixture station")
 	gaps := read(false).Trends[0].Intervals
 	require.Len(t, gaps, 1)
 	require.Equal(t, "missing_event", gaps[0].Gap)

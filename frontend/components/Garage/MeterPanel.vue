@@ -14,8 +14,15 @@
     type UsagePage,
   } from "~/lib/api/types/data-contracts";
   import { usageDecimal, usageForecastDecimal } from "~/lib/garage-usage";
+  import { focusForm } from "~/lib/focus-form";
 
-  const props = defineProps<{ itemId: string; vehicleUnit?: string; showOffline?: boolean }>();
+  const props = defineProps<{
+    itemId: string;
+    vehicleUnit?: string;
+    showOffline?: boolean;
+    /** The readings are in a list elsewhere on the page. */
+    hideReadings?: boolean;
+  }>();
   const emit = defineEmits<{ changed: [itemId: string] }>();
   const { t, locale } = useI18n();
   const { tenant, session, readOnly } = useGarageContext();
@@ -239,10 +246,14 @@
     void loadHistory();
   }
 
-  function writeReading(entry?: ReadingView) {
+  const readingForm = ref<InstanceType<typeof ReadingForm>>();
+  async function writeReading(entry?: ReadingView) {
     editMeter.value = undefined;
     reading.value = entry;
     recordReading.value = true;
+    // The reading can be far down a list, and the form is above it.
+    await nextTick();
+    focusForm(readingForm.value?.$el);
   }
 
   let deferredRefresh = false;
@@ -297,7 +308,14 @@
   function sourceLabel(source: string) {
     return t(`garage.usage.sources.${source}`, source);
   }
+  /** Readings of one day have an order. Alone on its day, a reading needs none. */
+  function sameDay(entry: ReadingView) {
+    const day = (row: ReadingView) => fmtDate(row.at.date);
+    return history.value?.readings.some(row => row.id !== entry.id && day(row) === day(entry));
+  }
   defineExpose({
+    correct: writeReading,
+    canCorrect: computed(() => !!list.value?.canWrite && !editMeter.value && !readOnly.value),
     panelVisible: show,
     refreshSnapshots,
     history,
@@ -381,6 +399,7 @@
         </div>
         <ReadingForm
           v-if="recordReading && list.canWrite"
+          ref="readingForm"
           :key="reading?.id ?? history.meter.id"
           :data="list"
           :history="history"
@@ -400,22 +419,27 @@
           </div>
           <div>
             <dt class="font-medium">
-              {{ $t(history.latest.lifetime ? "garage.usage.lifetime" : "garage.usage.known") }}
+              {{
+                $t(
+                  history.latest.lifetime ? "garage.usage.lifetime" : `garage.usage.tracked.${history.meter.dimension}`
+                )
+              }}
             </dt>
             <dd>{{ usageDecimal(history.latest.known, locale) }} {{ displayUnit }}</dd>
             <dd v-if="!history.latest.lifetime" class="text-sm text-muted-foreground">
               {{ $t("garage.usage.coverage_unknown") }}
             </dd>
-          </div>
-          <div v-if="history.lifecycle === GarageLifecycle.Active">
-            <dt class="font-medium">{{ $t("garage.usage.forecast") }}</dt>
-            <dd v-if="history.forecast">
-              {{ usageForecastDecimal(history.forecast.estimatedKnown, history.meter.displayUnit, locale) }}
-              {{ displayUnit }} ·
-              {{ fmtDate(history.forecast.asOf) }}
-            </dd>
-            <dd v-else>{{ $t("garage.usage.unknown") }}</dd>
-            <dd v-if="history.forecast" class="text-sm text-muted-foreground">
+            <dd
+              v-if="history.lifecycle === GarageLifecycle.Active && history.forecast"
+              class="text-sm text-muted-foreground"
+            >
+              {{
+                $t("garage.usage.estimate_today", {
+                  value: usageForecastDecimal(history.forecast.estimatedKnown, history.meter.displayUnit, locale),
+                  unit: displayUnit,
+                  date: fmtDate(history.forecast.asOf),
+                })
+              }}
               {{
                 $t(`garage.usage.basis.${history.forecast.basis}`, {
                   value: usageForecastDecimal(history.forecast.annualUse, history.meter.displayUnit, locale),
@@ -434,7 +458,7 @@
         >
           {{ $t("garage.usage.stale") }}
         </p>
-        <div v-if="history.readings.length" class="space-y-2">
+        <div v-if="history.readings.length && !hideReadings" class="space-y-2">
           <h3 class="font-semibold">{{ $t("garage.usage.history") }}</h3>
           <ol class="divide-y rounded-lg border">
             <li v-for="entry in history.readings" :key="entry.id" class="space-y-2 p-3">
@@ -448,14 +472,15 @@
                   </p>
                   <p class="text-sm text-muted-foreground">
                     {{ fmtDayTime(entry.at.date, entry.at.time) }}
-                    · {{ $t("garage.usage.sequence", { order: entry.at.order }) }} · {{ sourceLabel(entry.source) }}
+                    <span v-if="sameDay(entry)"> · {{ $t("garage.usage.sequence", { order: entry.at.order }) }}</span>
+                    · {{ sourceLabel(entry.source) }}
                     <span v-if="entry.transition">
                       · {{ $t(`garage.usage.transitions.${entry.transition.kind}`) }}</span
                     >
                   </p>
                   <p v-if="entry.tripStart" class="text-sm text-muted-foreground">
                     {{
-                      $t("garage.usage.trip_start", {
+                      $t("garage.usage.trip_began", {
                         date: fmtDayTime(entry.tripStart.date, entry.tripStart.time),
                         time: "", // Part of the date. The translations still have a place for it.
                         order: entry.tripStart.order,

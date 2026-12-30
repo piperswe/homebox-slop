@@ -2280,7 +2280,6 @@
       "reminder_quiet": "The current reminder was acknowledged during enrollment or restore.",
       "reminder_delivered": "This reminder was delivered to an existing destination.",
       "legacy_edit": "Edit item warranty",
-      "pause_linked_warranties": "Turning Garage off or pausing reminders also pauses reminders for linked item warranties.",
       "document_title": "Document title",
       "preview": "Preview",
       "more": "Load more",
@@ -2363,7 +2362,7 @@
     },
     "energy": {
       "title": "Fuel and charging",
-      "stream": "Energy stream",
+      "stream": "Type",
       "both": "Fuel and charging",
       "fuel": "Fuel",
       "charging": "Charging",
@@ -2410,26 +2409,25 @@
       "unknown_price": "Price unknown",
       "new_fuel": "Record fuel stop",
       "new_charge": "Record charge session",
-      "edit": "Edit observation",
-      "remove": "Remove observation",
-      "remove_confirm": "Remove this observation? Its expense stays in ownership costs and the energy history shows a gap.",
+      "edit": "Edit",
+      "remove": "Remove",
+      "remove_confirm": "Remove this stop or session? Its expense stays in ownership costs, and the consumption after it can no longer be worked out.",
       "from": "From",
       "through": "Through",
-      "filter": "Apply period",
+      "filter": "Apply filters",
       "display": "Efficiency units",
       "vehicle_units": "Vehicle units",
       "us": "US miles and gallons",
       "imperial": "Miles and imperial gallons",
       "metric": "Kilometers and liters",
       "mixed_travel": "For hybrids, fuel and charging are tracked separately. Rates use total vehicle distance.",
-      "trend_limited": "Some trends are unavailable because this period or its linked meters contain too much history. Observations and available spending totals are still shown.",
+      "trend_limited": "Some figures are missing because this period or its meters contain too much history. Choose a shorter period to see them. The stops and sessions and the spending totals are complete.",
       "charge_context": "Charging intervals start at a recorded level within the available history. Interval grouping may differ from a report with more history.",
       "sources_limited": "Showing up to 100 matching readings and 100 unlinked expenses.",
       "spending": "Recorded spending",
       "spent": "{cost} recorded",
       "missing_prices": "Unknown prices: {count}",
-      "no_intervals": "No comparable interval in this period.",
-      "observations": "Observations",
+      "observations": "Stops and sessions",
       "empty": "No stops or sessions in this period.",
       "full": "Full",
       "partial": "Partial",
@@ -2441,20 +2439,24 @@
       "cost_rate": "{cost}/{unit} recorded for this interval",
       "earlier_intervals": "Earlier intervals: {count}. Select a shorter period to see them.",
       "gaps": {
-        "missing_event": "A stop or session is missing.",
-        "missing_start": "There is no confirmed starting fill or charge level.",
-        "missing_end": "There is no confirmed ending fill or charge level.",
-        "missing_reading": "A boundary has no matching distance reading.",
-        "missing_distance": "The readings do not confirm positive travel.",
-        "meter_gap": "The readings use different counters or cross an unknown usage gap.",
-        "period_boundary": "A boundary lies outside the selected period.",
-        "unequal_charge": "The starting and ending charge levels differ.",
-        "mixed_measurement": "This interval includes both wall and battery measurements."
+        "missing_event": "A stop or session in between is missing.",
+        "missing_start": "No full tank or known charge level at the start.",
+        "missing_end": "No full tank or known charge level at the end.",
+        "missing_reading": "No odometer reading at the start or the end. Add it there to see the consumption.",
+        "missing_distance": "The odometer readings show no distance in between.",
+        "meter_gap": "The readings are from different counters, or some distance between them is not known.",
+        "period_boundary": "Only part of this is within the dates you chose.",
+        "unequal_charge": "The battery was not at the same level at the start and the end.",
+        "mixed_measurement": "Some of the energy was measured at the wall and some at the battery."
       },
-      "load_error": "Could not load energy history.",
+      "load_error": "Could not load the fuel and charging history.",
       "sources_error": "Could not load readings and existing expenses for this time.",
-      "save_error": "Could not save the energy observation.",
-      "more": "Load more observations"
+      "save_error": "Could not save this stop or session.",
+      "more": "Load more",
+      "no_consumption": {
+        "fuel": "Not enough stops to work out the consumption. It needs two with a full tank and an odometer reading.",
+        "charging": "Not enough sessions to work out the consumption. It needs two that end at the same charge level, with an odometer reading."
+      }
     },
     "catalog": {
       "title": "Maintenance catalog",
@@ -2510,12 +2512,14 @@
       }
     },
     "reminders": {
-      "paused": "Garage reminders are paused.",
       "server_time_zone": "Server time zone",
-      "review_after_restore": "Review the upcoming work below before resuming reminders in collection settings.",
+      "review_after_restore": "Garage reminders are off since this collection was restored. Review the upcoming work below before you turn them on.",
       "last_evaluation": "Last successful evaluation",
       "last_failure": "Most recent reminder failure",
-      "uncertain": "{count} delivery outcome is unknown. | {count} delivery outcomes are unknown."
+      "uncertain": "{count} delivery outcome is unknown. | {count} delivery outcomes are unknown.",
+      "off": "Garage reminders are off.",
+      "change": "Open the reminder setting",
+      "ask_owner": "An owner of this collection can turn them on."
     },
     "appointments": {
       "title": "Service appointments",
@@ -2969,15 +2973,12 @@
     "activity": "Recent activity",
     "add": "Add vehicle",
     "all_kinds": "All types",
-    "back": "Garage",
-    "choose_item": "Choose an inventory item",
     "configuration": "Vehicle configuration",
     "confirm_save": "Save with these warnings",
     "conflict": "The profile cannot be saved. Reload it to check for new changes or identifier warnings.",
     "copy_serial": "Copy item serial {serial}",
-    "create_continue": "Add item and continue",
+    "create_continue": "Add and continue",
     "create_error": "Could not add the item.",
-    "create_item": "Add an item",
     "delete": {
       "bulk_preview": "Items with Garage history in this selection: {count}. Archive them to keep their history.",
       "preview": "Permanently delete this item? This also removes {vehicleProfiles} vehicle profiles, {garageCorrections} Garage corrections, {usageMeters} meters, {usageReadings} readings, {energyEvents} fuel stops or charge sessions, {maintenanceEntries} maintenance entries, {serviceAppointments} service appointments, {schedulePlans} service plans, {scheduleContexts} events or storage records, {scheduleConditions} condition reports, {garageDocuments} document labels, {garageProvenance} history claims, {garageCoverageTerms} warranties, {garageRenewalTerms} registrations and inspections, {garagePlatePeriods} plate records, {issues} issues, {inspectionChecklists} inspection checklists, {inspections} inspection results, {restorationProjects} restoration projects, and {attachments} attachments. Archive the item to keep its history."
@@ -3025,11 +3026,8 @@
       "correct": "Correct reading",
       "review": "Review change",
       "latest": "Latest confirmed reading",
-      "lifetime": "Confirmed lifetime usage",
-      "known": "Known accumulated usage",
-      "coverage_unknown": "Some earlier or unrecorded use may be unknown.",
-      "forecast": "Estimated accumulated usage",
-      "unknown": "Unknown",
+      "lifetime": "Total use since new",
+      "coverage_unknown": "Counted from the first reading recorded here. Earlier use is not included.",
       "basis": {
         "annual_override": "{value} {unit} per year from your estimate",
         "confirmed_history": "{value} {unit} per year from readings since {date}"
@@ -3060,7 +3058,7 @@
       "date": "Observation date",
       "time": "Observation time (optional)",
       "order": "Order on that date",
-      "sequence": "Order {order}",
+      "sequence": "No. {order} that day",
       "local_order": "Times use {zone}. Use a higher order for each later observation on the same day.",
       "trip_value": "Amount used on this trip",
       "counter_value": "Value shown on the counter",
@@ -3074,12 +3072,18 @@
       "new_start": "Initial reading on the new counter (optional)",
       "gap_help": "Leave an unknown reading blank to preserve the gap in lifetime history.",
       "reason": "Reason for correction",
-      "trip_start": "Started {date}{time}, order {order}",
-      "preview_total": "Known accumulated usage at this reading would be {value} {unit}."
+      "preview_total": "The total tracked at this reading would be {value} {unit}.",
+      "tracked": {
+        "distance": "Distance tracked in HomeBox",
+        "duration": "Time tracked in HomeBox",
+        "cycles": "Cycles tracked in HomeBox",
+        "volume": "Volume tracked in HomeBox"
+      },
+      "estimate_today": "About {value} {unit} by today ({date}):",
+      "trip_began": "Started {date}{time}"
     },
     "disabled": "Garage is off for this collection. To add or edit profiles, turn it on in the collection settings.",
     "edit": "Edit profile",
-    "eligible": "All eligible items",
     "enable_vehicle": "Set up vehicle",
     "events": {
       "disposition": "Disposition recorded",
@@ -3128,15 +3132,13 @@
     "lifecycle": {
       "active": "Active",
       "archived": "Archived",
-      "former": "Former vehicles"
+      "former": "No longer owned"
     },
     "lifecycle_filter": "Vehicle status",
     "load_error": "Could not load Garage for this collection.",
     "load_more": "Load more",
     "missing": "Unrecorded",
-    "no_eligible": "No items match. You can add an item to continue.",
-    "no_suggestions": "No tagged vehicles match. Search all eligible items to select one without a vehicle tag.",
-    "no_vehicles": "No vehicles match this view.",
+    "no_vehicles": "No vehicles match.",
     "offline": "Garage requires an internet or local network connection to your HomeBox server.",
     "open_item": "Open inventory item",
     "options": {
@@ -3177,9 +3179,7 @@
       "currency": "Confirm restore currency (optional)",
       "currency_help": "For a version 1 archive, enter the destination currency. To restore a newer archive into an empty collection with a different currency, enter the archive’s currency."
     },
-    "resume_confirm": "Return this vehicle to active? It has {count} pending maintenance entries. Review them before confirming.",
     "resume_limited_confirm": "Return this vehicle to active? It exceeds the schedule limit, so the pending service count is unavailable. Open its maintenance page to recover the schedule.",
-    "retired_pending": "Tracking is paused. Pending maintenance entries: {count}.",
     "retry": "Try again",
     "review_work": "Review maintenance",
     "save": "Save profile",
@@ -3187,14 +3187,14 @@
     "search": "Search name, make or model",
     "settings": {
       "enable": "Turn on Garage for this collection",
-      "pause_reminders": "Pause Garage reminders",
       "time_zone": "Garage time zone",
       "title": "Garage",
-      "visibility": "Turn Garage on here at any time. Turning it off preserves Garage history and backups."
+      "visibility": "Turn Garage on here at any time. Turning it off preserves Garage history and backups.",
+      "send_reminders": "Send Garage reminders",
+      "send_reminders_help": "Tells you about vehicle service, issue follow-ups, renewals and warranties linked to Garage. Nothing is sent while this or Garage is off."
     },
     "setup_description": "Set up a Garage profile for this item to record its vehicle configuration.",
     "show_identifiers": "Show identifiers",
-    "suggested": "Suggested items",
     "title": "Garage",
     "vehicle_profile": "Garage vehicle profile",
     "vehicles": "Vehicles",
@@ -3203,7 +3203,19 @@
       "nonstandard_vin": "This VIN uses a nonstandard format. You can keep it as recorded.",
       "serial_conflict": "The vehicle identifier differs from the inventory serial number. Both values will be kept."
     },
-    "wheel_positions": "Wheel positions: {positions}"
+    "wheel_positions": "Wheel positions: {positions}",
+    "add_from": {
+      "new": "New vehicle",
+      "existing": "Existing item",
+      "new_help": "This adds an item to your inventory. After that, you enter its type, make and model.",
+      "existing_help": "Choose the item that is a vehicle. It keeps its photos, tags and location.",
+      "none_tagged": "Choose the item that is a vehicle. No item has a vehicle tag, so all items are listed.",
+      "tagged_only": "Only items with a vehicle tag",
+      "no_match": "No items match.",
+      "all": "Search all items"
+    },
+    "tracking_paused": "{count, plural, =0 {Tracking is paused.} one {Tracking is paused. # maintenance task is not done.} other {Tracking is paused. # maintenance tasks are not done.}}",
+    "resume_ask": "{count, plural, =0 {Return this vehicle to active?} one {Return this vehicle to active? # maintenance task is not done. Review it before confirming.} other {Return this vehicle to active? # maintenance tasks are not done. Review them before confirming.}}"
   },
   "global": {
     "actions": "Actions",
@@ -4935,10 +4947,9 @@
     "load_error": "Ownership records could not be loaded.",
     "save_error": "Could not save. Check the date, amounts and linked records.",
     "reload": "The record changed. Reload it and try again.",
-    "period_net": "Net expenses in period",
-    "maintenance_ytd": "Maintenance year to date",
-    "estimated_cost": "Estimated lifetime ownership cost",
-    "realized_cost": "Realized lifetime ownership cost",
+    "maintenance_ytd": "Maintenance this year",
+    "estimated_cost": "Lifetime cost if sold today",
+    "realized_cost": "Final lifetime cost",
     "purchase": "Purchase price",
     "sale": "Sale proceeds",
     "valuation": "Market estimate",
@@ -4957,18 +4968,16 @@
       "precision": "Date precision",
       "notes": "Source notes",
       "proceeds_input": "Proceeds ({currency})",
-      "period_proceeds": "Proceeds in selected period",
-      "missing_count": "Dispositions with unknown proceeds: {count}",
-      "date_gap": "Dispositions omitted because their dates are uncertain: {count}",
+      "period_proceeds": "Proceeds from sales",
       "edit": "Edit sale or disposal",
       "clear": "Clear disposition",
       "confirm_clear": "I’ve reviewed pending work and want to clear this disposition. Its type, date, notes and proceeds are removed. The buyer and sale notes stay.",
       "undo": "Undo sale",
       "confirm_undo": "I’ve reviewed pending work and want to undo this sale. Only the sale date is removed. The buyer, sale notes and price stay.",
       "checklist": "Review pending work and retained parts",
-      "notice": "This vehicle moves to Former vehicles. Active tracking and reminders pause.",
+      "notice": "This vehicle moves to “No longer owned”. Active tracking and reminders pause.",
       "review": "I’ve reviewed pending work and retained parts.",
-      "import_notice": "This vehicle moves to Former vehicles on confirmation. Review pending work and retained parts before saving. If exact-date part decisions are required, record the disposition in Garage.",
+      "import_notice": "This vehicle moves to “No longer owned” on confirmation. Review pending work and retained parts before saving. If exact-date part decisions are required, record the disposition in Garage.",
       "kinds": {
         "sale": "Sold",
         "gift": "Gifted",
@@ -4980,7 +4989,9 @@
         "month": "Known month",
         "year": "Known year",
         "unknown": "Date unknown"
-      }
+      },
+      "no_proceeds": "{count, plural, one {The proceeds of # vehicle are unknown.} other {The proceeds of # vehicles are unknown.}}",
+      "unsure_dates": "{count, plural, one {# vehicle is left out because its date is uncertain.} other {# vehicles are left out because their dates are uncertain.}}"
     },
     "valuation_source": "Valuation source",
     "valuation_history": "Valuation history",
@@ -5012,9 +5023,6 @@
     "current_link": "Currently linked record",
     "stock_purchase": "Purchased stock item",
     "delete_expense": "Permanently delete this expense or credit?",
-    "pending_maintenance": "{count} pending maintenance records",
-    "open_issues": "{count} outstanding issues",
-    "retained_parts": "{count} retained parts",
     "categories": {
       "maintenance": "Maintenance",
       "repair": "Repair",
@@ -5039,11 +5047,11 @@
       "ownership_period_gap": "The selected period extends beyond known ownership dates.",
       "usage_gap": "Comparable confirmed usage at both period boundaries is unavailable.",
       "partial_lifecycle": "The lifetime total is partial.",
-      "missing_amounts": "{count} events have unknown amounts.",
-      "date_gaps": "{count} events have uncertain dates.",
-      "legacy_omissions": "{count} foreign visits are left out of the older maintenance totals until converted.",
       "stale_valuation": "The market estimate is more than one year old.",
-      "unsupported_currency_precision": "This currency has more decimal places than Garage supports."
+      "unsupported_currency_precision": "This currency has more decimal places than Garage supports.",
+      "unknown_amounts": "{count, plural, one {# cost has no known amount.} other {# costs have no known amount.}}",
+      "unsure_dates": "{count, plural, one {# cost has an uncertain date.} other {# costs have uncertain dates.}}",
+      "foreign_visits": "{count, plural, one {# visit in another currency is left out of the older maintenance totals until you convert it.} other {# visits in other currencies are left out of the older maintenance totals until you convert them.}}"
     },
     "exclusions": {
       "financing": "financing",
@@ -5070,11 +5078,11 @@
       "unpriced": "Unfinished tasks without a usable price: {count}."
     },
     "portfolio": {
-      "title": "Collection lifecycle totals",
-      "values": "Market value includes {valued} vehicles with dated estimates.",
-      "stale": "Estimates older than one year: {count}.",
-      "incomplete": "Vehicles with incomplete lifecycle data: {count}.",
-      "measured": "Vehicles with matching usage and spending: {count}."
+      "title": "Value and lifetime cost of all vehicles",
+      "valued": "{count, plural, one {The market estimate covers # vehicle.} other {The market estimate covers # vehicles.}}",
+      "stale_values": "{count, plural, one {# estimate is more than a year old.} other {# estimates are more than a year old.}}",
+      "left_out": "{count, plural, one {# vehicle has no complete price history, so its lifetime cost is missing or partial.} other {# vehicles have no complete price history, so their lifetime cost is missing or partial.}}",
+      "compared": "{count, plural, one {From # vehicle with readings for the period} other {From # vehicles with readings for the period}}"
     },
     "buyer": {
       "title": "Buyer service history",
@@ -5123,7 +5131,15 @@
         "retained_parts": "retained parts",
         "unselected_attachments": "unselected attachments"
       }
-    }
+    },
+    "spent_total": "Spent so far",
+    "spent_selected": "Spent in this selection",
+    "spent_note": "Expenses less credits, without the purchase price.",
+    "estimated_needs": "Needs a purchase price and a market estimate",
+    "realized_needs": "Needs a purchase price and the sale proceeds",
+    "tasks_open": "{count, plural, =0 {No maintenance tasks are open} one {# maintenance task is not done} other {# maintenance tasks are not done}}",
+    "issues_open": "{count, plural, =0 {No issues are open} one {# issue is open} other {# issues are open}}",
+    "parts_kept": "{count, plural, =0 {No parts are kept} one {# part is kept} other {# parts are kept}}"
   },
   "service_log": {
     "invalid_no_charge_prices": "A no-charge visit cannot include a nonzero line price.",
@@ -6299,10 +6315,6 @@
     "booked_work_linked": "Linked to {operation}",
     "open_item": "Open item maintenance",
     "more": "Load more",
-    "reconcile": "Reconcile to a dated visit",
-    "reconciled_notice": "This visit retains a historical source. Undo reconciliation to move its lines back before making corrections.",
-    "undo_reconciliation": "Undo reconciliation",
-    "undo_confirm": "Move these lines back to the original historical evidence and remove the dated visit?",
     "delete_record": "Delete service record",
     "delete_confirm": "Delete this service record and its effects? Independently stored readings and files are kept.",
     "directory": "Providers, roles and operations",
@@ -6395,7 +6407,6 @@
       "estimated_unknown": "Estimate, amount unknown"
     },
     "reported_value": "{value} reported",
-    "reconciled_from": "Reconciled from historical evidence",
     "no_history": "No completed work yet. Use “Add” to log a visit or add older evidence.",
     "no_matches": "No record matches these filters.",
     "invalid_filters": "Check the filters. Use numbers for miles, a full provider ID, and ranges that go from low to high.",
@@ -6434,7 +6445,12 @@
       "limited": "Not available until the schedule is within its limit."
     },
     "more_tasks": "Show {count} more task | Show {count} more tasks",
-    "fewer_tasks": "Show fewer tasks"
+    "fewer_tasks": "Show fewer tasks",
+    "make_dated": "Turn into a dated visit",
+    "made_dated_notice": "This visit came from a record without an exact date. Undo that first to correct its lines.",
+    "undo_dated": "Turn back into an undated record",
+    "made_dated_from": "Was a record without an exact date",
+    "undo_dated_confirm": "This removes the dated visit and puts its services back in the original record."
   },
   "languages.ar-AA": "Arabic",
   "languages.bg": "Bulgarian",

@@ -1,0 +1,236 @@
+import { expect, test, type APIRequestContext } from "../playwright";
+import { choose } from "./form-controls";
+import { addService, setupGarage } from "./garage-fixture";
+import { setSessionCookies } from "./session";
+
+test.use({ serviceWorkers: "block" });
+
+async function garage(request: APIRequestContext) {
+  const { session, headers } = await setupGarage(request, "UTC");
+  const send = async (method: "post" | "put", path: string, data: object) => {
+    const response = await request[method](`/api/v1/entities${path}`, {
+      headers,
+      data: { requestKey: crypto.randomUUID(), ...data },
+    });
+    expect(response.ok(), `${path}: ${await response.text()}`).toBeTruthy();
+    return response.json();
+  };
+  const item = async (name: string, facts: object = {}) =>
+    (await send("post", "", { name, quantity: 1, ...facts })).id as string;
+  const vehicle = async (name: string, profile: object = {}, facts: object = {}) => {
+    const id = await item(name, facts);
+    await send("put", `/${id}/vehicle`, { kind: "automobile", expectedRevision: 0, ...profile });
+    return id;
+  };
+  return { session, headers, send, item, vehicle };
+}
+
+test("the vehicles come first and adding one has a page of its own", async ({ page, request }) => {
+  const { session, item, vehicle, send } = await garage(request);
+  const car = await vehicle("Listed car", { modelYear: 2016 });
+  const bike = await item("Plain bike");
+  await send("post", `/${car}/ownership-costs/expenses`, {
+    date: "2025-02-01",
+    amountMinor: 12_500,
+    category: "repair",
+    kind: "expense",
+    title: "Repair paid",
+  });
+  await setSessionCookies(page, session);
+  await page.goto("/garage");
+
+  const card = page.getByRole("link", { name: "Listed car" });
+  const costs = page.getByRole("region", { name: "Ownership costs" });
+  await expect(card).toBeVisible();
+  const top = async (of: typeof card) => (await of.boundingBox())!.y;
+  expect(await top(costs)).toBeGreaterThan(await top(card));
+
+  // The fields and the button of the search stand on one line and are as high.
+  const boxes = await Promise.all(
+    [
+      page.getByLabel("Search name, make or model"),
+      page.getByRole("combobox", { name: "Vehicle type" }),
+      page.locator("form").getByRole("button", { name: "Search", exact: true }),
+    ].map(async control => {
+      const { y, height } = (await control.boundingBox())!;
+      return [Math.round(y), Math.round(height)];
+    })
+  );
+  expect(boxes[1]).toEqual(boxes[0]);
+  expect(boxes[2]).toEqual(boxes[0]);
+
+  await costs.getByRole("button", { name: "Show costs" }).click();
+  const headline = costs.getByTestId("cost-headline");
+  await expect(headline).toContainText("Spent so far");
+  await expect(headline).toContainText("$125.00");
+  await costs.getByText("Value and lifetime cost of all vehicles").click();
+  await expect(costs.getByText(/^1 vehicle has no complete price history/)).toBeVisible();
+  await costs.getByLabel("Year", { exact: true }).fill("2024");
+  await costs.getByRole("button", { name: "Apply filters" }).click();
+  await expect(headline).toContainText("Spent in this selection");
+  await expect(headline).not.toContainText("$125.00");
+
+  await page.getByRole("button", { name: "Add vehicle" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add vehicle" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New vehicle" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
+  // Nothing has a vehicle tag, so the list is not empty but holds every item.
+  await page.getByRole("button", { name: "Existing item" }).click();
+  await expect(page.getByText(/No item has a vehicle tag/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Plain bike" })).toHaveAttribute(
+    "href",
+    `/item/${bike}/edit?setup=vehicle`
+  );
+  await expect(page.getByRole("link", { name: "Listed car" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Plain bike" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "Garage" })).toBeVisible();
+  await expect(card).toBeVisible();
+  await page.goForward();
+  await page.getByRole("link", { name: "Back to Garage" }).click();
+  await expect(page).toHaveURL(/\/garage$/);
+  await expect(card).toBeVisible();
+});
+
+test("suggests the items with a vehicle tag first", async ({ page, request }) => {
+  const { session, headers, item } = await garage(request);
+  const tag = await request.post("/api/v1/tags", { headers, data: { name: "Vehicles", isVehicle: true } });
+  expect(tag.ok(), await tag.text()).toBeTruthy();
+  const { id: tagId } = await tag.json();
+  const tagged = await request.post("/api/v1/entities", {
+    headers,
+    data: { name: "Tagged van", quantity: 1, tagIds: [tagId] },
+  });
+  expect(tagged.ok()).toBeTruthy();
+  await item("Garden hose");
+  await setSessionCookies(page, session);
+  await page.goto("/garage?add=existing");
+  await expect(page.getByRole("link", { name: "Tagged van" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Garden hose" })).toHaveCount(0);
+  await page.getByLabel("Search name, make or model").fill("hose");
+  await page.locator("form").getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText("No items match.")).toBeVisible();
+  await page.getByRole("button", { name: "Search all items" }).click();
+  await expect(page.getByRole("link", { name: "Garden hose" })).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: "Only items with a vehicle tag" })).not.toBeChecked();
+});
+
+test("vehicle details read as words, and activity tells the amount", async ({ page, request }) => {
+  const { session, headers, send, vehicle } = await garage(request);
+  const car = await vehicle(
+    "Wordy car",
+    { modelYear: 2016, drivetrain: "awd" },
+    { manufacturer: "Example", modelNumber: "Long Distance Touring Wagon" }
+  );
+  await send("post", `/${car}/energy`, {
+    at: "2024-03-01T12:00:00Z",
+    stream: "fuel",
+    energyType: "gasoline",
+    basis: "dispensed",
+    quantity: "12.4",
+    unit: "gal_us",
+    price: { amount: "42.35" },
+  });
+  await setSessionCookies(page, session);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`/item/${car}`);
+  const overview = page.getByRole("tabpanel", { name: "Overview", exact: true });
+  await expect(overview.getByText("AWD", { exact: true })).toBeVisible();
+  expect((await (await request.get(`/api/v1/entities/${car}/vehicle`, { headers })).json()).profile.drivetrain).toBe(
+    "awd"
+  );
+  // A dot that starts a line hangs outside the box, so none is seen at either end.
+  const heading = overview.getByRole("heading", { level: 2 }).first();
+  await expect(heading).toHaveText("2016 · Example · Long Distance Touring Wagon · Automobile");
+  const dots = await heading.evaluate(node => {
+    const box = node.firstElementChild!.getBoundingClientRect();
+    const spans = [...node.querySelectorAll("span")].filter(span => span.textContent === " · ");
+    return spans.map(span => ({ cut: span.getBoundingClientRect().right <= box.left + 1, last: !span.nextSibling }));
+  });
+  expect(dots).toHaveLength(3);
+  expect(dots.some(dot => dot.cut)).toBe(true);
+  expect(dots.every(dot => !dot.last)).toBe(true);
+
+  await page.getByRole("tab", { name: "More", exact: true }).click();
+  const activity = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Recent activity", exact: true }) });
+  await expect(activity.getByText(/12\.4 US gallons.*\$42\.35/)).toBeVisible();
+});
+
+test("lists the most severe issue first and marks each with a word", async ({ page, request }) => {
+  const { session, send, vehicle } = await garage(request);
+  const car = await vehicle("Noisy car");
+  for (const [title, severity] of [
+    ["Loose clip", "low"],
+    ["Soft brakes", "critical"],
+    ["Small leak", "moderate"],
+    ["Wheel noise", "high"],
+  ])
+    await send("post", `/${car}/issues`, {
+      title,
+      severity,
+      symptoms: "",
+      firstDate: "2025-01-01",
+      expectedRevision: 0,
+    });
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${car}?tab=issues`);
+  const rows = page.getByRole("region", { name: "Issues and restoration" }).getByRole("listitem");
+  await expect(rows).toHaveText([
+    /Critical.*Soft brakes/,
+    /High.*Wheel noise/,
+    /Moderate.*Small leak/,
+    /Low.*Loose clip/,
+  ]);
+  await expect(rows.first().locator("svg")).toBeVisible();
+});
+
+test("keeps an approximate date while its precision is changed and changed back", async ({ page, request }) => {
+  const { session, vehicle } = await garage(request);
+  const car = await vehicle("Old car");
+  await setSessionCookies(page, session);
+  await page.goto(`/item/${car}?tab=service`);
+  await addService(page, "Add historical evidence");
+  const precision = page.getByRole("combobox", { name: "Date precision" });
+  const date = page.getByLabel("Reported date");
+  await choose(precision, "day");
+  await date.fill("2024-05-03");
+  await choose(precision, "month");
+  await expect(date).toHaveValue("2024-05");
+  await choose(precision, "year");
+  await expect(date).toHaveValue("2024");
+  await choose(precision, "day");
+  await expect(date).toHaveValue("2024-05-03");
+});
+
+test("offers no setup that an item used as a supply cannot have", async ({ page, request }) => {
+  const { session, item } = await garage(request);
+  const oil = await item("Engine oil");
+  let supplied = false;
+  await page.route(`**/api/v1/entities/${oil}/detail-context`, async route => {
+    const response = await route.fetch();
+    const body = await response.json();
+    await route.fulfill({
+      response,
+      json: supplied
+        ? { ...body, suppliedParts: true, canCreateIssue: false, garage: { ...body.garage, canEnable: false } }
+        : body,
+    });
+  });
+  await setSessionCookies(page, session);
+  const choices = async () => {
+    await page.goto(`/item/${oil}`);
+    await page.getByRole("button", { name: "More actions", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Set up this item as" }).click();
+    return page.getByRole("dialog").getByRole("button");
+  };
+  await expect((await choices()).filter({ hasText: /^Service plans/ })).toHaveCount(1);
+  supplied = true;
+  const left = await choices();
+  await expect(left.filter({ hasText: /^Ownership/ })).toHaveCount(1);
+  for (const name of [/^Service plans/, /^Wheel or tire/, /^Meters, parts/, /^Vehicle/])
+    await expect(left.filter({ hasText: name })).toHaveCount(0);
+});

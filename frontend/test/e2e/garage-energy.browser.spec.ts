@@ -61,7 +61,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
-  await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Usage log" })).toContainText("No readings or energy entries yet.");
   await energy.getByRole("button", { name: "Record fuel stop" }).press("Enter");
   // The clock shows this twice on the night that summer time ends.
   await energy.getByLabel(/Date and time/).fill("2023-11-05T01:30");
@@ -73,9 +73,15 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await energy.getByLabel("Amount paid", { exact: false }).fill("0");
   await energy.getByLabel("Private station name (optional)").fill("Fixture station");
   await energy.getByRole("button", { name: "Save", exact: true }).click();
+  // All shows one list of readings, stops and sessions. A filter shows the stops themselves.
+  const log = page.getByRole("region", { name: "Usage log" });
+  const show = page.getByRole("group", { name: "Usage", exact: true });
+  await expect(log.getByText(/4 US gallons.*\$0\.00/)).toBeVisible();
+  await expect(energy.getByText(/4 US gallons/)).toHaveCount(0);
+  await show.getByRole("button", { name: "Fuel", exact: true }).click();
   await expect(energy.getByText(/4 US gallons.*\$0\.00/)).toBeVisible();
   await expect(energy.getByText("Fixture station")).toHaveCount(0);
-  await energy.getByRole("button", { name: "Edit observation" }).click();
+  await energy.getByRole("button", { name: "Edit" }).click();
   await energy.getByLabel("Quantity", { exact: true }).fill("5");
   await energy.getByLabel("Show private station names").check();
   await expect(energy.getByText("Fixture station")).toBeVisible();
@@ -90,6 +96,7 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await energy.getByLabel("Show private station names").check();
   await expect(energy.getByText("Updated station")).toBeVisible();
 
+  await show.getByRole("button", { name: "All", exact: true }).click();
   await energy.getByRole("button", { name: "Record charge session" }).click();
   await energy.getByLabel(/Date and time/).fill("2024-03-03T09:00");
   await energy.getByLabel("Quantity", { exact: true }).fill("20.125");
@@ -97,10 +104,10 @@ test("records a fuel stop and filters separate energy streams on a narrow screen
   await choose(energy.getByRole("combobox", { name: "Expense", exact: true }), "existing");
   await choose(energy.getByRole("combobox", { name: "Matching expense" }), expenseID);
   await energy.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(energy.getByText(/20\.125 kWh.*\$4\.50/)).toBeVisible();
-  await choose(energy.getByRole("combobox", { name: "Energy stream", exact: true }), "charging");
+  await expect(log.getByText(/20\.125 kWh.*\$4\.50/)).toBeVisible();
+  await choose(energy.getByRole("combobox", { name: "Type", exact: true }), "charging");
   await energy.getByLabel("From", { exact: true }).fill("2024-03-03");
-  await energy.getByRole("button", { name: "Apply period" }).press("Enter");
+  await energy.getByRole("button", { name: "Apply filters" }).press("Enter");
   await expect(energy.getByText(/20\.125 kWh/)).toBeVisible();
   await expect(energy.getByText(/5 US gallons/)).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -167,7 +174,8 @@ test("an energy edit stays open while a replacement odometer reading is recorded
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
-  await energy.getByRole("button", { name: "Edit observation" }).click();
+  // The one list edits a stop in the same form.
+  await page.getByRole("region", { name: "Usage log" }).getByRole("button", { name: "Edit" }).click();
   const reading = energy.getByRole("combobox", { name: "Distance reading from this stop or session" });
   await expect(reading).toHaveAttribute("data-value", originalReading);
   const timestamp = energy.getByLabel(/Date and time/);
@@ -235,23 +243,28 @@ test("loads more observations with the last applied filters", async ({ page, req
   const energy = page
     .locator("section")
     .filter({ has: page.getByRole("heading", { name: "Fuel and charging", exact: true }) });
-  await choose(energy.getByRole("combobox", { name: "Energy stream", exact: true }), "charging");
-  await energy.getByRole("button", { name: "Load more observations" }).click();
+  await page
+    .getByRole("group", { name: "Usage", exact: true })
+    .getByRole("button", { name: "Fuel", exact: true })
+    .click();
+  await expect(energy.getByText(/4 US gallons/).first()).toBeVisible();
+  await choose(energy.getByRole("combobox", { name: "Type", exact: true }), "charging");
+  await energy.getByRole("button", { name: "Load more" }).click();
   await expect(energy.getByText(/3 US gallons/)).toBeVisible();
   await energy
     .getByRole("listitem")
     .filter({ hasText: /3 US gallons/ })
-    .getByRole("button", { name: "Edit observation" })
+    .getByRole("button", { name: "Edit" })
     .click();
   await energy.getByLabel("Show private station names").check();
   await expect(energy.getByLabel("Private station name (optional)")).toHaveValue("Station on the second page");
   await energy.getByRole("button", { name: "Cancel", exact: true }).click();
   const from = energy.getByLabel("From", { exact: true });
   await from.fill("0024-03-01");
-  await energy.getByRole("button", { name: "Apply period" }).click();
-  await expect(energy.getByText("Could not load energy history.")).toBeVisible();
+  await energy.getByRole("button", { name: "Apply filters" }).click();
+  await expect(energy.getByText("Could not load the fuel and charging history.")).toBeVisible();
   await expect(energy.getByText(/4 US gallons/).first()).toBeVisible();
   await from.fill("2024-03-01");
-  await energy.getByRole("button", { name: "Apply period" }).click();
+  await energy.getByRole("button", { name: "Apply filters" }).click();
   await expect(energy.getByText("No stops or sessions in this period.")).toBeVisible();
 });

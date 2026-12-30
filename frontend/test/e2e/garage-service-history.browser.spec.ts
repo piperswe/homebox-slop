@@ -233,17 +233,20 @@ test("lists completed visits and evidence in one history, newest first, without 
   await expect(titlesOf(page)).toHaveCount(8);
 
   // Unreconciled evidence can be reconciled; a reconciled one is only its visit, and leads to its source.
-  await expect(gearbox.getByRole("button", { name: "Reconcile to a dated visit" })).toBeVisible();
-  await expect(major.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
+  await expect(gearbox.getByRole("button", { name: "Turn into a dated visit" })).toBeVisible();
+  await expect(major.getByRole("button", { name: "Turn into a dated visit" })).toHaveCount(0);
   const flush = rowOf(page, "Coolant flush");
   await expect(flush).toHaveCount(1);
   await expect(flush).toContainText("Confirmed visit");
-  await flush.getByRole("button", { name: "Reconciled from historical evidence" }).click();
+  await flush.getByRole("button", { name: "Was a record without an exact date" }).click();
   const dialog = page.getByRole("dialog", { name: "Coolant flush" });
   await expect(dialog.getByText("Historical service evidence")).toBeVisible();
   await dialog.getByRole("button", { name: "Back to service visit" }).click();
-  await dialog.getByRole("button", { name: "Undo reconciliation" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Undo reconciliation", exact: true }).click();
+  await dialog.getByRole("button", { name: "Turn back into an undated record" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Turn back into an undated record", exact: true })
+    .click();
   await expect(flush).toContainText("Verified evidence");
   await expect(flush).toContainText("Feb 2024");
   await expect(titlesOf(page)).toHaveCount(8);
@@ -257,10 +260,10 @@ test("lists completed visits and evidence in one history, newest first, without 
     baselineSource: { recordId: coolant.id, title: "Coolant flush" },
   });
 
-  await flush.getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await flush.getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(page.getByLabel("Exact completed date")).toBeFocused();
   await page.getByLabel("Exact completed date").fill("2024-02-18");
-  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(flush).toContainText("Confirmed visit");
   await expect(titlesOf(page)).toHaveCount(8);
 
@@ -320,9 +323,9 @@ test("follows a reconciliation that is answered after the user went on to anothe
       await route.fulfill({ response });
     }
   );
-  await rowOf(page, "Belt").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await rowOf(page, "Belt").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(page.getByLabel("Exact completed date")).toHaveValue("2024-02-01");
-  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Turn into a dated visit" }).click();
 
   // The menu waits for the answer.
   await page.getByRole("button", { name: "Add to service", exact: true }).click();
@@ -332,7 +335,7 @@ test("follows a reconciliation that is answered after the user went on to anothe
   await page.keyboard.press("Escape");
   await expect(visit).toHaveCount(0);
 
-  await rowOf(page, "Clutch").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await rowOf(page, "Clutch").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(page.getByLabel("Exact completed date")).toHaveValue("2024-03-01");
   release.resolve();
   await expect(rowOf(page, "Belt")).toContainText("Confirmed visit");
@@ -694,7 +697,7 @@ test("shows the history with Garage off, and reloads it after a lost connection"
   });
   await open(page, car);
   await expect(titlesOf(page)).toHaveText(["Kept visit", "Kept evidence"]);
-  await expect(page.getByRole("button", { name: "Reconcile to a dated visit" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Turn into a dated visit" })).toHaveCount(0);
   await expect(page.getByTestId("service-setup")).toHaveCount(0);
 
   // Before the page goes offline: Firefox can take it back online at any moment.
@@ -931,8 +934,8 @@ test("reconciles evidence of today although the tab was opened yesterday", async
   await car.evidence({ title: "Wipers", precision: "day", dateFrom: date, dateTo: date });
   await page.unrouteAll({ behavior: "wait" });
   await returnToPage(page);
-  await rowOf(page, "Wipers").getByRole("button", { name: "Reconcile to a dated visit" }).click();
-  await historyOf(page).locator("form").getByRole("button", { name: "Reconcile to a dated visit" }).click();
+  await rowOf(page, "Wipers").getByRole("button", { name: "Turn into a dated visit" }).click();
+  await historyOf(page).locator("form").getByRole("button", { name: "Turn into a dated visit" }).click();
   await expect(rowOf(page, "Wipers")).toContainText("Confirmed visit");
 });
 

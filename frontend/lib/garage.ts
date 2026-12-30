@@ -13,6 +13,11 @@ export function vehicleKindName(
     : (kinds.find(kind => kind.key === key)?.name ?? key);
 }
 
+/** The drivetrain is free text. Only the common short forms get the capitals they are known by. */
+export function drivetrainName(value: string) {
+  return /^(awd|fwd|rwd|[24]wd|4x4)$/i.test(value.trim()) ? value.trim().toUpperCase().replace("X", "x") : value;
+}
+
 export function garagePhotoURL(attachmentURL: string) {
   const url = new URL(attachmentURL, window.location.origin);
   url.searchParams.set("garagePhoto", "true");

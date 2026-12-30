@@ -1106,7 +1106,8 @@
                   />
                 </label>
                 <template v-if="occurrenceDecision === 'complete'">
-                  <p v-if="historyLoading" role="status" :class="loading ? 'sr-only' : 'text-sm text-muted-foreground'">
+                  <!-- Out of sight: a line that comes and goes would move the form under the pointer. -->
+                  <p v-if="historyLoading" role="status" class="sr-only">
                     {{ t("service_log.loading") }}
                   </p>
                   <p v-if="historyError" role="alert" class="text-sm text-destructive">
@@ -1120,7 +1121,15 @@
                     :disabled="loading || historyLoading"
                     @click="loadHistory()"
                   >
-                    {{ t(historyError ? "garage.retry" : "garage.schedules.load_more_work") }}
+                    {{
+                      t(
+                        historyLoading
+                          ? "service_log.loading"
+                          : historyError
+                            ? "garage.retry"
+                            : "garage.schedules.load_more_work"
+                      )
+                    }}
                   </Button>
                 </template>
                 <div class="flex gap-2">

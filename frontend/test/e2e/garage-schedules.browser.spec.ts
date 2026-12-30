@@ -769,6 +769,7 @@ for (const view of ["Garage detail", "item Maintenance"] as const) {
     await expect(panel.getByText("Projected threshold date", { exact: true })).toHaveCount(0);
 
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
+    await page.getByRole("group", { name: "Usage" }).getByRole("button", { name: "Readings" }).click();
     await usage
       .getByRole("listitem")
       .filter({ hasText: "13,500 mi" })

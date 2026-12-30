@@ -16445,6 +16445,12 @@ components:
           type: string
           x-omitempty: true
           nullable: true
+        expense:
+          description: Expense is missing its amount when the price is not known.
+          allOf:
+            - $ref: "#/components/schemas/repo.EnergyExpenseView"
+          x-omitempty: true
+          nullable: true
         kind:
           type: string
         name:
@@ -16453,8 +16459,22 @@ components:
           nullable: true
         precision:
           type: string
+        quantity:
+          type: string
+          x-omitempty: true
+          nullable: true
         recordId:
           type: string
+        stream:
+          description: Stream, Quantity and Unit describe a fuel stop, a charge session or
+            a meter reading.
+          type: string
+          x-omitempty: true
+          nullable: true
+        unit:
+          type: string
+          x-omitempty: true
+          nullable: true
         visitId:
           type: string
           x-omitempty: true
@@ -19833,6 +19853,13 @@ components:
           type: boolean
         records:
           $ref: "#/components/schemas/repo.DetailRecords"
+        suppliedParts:
+          description: >-
+            SuppliedParts is true when services used this item as a supply.
+            Garage then
+
+            refuses to keep records of it as one single thing, so the page offers none.
+          type: boolean
         workDeferred:
           type: boolean
         workLimited:

@@ -3,7 +3,9 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -620,6 +622,63 @@ func TestGarageIssueFollowupAndEventCalendars(t *testing.T) {
 			require.Equal(t, followup.ID, observed[1].IssueFollowupID)
 			clock.sweep(utcMidnight.Add(time.Minute), true)
 			require.Len(t, observed, 2)
+		})
+	}
+}
+
+func TestGarageIssuesListTheMostSevereFirst(t *testing.T) {
+	for _, driver := range []string{config.DriverSqlite3, config.DriverPostgres} {
+		t.Run(driver, func(t *testing.T) {
+			f := newGarageFixture(t, driver, os.Getenv("HOMEBOX_TEST_GARAGE_POSTGRES_DSN"), 20261231000008)
+			sc, entity := usageFixture(t, f)
+			g, item := f.svc.Garage, entity.ID
+			made := map[string]uuid.UUID{}
+			for i, title := range []string{"low", "critical", "moderate", "high", "low again", "high again", "critical, fixed"} {
+				severity, _, _ := strings.Cut(title, " ")
+				issue, err := g.SaveIssue(sc, item, uuid.Nil, repo.IssueEdit{IssueRequest: repo.IssueRequest{RequestKey: fmt.Sprint("issue-", i)},
+					Title: title, Severity: strings.TrimSuffix(severity, ",")}, usageTestNow)
+				require.NoError(t, err)
+				made[title] = issue.ID
+			}
+			resolve := func(title string, revision int) {
+				t.Helper()
+				_, err := g.TransitionIssue(sc, item, made[title], repo.IssueTransitionInput{
+					IssueRequest: repo.IssueRequest{RequestKey: "resolve-" + title}, ExpectedRevision: revision, State: garage.IssueResolved, Notes: "Fixed"}, usageTestNow)
+				require.NoError(t, err)
+			}
+			resolve("critical, fixed", 1)
+			severities := func(open bool, afterFirst func()) (out []string) {
+				t.Helper()
+				cursor := uuid.Nil
+				for range 10 {
+					page, err := g.Issues(sc, item, cursor, 2, open)
+					require.NoError(t, err)
+					for _, issue := range page.Issues {
+						out = append(out, issue.Severity+"/"+string(issue.State))
+					}
+					if page.NextCursor == nil {
+						return out
+					}
+					if cursor == uuid.Nil && afterFirst != nil {
+						afterFirst()
+					}
+					cursor = *page.NextCursor
+				}
+				t.Fatal("the pages do not end")
+				return nil
+			}
+			open := []string{"critical/open", "high/open", "high/open", "moderate/open", "low/open", "low/open"}
+			require.Equal(t, open, severities(true, nil))
+			require.Equal(t, append(slices.Clone(open), "critical/resolved"), severities(false, nil))
+			// The issue that a page ends with is resolved before the next page is read.
+			page, err := g.Issues(sc, item, uuid.Nil, 1, true)
+			require.NoError(t, err)
+			require.Equal(t, made["critical"], *page.NextCursor)
+			resolve("critical", 1)
+			rest, err := g.Issues(sc, item, *page.NextCursor, 10, true)
+			require.NoError(t, err)
+			require.Len(t, rest.Issues, 5)
+			require.Equal(t, "high", rest.Issues[0].Severity)
 		})
 	}
 }

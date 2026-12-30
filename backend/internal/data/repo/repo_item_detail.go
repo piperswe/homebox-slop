@@ -44,7 +44,10 @@ type ItemDetailContext struct {
 	CanSetupCable       bool            `json:"canSetupCable"`
 	CanCreateIssue      bool            `json:"canCreateIssue"`
 	IdentityLocked      bool            `json:"identityLocked"`
-	Records             DetailRecords   `json:"records"`
+	// SuppliedParts is true when services used this item as a supply. Garage then
+	// refuses to keep records of it as one single thing, so the page offers none.
+	SuppliedParts bool          `json:"suppliedParts"`
+	Records       DetailRecords `json:"records"`
 }
 
 // DetailRecords tells the item page which optional sections hold data, so an
@@ -157,7 +160,11 @@ func (r *EntityRepository) ItemDetail(ctx context.Context, g Group, item EntityO
 			result.CableKind = profile.Kind
 		}
 	}
-	result.CanSetupCable = physical && !result.IdentityLocked && access == CableWrite
+	result.SuppliedParts, err = hasSupplyHistory(ctx, r.db, g.ID, item.ID)
+	if err != nil {
+		return ItemDetailContext{}, err
+	}
+	result.CanSetupCable = physical && !result.IdentityLocked && !result.SuppliedParts && access == CableWrite
 	result.Garage = vehicle
 	if vehicle.CanWrite && physical {
 		err = checkIssueWritable(ctx, r.db, g.ID, item.ID)

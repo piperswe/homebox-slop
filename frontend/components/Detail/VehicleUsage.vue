@@ -71,6 +71,16 @@
     <p v-if="section !== 'readings' && (period?.from || period?.through)" class="text-sm">
       {{ $t("detail_tabs.energy_period") }} {{ fmtDateRange(period.from, period.through) }}
     </p>
+    <div v-show="section === 'readings' || section === 'all'">
+      <MeterPanel
+        ref="meter"
+        :item-id="itemId"
+        :vehicle-unit="vehicleUnit"
+        show-offline
+        :hide-readings="section === 'all'"
+        @changed="emit('reading', $event)"
+      />
+    </div>
     <section v-if="section === 'all'" class="rounded-lg border bg-card p-4 sm:p-5" :aria-label="$t('detail_tabs.log')">
       <h2 class="text-lg font-semibold">{{ $t("detail_tabs.log") }}</h2>
       <p v-if="meter?.history" class="text-sm text-muted-foreground">{{ meter.history.meter.name }}</p>
@@ -78,40 +88,49 @@
       <p v-else-if="busy" role="status">{{ $t("global.loading") }}</p>
       <p v-else-if="!log.length && !more" class="text-sm text-muted-foreground">{{ $t("detail_tabs.no_events") }}</p>
       <ol class="divide-y">
-        <li v-for="row in log" :key="row.id" class="flex flex-wrap items-baseline justify-between gap-2 py-3 text-sm">
+        <li v-for="row in log" :key="row.id" class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
           <time :datetime="row.day" class="text-muted-foreground">{{ fmtDayTime(row.day, row.time) }}</time>
-          <div class="flex flex-wrap gap-x-4 gap-y-1">
-            <button v-if="row.reading" class="font-medium underline underline-offset-4" @click="select('readings')">
-              {{ usageDecimal(row.reading.rawValue, locale) }} {{ $t("garage.usage.units." + row.reading.unit) }}
-            </button>
-            <button
+          <div class="min-w-0 space-y-1">
+            <div v-if="row.reading" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              <button class="font-medium underline underline-offset-4" @click="select('readings')">
+                {{ usageDecimal(row.reading.rawValue, locale) }} {{ $t("garage.usage.units." + row.reading.unit) }}
+              </button>
+              <Button v-if="meter?.canCorrect" size="sm" variant="outline" @click="meter?.correct(row.reading)">
+                {{ $t("garage.usage.correct") }}
+              </Button>
+            </div>
+            <div
               v-for="event in row.events"
               :key="event.id"
-              class="underline underline-offset-4"
-              @click="select(event.stream)"
+              class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1"
             >
-              {{ $t("garage.energy." + event.stream) }} · {{ usageDecimal(event.quantity, locale) }}
-              {{ $t("garage.energy.units." + event.unit) }}
-              <span v-if="event.expense.amount != null">
-                · {{ fmtMoney(event.expense.amount, event.expense.currency) }}</span
-              >
-            </button>
+              <button class="break-words text-right underline underline-offset-4" @click="select(event.stream)">
+                {{ $t("garage.energy." + event.stream) }} · {{ usageDecimal(event.quantity, locale) }}
+                {{ $t("garage.energy.units." + event.unit) }} ·
+                {{
+                  event.expense.amount == null
+                    ? $t("garage.energy.unknown_price")
+                    : fmtMoney(event.expense.amount, event.expense.currency)
+                }}
+                <span v-if="event.station"> · {{ event.station }}</span>
+              </button>
+              <Button v-if="energy?.canEdit" size="sm" variant="outline" @click="energy?.edit(event)">
+                {{ $t("garage.energy.edit") }}
+              </Button>
+            </div>
           </div>
         </li>
       </ol>
       <Button v-if="more" variant="outline" :disabled="busy" @click="older">{{ $t("garage.usage.older") }}</Button>
     </section>
-    <div v-show="section === 'readings' || section === 'all'">
-      <MeterPanel
-        ref="meter"
-        :item-id="itemId"
-        :vehicle-unit="vehicleUnit"
-        show-offline
-        @changed="emit('reading', $event)"
-      />
-    </div>
     <div v-show="section !== 'readings' && (streams.length || energy?.failed || energy?.page?.events.length)">
-      <EnergyPanel ref="energy" :item-id="itemId" @changed="emit('energy')" />
+      <EnergyPanel
+        ref="energy"
+        :item-id="itemId"
+        :streams="streams"
+        :hide-events="section === 'all'"
+        @changed="emit('energy')"
+      />
     </div>
   </div>
 </template>

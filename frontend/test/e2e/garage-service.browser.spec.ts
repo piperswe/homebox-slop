@@ -191,13 +191,13 @@ test("reads historical receipt amounts with collection precision and safely undo
   await details.getByRole("button", { name: "Service history", exact: true }).click();
   await expect(details.getByText("Dec 2025")).toBeVisible();
   await details.getByRole("button", { name: "Back to service visit" }).click();
-  const undo = details.getByRole("button", { name: "Undo reconciliation" });
+  const undo = details.getByRole("button", { name: "Turn back into an undated record" });
   await undo.click();
   const confirm = page.getByRole("alertdialog");
   await confirm.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(undo).toBeVisible();
   await undo.click();
-  await confirm.getByRole("button", { name: "Undo reconciliation", exact: true }).click();
+  await confirm.getByRole("button", { name: "Turn back into an undated record", exact: true }).click();
   await expect(details).toHaveCount(0);
   await trigger.click();
   await expect(details.getByText("Dec 2025")).toBeVisible();

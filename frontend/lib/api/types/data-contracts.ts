@@ -3379,10 +3379,16 @@ export interface DetailEvent {
   at: string;
   dateFrom?: string | null;
   dateTo?: string | null;
+  /** Expense is missing its amount when the price is not known. */
+  expense?: EnergyExpenseView | null;
   kind: string;
   name?: string | null;
   precision: string;
+  quantity?: string | null;
   recordId: string;
+  /** Stream, Quantity and Unit describe a fuel stop, a charge session or a meter reading. */
+  stream?: string | null;
+  unit?: string | null;
   visitId?: string | null;
 }
 
@@ -5021,6 +5027,11 @@ export interface ItemDetailContext {
   readingStale: boolean;
   readingUnavailable: boolean;
   records: DetailRecords;
+  /**
+   * SuppliedParts is true when services used this item as a supply. Garage then
+   * refuses to keep records of it as one single thing, so the page offers none.
+   */
+  suppliedParts: boolean;
   workDeferred: boolean;
   workLimited: boolean;
   workUnavailable: boolean;

@@ -24462,6 +24462,16 @@ const docTemplate = `{
                     "x-nullable": true,
                     "x-omitempty": true
                 },
+                "expense": {
+                    "description": "Expense is missing its amount when the price is not known.",
+                    "allOf": [
+                        {
+                            "$ref": "#/definitions/repo.EnergyExpenseView"
+                        }
+                    ],
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "kind": {
                     "type": "string"
                 },
@@ -24473,8 +24483,24 @@ const docTemplate = `{
                 "precision": {
                     "type": "string"
                 },
+                "quantity": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
                 "recordId": {
                     "type": "string"
+                },
+                "stream": {
+                    "description": "Stream, Quantity and Unit describe a fuel stop, a charge session or a meter reading.",
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
+                },
+                "unit": {
+                    "type": "string",
+                    "x-nullable": true,
+                    "x-omitempty": true
                 },
                 "visitId": {
                     "type": "string",
@@ -29204,6 +29230,10 @@ const docTemplate = `{
                 },
                 "records": {
                     "$ref": "#/definitions/repo.DetailRecords"
+                },
+                "suppliedParts": {
+                    "description": "SuppliedParts is true when services used this item as a supply. Garage then\nrefuses to keep records of it as one single thing, so the page offers none.",
+                    "type": "boolean"
                 },
                 "workDeferred": {
                     "type": "boolean"

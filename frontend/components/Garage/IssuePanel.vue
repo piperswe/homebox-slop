@@ -4,6 +4,7 @@
   import { refreshGaragePages } from "~/lib/garage-refresh-pages";
   import { Button } from "~/components/ui/button";
   import { Input } from "~/components/ui/input";
+  import SeverityBadge from "~/components/Garage/SeverityBadge.vue";
   import IssueEvidencePicker from "~/components/Garage/IssueEvidencePicker.vue";
   import WorkDocumentLinks from "~/components/Garage/WorkDocumentLinks.vue";
   import {
@@ -429,22 +430,26 @@
     <p v-if="busy" role="status">{{ $t("global.loading") }}</p>
     <p v-if="data && !data.issues.length" class="text-sm text-muted-foreground">{{ $t("garage.issues.empty") }}</p>
     <ul v-if="data?.issues.length" class="space-y-2">
-      <li v-for="issue in data.issues" :key="issue.id" class="flex flex-wrap items-center gap-2 rounded-md border p-2">
-        <Button
-          type="button"
-          variant="ghost"
-          :aria-pressed="selection === issue.id"
-          :disabled="busy"
-          @click="select(issue.id)"
-        >
-          <span class="whitespace-normal text-left">{{ issue.title }}</span>
-        </Button>
-        <span class="text-sm"
-          >{{ $t(`garage.issues.state.${issue.state}`) }} · {{ $t(`garage.issues.severity.${issue.severity}`) }}</span
-        >
-        <span v-if="issue.nextFollowup" class="text-sm">{{
-          $t("garage.issues.due_on", { date: fmtDate(issue.nextFollowup) })
-        }}</span>
+      <li v-for="issue in data.issues" :key="issue.id" class="flex items-center gap-2 rounded-md border p-2">
+        <!-- As wide as the longest word, so that the titles start in one line. -->
+        <span class="w-24 shrink-0"
+          ><SeverityBadge :severity="issue.severity" :resolved="issue.state === 'resolved'"
+        /></span>
+        <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+          <Button
+            type="button"
+            variant="ghost"
+            :aria-pressed="selection === issue.id"
+            :disabled="busy"
+            @click="select(issue.id)"
+          >
+            <span class="whitespace-normal text-left">{{ issue.title }}</span>
+          </Button>
+          <span class="text-sm">{{ $t(`garage.issues.state.${issue.state}`) }}</span>
+          <span v-if="issue.nextFollowup" class="text-sm">{{
+            $t("garage.issues.due_on", { date: fmtDate(issue.nextFollowup) })
+          }}</span>
+        </div>
       </li>
     </ul>
     <Button v-if="data?.nextCursor" type="button" variant="outline" :disabled="busy" @click="load(data.nextCursor)">{{
@@ -452,7 +457,10 @@
     }}</Button>
 
     <article v-if="detail" class="space-y-3 rounded-md border p-3">
-      <h3 class="break-words font-semibold">{{ detail.title }}</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <h3 class="min-w-0 break-words font-semibold">{{ detail.title }}</h3>
+        <SeverityBadge :severity="detail.severity" :resolved="detail.state === 'resolved'" />
+      </div>
       <p v-if="detail.firstDate" class="text-sm">
         {{ $t("garage.issues.first_seen", { date: fmtDate(detail.firstDate) }) }}
       </p>

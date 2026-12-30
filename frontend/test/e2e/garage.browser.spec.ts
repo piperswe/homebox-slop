@@ -91,6 +91,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   await page.goto("/garage");
   await expect(page.getByRole("button", { name: "Add vehicle" })).toBeVisible();
   await page.getByRole("button", { name: "Add vehicle" }).click();
+  await page.getByRole("button", { name: "Existing item" }).click();
   await expect(page.getByRole("link", { name: /1965 Fixture/ })).toBeVisible();
   await expect(page.getByRole("link", { name: /Untagged bike/ })).toHaveCount(0);
   await page.getByRole("link", { name: /1965 Fixture/ }).click();
@@ -126,7 +127,8 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
 
   await page.goto("/garage");
   await page.getByRole("button", { name: "Add vehicle" }).click();
-  await page.getByRole("button", { name: "All eligible items" }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Add vehicle" })).toBeVisible();
+  await page.getByRole("button", { name: "Existing item" }).click();
   await page.getByRole("heading", { name: "Untagged bike", exact: true }).click();
   await choose(page.getByLabel("Vehicle type"), "bicycle");
   await expect(page.getByRole("textbox", { name: "Frame number" })).toBeVisible();
@@ -143,7 +145,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   });
   expect(sold.ok()).toBeTruthy();
   await page.goto("/garage");
-  await page.getByRole("button", { name: "Former vehicles" }).click();
+  await page.getByRole("button", { name: "No longer owned" }).click();
   const card = page.getByRole("button", { name: "Card", exact: true });
   const table = page.getByRole("button", { name: "Table", exact: true });
   await expect(card).toHaveAttribute("aria-pressed", "true");
@@ -154,7 +156,7 @@ test("sets up, edits, and finds vehicles on a narrow phone", async ({ page, requ
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
   await page.reload();
   await expect(page.getByRole("button", { name: "Table", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Former vehicles" }).click();
+  await page.getByRole("button", { name: "No longer owned" }).click();
   await expect(table).toHaveAttribute("aria-pressed", "true");
   await page
     .getByRole("table")
@@ -717,7 +719,7 @@ test.describe("usage forecasts", () => {
     await choose(usage.getByLabel("What happened to the counter?"), "rollover");
     await usage.getByLabel("Rollover capacity", { exact: true }).fill("100000");
     await usage.getByRole("button", { name: "Review change" }).click();
-    await expect(usage.getByText("Known accumulated usage at this reading would be 45 mi.")).toBeVisible();
+    await expect(usage.getByText("The total tracked at this reading would be 45 mi.")).toBeVisible();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(usage.getByText("00025 mi", { exact: true })).toBeVisible();
     await expect(usage.getByText("45 mi", { exact: true })).toBeVisible();
@@ -726,11 +728,12 @@ test.describe("usage forecasts", () => {
     await page.goto(`/item/${id}?tab=equipment`);
     await page.getByRole("tab", { name: "Usage", exact: true }).click();
     const latest = usage.getByRole("listitem").filter({ hasText: "Counter rolled over" });
+    await page.getByRole("group", { name: "Usage" }).getByRole("button", { name: "Readings" }).click();
     await latest.getByRole("button", { name: "Correct reading" }).click();
     await usage.getByLabel("Value shown on the counter").fill("00027");
     await usage.getByLabel("Reason for correction").fill("Checked the original note");
     await usage.getByRole("button", { name: "Review change" }).click();
-    await expect(usage.getByText("Known accumulated usage at this reading would be 47 mi.")).toBeVisible();
+    await expect(usage.getByText("The total tracked at this reading would be 47 mi.")).toBeVisible();
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await latest.getByRole("button", { name: "Correction history" }).click();
     await expect(latest.getByText("Checked the original note")).toBeVisible();
@@ -738,7 +741,6 @@ test.describe("usage forecasts", () => {
     await choose(usage.getByLabel("Display unit"), "km");
     await usage.getByRole("button", { name: "Save", exact: true }).click();
     await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
-    await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
 
     await page.route(`**/api/v1/entities/${id}/meters/*`, async route => {
       const response = await route.fetch();
@@ -754,16 +756,17 @@ test.describe("usage forecasts", () => {
       await route.fulfill({ response, json: history });
     });
     await page.reload();
-    await expect(usage.getByText(/^12,346 km ·/)).toBeVisible();
-    await expect(usage.getByText("6,789 km per year from your estimate")).toBeVisible();
+    await expect(usage.getByText(/6,789 km per year from your estimate/)).toBeVisible();
     await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
-    await page.unrouteAll({ behavior: "wait" });
 
+    // Only a vehicle in use gets an estimate, although the server sends one here.
+    const estimate = usage.getByText(/^About 12,346 km by today/);
+    await expect(estimate).toBeVisible();
     const archived = await request.patch(`/api/v1/entities/${id}`, { headers, data: { archived: true } });
     expect(archived.ok()).toBeTruthy();
     await page.reload();
     await expect(usage.getByText("75.639168 km", { exact: true })).toBeVisible();
-    await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toHaveCount(0);
+    await expect(estimate).toHaveCount(0);
     await expect(usage.getByRole("button", { name: "Record reading", exact: true })).toHaveCount(0);
     await expect(usage.getByRole("button", { name: "Record historical reading" })).toBeVisible();
 
@@ -773,7 +776,8 @@ test.describe("usage forecasts", () => {
     });
     expect(active.ok()).toBeTruthy();
     await page.reload();
-    await expect(usage.getByText("Estimated accumulated usage", { exact: true })).toBeVisible();
+    await expect(estimate).toBeVisible();
+    await page.unrouteAll({ behavior: "wait" });
   });
 });
 

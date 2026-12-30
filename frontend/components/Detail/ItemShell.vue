@@ -1059,16 +1059,18 @@
     if (!detail || !item.value || snapshot.value || readOnly.value || failed.value || hasNested.value) return [];
     const ordinary = detail.profile === "ordinary";
     const garage = ordinary && garageEnabled.value && detail.garage.canWrite && !isLocation.value;
+    // The server keeps no such records of an item that services used as a supply.
+    const whole = garage && !detail.suppliedParts;
     // Splitting a lot into cables starts from the same place as describing one.
     const lot = ordinary && cableSetup.value && item.value.quantity > 1;
     const allowed: Record<SetupChoice, boolean> = {
       vehicle: detail.garage.canWrite && detail.garage.canEnable,
       cable: detail.canSetupCable || lot,
-      wheels: garage && single.value && active.value && !wheels.value?.panelVisible,
-      equipment: garage && single.value && !equipmentShown.value,
+      wheels: whole && single.value && active.value && !wheels.value?.panelVisible,
+      equipment: whole && single.value && !equipmentShown.value,
       ownership: garage && single.value && !recordsShown.value,
       issues: ordinary && detail.canCreateIssue && !issuesShown.value,
-      plans: garage && single.value && active.value && !plansShown.value,
+      plans: whole && single.value && active.value && !plansShown.value,
     };
     return (Object.keys(allowed) as SetupChoice[]).filter(choice => allowed[choice]);
   });
