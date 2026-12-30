@@ -1,0 +1,26 @@
+frontend/test/e2e/item-history.browser.spec.ts
+  s_93ad40ea3dcf93::t_811be606870611 24
+frontend/test/e2e/adaptive-item.browser.spec.ts
+  s_93ad40ea3dcf93::t_695a97a5e9e938 41
+  s_93ad40ea3dcf93::t_4179d0380537b8 33,118
+frontend/test/e2e/ai-description.browser.spec.ts
+  s_93ad40ea3dcf93::t_811be606870611 33,51
+frontend/pages/collection/index/ai.vue
+  s_93ad40ea3dcf93::t_4179d0380537b8 1344,1346
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f2ca2505bef906075e5dda651e0fc77932d4916",
+  "prompts": {},
+  "sessions": {
+    "s_93ad40ea3dcf93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6a3a8cd-b7f3-42ec-844f-609f31ff88b3",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
