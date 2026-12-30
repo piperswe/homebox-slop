@@ -37,6 +37,18 @@
   const tagsStore = useTagStore();
   const tags = computed(() => tagsStore.tags);
 
+  // With hundreds of them, Home would be a very long page. Both have pages of their own.
+  const LOCATIONS_SHOWN = 12;
+  const TAGS_SHOWN = 24;
+  const allLocations = ref(false);
+  const allTags = ref(false);
+  const locationList = useId();
+  const tagList = useId();
+  const shownLocations = computed(() =>
+    allLocations.value ? locations.value : locations.value.slice(0, LOCATIONS_SHOWN)
+  );
+  const shownTags = computed(() => (allTags.value ? tags.value : tags.value.slice(0, TAGS_SHOWN)));
+
   const recentMode = ref<RecentMode>("added");
   const itemTable = itemsTable(api, recentMode);
   const stats = statCardData(api);
@@ -91,17 +103,39 @@
         <p v-if="locationStore.parents !== null && locations.length === 0" class="ml-2 text-sm">
           {{ $t("locations.no_results") }}
         </p>
-        <div v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <LocationCard v-for="location in locations" :key="location.id" :location="location" />
+        <div v-else :id="locationList" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <LocationCard v-for="location in shownLocations" :key="location.id" :location="location" />
         </div>
+        <Button
+          v-if="locations.length > LOCATIONS_SHOWN"
+          variant="outline"
+          size="sm"
+          class="mt-4"
+          :aria-expanded="allLocations"
+          :aria-controls="locationList"
+          @click="allLocations = !allLocations"
+        >
+          {{ allLocations ? $t("global.show_less") : $t("locations.show_all_children", { count: locations.length }) }}
+        </Button>
       </section>
 
       <section>
         <Subtitle> {{ $t("home.tags") }} </Subtitle>
         <p v-if="tagsStore.allTags !== null && tags.length === 0" class="ml-2 text-sm">{{ $t("tags.no_results") }}</p>
-        <div v-else class="flex flex-wrap gap-4">
-          <TagChip v-for="tag in tags" :key="tag.id" size="lg" :tag="tag" class="shadow-md" />
+        <div v-else :id="tagList" class="flex flex-wrap gap-4">
+          <TagChip v-for="tag in shownTags" :key="tag.id" size="lg" :tag="tag" class="shadow-md" />
         </div>
+        <Button
+          v-if="tags.length > TAGS_SHOWN"
+          variant="outline"
+          size="sm"
+          class="mt-4"
+          :aria-expanded="allTags"
+          :aria-controls="tagList"
+          @click="allTags = !allTags"
+        >
+          {{ allTags ? $t("tags.show_fewer") : $t("tags.show_all", { count: tags.length }) }}
+        </Button>
       </section>
     </BaseContainer>
   </div>
