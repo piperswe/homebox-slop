@@ -87,8 +87,10 @@ describe.each(themes.map(theme => theme.value))("%s theme", theme => {
     }
   });
 
-  it("keeps the label of a primary button readable", () => {
+  it("keeps the label of a primary button and of a badge readable", () => {
     expect(contrast(token("primary-foreground"), token("primary"))).toBeGreaterThanOrEqual(4.5);
+    // Badges, such as the location on a card.
+    expect(contrast(token("secondary-foreground"), token("secondary"))).toBeGreaterThanOrEqual(4.5);
   });
 
   it("shows a switch and its thumb in both states", () => {
