@@ -1010,7 +1010,8 @@ func (r *EntityRepository) resolveSearchPredicate(ctx context.Context, gid uuid.
 // writeNaturalKey writes the key that puts names in natural order, "Box 2" before
 // "Box 10", ignoring case. It is textutils.NaturalKey: a function registered with
 // the driver on SQLite. PostgreSQL takes the text apart into what comes before a
-// number, the zeros in front of it and its other digits, and joins the parts.
+// number, the zeros in front of it and its other digits, and joins the parts. A
+// name without a number is its own key, which spares most of that time.
 func writeNaturalKey(b *sql.Builder, name func(*sql.Builder)) {
 	if b.Dialect() != dialect.Postgres {
 		b.WriteString("hb_natural(")
@@ -1018,10 +1019,14 @@ func writeNaturalKey(b *sql.Builder, name func(*sql.Builder)) {
 		b.WriteString(")")
 		return
 	}
-	b.WriteString("(SELECT string_agg(d[1] || CASE WHEN d[2] || d[3] = '' THEN '' ELSE lpad(length(d[3])::text, 3, '0') || d[3] END, '' ORDER BY i)" +
+	b.WriteString("CASE WHEN ")
+	name(b)
+	b.WriteString(" !~ '[0-9]' THEN LOWER(")
+	name(b)
+	b.WriteString(") ELSE (SELECT string_agg(d[1] || CASE WHEN d[2] || d[3] = '' THEN '' ELSE lpad(length(d[3])::text, 3, '0') || d[3] END, '' ORDER BY i)" +
 		" FROM regexp_matches(LOWER(")
 	name(b)
-	b.WriteString("), '([^0-9]*)(0*)([0-9]*)', 'g') WITH ORDINALITY AS part(d, i))")
+	b.WriteString("), '([^0-9]*)(0*)([0-9]*)', 'g') WITH ORDINALITY AS part(d, i)) END")
 }
 
 // nameColumn writes a column for writeNaturalKey.
