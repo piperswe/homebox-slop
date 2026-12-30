@@ -1,0 +1,21 @@
+backend/internal/enrich/sources/download.go
+  s_31dce819d1ff65::t_337e2f6a8dd3ba 8,311-312,331-382
+backend/internal/enrich/sources/download_test.go
+  s_31dce819d1ff65::t_8a9ae7015ea6db 8,306-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3aa400112948e0fff2f1fb707053e48fa684bebe",
+  "prompts": {},
+  "sessions": {
+    "s_31dce819d1ff65": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7f3e275-4199-4566-82ee-720ee721a7cf",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
