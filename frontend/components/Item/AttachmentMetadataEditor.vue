@@ -52,13 +52,13 @@
   });
   let operation = 0;
   const reload = ref(0);
-  const preferences = useViewPreferences();
+  const collection = useCurrentCollection();
   const auth = useAuthContext();
   const baseline = shallowRef<AttachmentDetails>();
   const conflict = ref(false);
   const refreshFailed = ref(false);
   watch(
-    [() => preferences.value.collectionId, () => auth.sessionVersion, () => props.entityId],
+    [collection, () => auth.sessionVersion, () => props.entityId],
     () => {
       operation++;
       closeDialog(DialogID.AttachmentEdit);

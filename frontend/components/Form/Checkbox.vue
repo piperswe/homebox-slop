@@ -1,9 +1,12 @@
 <template>
-  <div v-if="!inline" class="flex w-full items-center gap-1.5">
-    <Checkbox :id="id" v-model="value" class="size-6" />
-    <Label :for="id" class="cursor-pointer">
-      {{ label }}
-    </Label>
+  <div v-if="!inline" class="w-full">
+    <div class="flex items-center gap-1.5">
+      <Checkbox :id="id" v-model="value" class="size-6" :aria-describedby="hint ? `${id}-hint` : undefined" />
+      <Label :for="id" class="cursor-pointer">
+        {{ label }}
+      </Label>
+    </div>
+    <p v-if="hint" :id="`${id}-hint`" class="mt-1 text-xs text-muted-foreground">{{ hint }}</p>
   </div>
   <div v-else class="sm:grid sm:grid-cols-4 sm:items-center sm:gap-4">
     <Label :for="id" class="flex w-full cursor-pointer px-1 py-2">
@@ -27,6 +30,11 @@
       default: false,
     },
     label: {
+      type: String,
+      default: "",
+    },
+    /** What the choice does, in one line. Not for the inline layout. */
+    hint: {
       type: String,
       default: "",
     },
