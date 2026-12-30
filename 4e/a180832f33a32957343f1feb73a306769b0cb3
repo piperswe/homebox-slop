@@ -1,0 +1,23 @@
+backend/internal/data/repo/repo_enrich_settings_test.go
+  s_040edbf53f3bdd::t_865cf162924e46 33-34,36,331,366,385,490,499
+backend/internal/enrich/sources/catalog.go
+  s_040edbf53f3bdd::t_db05a95711f8f4 34-37,52-53,61-63
+backend/internal/enrich/tools_listings_test.go
+  s_040edbf53f3bdd::t_b7dd1816954aa6 99,101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ea180832f33a32957343f1feb73a306769b0cb3",
+  "prompts": {},
+  "sessions": {
+    "s_040edbf53f3bdd": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c859-f0f4-7bd2-89e2-16b58e59bd80",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
