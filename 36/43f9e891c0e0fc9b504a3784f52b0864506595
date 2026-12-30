@@ -1,0 +1,74 @@
+docs/src/content/docs/en/user-guide/label-templates.mdx
+  s_1672d6d2f39feb::t_5c1f5ea5b12cd3 23-25,178,180,182,187,189-191,198-199,209,213,225,228-229
+  s_1672d6d2f39feb::t_a67f3d484360c7 214-217
+docs/src/content/docs/en/user-guide/tips-tricks.mdx
+  s_1672d6d2f39feb::t_5c1f5ea5b12cd3 70
+frontend/test/e2e/navigation.browser.spec.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 217,428-430,475
+frontend/test/e2e/label-template-scope.browser.spec.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 273
+  s_1672d6d2f39feb::t_a5c2036fd72498 288,291-292,295,297,300
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 141-143,164,175,190,201,211,235,240-241,274,324,440
+  s_1672d6d2f39feb::t_7e7df3c21054a8 113,116-117,248,250,534-619,621-639
+  s_1672d6d2f39feb::t_a2f3c5aca60ef8 620
+frontend/lib/value/chart.test.ts
+  s_1672d6d2f39feb::t_bf92450206081a 47-52
+frontend/lib/navigation.ts
+  s_1672d6d2f39feb::t_a5c2036fd72498 81
+frontend/lib/navigation.test.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 34
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 367
+backend/internal/data/repo/repo_coverage_test.go
+  s_1672d6d2f39feb::t_bf92450206081a 95-97,101-107,123-126
+docs/src/content/docs/en/user-guide/value.mdx
+  s_1672d6d2f39feb::t_5c1f5ea5b12cd3 38-39
+docs/src/content/docs/en/contribute/development/label-editor.mdx
+  s_1672d6d2f39feb::t_a67f3d484360c7 31
+  s_1672d6d2f39feb::t_5c1f5ea5b12cd3 36-37
+frontend/test/e2e/value.browser.spec.ts
+  s_1672d6d2f39feb::t_a5c2036fd72498 189-190,199-200
+  s_1672d6d2f39feb::t_a2f3c5aca60ef8 214-216
+frontend/components/LabelTemplate/Print/Queue.vue
+  s_1672d6d2f39feb::t_2b7536dc0766d7 95-104
+frontend/lib/label-preset.test.ts
+  s_1672d6d2f39feb::t_bf92450206081a 3,59-78
+  s_1672d6d2f39feb::t_46155413dc0942 79
+frontend/test/e2e/overviews.browser.spec.ts
+  s_1672d6d2f39feb::t_e9aabf905f273e 1-147,151-153,155-313,315-402,404-490
+  s_1672d6d2f39feb::t_2b7536dc0766d7 148-150,154,314,403
+frontend/lib/label-queue.test.ts
+  s_1672d6d2f39feb::t_bf92450206081a 65-77
+  s_1672d6d2f39feb::t_a2f3c5aca60ef8 3-12
+backend/pkgs/labelmaker/pdf_renderer_test.go
+  s_1672d6d2f39feb::t_bf92450206081a 70-103
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 68,73,81,115,118,166
+frontend/lib/label-printing.test.ts
+  s_1672d6d2f39feb::t_bf92450206081a 8,65-77,184-241
+frontend/pages/label-templates/[id]/edit.vue
+  s_1672d6d2f39feb::t_a482f3d4de18d0 508-513
+frontend/test/e2e/label-print.browser.spec.ts
+  s_1672d6d2f39feb::t_a2f3c5aca60ef8 126
+  s_1672d6d2f39feb::t_7e7df3c21054a8 1-73,75-125,127-249,251-261,263-298,300-314
+  s_1672d6d2f39feb::t_56b6ce6d8668c2 74,250,262,299
+frontend/test/e2e/narrow-layout.browser.spec.ts
+  s_1672d6d2f39feb::t_2765fb725f41f5 206,210,257,265,287,303,351,410,450,455
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3643f9e891c0e0fc9b504a3784f52b0864506595",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
