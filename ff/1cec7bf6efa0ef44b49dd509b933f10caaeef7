@@ -1,0 +1,25 @@
+frontend/test/e2e/enrichment-files.enrich.browser.spec.ts
+  s_c22d9b115f41f1::t_3cc1c56e82cae1 1-10,12-38,40-76,78-80,82,88-89
+  s_c22d9b115f41f1::t_5ba26929c1eadd 11,39,77,81,83-87
+frontend/test/enrich-fixture.ts
+  s_c22d9b115f41f1::t_a2df4cd118eaef 5,69-70
+frontend/test/enrich-model.json
+  s_c22d9b115f41f1::t_21786f272c3ce2 14
+  s_c22d9b115f41f1::t_a1bfaf93be96bc 26-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ff1cec7bf6efa0ef44b49dd509b933f10caaeef7",
+  "prompts": {},
+  "sessions": {
+    "s_c22d9b115f41f1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c7fe-e72f-7630-a935-bddda4029c3d",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
