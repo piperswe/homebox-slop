@@ -78,25 +78,30 @@ export function groupServiceStatuses(
 
 /**
  * A label for each plan that no other plan of the vehicle has. Plans of the same name
- * also get the `facts` that differ between them, and a number where none does.
+ * also get the `facts` that differ between them, and a free number where none does.
  */
 export function schedulePlanLabels(
   plans: SchedulePlanView[],
   facts: (plan: SchedulePlanView) => string[],
   name = (plan: SchedulePlanView) => plan.name
 ): Record<string, string> {
-  const labels: Record<string, string> = {};
+  const wanted = new Map<string, string>();
   for (const first of new Set(plans.map(name))) {
     const group = plans.filter(plan => name(plan) === first);
     const known = group.map(facts);
     const differs = (index: number) => new Set(known.map(values => values[index])).size > 1;
     const full = known.map(values => [first, ...values.filter((value, index) => value && differs(index))].join(" · "));
-    group.forEach((plan, index) => {
-      const label = full[index]!;
-      const same = full.filter(other => other === label).length;
-      const number = full.slice(0, index + 1).filter(other => other === label).length;
-      labels[plan.id] = same > 1 ? `${label} (${number})` : label;
-    });
+    group.forEach((plan, index) => wanted.set(plan.id, full[index]!));
+  }
+  const all = [...wanted.values()];
+  const used = new Set(all);
+  const labels: Record<string, string> = {};
+  for (const [id, label] of wanted) {
+    let unique = label;
+    if (all.filter(other => other === label).length > 1)
+      for (let number = 1; used.has(unique); number++) unique = `${label} (${number})`;
+    used.add(unique);
+    labels[id] = unique;
   }
   return labels;
 }

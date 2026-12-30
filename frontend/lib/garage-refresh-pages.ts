@@ -1,4 +1,4 @@
-import { GarageIssueState, type IssuePage, type IssueSummary } from "~/lib/api/types/data-contracts";
+import type { IssuePage, IssueSummary } from "~/lib/api/types/data-contracts";
 
 /** Replays the visible depth from fresh cursors and returns a complete snapshot or nothing. */
 export async function refreshGaragePages<Page, Cursor>(
@@ -29,7 +29,7 @@ export async function refreshGaragePages<Page, Cursor>(
  * Reads at least `depth` issues, always from the first. An issue can have moved to a page
  * that was read already, because its severity or state was changed elsewhere. One that
  * changed between two pages is on both, and the later one is right, or on none. Then the
- * whole list has fewer open issues than the server counts, and is read again.
+ * whole list has fewer issues than the server counts, and is read again.
  */
 export async function readIssuePages(load: (cursor?: string) => Promise<IssuePage | undefined>, depth = 0) {
   const read = () =>
@@ -43,9 +43,7 @@ export async function readIssuePages(load: (cursor?: string) => Promise<IssuePag
       },
       depth
     );
-  const lacksIssue = (page: IssuePage) =>
-    !page.nextCursor &&
-    page.issues.filter(issue => issue.state !== GarageIssueState.IssueResolved).length < page.openCount;
+  const lacksIssue = (page: IssuePage) => !page.nextCursor && page.issues.length < page.total;
   let page = await read();
   for (let retry = 0; retry < 2 && page && lacksIssue(page); retry++) page = await read();
   return page;

@@ -35,8 +35,11 @@ type IssueSummary struct {
 }
 
 type IssuePage struct {
-	GroupID    uuid.UUID      `json:"groupId"`
-	OpenCount  int            `json:"openCount"`
+	GroupID   uuid.UUID `json:"groupId"`
+	OpenCount int       `json:"openCount"`
+	// Total counts what all pages together have. An issue that changes while they are
+	// read can move to a page that was read before, and then fewer were listed.
+	Total      int            `json:"total"`
 	Issues     []IssueSummary `json:"issues"`
 	NextCursor string         `json:"nextCursor,omitempty" extensions:"x-nullable,x-omitempty"`
 }
@@ -166,6 +169,10 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID uuid.UUID, cu
 	if open {
 		query.Where(garageissue.StateNEQ(string(garage.IssueResolved)))
 	}
+	total, err := query.Clone().Count(ctx)
+	if err != nil {
+		return IssuePage{}, err
+	}
 	if cursor != "" {
 		rank, last, err := parseIssueCursor(cursor)
 		if err != nil {
@@ -187,7 +194,7 @@ func (r *GarageRepository) Issues(ctx context.Context, gid, itemID uuid.UUID, cu
 	if err != nil {
 		return IssuePage{}, err
 	}
-	page := IssuePage{GroupID: gid, OpenCount: count, Issues: []IssueSummary{}}
+	page := IssuePage{GroupID: gid, OpenCount: count, Total: total, Issues: []IssueSummary{}}
 	if len(rows) > limit {
 		last := rows[limit-1]
 		page.NextCursor = issueCursor(issueRank(garage.IssueState(last.State), last.Severity), last.ID)

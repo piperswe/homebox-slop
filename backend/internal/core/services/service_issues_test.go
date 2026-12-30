@@ -653,6 +653,7 @@ func TestGarageIssuesListTheMostSevereFirst(t *testing.T) {
 				for range 10 {
 					page, err := g.Issues(sc, item, cursor, 2, open)
 					require.NoError(t, err)
+					require.Equal(t, map[bool]int{true: 6, false: 7}[open], page.Total)
 					for _, issue := range page.Issues {
 						out = append(out, issue.Severity+"/"+string(issue.State))
 					}

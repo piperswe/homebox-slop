@@ -4920,6 +4920,11 @@ export interface IssuePage {
   issues: IssueSummary[];
   nextCursor?: string | null;
   openCount: number;
+  /**
+   * Total counts what all pages together have. An issue that changes while they are
+   * read can move to a page that was read before, and then fewer were listed.
+   */
+  total: number;
 }
 
 export interface IssueRequest {

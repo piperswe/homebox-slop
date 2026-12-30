@@ -226,7 +226,10 @@
       >
     </div>
     <p v-if="!short" class="text-sm text-muted-foreground" data-testid="service-summary">{{ summary }}</p>
-    <label v-if="all && (planOptions?.length ?? 0) > 1" class="flex flex-wrap items-center gap-2 py-1 text-sm">
+    <label
+      v-if="(all || short) && (planOptions?.length ?? 0) > 1"
+      class="flex flex-wrap items-center gap-2 py-1 text-sm"
+    >
       {{ t("garage.schedules.filter_plans") }}
       <FormSelect v-model="plan" :options="[{ value: '', label: t('garage.schedules.all_plans') }, ...planOptions!]" />
     </label>

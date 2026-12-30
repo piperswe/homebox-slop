@@ -28895,6 +28895,10 @@ const docTemplate = `{
                 },
                 "openCount": {
                     "type": "integer"
+                },
+                "total": {
+                    "description": "Total counts what all pages together have. An issue that changes while they are\nread can move to a page that was read before, and then fewer were listed.",
+                    "type": "integer"
                 }
             }
         },

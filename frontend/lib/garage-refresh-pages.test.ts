@@ -23,9 +23,9 @@ it("does not return a partially refreshed snapshot if a continuation fails", asy
   expect(await refreshGaragePages(read, cursor, count, merge, 2)).toBeUndefined();
 });
 
-const issue = (id: string, severity: string, state = "monitoring") => ({ id, severity, state }) as IssueSummary;
-const issuePage = (issues: IssueSummary[], openCount: number, nextCursor?: string) =>
-  ({ issues, openCount, nextCursor }) as IssuePage;
+const issue = (id: string, severity: string) => ({ id, severity }) as IssueSummary;
+const issuePage = (issues: IssueSummary[], total: number, nextCursor?: string) =>
+  ({ issues, total, nextCursor }) as IssuePage;
 
 it("reads issues from the first page, and one that moved between pages once", async () => {
   const read = vi.fn<(cursor?: string) => Promise<IssuePage | undefined>>(async after =>
@@ -49,8 +49,8 @@ it("reads the issues again when one moved to a page that was read", async () => 
   expect(read).toHaveBeenCalledTimes(4);
 });
 
-it("does not go on for a count that never agrees, and counts no resolved issue", async () => {
-  const read = vi.fn(async () => issuePage([issue("a", "high"), issue("b", "low", "resolved")], 2));
+it("does not go on for a count that never agrees", async () => {
+  const read = vi.fn(async () => issuePage([issue("a", "high"), issue("b", "low")], 3));
   expect((await readIssuePages(read))?.issues).toHaveLength(2);
   expect(read).toHaveBeenCalledTimes(3);
 });

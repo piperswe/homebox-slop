@@ -382,4 +382,13 @@ test("a small plan is a plain list, and no plan says how to begin", async ({ pag
   await expect(tasks).toHaveCount(2);
   await upcoming.getByRole("button", { name: "Show 3 more tasks" }).click();
   await expect(tasks).toHaveCount(5);
+
+  // The whole list is there already, so a second plan can be chosen at once.
+  const filter = services.getByRole("combobox", { name: "Filter plans" });
+  await expect(filter).toHaveCount(0);
+  const second = await car.plan("Winter care", { fine: 1, overdue: 1 });
+  await page.reload();
+  await expect.poll(() => namesOf(page)).toHaveLength(5);
+  await choose(filter, second.id);
+  await expect.poll(async () => (await namesOf(page)).sort()).toEqual(["fine 1", "overdue 1"]);
 });

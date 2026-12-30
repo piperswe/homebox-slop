@@ -103,4 +103,9 @@ describe("schedulePlanLabels", () => {
       "Yearly · manual",
     ]);
   });
+
+  it("gives no plan the name that another one has", () => {
+    const plans = [plan("a", "Weekend", "track"), plan("b", "Weekend", "track"), plan("c", "Weekend (1)", "track")];
+    expect(schedulePlanLabels(plans, facts)).toEqual({ a: "Weekend (2)", b: "Weekend (3)", c: "Weekend (1)" });
+  });
 });
