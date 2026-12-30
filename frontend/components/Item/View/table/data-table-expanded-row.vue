@@ -2,6 +2,7 @@
   import { computed } from "vue";
   import { entityParentPath } from "~~/lib/hierarchy-ui";
   import type { EntitySummary } from "~/lib/api/types/data-contracts";
+  import ItemPhotoPlaceholder from "~/components/Item/PhotoPlaceholder.vue";
   import TagChip from "@/components/Tag/Chip.vue";
   import Badge from "~/components/ui/badge/Badge.vue";
 
@@ -17,7 +18,7 @@
 
   const imageUrl = computed(() => {
     if (!props.item.imageId) {
-      return useRuntimeConfig().app.baseURL + "no-image.jpg";
+      return undefined;
     }
     if (props.item.thumbnailId) {
       return api.authURL(`/entities/${props.item.id}/attachments/${props.item.thumbnailId}`);
@@ -30,7 +31,8 @@
 <template>
   <div class="flex items-start gap-3">
     <div class="shrink-0">
-      <img :src="imageUrl" :alt="item.name" class="size-32 rounded-lg bg-muted object-cover" />
+      <ItemPhotoPlaceholder v-if="!imageUrl" class="size-32 rounded-lg" :icon="item.entityType?.icon" />
+      <img v-else :src="imageUrl" :alt="item.name" class="size-32 rounded-lg bg-muted object-cover" />
     </div>
     <div class="flex min-w-0 flex-1 flex-col gap-2">
       <h2 class="truncate text-xl font-bold">{{ item.name }}</h2>

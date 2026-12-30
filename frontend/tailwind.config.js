@@ -174,5 +174,7 @@ export default {
     require("tailwindcss-animate"),
     // A phone held sideways: wide enough for two columns, too low for much in one.
     ({ addVariant }) => addVariant("short", "@media (max-height: 500px) and (min-width: 480px)"),
+    // The main pointer is a finger: targets need 44 px.
+    ({ addVariant }) => addVariant("coarse", "@media (pointer: coarse)"),
   ],
 };

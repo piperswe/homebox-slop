@@ -1033,6 +1033,32 @@
   }
 }
 
+/* With a finger, a checkbox, switch or radio is 44 px high, together with its label.
+   The space is kept by the label beside or around it, or, for one that stands alone,
+   by a margin (coarse:m-*), so that no two targets overlap. */
+@layer base {
+  :where([role="checkbox"], [role="switch"]) {
+    position: relative;
+  }
+  @media (pointer: coarse) {
+    :where([role="checkbox"], [role="switch"])::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 2.75rem;
+      height: 2.75rem;
+      transform: translate(-50%, -50%);
+    }
+    :where(label:has([role="checkbox"], [role="switch"], input[type="checkbox"], input[type="radio"])),
+    :where([role="checkbox"], [role="switch"]) + :where(label),
+    :where(label):where(:has(+ [role="checkbox"], + [role="switch"])) {
+      min-height: 2.75rem;
+      align-content: center;
+    }
+  }
+}
+
 .text-no-transform {
     text-transform: none !important;
 }
