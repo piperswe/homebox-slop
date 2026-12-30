@@ -47,6 +47,9 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 	actor := rc.Actor
 	actor.AttemptID = rc.AttemptID
 	s := stageWrite{rc: rc, def: def, in: in, decision: Decision{Simulated: rc.DryRun}, seen: map[string]bool{}}
+	if fileStage(def) {
+		return w.applyFiles(repo.WithActor(ctx, actor), &s, res)
+	}
 	queued := false
 	err := w.store.Apply(repo.WithActor(ctx, actor), rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
 		s.tx = tx
@@ -135,7 +138,7 @@ func inputsChanged(item repo.EntityOut, in Inputs, written map[string]bool) bool
 
 func (s *stageWrite) process(r Result) error {
 	for range r.Files {
-		s.decision.Files = append(s.decision.Files, spec.FileOutcome{Skipped: "File proposals are not handled yet."})
+		s.decision.Files = append(s.decision.Files, spec.FileOutcome{Skipped: "Outside this stage's categories"})
 	}
 	if s.def.Stage == StageRecord && r.State == StateVerified && slices.Contains(s.def.Owns, aiText) && !slices.Contains(s.retired, aiText) {
 		s.move = planMove(asText(s.in.Values[descriptionField]), s.item.AIDescription)
@@ -253,6 +256,16 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 			in.Text = string(writerJSON(in.Values))
 		}
 	}
+	if fileStage(s.def) && !s.rc.DryRun {
+		items, err := s.tx.Attachments()
+		if err != nil {
+			return err
+		}
+		_, in.Values[fileInputKey(s.def)] = FileInputs(s.def, items, s.rc.Settings)
+		if err := s.saveFindings(out.State); err != nil {
+			return err
+		}
+	}
 	id := s.rc.Identity
 	if s.def.Stage == StageIdentify && out.Identity != nil {
 		id = out.Identity
@@ -270,7 +283,13 @@ func (s *stageWrite) finish(run repo.EnrichRun, res Result) error {
 	if err := s.tx.SaveStage(stage, update); err != nil {
 		return err
 	}
-	if s.rc.DryRun || !SkipByMemory(repo.EnrichMemory{State: update.State, Fingerprint: update.Fingerprint}, update.Fingerprint, false) {
+	if s.rc.DryRun {
+		return nil
+	}
+	if s.itemCap() || !SkipByMemory(repo.EnrichMemory{State: update.State, Fingerprint: update.Fingerprint}, update.Fingerprint, false) {
+		if fileStage(s.def) {
+			return s.tx.Forget(stage)
+		}
 		return nil
 	}
 	m := repo.EnrichMemory{Stage: stage, AttemptID: &s.rc.AttemptID, State: update.State, Reason: update.Reason, Output: update.Result, Fingerprint: update.Fingerprint}

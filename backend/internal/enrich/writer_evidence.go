@@ -176,6 +176,12 @@ func safeResult(g Guard, r Result) Result {
 		}
 		out.Identity = &id
 	}
+	for _, v := range r.Platforms {
+		v.Handle = ""
+		if g.Check(string(writerJSON(v))) == nil {
+			out.Platforms = append(out.Platforms, v)
+		}
+	}
 	for k, v := range r.Notes {
 		if g.Check(k) == nil && g.Check(v) == nil {
 			if out.Notes == nil {

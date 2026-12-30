@@ -345,3 +345,18 @@ func (r *EnrichRepository) publishFiles(w *EnrichWrite) {
 		}
 	}
 }
+
+// HasEnrichFile checks whether a cache hit can reuse a collection original.
+// CopyFile repeats this under the storage lock before publishing a copy.
+func (r *EnrichRepository) HasEnrichFile(ctx context.Context, gid uuid.UUID, hash string) (bool, error) {
+	rows, err := r.db.Attachment.Query().Where(attachment.Sha256EQ(hash), attachment.TypeNEQ(attachment.TypeThumbnail), attachment.PathHasPrefix(gid.String()+"/documents/"), attachment.HasEntityWith(entity.HasGroupWith(group.ID(gid)))).Select(attachment.FieldPath, attachment.FieldMimeType).All(ctx)
+	if err != nil {
+		return false, err
+	}
+	for _, a := range rows {
+		if _, err := LocalAttachmentPath(gid, a.Path, a.MimeType); err == nil {
+			return true, nil
+		}
+	}
+	return false, nil
+}

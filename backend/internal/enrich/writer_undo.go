@@ -2,6 +2,7 @@ package enrich
 
 import (
 	"context"
+	"errors"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -51,7 +52,7 @@ func undoGroups(rows []repo.ItemChange) []undoGroup {
 // answers and later edits remain authoritative even after a round trip.
 func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoReport, error) {
 	var report UndoReport
-	err := w.store.ApplyUser(memberContext(ctx, uid), gid, runID, func(tx *repo.EnrichWrite) error {
+	err := w.store.ApplyUserFiles(memberContext(ctx, uid), gid, runID, func(tx *repo.EnrichWrite) error {
 		item, err := tx.Item()
 		if err != nil {
 			return err
@@ -60,6 +61,14 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 		if err != nil {
 			return err
 		}
+		files, err := tx.Attachments()
+		if err != nil {
+			return err
+		}
+		live := map[uuid.UUID]bool{}
+		for _, a := range files {
+			live[a.ID] = true
+		}
 		groups := undoGroups(rows)
 		for i := len(groups) - 1; i >= 0; i-- {
 			g := groups[i]
@@ -67,6 +76,29 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 			c := Change{Field: repo.ChangeField(h.Kind, h.Field), Value: writerJSON(historyText(g.first, g.first.Old))}
 			if h.RefID != nil {
 				c.Ref = *h.RefID
+			}
+			if h.Kind == repo.HistoryAttachmentAdded {
+				if !live[c.Ref] {
+					continue
+				}
+				tx.HistoryBasis("enrich_undo", h.Source)
+				err := tx.RemoveAttachment(c.Ref)
+				if errors.Is(err, repo.ErrAttachmentReferenced) {
+					report.Skipped = append(report.Skipped, UndoSkip{c.Field, "Used elsewhere"})
+					continue
+				}
+				if err != nil {
+					return err
+				}
+				report.Removed++
+				stage := StageDocuments
+				if h.Basis == manifestBasis || binaryCategory(h.Field) || h.Field == "release_notes" {
+					stage = StageDrivers
+				}
+				if err := tx.Forget(string(stage)); err != nil {
+					return err
+				}
+				continue
 			}
 			latest, ok, err := tx.NewestChange(c.Field, c.Ref)
 			if err != nil {

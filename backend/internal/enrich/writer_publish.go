@@ -1,0 +1,346 @@
+package enrich
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"maps"
+	"os"
+	"reflect"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
+)
+
+var errReplan = errors.New("attachment plan changed")
+var errMissingCopy = errors.New("cached original is missing")
+
+// Rebuild projections from durable decisions, including after a lease reap.
+func simulatedFiles(run repo.EnrichRun, stage Stage) ([]repo.EnrichAttachment, error) {
+	var out []repo.EnrichAttachment
+	for _, name := range spec.Stages() {
+		if name == stage {
+			break
+		}
+		for _, row := range run.Stages {
+			if row.Stage != string(name) || len(row.Decision) == 0 {
+				continue
+			}
+			var d Decision
+			if err := json.Unmarshal(row.Decision, &d); err != nil {
+				return nil, err
+			}
+			if !d.Simulated {
+				continue
+			}
+			for _, o := range d.Files {
+				if o.Skipped == "" {
+					out = append(out, repo.EnrichAttachment{Category: o.Category, ByEnrichment: true, Size: o.Size, SHA256: o.SHA256, Link: o.Link, Path: o.URL})
+				}
+			}
+		}
+	}
+	return out, nil
+}
+
+func readFiles(ctx context.Context, rc *RunContext, d Definition) ([]repo.EnrichAttachment, error) {
+	items, err := rc.Repos.Enrich.Attachments(ctx, rc.GroupID, rc.EntityID)
+	if err != nil || !rc.DryRun {
+		return items, err
+	}
+	run, err := rc.Repos.Enrich.Run(ctx, rc.GroupID, rc.RunID)
+	if err != nil {
+		return nil, err
+	}
+	extra, err := simulatedFiles(run, d.Stage)
+	return append(items, extra...), err
+}
+
+func (s *stageWrite) digests(ctx context.Context, res Result) ([]repo.EnrichDigests, error) {
+	sizes := map[int64]bool{}
+	if res.State != StateRetry {
+		for _, o := range proposals(s.rc, s.def, res) {
+			if o.SHA256 != "" {
+				sizes[o.Size] = true
+			}
+		}
+	}
+	var out []repo.EnrichDigests
+	for _, size := range slices.Sorted(maps.Keys(sizes)) {
+		d, err := s.rc.Repos.Attachments.EnrichDigests(ctx, s.rc.GroupID, s.rc.EntityID, size)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, nil
+}
+
+func fillDigests(items []repo.EnrichAttachment, digests []repo.EnrichDigests) {
+	for i, a := range items {
+		if !a.Link && a.SHA256 == "" {
+			for _, d := range digests {
+				if hash := d.SHA256(a.ID); hash != "" {
+					items[i].SHA256 = hash
+					break
+				}
+			}
+		}
+	}
+}
+
+func (s *stageWrite) claim(ctx context.Context, p FilePlan, blobs map[string]repo.EnrichBlob) error {
+	if s.rc.DryRun || p.State == StateRetry {
+		return nil
+	}
+	paths := map[string]string{}
+	if s.rc.FromCache == nil {
+		for _, o := range p.Outcomes {
+			if o.Link || o.Skipped != "" {
+				continue
+			}
+			f, ok := s.rc.Stager.Lookup(o.Handle)
+			if !ok {
+				return repo.ErrAttachmentRetry
+			}
+			paths[o.SHA256] = f.Path
+		}
+	}
+	if p.Manifest != nil {
+		paths[fileHash(p.Manifest)] = ""
+	}
+	claimCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+	defer cancel()
+	for _, key := range slices.Sorted(maps.Keys(paths)) {
+		var b repo.EnrichBlob
+		var err error
+		if paths[key] == "" {
+			b, err = s.rc.Repos.Attachments.StageEnrichFile(claimCtx, s.rc.GroupID, bytes.NewReader(p.Manifest))
+		} else {
+			f, openErr := os.Open(paths[key])
+			if openErr != nil {
+				return openErr
+			}
+			b, err = s.rc.Repos.Attachments.StageEnrichFile(claimCtx, s.rc.GroupID, f)
+			_ = f.Close()
+		}
+		if err != nil {
+			return err
+		}
+		blobs[key] = b
+		if b.SHA256() != key {
+			return repo.ErrAttachmentRetry
+		}
+	}
+	return nil
+}
+
+func (w *Writer) applyFiles(ctx context.Context, s *stageWrite, res Result) (Decision, error) {
+	err := w.filePass(ctx, s, res)
+	if errors.Is(err, errReplan) {
+		err = w.filePass(ctx, s, res)
+	}
+	if err == nil {
+		return s.decision, nil
+	}
+	if !errors.Is(err, errReplan) && !errors.Is(err, repo.ErrAttachmentRetry) && !errors.Is(err, errMissingCopy) {
+		return Decision{}, err
+	}
+	reason := "The item's attachments changed during the run"
+	if errors.Is(err, errMissingCopy) {
+		reason = "The cached copy is no longer available"
+	}
+	rc := s.rc
+	queued := false
+	replan := errors.Is(err, errReplan)
+	s.decision = Decision{Simulated: rc.DryRun}
+	err = w.store.ApplyFiles(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+		s.tx = tx
+		run, err := tx.Run()
+		if err != nil {
+			return err
+		}
+		if replan && !retried(run, s.def.Stage) {
+			queued = true
+			return tx.SaveStage(string(s.def.Stage), repo.EnrichStageUpdate{State: string(StateQueued), Reason: "inputs_changed", Result: writerJSON(map[string]bool{"inputRetry": true}), Decision: writerJSON(s.decision)})
+		}
+		return s.finish(run, retry(reason))
+	})
+	if err == nil && queued {
+		return Decision{}, ErrStaleInput
+	}
+	return s.decision, err
+}
+
+func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error {
+	rc, d := s.rc, s.def
+	digests, err := s.digests(ctx, res)
+	if err != nil {
+		return err
+	}
+	items, err := readFiles(ctx, rc, d)
+	if err != nil {
+		return err
+	}
+	fillDigests(items, digests)
+	plan := PlanFiles(rc, d, res, items)
+	blobs := map[string]repo.EnrichBlob{}
+	defer func() {
+		for _, b := range blobs {
+			rc.Repos.Attachments.AbandonEnrichFile(ctx, b)
+		}
+	}()
+	if err := s.claim(ctx, plan, blobs); err != nil {
+		return err
+	}
+	err = w.store.ApplyFiles(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+		s.tx = tx
+		run, err := tx.Run()
+		if err != nil {
+			return err
+		}
+		if run.EntityID == nil || *run.EntityID != rc.EntityID {
+			return repo.ErrLeaseLost
+		}
+		s.item, err = tx.Item()
+		if err != nil {
+			return err
+		}
+		if s.inputChanged(res) && !retried(run, d.Stage) {
+			return errReplan
+		}
+		if !rc.DryRun && plan.State != StateRetry {
+			for _, v := range digests {
+				if err := tx.SaveEnrichDigests(v); err != nil {
+					return err
+				}
+			}
+		}
+		current, err := tx.Attachments()
+		if err != nil {
+			return err
+		}
+		if rc.DryRun {
+			extra, err := simulatedFiles(run, d.Stage)
+			if err != nil {
+				return err
+			}
+			current = append(current, extra...)
+			fillDigests(current, digests)
+		}
+		locked := PlanFiles(rc, d, res, current)
+		locked.Current, plan.Current = nil, nil
+		if !reflect.DeepEqual(locked, plan) || rc.settlement != nil && *rc.settlement != (fileSettlement{locked.State, locked.Reason}) {
+			return errReplan
+		}
+		res.State, res.Reason = locked.State, locked.Reason
+		res.Platforms = locked.Platforms
+		s.decision.Platforms = locked.Platforms
+		if locked.State != StateRetry {
+			s.decision.Files = locked.Outcomes
+			if !rc.DryRun {
+				if err := s.publish(blobs, locked.Manifest); err != nil {
+					return err
+				}
+			}
+			for i := range s.decision.Files {
+				s.decision.Files[i].Handle = ""
+			}
+		}
+		return s.finish(run, res)
+	})
+	if err == nil {
+		clear(blobs)
+	}
+	return err
+}
+
+func (s *stageWrite) publish(blobs map[string]repo.EnrichBlob, manifest []byte) error {
+	ids := map[string]uuid.UUID{}
+	day := time.Now().UTC().Format(time.DateOnly)
+	for i := range s.decision.Files {
+		o := &s.decision.Files[i]
+		if o.Skipped != "" {
+			continue
+		}
+		basis, f := s.presentation(*o, day)
+		s.tx.HistoryBasis(basis, writerJSON(o.Source))
+		var id uuid.UUID
+		var err error
+		switch {
+		case o.Link:
+			id, err = s.tx.AddLink(o.URL, f)
+		case s.rc.FromCache != nil:
+			var ok bool
+			id, ok, err = s.tx.CopyFile(o.SHA256, f)
+			if err == nil && !ok {
+				return errMissingCopy
+			}
+		default:
+			id, err = s.tx.AddFile(blobs[o.SHA256], f)
+		}
+		if err != nil {
+			return err
+		}
+		o.AttachmentID = &id
+		ids[o.URL] = id
+		if !o.Link {
+			ids[o.SHA256] = id
+		}
+	}
+	for i := range s.decision.Files {
+		o := &s.decision.Files[i]
+		if o.Skipped == duplicateFile && o.AttachmentID == nil {
+			key := o.SHA256
+			if o.Link {
+				key = o.URL
+			}
+			if id, ok := ids[key]; ok {
+				o.AttachmentID = &id
+			}
+		}
+	}
+	if manifest == nil {
+		return nil
+	}
+	id := s.rc.Identity
+	title := manifestTitle(*id, day)
+	s.tx.HistoryBasis(manifestBasis, nil)
+	_, err := s.tx.AddFile(blobs[fileHash(manifest)], repo.EnrichFile{Title: title, Category: "technical_reference", Filename: "driver-manifest.md", MIME: "text/markdown"})
+	return err
+}
+
+func (s *stageWrite) presentation(o spec.FileOutcome, day string) (string, repo.EnrichFile) {
+	u, _ := repo.ParseExternalAttachmentURL(o.URL)
+	basis := "link"
+	if sources.HostAllowed(u.Hostname(), s.rc.Settings.TrustedDomains) {
+		basis = "manufacturer"
+	} else if sources.HostAllowed(u.Hostname(), s.rc.Settings.ApprovedArchives) {
+		basis = "archive"
+	}
+	f := repo.EnrichFile{Category: o.Category, Title: o.Title, Filename: o.Filename, Version: o.Version, Description: o.Blocker}
+	if o.Link {
+		return basis, f
+	}
+	f.Metadata = map[string]any{"checksum": o.SHA256, "checksumAlgorithm": "SHA-256"}
+	if len(o.URL) <= 2048 {
+		f.Metadata["sourceUrl"] = o.URL
+	}
+	f.Description = "Source: " + o.URL + ". Retrieved " + day + "."
+	if basis == "archive" {
+		f.Description = "Archived copy from " + strings.ToLower(u.Hostname()) + ". " + f.Description
+	}
+	if o.Platform != "" {
+		f.Description += " Platform: " + o.Platform + "."
+	}
+	if s.rc.FromCache != nil {
+		f.Description = "Source: " + o.URL + ". Copied from this collection's earlier research."
+	}
+	return basis, f
+}

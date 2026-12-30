@@ -133,16 +133,7 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 			}
 			return Step{Tool: "echo", Arguments: `{"value":"white square"}`, Input: 30, Output: 8}, req.Model, i
 		}
-		if first.Role == "system" {
-			line, _, _ := strings.Cut(first.text(), "\n")
-			if name, ok := strings.CutPrefix(line, "Stage: "); ok {
-				stage = strings.TrimSpace(name)
-			} else if strings.HasPrefix(line, "Establish the exact product") {
-				stage = "identify"
-			} else if strings.HasPrefix(line, "Use the established identity") {
-				stage = "record"
-			}
-		}
+		stage = stageName(first, stage)
 	}
 	steps := p.Stages[stage]
 	if len(steps) == 0 {
@@ -203,4 +194,37 @@ func (s Step) reply(model string, index int, responses bool) map[string]any {
 		result["choices"] = []any{map[string]any{"index": 0, "finish_reason": finish, "message": msg}}
 	}
 	return result
+}
+
+// Stage identifies a scripted enrichment request in either wire format.
+func Stage(raw []byte) string {
+	var req struct {
+		Model           string
+		Messages, Input []message
+	}
+	if json.Unmarshal(raw, &req) != nil {
+		return ""
+	}
+	msgs := req.Messages
+	if len(msgs) == 0 {
+		msgs = req.Input
+	}
+	if len(msgs) == 0 {
+		return ""
+	}
+	return stageName(msgs[0], strings.TrimPrefix(req.Model, "enrich."))
+}
+
+func stageName(first message, stage string) string {
+	if first.Role == "system" {
+		line, _, _ := strings.Cut(first.text(), "\n")
+		if name, ok := strings.CutPrefix(line, "Stage: "); ok {
+			stage = strings.TrimSpace(name)
+		} else if strings.HasPrefix(line, "Establish the exact product") {
+			stage = "identify"
+		} else if strings.HasPrefix(line, "Use the established identity") {
+			stage = "record"
+		}
+	}
+	return stage
 }
