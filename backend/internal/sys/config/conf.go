@@ -100,6 +100,15 @@ type Config struct {
 	MCP        MCPConf        `yaml:"mcp"`
 	Decisions  DecisionsConf  `yaml:"decisions"`
 	Garage     GarageConf     `yaml:"garage"`
+	Enrich     EnrichConf     `yaml:"enrich"`
+}
+
+// EnrichConf holds operator limits for enrichment that a collection cannot change.
+type EnrichConf struct {
+	// MaxCollectionGB caps the files enrichment may archive in one collection, in GiB.
+	MaxCollectionGB int64 `yaml:"max_collection_gb" conf:"default:50"`
+	// MaxInstanceGB caps the files enrichment may archive across every collection, in GiB.
+	MaxInstanceGB int64 `yaml:"max_instance_gb" conf:"default:200"`
 }
 
 type GarageConf struct {

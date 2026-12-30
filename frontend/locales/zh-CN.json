@@ -692,9 +692,7 @@
         "template": {
             "apply_template": "应用模板",
             "card": {
-                "delete": "删除模板",
-                "duplicate": "复制模板",
-                "edit": "编辑模板"
+                "delete": "删除模板"
             },
             "confirm_delete": "删除此模板？",
             "create_modal": {
@@ -861,14 +859,12 @@
     },
     "items": {
         "add": "添加",
-        "advanced": "进阶",
         "archived": "已归档",
         "asc": "升序",
         "asset_id": "资产ID",
         "associated_with_multiple": "此资产ID与多个物品相关联",
         "attachment": "附件",
         "attachments": "附件",
-        "changes_persisted_immediately": "对附件的更改将会立即保存",
         "created_at": "创建时间",
         "custom_fields": "自定义字段",
         "decrease_quantity": "减少数量",
@@ -955,7 +951,6 @@
         "select_field": "选择字段",
         "select_value": "选择值",
         "serial_number": "序列号",
-        "show_advanced_view_options": "显示高级选项",
         "show_empty": "显示空值",
         "sold_at": "出售日期",
         "sold_details": "售出详情",

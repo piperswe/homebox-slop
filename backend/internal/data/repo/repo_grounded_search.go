@@ -141,7 +141,7 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 	consecutiveFailures := 0
 	processed := 0
 	engine.ReportIndexBatch(ctx, true, 0, len(jobs))
-	search.RunIndexJobs(ctx, concurrency, len(jobs), func(i int) groundedPhotoResult {
+	search.DrainIndexJobs(ctx, concurrency, len(jobs), func(i int) groundedPhotoResult {
 		job := jobs[i]
 		read := func(path string) ([]byte, error) {
 			if !prepare {
@@ -162,10 +162,8 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 		return groundedPhotoResult{entity: job.entity, vector: v, err: err}
 	}, func(result groundedPhotoResult) bool {
 		if result.err != nil {
-			if scanErr == nil || embed.RetryAt(result.err).After(embed.RetryAt(scanErr)) {
-				scanErr = result.err
-			}
-			if !prepare {
+			scanErr = search.PreferIndexError(scanErr, result.err)
+			if !prepare || embed.HaltsIndexing(result.err) {
 				return false
 			}
 			if embed.IsRateLimited(result.err) && embed.RetryAt(result.err).After(time.Now()) {

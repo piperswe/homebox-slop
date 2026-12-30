@@ -106,7 +106,7 @@ func TestReceiptArchive_RoundTrip(t *testing.T) {
 }
 
 func TestReceiptArchiveBeforeDirectory(t *testing.T) {
-	f := newGarageFixture(t, config.DriverSqlite3, "", 20261231000054)
+	f := newGarageFixture(t, config.DriverSqlite3, "", 20261231000055)
 	sc, _ := usageFixture(t, f)
 	raw := rewriteGarageArchive(t, exportReminderFixture(t, f, sc), func(name string, data []byte) []byte {
 		switch name {

@@ -115,6 +115,11 @@ async function saveItem(page: Page) {
 /** Stored spellings: snake_case, dotted keys and record IDs. */
 const raw = /\b[a-z]+_[a-z_]+\b|\b(?:usb|ethernet|power|marker)\.[a-z0-9.]+|[0-9a-f]{8}-[0-9a-f]{4}-/;
 
+/** Opens the filters of the cable library, which are folded away. */
+async function openFilters(page: Page) {
+  await page.getByRole("button", { name: /^Filters/, expanded: false }).click();
+}
+
 test("editing one field of a cable profile leaves every stored value alone", async ({ page }) => {
   await owner(page);
   const { cable } = await detailedCable(page);
@@ -146,8 +151,8 @@ test("editing one field of a cable profile leaves every stored value alone", asy
   for (const [tab, loaded] of [
     ["overview", "A · USB Type-C"],
     ["specifications", "A · USB Type-C"],
-    ["testing", "Claimed"],
-    ["compatibility", "Use available inventory with the minimum length"],
+    ["testing", "Record cable test"],
+    ["compatibility", "Finds available cables in your inventory"],
   ] as const) {
     await page.goto(`/item/${cable}?tab=${tab}`);
     if (tab === "compatibility") await page.getByText("Compatibility finder", { exact: true }).click();
@@ -182,7 +187,7 @@ test("every choice in the cable profile saves its stored value and comes back", 
   await choose(field(path, "From"), { label: "B" });
   await choose(field(path, "To"), { label: "A" });
   await choose(field(path, "Direction"), "both");
-  await choose(field(path, "Path type"), "direct");
+  await choose(field(path, "How the ends are linked"), "direct");
   await choose(field(path, "Configuration"), { label: "Magnetic" });
   await choose(field(editor.getByRole("group", { name: "Path 1", exact: true }), "Configuration"), { label: "All" });
   await text(editor, "Construction").fill("unknown braid");
@@ -243,6 +248,8 @@ test("a connector can be found by another common name and with the keyboard", as
 });
 
 test("cable tests keep custom text, a stored false and unlisted marker states", async ({ page }) => {
+  // Some thirty lists are opened here, and WebKit without a graphics card draws the page anew for each.
+  test.slow();
   await owner(page);
   const { cable, c, magnetic } = await detailedCable(page);
   const detail = await (await page.request.get(`/api/v1/entities/${cable}/cable-profile`)).json();
@@ -274,7 +281,10 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
   expect(claim.ok(), await claim.text()).toBeTruthy();
 
   await page.goto(`/item/${cable}?tab=testing`);
-  await expect(page.getByText(/ · partial · Manufacturer/).first()).toBeVisible();
+  const evidence = page.getByRole("table", { name: "Capabilities and evidence" });
+  // The app starts here, which takes long with little CPU.
+  await evidence.waitFor({ timeout: 30_000 });
+  await expect(evidence.getByRole("row", { name: "Marker read" })).toContainText(/partial\s*Claimed\s*Manufacturer/);
   await page.getByRole("button", { name: "Record cable test" }).click();
   await choose(field(page, "Test preset"), "Custom");
   await text(page, "Setup, target and orientation").fill("Bench supply");
@@ -313,8 +323,9 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
     ])
   );
   await page.reload();
+  await evidence.waitFor({ timeout: 30_000 });
   // "reverse" is also the name of a path direction, but here it is somebody's own text.
-  await expect(page.getByText(/ · reverse · Load/).first()).toBeVisible();
+  await expect(evidence.getByRole("row", { name: "Polarity" })).toContainText(/reverse\s*Tested\s*Load/);
 
   // The library finds both custom values, in a fresh search and after a reload.
   for (const [property, value] of [
@@ -322,6 +333,7 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
     ["marker.state", "partial"],
   ] as const) {
     await page.goto("/cables");
+    await openFilters(page);
     await page.getByRole("button", { name: "Add requirement" }).click();
     await choose(field(page, "Capability"), property);
     await choose(field(page, "Evidence"), "any");
@@ -330,12 +342,14 @@ test("cable tests keep custom text, a stored false and unlisted marker states", 
     await text(page, "Other value").fill(value + " nothing");
     await page.getByRole("button", { name: "Search cables" }).click();
     await expect(page.getByRole("heading", { name: "0 results" })).toBeVisible();
+    await openFilters(page);
     await text(page, "Other value").fill(value);
     await page.getByRole("button", { name: "Search cables" }).click();
     await expect(page.getByRole("heading", { name: "1 result", exact: true })).toBeVisible();
     await page.waitForURL(url => (url.searchParams.get("filters") ?? "").includes(`"${value}"`));
     await page.reload();
     await expect(page.getByRole("heading", { name: "1 result", exact: true })).toBeVisible();
+    await openFilters(page);
     await expect(text(page, "Other value")).toHaveValue(value);
   }
 });
@@ -385,9 +399,9 @@ test("choosing the current option again changes nothing", async ({ page }) => {
   const path = editor.getByRole("group", { name: "Path 1", exact: true });
   // Changing the path type resets its converter; picking the same type must not.
   await expect(text(path, "Converter details")).toHaveValue("Buck");
-  await choose(field(path, "Path type"), "conversion");
+  await choose(field(path, "How the ends are linked"), "conversion");
   await expect(text(path, "Converter details")).toHaveValue("Buck");
-  await choose(field(path, "Path type"), "direct");
+  await choose(field(path, "How the ends are linked"), "direct");
   await expect(text(path, "Converter details")).toHaveCount(0);
 });
 
@@ -485,6 +499,7 @@ test("a converted lot keeps its unit names when the template changes meanwhile",
 test("a search in a location that no longer exists does not show its ID", async ({ page }) => {
   await owner(page);
   await page.goto("/cables");
+  await openFilters(page);
   await page.getByRole("button", { name: "Search cables" }).click();
   await page.waitForURL(url => url.searchParams.has("filters"));
   const url = new URL(page.url());
@@ -494,6 +509,7 @@ test("a search in a location that no longer exists does not show its ID", async 
   const search = page.waitForRequest(r => r.method() === "POST" && (r.postData() ?? "").includes(missing));
   await page.goto(url.toString());
   await search;
+  await openFilters(page);
   await expect(page.getByText("Location · (unavailable)")).toBeVisible();
   await page.getByText("Endpoint details, location and ranking").click();
   await page.getByRole("button", { name: "Clear location (unavailable)" }).click();
@@ -512,8 +528,11 @@ for (const width of [1440, 390]) {
         labels
           .filter(label => label.checkVisibility() && label.getBoundingClientRect().height)
           .map(label => {
-            const control = label.querySelector("input, textarea, [role=combobox], [role=checkbox]")!;
-            const node = [...label.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!;
+            const control = (label.querySelector("input, textarea, [role=combobox], [role=checkbox]") ??
+              (label as HTMLLabelElement).control)!;
+            // A field with a unit beside it has its name in a label of its own.
+            const named = label.querySelector("label") ?? label;
+            const node = [...named.childNodes].find(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!;
             const range = document.createRange();
             range.selectNodeContents(node);
             const name = range.getBoundingClientRect();
@@ -550,10 +569,12 @@ for (const width of [1440, 390]) {
     await page.getByRole("button", { name: "Prepare units" }).click();
     await measure(page.locator("[data-cable]"), 12);
     await page.goto("/cables");
+    await openFilters(page);
     await page.getByText("Endpoint details, location and ranking").click();
     await page.getByRole("button", { name: "Add requirement" }).click();
-    await page.getByText("Compatibility finder", { exact: true }).click();
-    await measure(page.locator("[data-library]"), 30);
+    await measure(page.locator("[data-library]"), 20);
+    await page.getByRole("tab", { name: "Compatibility finder" }).click();
+    await measure(page.locator("[data-library]"), 10);
   });
 }
 

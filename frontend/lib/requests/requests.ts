@@ -33,6 +33,16 @@ export interface TResponse<T> {
   refused?: boolean;
 }
 
+/** For a request that was not sent, because the session that wanted it ended. */
+export const noAnswer = <T>(data: T): TResponse<T> => ({
+  status: 0,
+  error: true,
+  data,
+  response: Response.error(),
+  networkError: false,
+  fromCache: false,
+});
+
 /** Connection awareness, supplied by the app so this stays free of it. */
 export type RequestHooks = {
   /** Writes that are never refused. */

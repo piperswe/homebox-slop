@@ -9,6 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
 )
 
 // JobProgress contains only group-local counts. Failure is a sanitized code.
@@ -20,6 +23,13 @@ type JobProgress struct {
 	Processed int    `json:"processed"`
 	Remaining int    `json:"remaining"`
 }
+
+// What a build that stopped does next: start again by itself, or wait for
+// the owner.
+const (
+	jobRetrying = "retrying"
+	jobPaused   = "paused"
+)
 
 // JobCommand changes exactly one group's build.
 type JobCommand struct {
@@ -47,6 +57,10 @@ func (rt *Runtime) Job(ctx context.Context, gid uuid.UUID) (JobProgress, error) 
 		return p, ErrInvalid
 	}
 	p.Processed, p.Remaining = counts.Processed, counts.Remaining
+	// Nothing starts a paused job again, whatever time an older version stored.
+	if p.Status == jobPaused {
+		p.RetryAt = 0
+	}
 	return p, nil
 }
 
@@ -253,17 +267,44 @@ func (rt *Runtime) runBuild(ctx context.Context, s Snapshot, epoch int64, build 
 			return
 		}
 	}
-	status, reason, delay := "retrying", failureCode(err), int64(60)
+	status, reason, delay := jobRetrying, failureCode(err), int64(60)
+	if errors.Is(err, ErrConflict) || err == nil || reservationReason(err) == reservationRollover {
+		delay = 2
+	}
 	if errors.Is(err, ErrConflict) || err == nil {
-		delay, reason = 2, "reconciling"
+		reason = "reconciling"
 	}
-	if errors.Is(err, ErrPolicy) || errors.Is(err, ErrBudget) || errors.Is(err, ErrProbe) || errors.Is(err, ErrQuota) {
-		status = "paused"
-		delay = 0
+	retryAt := rt.now().Unix() + delay
+	// A limit that was reached, and a cost that could not be confirmed, need
+	// the owner. Other failures of HomeBox's own records are tried again.
+	if errors.Is(err, ErrPolicy) || errors.Is(err, ErrBudget) || errors.Is(err, ErrProbe) || errors.Is(err, ErrQuota) || embed.HaltsIndexing(err) {
+		status, retryAt = jobPaused, 0
 	}
+	log.Warn().Str("group", s.scope.Group.String()).Int64("revision", s.Revision).Str("status", status).Str("failure", reason).Msg("AI index build stopped")
 	raw, _ := json.Marshal(progress)
-	_, _ = rt.db.ExecContext(ctx, `UPDATE ai_index_jobs SET status=$1,failure=$2,retry_at=$3,progress=$4,lease='',lease_until=0
- WHERE group_id=$5 AND revision=$6 AND lease=$7`, status, reason, rt.now().Unix()+delay, string(raw), s.scope.Group, s.Revision, s.lease)
+	// An unwritten outcome leaves the job running until its lease ends.
+	for try := 0; ; try++ {
+		res, err := rt.db.ExecContext(ctx, `UPDATE ai_index_jobs SET status=$1,failure=$2,retry_at=$3,progress=$4,lease='',lease_until=0
+ WHERE group_id=$5 AND revision=$6 AND lease=$7`, status, reason, retryAt, string(raw), s.scope.Group, s.Revision, s.lease)
+		var n int64
+		if err == nil {
+			n, err = res.RowsAffected()
+		}
+		if err == nil {
+			if n != 1 {
+				log.Debug().Str("group", s.scope.Group.String()).Int64("revision", s.Revision).Msg("AI index build outcome not stored, the job is no longer this worker's")
+			}
+			return
+		}
+		if try == 2 || ctx.Err() != nil {
+			log.Error().Str("group", s.scope.Group.String()).Int64("revision", s.Revision).Str("code", driverCode(err)).Msg("AI index build outcome not stored")
+			return
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Duration(200<<try) * time.Millisecond):
+		}
+	}
 }
 
 func (rt *Runtime) renew(ctx context.Context, s Snapshot, cancel context.CancelFunc) {

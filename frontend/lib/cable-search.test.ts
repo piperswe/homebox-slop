@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { parseCableQuery } from "./cable-search";
+import { emptyQuery, filterCount, forInventory, parseCableQuery, requirement } from "./cable-search";
 const connectors = [
   { key: "usb.c", label: "USB Type-C", aliases: ["USB-C"], mate: "usb.c", revision: 1, requirements: "" },
 ];
@@ -86,4 +86,48 @@ it("resolves location suffixes before connectors and lengths without guessing du
   expect(parse("in HDMI 2m").warnings).toEqual([{ kind: "ambiguous_location", name: "hdmi 2m" }]);
   expect(parse("in USB-C").query.from.connector).toBe("");
   expect(parse("in USB-C").warnings).toEqual([{ kind: "unknown_location", name: "usb-c" }]);
+});
+
+it("finds a cable of 6 ft with at least and with at most 6 ft", () => {
+  // Such a cable is saved as 1829 mm.
+  expect(parseCableQuery("at least 6 ft", connectors).query.minimumMm).toBe(1829);
+  expect(parseCableQuery("at most 6 ft", connectors).query.maximumMm).toBe(1829);
+  expect(parseCableQuery("6 ft", connectors).query).toMatchObject({ minimumMm: 1829, maximumMm: 1829 });
+  expect(parseCableQuery("under 6 ft", connectors).query.maximumMm).toBe(1828);
+  expect(parseCableQuery("over 6 ft", connectors).query.minimumMm).toBe(1829);
+  // 3 ft is 914.4 mm and is saved as 914 mm, which is less than what a cut of 3 ft takes.
+  expect(parseCableQuery("at least 3 ft", connectors).query.minimumMm).toBe(914);
+  expect(parseCableQuery("spool with enough wire for 3 ft", connectors).query.remainingMm).toBe(915);
+});
+
+it("counts the filters, but not what is beside the list", () => {
+  const none = emptyQuery();
+  expect(filterCount(none)).toBe(0);
+  expect(filterCount({ ...none, text: "usb", sort: "length", stock: true, offset: 25 })).toBe(0);
+  expect(
+    filterCount({
+      ...none,
+      from: { ...none.from, connector: "usb.c" },
+      minimumMm: 0,
+      includeSold: true,
+      signals: ["D+", "D-"],
+      requirements: [requirement("usb.rate", "bit/s"), requirement("usb.pd", "")],
+    })
+  ).toBe(6);
+});
+
+it("drops the filters that the other kind of inventory does not have", () => {
+  const query = {
+    ...emptyQuery(),
+    kind: "cable",
+    directional: true,
+    minimumMm: 1000,
+    text: "blue",
+    locationId: "place",
+    requirements: [requirement("wire.gauge", "AWG")],
+  };
+  const stock = forInventory(query, true);
+  expect(stock).toMatchObject({ stock: true, kind: "", directional: false, minimumMm: null });
+  expect(stock).toMatchObject({ text: "blue", locationId: "place", requirements: query.requirements });
+  expect(query.kind).toBe("cable");
 });

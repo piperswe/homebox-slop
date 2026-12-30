@@ -361,9 +361,7 @@
         "template": {
             "apply_template": "Sablon alkalmazása",
             "card": {
-                "delete": "Sablon törlése",
-                "duplicate": "Sablon duplikálása",
-                "edit": "Sablon szerkesztése"
+                "delete": "Sablon törlése"
             },
             "confirm_delete": "Biztosan törlöd ezt a sablont?",
             "create_modal": {
@@ -488,13 +486,11 @@
     },
     "items": {
         "add": "Hozzáadás",
-        "advanced": "Haladó",
         "archived": "Archivált",
         "asset_id": "Eszközazonosító",
         "associated_with_multiple": "Ez az eszköz Id több elemhez van hozzárendelve",
         "attachment": "Melléklet",
         "attachments": "Mellékletek",
-        "changes_persisted_immediately": "A mellékletek módosításai azonnal mentésre kerülnek",
         "created_at": "Létrehozás dátuma",
         "custom_fields": "Egyedi mezők",
         "delete_attachment_confirm": "Biztos törlöd ezt a mellékletet?",
@@ -555,7 +551,6 @@
         "results": "{total} találat",
         "select_field": "Válaszd ki a mezőt",
         "serial_number": "Sorozatszám",
-        "show_advanced_view_options": "További beállítások megjelenítése",
         "sold_at": "Eladás dátuma",
         "sold_details": "Eladás részletei",
         "sold_price": "Eladási ár",
