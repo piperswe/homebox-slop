@@ -23,6 +23,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receipt"
 )
 
 const (
@@ -249,6 +250,12 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 	}).Exist(ctx)
 	if err != nil {
 		return nil, uuid.Nil, err
+	}
+	if !referenced {
+		referenced, err = tx.Receipt.Query().Where(receipt.StoragePath(key)).Exist(ctx)
+		if err != nil {
+			return nil, uuid.Nil, err
+		}
 	}
 	if referenced {
 		if err := tx.AttachmentCleanupJob.DeleteOneID(id).Exec(ctx); err != nil {

@@ -45,6 +45,10 @@ func (r uploadReader) Read(p []byte) (int, error) {
 }
 
 func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, content io.Reader) (stagedAttachment, error) {
+	return r.stageUntil(ctx, gid, content, time.Time{})
+}
+
+func (r *AttachmentRepo) stageUntil(ctx context.Context, gid uuid.UUID, content io.Reader, until time.Time) (stagedAttachment, error) {
 	// The key must be known before claiming storage. Reuse multipart's
 	// backing file for the second pass, spooling only one-shot streams.
 	digest := blake3.NewDeriveKey(gid.String())
@@ -90,7 +94,7 @@ func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, con
 		return stagedAttachment{}, err
 	}
 	defer func() { _ = bucket.Close() }()
-	if err := r.claimUpload(uploadCtx, staged); err != nil {
+	if err := r.claimUpload(uploadCtx, staged, until); err != nil {
 		return stagedAttachment{}, err
 	}
 
@@ -126,8 +130,11 @@ func (r *AttachmentRepo) stageAttachment(ctx context.Context, gid uuid.UUID, con
 	return staged, nil
 }
 
-func (r *AttachmentRepo) claimUpload(ctx context.Context, staged stagedAttachment) error {
+func (r *AttachmentRepo) claimUpload(ctx context.Context, staged stagedAttachment, until time.Time) error {
 	deadline, _ := ctx.Deadline()
+	if until.IsZero() {
+		until = deadline.Add(blobClaimGrace)
+	}
 	ticker := time.NewTicker(100 * time.Millisecond)
 	defer ticker.Stop()
 	for {
@@ -144,7 +151,7 @@ func (r *AttachmentRepo) claimUpload(ctx context.Context, staged stagedAttachmen
 			return err
 		}
 		if !busy {
-			acquired, err := r.tryClaimUpload(ctx, staged, deadline.Add(blobClaimGrace))
+			acquired, err := r.tryClaimUpload(ctx, staged, until)
 			if err != nil || acquired {
 				return err
 			}

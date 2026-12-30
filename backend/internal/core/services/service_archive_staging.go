@@ -28,8 +28,9 @@ type attachmentRestoreFile struct {
 }
 
 type attachmentRestorePlan struct {
-	rows  []map[string]any
-	files []attachmentRestoreFile
+	shared map[string][]map[string]any
+	rows   []map[string]any
+	files  []attachmentRestoreFile
 }
 
 // planAttachmentRestore parses the attachment table once and validates the
@@ -64,8 +65,13 @@ func planAttachmentRestore(zr *zip.Reader, budget *importReadBudget, manifest Ma
 		return plan, err
 	}
 
+	plan.shared = make(map[string][]map[string]any)
+	shared := map[string]bool{}
 	files := make(map[string]*zip.File)
 	for _, f := range zr.File {
+		if d, ok := strings.CutPrefix(f.Name, receiptDir); ok && manifest.SchemaVersion >= receiptArchiveVersion {
+			shared[d] = true
+		}
 		if name, ok := strings.CutPrefix(f.Name, attachmentsDir); ok && !f.FileInfo().IsDir() {
 			files[name] = f
 		}
@@ -73,6 +79,11 @@ func planAttachmentRestore(zr *zip.Reader, budget *importReadBudget, manifest Ma
 	for id, row := range byID {
 		mimeType, _ := row["mime_type"].(string)
 		if repo.IsExternalAttachment(mimeType) {
+			continue
+		}
+		digest, _ := row["sha256"].(string)
+		if shared[digest] && files[id] == nil {
+			plan.shared[digest] = append(plan.shared[digest], row)
 			continue
 		}
 		f := files[id]

@@ -384,6 +384,11 @@ func checkToolAttempt(ctx context.Context, attempt func(context.Context, string,
 	return &tools.StructuredError{Code: "rate_limited", Message: err.Error(), RetryAfterSeconds: retrySec}
 }
 
+func privateToolError(name string) *sdkmcp.CallToolResult {
+	log.Warn().Str("tool", name).Msg("MCP tool invalid arguments")
+	return &sdkmcp.CallToolResult{Content: []sdkmcp.Content{&sdkmcp.TextContent{Text: "Invalid arguments"}}, IsError: true}
+}
+
 // toolHandler adapts a ToolDef to the SDK. Server.AddTool leaves argument
 // validation to the caller, and the SDK runs handlers in its own goroutines, out
 // of reach of the router's recoverer, so both are handled here.
@@ -392,6 +397,10 @@ func toolHandler(env *tools.Env, tool tools.ToolDef) sdkmcp.ToolHandler {
 		started := time.Now()
 		defer func() {
 			if rec := recover(); rec != nil {
+				if tool.Private {
+					res = privateToolError(tool.Name)
+					return
+				}
 				log.Error().
 					Str("tool", tool.Name).
 					Interface("panic", rec).
@@ -419,12 +428,18 @@ func toolHandler(env *tools.Env, tool tools.ToolDef) sdkmcp.ToolHandler {
 			raw = req.Params.Arguments
 		}
 		args, err := parseArguments(tool, raw)
+		if err != nil && tool.Private {
+			return privateToolError(tool.Name), nil
+		}
 		if err != nil {
 			log.Warn().Str("tool", tool.Name).Err(err).Msg("MCP tool invalid arguments")
 			return structuredToolError(tools.NewStructuredError("validation_error", "invalid arguments: "+err.Error())), nil
 		}
 
 		result, err := tool.Handler(ctx, args)
+		if err != nil && tool.Private {
+			return privateToolError(tool.Name), nil
+		}
 		if err != nil {
 			log.Debug().
 				Str("tool", tool.Name).

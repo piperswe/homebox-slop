@@ -38,7 +38,7 @@ import (
 
 // ExportSchemaVersion is the on-disk version of the export zip layout.
 // Bump this when older importers would omit records or misinterpret the layout.
-const ExportSchemaVersion = itemHistoryArchiveVersion
+const ExportSchemaVersion = receiptArchiveVersion
 const maintenanceCostArchiveVersion = 24
 const wheelWarningsArchiveVersion = 23
 const attachmentOrganizationArchiveVersion = 22
@@ -296,7 +296,7 @@ var exportTables = slices.Concat([]tableSpec{
 		omitColumns:  []string{"actor_id"},
 	},
 }, usageArchiveTables, serviceArchiveTables, wheelsArchiveTables, scheduleArchiveTables,
-	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables, itemHistoryArchiveTables)
+	catalogArchiveTables, appointmentArchiveTables, partsArchiveTables, ownershipArchiveTables, issueArchiveTables, captureArchiveTables, costArchiveTables, energyArchiveTables, serviceDetailsArchiveTables, cableArchiveTables, receiptArchiveTables, itemHistoryArchiveTables)
 
 type GarageArchiveSettings struct {
 	Enabled  bool   `json:"enabled"`
@@ -667,7 +667,8 @@ func (s *ExportService) writeArchiveSnapshot(ctx context.Context, zw *zip.Writer
 }
 
 type exportEvidence struct {
-	id, path, mimeType string
+	id, path, mimeType, digest string
+	original                   bool
 }
 
 // The durable collection pin is already committed. Use a read-only snapshot
@@ -696,11 +697,18 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 	}
 	mf.SourceCurrency = strings.ToUpper(mf.SourceCurrency)
 
+	// Older attachments may share the immutable key without a recorded SHA.
+	originals, err := dumpTable(ctx, tx, s.dialect, receiptArchiveTables[0], gid)
+	if err != nil {
+		return Manifest{}, nil, err
+	}
 	var evidence []exportEvidence
 	totalRows := 0
 	for _, spec := range exportTables {
 		rows := []map[string]any{}
-		if !spec.omitFromExport {
+		if spec.name == receiptTable {
+			rows = originals
+		} else if !spec.omitFromExport {
 			rows, err = dumpTable(ctx, tx, s.dialect, spec, gid)
 			if err != nil {
 				return Manifest{}, nil, fmt.Errorf("dump %s: %w", spec.name, err)
@@ -714,6 +722,12 @@ func (s *ExportService) dumpArchiveSnapshot(ctx context.Context, spool string, g
 			for _, col := range spec.omitColumns {
 				delete(row, col)
 			}
+		}
+		if spec.name == attachmentsTable {
+			fillSharedDigests(rows, originals)
+		}
+		if spec.name == receiptTable {
+			evidence = receiptEvidence(evidence, rows)
 		}
 		mf.Counts[spec.name] = len(rows)
 		totalRows += len(rows)
@@ -851,7 +865,8 @@ func collectExportEvidence(rows []map[string]any) ([]exportEvidence, error) {
 			return nil, err
 		}
 		storedPath, _ := row["path"].(string)
-		evidence = append(evidence, exportEvidence{id: id, path: storedPath, mimeType: mimeType})
+		digest, _ := row["sha256"].(string)
+		evidence = append(evidence, exportEvidence{id: id, digest: digest, path: storedPath, mimeType: mimeType})
 	}
 	return evidence, nil
 }
@@ -878,7 +893,11 @@ func (s *ExportService) copyAttachmentBlobs(ctx context.Context, zw *zip.Writer,
 		if err != nil {
 			return fmt.Errorf("read attachment %s: %w", file.id, err)
 		}
-		w, err := zw.Create(attachmentsDir + file.id)
+		dir := attachmentsDir
+		if file.original {
+			dir = receiptDir
+		}
+		w, err := zw.Create(dir + file.id)
 		if err != nil {
 			_ = r.Close()
 			return err
@@ -1221,6 +1240,11 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := validateAttachmentOrganizationArchive(spool, mf, plan.rows); err != nil {
 		return err
 	}
+	var originals receiptRestore
+	defer originals.abandon(ctx, s.repos.Attachments)
+	if err := s.stageReceipts(ctx, zr, readBudget, spool, mf, gid, &originals, plan.shared); err != nil {
+		return err
+	}
 	release, err := s.stageAttachmentRestore(ctx, bucket, readBudget, plan.files)
 	if err != nil {
 		return err
@@ -1275,7 +1299,10 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 			return err
 		}
 	}
-	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows); err != nil {
+	if err := originals.publish(ctx, tx, s.dialect, gid, plan.rows); err != nil {
+		return err
+	}
+	if err := s.replayImportRows(ctx, tx, spool, gid, userID, currency, mf, plan.rows, &originals); err != nil {
 		return err
 	}
 	// An archive from before the barcode column carries barcodes in a custom
@@ -1303,6 +1330,7 @@ func (s *ExportService) restoreArchive(ctx context.Context, bucket *blob.Bucket,
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("commit import: %w", err)
 	}
+	originals.files = nil
 	return nil
 }
 
@@ -2423,7 +2451,7 @@ func (idMap archiveRowIDs) remapForeignKey(target string, v any) (any, error) {
 // were already prepared when their bytes were staged. Self-referential
 // and forward-circular FKs are stashed and patched in a second pass so the
 // first INSERT can succeed before the referenced row exists.
-func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, manifest Manifest, attachmentRows []map[string]any) error {
+func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool string, gid, userID uuid.UUID, currency string, manifest Manifest, attachmentRows []map[string]any, originals *receiptRestore) error {
 	version := manifest.SchemaVersion
 	legacyCostCutoff := maintenanceArchiveCutoff(manifest.ExportedAt)
 	idMap := make(archiveRowIDs)
@@ -2444,11 +2472,11 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 		var scalarTypes map[string]string
 		initialized := false
 		err := forEachRestoreRow(spool, spec.name, attachmentRows, func(row map[string]any) error {
-			if err := prepareArchiveRow(spec, version, legacyCostCutoff, row); err != nil {
-				return err
+			if !originals.prepare(spec.name, row) {
+				return nil
 			}
-			if spec.currencyFK != "" && row[spec.currencyFK] != nil && row[spec.currencyFK] != currency {
-				return fmt.Errorf("invalid service price currency in %s", spec.name)
+			if err := prepareRestoreRow(spec, version, legacyCostCutoff, row, currency); err != nil {
+				return err
 			}
 			// Introspect lazily and once per non-empty table. The shape is fixed
 			// for the whole file even though rows are now decoded one at a time.
@@ -2490,6 +2518,9 @@ func (s *ExportService) replayImportRows(ctx context.Context, tx *sql.Tx, spool 
 			}
 			if err := remapPartsArchiveRow(spec.name, row, idMap, deletedStockSources); err != nil {
 				return err
+			}
+			if spec.name == itemHistoryTable {
+				remapReceiptSource(row, idMap)
 			}
 			remapItemHistoryRef(spec.name, row, idMap)
 			newID, err := remapImportRow(row, spec, gid, userID, remapFK, idMap.remember)
@@ -2568,6 +2599,16 @@ func restoreLegacyMaintenanceCost(row map[string]any, cutoff string) {
 	if err == nil && at.Year() >= 100 && at.UTC().Format(time.DateOnly) <= cutoff {
 		row["legacy_cost_status"] = "historical"
 	}
+}
+
+func prepareRestoreRow(spec tableSpec, version int, legacyCostCutoff string, row map[string]any, currency string) error {
+	if err := prepareArchiveRow(spec, version, legacyCostCutoff, row); err != nil {
+		return err
+	}
+	if spec.currencyFK != "" && row[spec.currencyFK] != nil && row[spec.currencyFK] != currency {
+		return fmt.Errorf("invalid service price currency in %s", spec.name)
+	}
+	return nil
 }
 
 func prepareArchiveRow(spec tableSpec, version int, legacyCostCutoff string, row map[string]any) error {

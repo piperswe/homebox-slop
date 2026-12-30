@@ -109,6 +109,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptattachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptclaim"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptdirectoryrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
@@ -5139,6 +5144,193 @@ func init() {
 	passwordresettokensDescID := passwordresettokensMixinFields0[0].Descriptor()
 	// passwordresettokens.DefaultID holds the default value on creation for the id field.
 	passwordresettokens.DefaultID = passwordresettokensDescID.Default.(func() uuid.UUID)
+	receiptMixin := schema.Receipt{}.Mixin()
+	receiptMixinFields0 := receiptMixin[0].Fields()
+	_ = receiptMixinFields0
+	receiptFields := schema.Receipt{}.Fields()
+	_ = receiptFields
+	// receiptDescCreatedAt is the schema descriptor for created_at field.
+	receiptDescCreatedAt := receiptMixinFields0[1].Descriptor()
+	// receipt.DefaultCreatedAt holds the default value on creation for the created_at field.
+	receipt.DefaultCreatedAt = receiptDescCreatedAt.Default.(func() time.Time)
+	// receiptDescUpdatedAt is the schema descriptor for updated_at field.
+	receiptDescUpdatedAt := receiptMixinFields0[2].Descriptor()
+	// receipt.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	receipt.DefaultUpdatedAt = receiptDescUpdatedAt.Default.(func() time.Time)
+	// receipt.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	receipt.UpdateDefaultUpdatedAt = receiptDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// receiptDescSha256 is the schema descriptor for sha256 field.
+	receiptDescSha256 := receiptFields[2].Descriptor()
+	// receipt.Sha256Validator is a validator for the "sha256" field. It is called by the builders before save.
+	receipt.Sha256Validator = receiptDescSha256.Validators[0].(func(string) error)
+	// receiptDescFilename is the schema descriptor for filename field.
+	receiptDescFilename := receiptFields[3].Descriptor()
+	// receipt.FilenameValidator is a validator for the "filename" field. It is called by the builders before save.
+	receipt.FilenameValidator = receiptDescFilename.Validators[0].(func(string) error)
+	// receiptDescMimeType is the schema descriptor for mime_type field.
+	receiptDescMimeType := receiptFields[4].Descriptor()
+	// receipt.MimeTypeValidator is a validator for the "mime_type" field. It is called by the builders before save.
+	receipt.MimeTypeValidator = receiptDescMimeType.Validators[0].(func(string) error)
+	// receiptDescStoragePath is the schema descriptor for storage_path field.
+	receiptDescStoragePath := receiptFields[6].Descriptor()
+	// receipt.StoragePathValidator is a validator for the "storage_path" field. It is called by the builders before save.
+	receipt.StoragePathValidator = receiptDescStoragePath.Validators[0].(func(string) error)
+	// receiptDescState is the schema descriptor for state field.
+	receiptDescState := receiptFields[7].Descriptor()
+	// receipt.DefaultState holds the default value on creation for the state field.
+	receipt.DefaultState = receiptDescState.Default.(string)
+	// receipt.StateValidator is a validator for the "state" field. It is called by the builders before save.
+	receipt.StateValidator = receiptDescState.Validators[0].(func(string) error)
+	// receiptDescKind is the schema descriptor for kind field.
+	receiptDescKind := receiptFields[8].Descriptor()
+	// receipt.DefaultKind holds the default value on creation for the kind field.
+	receipt.DefaultKind = receiptDescKind.Default.(string)
+	// receipt.KindValidator is a validator for the "kind" field. It is called by the builders before save.
+	receipt.KindValidator = receiptDescKind.Validators[0].(func(string) error)
+	// receiptDescMerchant is the schema descriptor for merchant field.
+	receiptDescMerchant := receiptFields[9].Descriptor()
+	// receipt.DefaultMerchant holds the default value on creation for the merchant field.
+	receipt.DefaultMerchant = receiptDescMerchant.Default.(string)
+	// receipt.MerchantValidator is a validator for the "merchant" field. It is called by the builders before save.
+	receipt.MerchantValidator = receiptDescMerchant.Validators[0].(func(string) error)
+	// receiptDescOrderNumber is the schema descriptor for order_number field.
+	receiptDescOrderNumber := receiptFields[10].Descriptor()
+	// receipt.DefaultOrderNumber holds the default value on creation for the order_number field.
+	receipt.DefaultOrderNumber = receiptDescOrderNumber.Default.(string)
+	// receipt.OrderNumberValidator is a validator for the "order_number" field. It is called by the builders before save.
+	receipt.OrderNumberValidator = receiptDescOrderNumber.Validators[0].(func(string) error)
+	// receiptDescOrderDate is the schema descriptor for order_date field.
+	receiptDescOrderDate := receiptFields[11].Descriptor()
+	// receipt.DefaultOrderDate holds the default value on creation for the order_date field.
+	receipt.DefaultOrderDate = receiptDescOrderDate.Default.(string)
+	// receipt.OrderDateValidator is a validator for the "order_date" field. It is called by the builders before save.
+	receipt.OrderDateValidator = receiptDescOrderDate.Validators[0].(func(string) error)
+	// receiptDescCurrency is the schema descriptor for currency field.
+	receiptDescCurrency := receiptFields[12].Descriptor()
+	// receipt.DefaultCurrency holds the default value on creation for the currency field.
+	receipt.DefaultCurrency = receiptDescCurrency.Default.(string)
+	// receipt.CurrencyValidator is a validator for the "currency" field. It is called by the builders before save.
+	receipt.CurrencyValidator = receiptDescCurrency.Validators[0].(func(string) error)
+	// receiptDescCurrencyExponent is the schema descriptor for currency_exponent field.
+	receiptDescCurrencyExponent := receiptFields[13].Descriptor()
+	// receipt.DefaultCurrencyExponent holds the default value on creation for the currency_exponent field.
+	receipt.DefaultCurrencyExponent = receiptDescCurrencyExponent.Default.(int)
+	// receiptDescNotes is the schema descriptor for notes field.
+	receiptDescNotes := receiptFields[19].Descriptor()
+	// receipt.DefaultNotes holds the default value on creation for the notes field.
+	receipt.DefaultNotes = receiptDescNotes.Default.(string)
+	// receiptDescParseError is the schema descriptor for parse_error field.
+	receiptDescParseError := receiptFields[20].Descriptor()
+	// receipt.DefaultParseError holds the default value on creation for the parse_error field.
+	receipt.DefaultParseError = receiptDescParseError.Default.(string)
+	// receiptDescAttempts is the schema descriptor for attempts field.
+	receiptDescAttempts := receiptFields[21].Descriptor()
+	// receipt.DefaultAttempts holds the default value on creation for the attempts field.
+	receipt.DefaultAttempts = receiptDescAttempts.Default.(int)
+	// receiptDescID is the schema descriptor for id field.
+	receiptDescID := receiptMixinFields0[0].Descriptor()
+	// receipt.DefaultID holds the default value on creation for the id field.
+	receipt.DefaultID = receiptDescID.Default.(func() uuid.UUID)
+	receiptattachmentMixin := schema.ReceiptAttachment{}.Mixin()
+	receiptattachmentMixinFields0 := receiptattachmentMixin[0].Fields()
+	_ = receiptattachmentMixinFields0
+	receiptattachmentFields := schema.ReceiptAttachment{}.Fields()
+	_ = receiptattachmentFields
+	// receiptattachmentDescCreatedAt is the schema descriptor for created_at field.
+	receiptattachmentDescCreatedAt := receiptattachmentMixinFields0[1].Descriptor()
+	// receiptattachment.DefaultCreatedAt holds the default value on creation for the created_at field.
+	receiptattachment.DefaultCreatedAt = receiptattachmentDescCreatedAt.Default.(func() time.Time)
+	// receiptattachmentDescUpdatedAt is the schema descriptor for updated_at field.
+	receiptattachmentDescUpdatedAt := receiptattachmentMixinFields0[2].Descriptor()
+	// receiptattachment.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	receiptattachment.DefaultUpdatedAt = receiptattachmentDescUpdatedAt.Default.(func() time.Time)
+	// receiptattachment.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	receiptattachment.UpdateDefaultUpdatedAt = receiptattachmentDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// receiptattachmentDescID is the schema descriptor for id field.
+	receiptattachmentDescID := receiptattachmentMixinFields0[0].Descriptor()
+	// receiptattachment.DefaultID holds the default value on creation for the id field.
+	receiptattachment.DefaultID = receiptattachmentDescID.Default.(func() uuid.UUID)
+	receiptclaimMixin := schema.ReceiptClaim{}.Mixin()
+	receiptclaimMixinFields0 := receiptclaimMixin[0].Fields()
+	_ = receiptclaimMixinFields0
+	receiptclaimFields := schema.ReceiptClaim{}.Fields()
+	_ = receiptclaimFields
+	// receiptclaimDescCreatedAt is the schema descriptor for created_at field.
+	receiptclaimDescCreatedAt := receiptclaimMixinFields0[1].Descriptor()
+	// receiptclaim.DefaultCreatedAt holds the default value on creation for the created_at field.
+	receiptclaim.DefaultCreatedAt = receiptclaimDescCreatedAt.Default.(func() time.Time)
+	// receiptclaimDescUpdatedAt is the schema descriptor for updated_at field.
+	receiptclaimDescUpdatedAt := receiptclaimMixinFields0[2].Descriptor()
+	// receiptclaim.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	receiptclaim.DefaultUpdatedAt = receiptclaimDescUpdatedAt.Default.(func() time.Time)
+	// receiptclaim.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	receiptclaim.UpdateDefaultUpdatedAt = receiptclaimDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// receiptclaimDescID is the schema descriptor for id field.
+	receiptclaimDescID := receiptclaimMixinFields0[0].Descriptor()
+	// receiptclaim.DefaultID holds the default value on creation for the id field.
+	receiptclaim.DefaultID = receiptclaimDescID.Default.(func() uuid.UUID)
+	receiptdirectoryrevisionMixin := schema.ReceiptDirectoryRevision{}.Mixin()
+	receiptdirectoryrevisionMixinFields0 := receiptdirectoryrevisionMixin[0].Fields()
+	_ = receiptdirectoryrevisionMixinFields0
+	receiptdirectoryrevisionFields := schema.ReceiptDirectoryRevision{}.Fields()
+	_ = receiptdirectoryrevisionFields
+	// receiptdirectoryrevisionDescCreatedAt is the schema descriptor for created_at field.
+	receiptdirectoryrevisionDescCreatedAt := receiptdirectoryrevisionMixinFields0[1].Descriptor()
+	// receiptdirectoryrevision.DefaultCreatedAt holds the default value on creation for the created_at field.
+	receiptdirectoryrevision.DefaultCreatedAt = receiptdirectoryrevisionDescCreatedAt.Default.(func() time.Time)
+	// receiptdirectoryrevisionDescUpdatedAt is the schema descriptor for updated_at field.
+	receiptdirectoryrevisionDescUpdatedAt := receiptdirectoryrevisionMixinFields0[2].Descriptor()
+	// receiptdirectoryrevision.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	receiptdirectoryrevision.DefaultUpdatedAt = receiptdirectoryrevisionDescUpdatedAt.Default.(func() time.Time)
+	// receiptdirectoryrevision.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	receiptdirectoryrevision.UpdateDefaultUpdatedAt = receiptdirectoryrevisionDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// receiptdirectoryrevisionDescRevision is the schema descriptor for revision field.
+	receiptdirectoryrevisionDescRevision := receiptdirectoryrevisionFields[1].Descriptor()
+	// receiptdirectoryrevision.DefaultRevision holds the default value on creation for the revision field.
+	receiptdirectoryrevision.DefaultRevision = receiptdirectoryrevisionDescRevision.Default.(int64)
+	// receiptdirectoryrevisionDescID is the schema descriptor for id field.
+	receiptdirectoryrevisionDescID := receiptdirectoryrevisionMixinFields0[0].Descriptor()
+	// receiptdirectoryrevision.DefaultID holds the default value on creation for the id field.
+	receiptdirectoryrevision.DefaultID = receiptdirectoryrevisionDescID.Default.(func() uuid.UUID)
+	receiptlineMixin := schema.ReceiptLine{}.Mixin()
+	receiptlineMixinFields0 := receiptlineMixin[0].Fields()
+	_ = receiptlineMixinFields0
+	receiptlineFields := schema.ReceiptLine{}.Fields()
+	_ = receiptlineFields
+	// receiptlineDescCreatedAt is the schema descriptor for created_at field.
+	receiptlineDescCreatedAt := receiptlineMixinFields0[1].Descriptor()
+	// receiptline.DefaultCreatedAt holds the default value on creation for the created_at field.
+	receiptline.DefaultCreatedAt = receiptlineDescCreatedAt.Default.(func() time.Time)
+	// receiptlineDescUpdatedAt is the schema descriptor for updated_at field.
+	receiptlineDescUpdatedAt := receiptlineMixinFields0[2].Descriptor()
+	// receiptline.DefaultUpdatedAt holds the default value on creation for the updated_at field.
+	receiptline.DefaultUpdatedAt = receiptlineDescUpdatedAt.Default.(func() time.Time)
+	// receiptline.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
+	receiptline.UpdateDefaultUpdatedAt = receiptlineDescUpdatedAt.UpdateDefault.(func() time.Time)
+	// receiptlineDescSku is the schema descriptor for sku field.
+	receiptlineDescSku := receiptlineFields[4].Descriptor()
+	// receiptline.DefaultSku holds the default value on creation for the sku field.
+	receiptline.DefaultSku = receiptlineDescSku.Default.(string)
+	// receiptline.SkuValidator is a validator for the "sku" field. It is called by the builders before save.
+	receiptline.SkuValidator = receiptlineDescSku.Validators[0].(func(string) error)
+	// receiptlineDescQuantity is the schema descriptor for quantity field.
+	receiptlineDescQuantity := receiptlineFields[5].Descriptor()
+	// receiptline.DefaultQuantity holds the default value on creation for the quantity field.
+	receiptline.DefaultQuantity = receiptlineDescQuantity.Default.(float64)
+	// receiptlineDescAllocatedDiscount is the schema descriptor for allocated_discount field.
+	receiptlineDescAllocatedDiscount := receiptlineFields[9].Descriptor()
+	// receiptline.DefaultAllocatedDiscount holds the default value on creation for the allocated_discount field.
+	receiptline.DefaultAllocatedDiscount = receiptlineDescAllocatedDiscount.Default.(int64)
+	// receiptlineDescVectorModel is the schema descriptor for vector_model field.
+	receiptlineDescVectorModel := receiptlineFields[12].Descriptor()
+	// receiptline.DefaultVectorModel holds the default value on creation for the vector_model field.
+	receiptline.DefaultVectorModel = receiptlineDescVectorModel.Default.(string)
+	// receiptline.VectorModelValidator is a validator for the "vector_model" field. It is called by the builders before save.
+	receiptline.VectorModelValidator = receiptlineDescVectorModel.Validators[0].(func(string) error)
+	// receiptlineDescID is the schema descriptor for id field.
+	receiptlineDescID := receiptlineMixinFields0[0].Descriptor()
+	// receiptline.DefaultID holds the default value on creation for the id field.
+	receiptline.DefaultID = receiptlineDescID.Default.(func() uuid.UUID)
 	schedulecatalogsourceMixin := schema.ScheduleCatalogSource{}.Mixin()
 	schedulecatalogsourceMixinFields0 := schedulecatalogsourceMixin[0].Fields()
 	_ = schedulecatalogsourceMixinFields0

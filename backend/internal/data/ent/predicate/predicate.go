@@ -318,6 +318,21 @@ type PasskeyCredential func(*sql.Selector)
 // PasswordResetTokens is the predicate function for passwordresettokens builders.
 type PasswordResetTokens func(*sql.Selector)
 
+// Receipt is the predicate function for receipt builders.
+type Receipt func(*sql.Selector)
+
+// ReceiptAttachment is the predicate function for receiptattachment builders.
+type ReceiptAttachment func(*sql.Selector)
+
+// ReceiptClaim is the predicate function for receiptclaim builders.
+type ReceiptClaim func(*sql.Selector)
+
+// ReceiptDirectoryRevision is the predicate function for receiptdirectoryrevision builders.
+type ReceiptDirectoryRevision func(*sql.Selector)
+
+// ReceiptLine is the predicate function for receiptline builders.
+type ReceiptLine func(*sql.Selector)
+
 // ScheduleCatalogSource is the predicate function for schedulecatalogsource builders.
 type ScheduleCatalogSource func(*sql.Selector)
 

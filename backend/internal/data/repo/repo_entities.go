@@ -2251,6 +2251,9 @@ func deleteEntities(ctx context.Context, tx *ent.Tx, gid uuid.UUID, cleanCollect
 	if err != nil {
 		return 0, err
 	}
+	if err := releaseItemReceiptClaims(ctx, tx, gid, ids); err != nil {
+		return 0, err
+	}
 	if err := (&EnrichRepository{db: tx.Client()}).scrubDeletedTx(ctx, tx, gid, ids); err != nil {
 		return 0, err
 	}

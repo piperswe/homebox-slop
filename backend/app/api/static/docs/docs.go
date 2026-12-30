@@ -15504,6 +15504,220 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/receipts": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "List receipt headers",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Search",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Rows per page",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.PaginationResult-repo_ReceiptOut"
+                        }
+                    }
+                }
+            },
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "multipart/form-data"
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Upload a receipt original",
+                "parameters": [
+                    {
+                        "type": "file",
+                        "description": "PDF, PNG, JPEG or EML up to 25 MiB",
+                        "name": "file",
+                        "in": "formData",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.ReceiptUpload"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/receipts/contains": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Check whether the collection has a receipt digest",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "SHA-256 hex digest",
+                        "name": "sha256",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/v1.ReceiptContains"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/receipts/{id}": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Read receipt details",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Receipt UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.ReceiptOut"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Delete an unattached receipt",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Receipt UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
+        "/v1/receipts/{id}/original": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Download a receipt original",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Receipt UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "type": "file"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/receipts/{id}/reparse": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Receipts"
+                ],
+                "summary": "Reset a receipt for parsing",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Receipt UUID",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    }
+                }
+            }
+        },
         "/v1/reporting/bill-of-materials": {
             "get": {
                 "security": [
@@ -19175,23 +19389,6 @@ const docTemplate = `{
                 }
             }
         },
-        "capture.Field": {
-            "type": "object",
-            "properties": {
-                "kind": {
-                    "type": "string"
-                },
-                "page": {
-                    "type": "integer"
-                },
-                "uncertain": {
-                    "type": "boolean"
-                },
-                "value": {
-                    "type": "string"
-                }
-            }
-        },
         "catalog.Component": {
             "type": "object",
             "properties": {
@@ -19572,6 +19769,23 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "symbol": {
+                    "type": "string"
+                }
+            }
+        },
+        "docextract.Field": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "uncertain": {
+                    "type": "boolean"
+                },
+                "value": {
                     "type": "string"
                 }
             }
@@ -29057,6 +29271,9 @@ const docTemplate = `{
                 "external": {
                     "type": "boolean"
                 },
+                "filename": {
+                    "type": "string"
+                },
                 "id": {
                     "type": "string"
                 },
@@ -32584,6 +32801,26 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.PaginationResult-repo_ReceiptOut": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ReceiptOut"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "pageSize": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.PasskeyOut": {
             "type": "object",
             "properties": {
@@ -32797,6 +33034,137 @@ const docTemplate = `{
                 },
                 "unit": {
                     "type": "string"
+                }
+            }
+        },
+        "repo.ReceiptClaimOut": {
+            "type": "object",
+            "properties": {
+                "entityId": {
+                    "type": "string"
+                },
+                "entityName": {
+                    "type": "string"
+                },
+                "quantity": {
+                    "type": "number"
+                }
+            }
+        },
+        "repo.ReceiptLineOut": {
+            "type": "object",
+            "properties": {
+                "allocatedDiscount": {
+                    "type": "number"
+                },
+                "claims": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ReceiptClaimOut"
+                    }
+                },
+                "description": {
+                    "type": "string"
+                },
+                "discount": {
+                    "type": "number"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "lineTotal": {
+                    "type": "number"
+                },
+                "net": {
+                    "description": "LineTotal − AllocatedDiscount",
+                    "type": "number"
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "position": {
+                    "type": "integer"
+                },
+                "quantity": {
+                    "type": "number"
+                },
+                "sku": {
+                    "type": "string"
+                },
+                "unclaimed": {
+                    "description": "Quantity − claimed",
+                    "type": "number"
+                },
+                "unitPrice": {
+                    "type": "number"
+                }
+            }
+        },
+        "repo.ReceiptOut": {
+            "type": "object",
+            "properties": {
+                "claimedLines": {
+                    "type": "integer"
+                },
+                "createdAt": {
+                    "type": "string"
+                },
+                "currency": {
+                    "type": "string"
+                },
+                "discount": {
+                    "type": "number"
+                },
+                "filename": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "kind": {
+                    "type": "string"
+                },
+                "lines": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.ReceiptLineOut"
+                    }
+                },
+                "merchant": {
+                    "type": "string"
+                },
+                "mimeType": {
+                    "type": "string"
+                },
+                "notes": {
+                    "type": "string"
+                },
+                "orderDate": {
+                    "type": "string"
+                },
+                "orderNumber": {
+                    "type": "string"
+                },
+                "parseError": {
+                    "type": "string"
+                },
+                "shipping": {
+                    "type": "number"
+                },
+                "size": {
+                    "type": "integer"
+                },
+                "state": {
+                    "type": "string"
+                },
+                "subtotal": {
+                    "type": "number"
+                },
+                "tax": {
+                    "type": "number"
+                },
+                "total": {
+                    "type": "number"
                 }
             }
         },
@@ -37174,7 +37542,7 @@ const docTemplate = `{
                 "fields": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/capture.Field"
+                        "$ref": "#/definitions/docextract.Field"
                     }
                 },
                 "flow": {
@@ -38812,6 +39180,28 @@ const docTemplate = `{
                 },
                 "initialized": {
                     "type": "boolean"
+                }
+            }
+        },
+        "v1.ReceiptContains": {
+            "type": "object",
+            "properties": {
+                "contains": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "v1.ReceiptUpload": {
+            "type": "object",
+            "properties": {
+                "duplicate": {
+                    "type": "boolean"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "state": {
+                    "type": "string"
                 }
             }
         },

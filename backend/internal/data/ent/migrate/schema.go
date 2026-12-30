@@ -5417,6 +5417,246 @@ var (
 			},
 		},
 	}
+	// ReceiptsColumns holds the columns for the "receipts" table.
+	ReceiptsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "uploaded_by", Type: field.TypeUUID, Nullable: true},
+		{Name: "sha256", Type: field.TypeString, Size: 64},
+		{Name: "filename", Type: field.TypeString, Size: 255},
+		{Name: "mime_type", Type: field.TypeString, Size: 128},
+		{Name: "size", Type: field.TypeInt64},
+		{Name: "storage_path", Type: field.TypeString, Size: 512},
+		{Name: "state", Type: field.TypeString, Size: 12, Default: "uploaded"},
+		{Name: "kind", Type: field.TypeString, Size: 24, Default: "unknown"},
+		{Name: "merchant", Type: field.TypeString, Size: 255, Default: ""},
+		{Name: "order_number", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "order_date", Type: field.TypeString, Size: 10, Default: ""},
+		{Name: "currency", Type: field.TypeString, Size: 3, Default: ""},
+		{Name: "currency_exponent", Type: field.TypeInt, Default: 0},
+		{Name: "subtotal", Type: field.TypeInt64, Nullable: true},
+		{Name: "discount", Type: field.TypeInt64, Nullable: true},
+		{Name: "tax", Type: field.TypeInt64, Nullable: true},
+		{Name: "shipping", Type: field.TypeInt64, Nullable: true},
+		{Name: "total", Type: field.TypeInt64, Nullable: true},
+		{Name: "notes", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "parse_error", Type: field.TypeString, Size: 2147483647, Default: ""},
+		{Name: "attempts", Type: field.TypeInt, Default: 0},
+		{Name: "claim_token", Type: field.TypeUUID, Nullable: true},
+		{Name: "lease_until", Type: field.TypeTime, Nullable: true},
+		{Name: "parsed_at", Type: field.TypeTime, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// ReceiptsTable holds the schema information for the "receipts" table.
+	ReceiptsTable = &schema.Table{
+		Name:       "receipts",
+		Columns:    ReceiptsColumns,
+		PrimaryKey: []*schema.Column{ReceiptsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipts_group",
+				Columns:    []*schema.Column{ReceiptsColumns[27]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receipt_group_id_sha256",
+				Unique:  true,
+				Columns: []*schema.Column{ReceiptsColumns[27], ReceiptsColumns[4]},
+			},
+			{
+				Name:    "receipt_group_id_order_date",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[27], ReceiptsColumns[13]},
+			},
+			{
+				Name:    "receipt_state_lease_until",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[9], ReceiptsColumns[25]},
+			},
+			{
+				Name:    "receipt_storage_path",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptsColumns[8]},
+			},
+		},
+	}
+	// ReceiptAttachmentsColumns holds the columns for the "receipt_attachments" table.
+	ReceiptAttachmentsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "receipt_id", Type: field.TypeUUID},
+		{Name: "attachment_id", Type: field.TypeUUID},
+	}
+	// ReceiptAttachmentsTable holds the schema information for the "receipt_attachments" table.
+	ReceiptAttachmentsTable = &schema.Table{
+		Name:       "receipt_attachments",
+		Columns:    ReceiptAttachmentsColumns,
+		PrimaryKey: []*schema.Column{ReceiptAttachmentsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipt_attachments_group",
+				Columns:    []*schema.Column{ReceiptAttachmentsColumns[3]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "receipt_attachments_receipts_receipt",
+				Columns:    []*schema.Column{ReceiptAttachmentsColumns[4]},
+				RefColumns: []*schema.Column{ReceiptsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "receipt_attachments_attachments_attachment",
+				Columns:    []*schema.Column{ReceiptAttachmentsColumns[5]},
+				RefColumns: []*schema.Column{AttachmentsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receiptattachment_receipt_id_attachment_id",
+				Unique:  true,
+				Columns: []*schema.Column{ReceiptAttachmentsColumns[4], ReceiptAttachmentsColumns[5]},
+			},
+			{
+				Name:    "receiptattachment_attachment_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptAttachmentsColumns[5]},
+			},
+		},
+	}
+	// ReceiptClaimsColumns holds the columns for the "receipt_claims" table.
+	ReceiptClaimsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "quantity", Type: field.TypeFloat64},
+		{Name: "amount_minor", Type: field.TypeInt64},
+		{Name: "extra", Type: field.TypeInt64},
+		{Name: "run_id", Type: field.TypeUUID, Nullable: true},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "line_id", Type: field.TypeUUID},
+		{Name: "entity_id", Type: field.TypeUUID},
+	}
+	// ReceiptClaimsTable holds the schema information for the "receipt_claims" table.
+	ReceiptClaimsTable = &schema.Table{
+		Name:       "receipt_claims",
+		Columns:    ReceiptClaimsColumns,
+		PrimaryKey: []*schema.Column{ReceiptClaimsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipt_claims_group",
+				Columns:    []*schema.Column{ReceiptClaimsColumns[7]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "receipt_claims_receipt_lines_line",
+				Columns:    []*schema.Column{ReceiptClaimsColumns[8]},
+				RefColumns: []*schema.Column{ReceiptLinesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "receipt_claims_entities_entity",
+				Columns:    []*schema.Column{ReceiptClaimsColumns[9]},
+				RefColumns: []*schema.Column{EntitiesColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receiptclaim_entity_id",
+				Unique:  true,
+				Columns: []*schema.Column{ReceiptClaimsColumns[9]},
+			},
+			{
+				Name:    "receiptclaim_line_id",
+				Unique:  false,
+				Columns: []*schema.Column{ReceiptClaimsColumns[8]},
+			},
+		},
+	}
+	// ReceiptDirectoryRevisionsColumns holds the columns for the "receipt_directory_revisions" table.
+	ReceiptDirectoryRevisionsColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "revision", Type: field.TypeInt64, Default: 0},
+		{Name: "group_id", Type: field.TypeUUID},
+	}
+	// ReceiptDirectoryRevisionsTable holds the schema information for the "receipt_directory_revisions" table.
+	ReceiptDirectoryRevisionsTable = &schema.Table{
+		Name:       "receipt_directory_revisions",
+		Columns:    ReceiptDirectoryRevisionsColumns,
+		PrimaryKey: []*schema.Column{ReceiptDirectoryRevisionsColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipt_directory_revisions_group",
+				Columns:    []*schema.Column{ReceiptDirectoryRevisionsColumns[4]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receiptdirectoryrevision_group_id",
+				Unique:  true,
+				Columns: []*schema.Column{ReceiptDirectoryRevisionsColumns[4]},
+			},
+		},
+	}
+	// ReceiptLinesColumns holds the columns for the "receipt_lines" table.
+	ReceiptLinesColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUUID},
+		{Name: "created_at", Type: field.TypeTime},
+		{Name: "updated_at", Type: field.TypeTime},
+		{Name: "position", Type: field.TypeInt},
+		{Name: "description", Type: field.TypeString, Size: 2147483647},
+		{Name: "sku", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "quantity", Type: field.TypeFloat64, Default: 1},
+		{Name: "unit_price", Type: field.TypeInt64, Nullable: true},
+		{Name: "discount", Type: field.TypeInt64, Nullable: true},
+		{Name: "line_total", Type: field.TypeInt64, Nullable: true},
+		{Name: "allocated_discount", Type: field.TypeInt64, Default: 0},
+		{Name: "page", Type: field.TypeInt},
+		{Name: "vector", Type: field.TypeBytes, Nullable: true},
+		{Name: "vector_model", Type: field.TypeString, Size: 128, Default: ""},
+		{Name: "group_id", Type: field.TypeUUID},
+		{Name: "receipt_id", Type: field.TypeUUID},
+	}
+	// ReceiptLinesTable holds the schema information for the "receipt_lines" table.
+	ReceiptLinesTable = &schema.Table{
+		Name:       "receipt_lines",
+		Columns:    ReceiptLinesColumns,
+		PrimaryKey: []*schema.Column{ReceiptLinesColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "receipt_lines_group",
+				Columns:    []*schema.Column{ReceiptLinesColumns[14]},
+				RefColumns: []*schema.Column{GroupsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+			{
+				Symbol:     "receipt_lines_receipts_receipt",
+				Columns:    []*schema.Column{ReceiptLinesColumns[15]},
+				RefColumns: []*schema.Column{ReceiptsColumns[0]},
+				OnDelete:   schema.Cascade,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "receiptline_receipt_id_position",
+				Unique:  true,
+				Columns: []*schema.Column{ReceiptLinesColumns[15], ReceiptLinesColumns[3]},
+			},
+		},
+	}
 	// ScheduleCatalogSourcesColumns holds the columns for the "schedule_catalog_sources" table.
 	ScheduleCatalogSourcesColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUUID},
@@ -6849,6 +7089,11 @@ var (
 		PasskeyChallengesTable,
 		PasskeyCredentialsTable,
 		PasswordResetTokensTable,
+		ReceiptsTable,
+		ReceiptAttachmentsTable,
+		ReceiptClaimsTable,
+		ReceiptDirectoryRevisionsTable,
+		ReceiptLinesTable,
 		ScheduleCatalogSourcesTable,
 		ScheduleCompletionsTable,
 		ScheduleConditionReportsTable,
@@ -7233,6 +7478,16 @@ func init() {
 	PasskeyChallengesTable.ForeignKeys[0].RefTable = UsersTable
 	PasskeyCredentialsTable.ForeignKeys[0].RefTable = UsersTable
 	PasswordResetTokensTable.ForeignKeys[0].RefTable = UsersTable
+	ReceiptsTable.ForeignKeys[0].RefTable = GroupsTable
+	ReceiptAttachmentsTable.ForeignKeys[0].RefTable = GroupsTable
+	ReceiptAttachmentsTable.ForeignKeys[1].RefTable = ReceiptsTable
+	ReceiptAttachmentsTable.ForeignKeys[2].RefTable = AttachmentsTable
+	ReceiptClaimsTable.ForeignKeys[0].RefTable = GroupsTable
+	ReceiptClaimsTable.ForeignKeys[1].RefTable = ReceiptLinesTable
+	ReceiptClaimsTable.ForeignKeys[2].RefTable = EntitiesTable
+	ReceiptDirectoryRevisionsTable.ForeignKeys[0].RefTable = GroupsTable
+	ReceiptLinesTable.ForeignKeys[0].RefTable = GroupsTable
+	ReceiptLinesTable.ForeignKeys[1].RefTable = ReceiptsTable
 	ScheduleCatalogSourcesTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable
 	ScheduleCatalogSourcesTable.ForeignKeys[1].RefTable = CatalogComponentObservationsTable
 	ScheduleCompletionsTable.ForeignKeys[0].RefTable = ScheduleRuleRevisionsTable

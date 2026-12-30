@@ -219,6 +219,15 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Get("/inbox/count", chain.ToHandlerFunc(v1Ctrl.HandleInboxCount(), userMW...))
 		r.Post("/inbox/dismiss", chain.ToHandlerFunc(v1Ctrl.HandleInboxDismiss(), append(slices.Clone(userMW), a.mwCSRFOriginCheck(true))...))
 
+		receiptWriteMW := append(slices.Clone(userMW), a.mwCSRFOriginCheck(false))
+		r.Post("/receipts", chain.ToHandlerFunc(v1Ctrl.HandleReceiptUpload(), receiptWriteMW...))
+		r.Get("/receipts", chain.ToHandlerFunc(v1Ctrl.HandleReceiptList(), userMW...))
+		r.Get("/receipts/contains", chain.ToHandlerFunc(v1Ctrl.HandleReceiptContains(), userMW...))
+		r.Get("/receipts/{id}", chain.ToHandlerFunc(v1Ctrl.HandleReceiptGet(), userMW...))
+		r.Get("/receipts/{id}/original", chain.ToHandlerFunc(v1Ctrl.HandleReceiptOriginal(), userMW...))
+		r.Post("/receipts/{id}/reparse", chain.ToHandlerFunc(v1Ctrl.HandleReceiptReparse(), receiptWriteMW...))
+		r.Delete("/receipts/{id}", chain.ToHandlerFunc(v1Ctrl.HandleReceiptDelete(), append(slices.Clone(ownerMW), a.mwCSRFOriginCheck(false))...))
+
 		// Enrichment settings follow the AI settings rules: an owner's
 		// interactive session only, and same-origin JSON for the write.
 		r.Get("/enrichment/settings", chain.ToHandlerFunc(v1Ctrl.HandleEnrichSettingsGet(), aiOwnerMW...))

@@ -592,6 +592,9 @@ func (r *GroupRepository) GroupDelete(ctx context.Context, id uuid.UUID) ([]uuid
 
 // deleteGroupContents is shared by collection deletion and final-member account deletion.
 func deleteGroupContents(ctx context.Context, tx *ent.Tx, id uuid.UUID) error {
+	if err := queueGroupReceipts(ctx, tx, id); err != nil {
+		return err
+	}
 	if _, err := deleteEntities(ctx, tx, id, true); err != nil {
 		return err
 	}

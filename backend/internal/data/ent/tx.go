@@ -220,6 +220,16 @@ type Tx struct {
 	PasskeyCredential *PasskeyCredentialClient
 	// PasswordResetTokens is the client for interacting with the PasswordResetTokens builders.
 	PasswordResetTokens *PasswordResetTokensClient
+	// Receipt is the client for interacting with the Receipt builders.
+	Receipt *ReceiptClient
+	// ReceiptAttachment is the client for interacting with the ReceiptAttachment builders.
+	ReceiptAttachment *ReceiptAttachmentClient
+	// ReceiptClaim is the client for interacting with the ReceiptClaim builders.
+	ReceiptClaim *ReceiptClaimClient
+	// ReceiptDirectoryRevision is the client for interacting with the ReceiptDirectoryRevision builders.
+	ReceiptDirectoryRevision *ReceiptDirectoryRevisionClient
+	// ReceiptLine is the client for interacting with the ReceiptLine builders.
+	ReceiptLine *ReceiptLineClient
 	// ScheduleCatalogSource is the client for interacting with the ScheduleCatalogSource builders.
 	ScheduleCatalogSource *ScheduleCatalogSourceClient
 	// ScheduleCompletion is the client for interacting with the ScheduleCompletion builders.
@@ -509,6 +519,11 @@ func (tx *Tx) init() {
 	tx.PasskeyChallenge = NewPasskeyChallengeClient(tx.config)
 	tx.PasskeyCredential = NewPasskeyCredentialClient(tx.config)
 	tx.PasswordResetTokens = NewPasswordResetTokensClient(tx.config)
+	tx.Receipt = NewReceiptClient(tx.config)
+	tx.ReceiptAttachment = NewReceiptAttachmentClient(tx.config)
+	tx.ReceiptClaim = NewReceiptClaimClient(tx.config)
+	tx.ReceiptDirectoryRevision = NewReceiptDirectoryRevisionClient(tx.config)
+	tx.ReceiptLine = NewReceiptLineClient(tx.config)
 	tx.ScheduleCatalogSource = NewScheduleCatalogSourceClient(tx.config)
 	tx.ScheduleCompletion = NewScheduleCompletionClient(tx.config)
 	tx.ScheduleConditionReport = NewScheduleConditionReportClient(tx.config)

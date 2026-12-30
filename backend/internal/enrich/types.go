@@ -166,7 +166,8 @@ type ToolOutput struct {
 
 // Tool describes a callable stage capability.
 type Tool struct {
-	Spec ai.ToolSpec
-	Web  bool
-	Run  func(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error)
+	Private bool
+	Spec    ai.ToolSpec
+	Web     bool
+	Run     func(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error)
 }

@@ -295,6 +295,7 @@ func run(cfg *config.Config) error {
 		// arrive here with the full URL path.
 		mid.MaxBodySizeByPath(cfg.Web.MaxUploadSize+1, map[string]int64{
 			strings.TrimSuffix(cfg.Web.AppBase, "/") + "/api/v1/group/import": cfg.Web.MaxImportSize + 1,
+			strings.TrimSuffix(cfg.Web.AppBase, "/") + "/api/v1/receipts":     26,
 		}),
 		middleware.Recoverer,
 		middleware.StripSlashes,
