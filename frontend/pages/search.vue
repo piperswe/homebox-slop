@@ -66,6 +66,8 @@
   const searchLocked = ref(false);
   /** The filters are being filled from the address, and would overwrite a choice made in them. */
   const restoring = ref(false);
+  /** A menu that is open then stands outside the disabled part, so it is closed. */
+  const filterMenus = ref(0);
 
   const api = useUserApi();
   const loading = useMinLoader(500);
@@ -259,6 +261,7 @@
     loading.value = true;
     searchLocked.value = true;
     restoring.value = true;
+    filterMenus.value++;
     items.value = [];
     total.value = 0;
     fetchListedQuery = null;
@@ -1155,7 +1158,7 @@
         </Button>
       </div>
 
-      <fieldset class="flex w-full min-w-0 flex-wrap gap-2 py-2" :disabled="restoring">
+      <fieldset :key="filterMenus" class="flex w-full min-w-0 flex-wrap gap-2 py-2" :disabled="restoring">
         <SearchFilter v-model="selectedLocations" :label="$t('global.locations')" :options="locationFlatTree" />
         <SearchFilter v-model="selectedTags" :label="$t('global.tags')" :options="tagOptions" />
         <SearchFilter v-model="selectedEntityTypes" :label="$t('global.entity_types')" :options="entityTypes" />

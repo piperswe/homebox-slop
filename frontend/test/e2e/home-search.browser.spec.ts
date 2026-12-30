@@ -536,6 +536,33 @@ test.describe("Search", () => {
     await expect(main(page).getByRole("button", { name: "Saved searches" })).toBeEnabled();
   });
 
+  test("going back closes an open filter menu, which would show the filters of the page before", async ({ page }) => {
+    await registerAndLogin(page);
+    const tag = await post(page, "/tags", { name: "Test tag", description: "", color: "" });
+    const lamp = await post(page, "/entities", { name: "Test lamp", quantity: 1 });
+    expect((await page.request.patch(`/api/v1/entities/${lamp}`, { data: { id: lamp, tagIds: [tag] } })).ok()).toBe(
+      true
+    );
+    await post(page, "/entities", { name: "Test drill", quantity: 1 });
+    await page.goto(`/search?orderBy=name&tag=${tag}`);
+    await expect(names(page)).toHaveText(["Test lamp"]);
+    await main(page).getByRole("button", { name: "Clear all", exact: true }).click();
+    await expect(names(page)).toHaveText(["Test drill", "Test lamp"]);
+    for (const [button, inside] of [
+      ["Tags", page.getByRole("textbox", { name: "Search in Tags" })],
+      ["More filters", page.getByRole("switch", { name: "Filter by custom fields" })],
+    ] as const) {
+      await main(page).getByRole("button", { name: button, exact: true }).click();
+      await expect(inside).toBeVisible();
+      await page.evaluate(() => history.back());
+      await expect(names(page)).toHaveText(["Test lamp"]);
+      await expect(inside).toHaveCount(0);
+      await expect(main(page).getByRole("button", { name: "Tags (1)", exact: true })).toBeEnabled();
+      await page.evaluate(() => history.forward());
+      await expect(names(page)).toHaveText(["Test drill", "Test lamp"]);
+    }
+  });
+
   test("a filtered address opened first in a visit waits for the collection", async ({ page }) => {
     await registerAndLogin(page);
     const tag = await post(page, "/tags", { name: "Test tag", description: "", color: "" });
@@ -544,14 +571,30 @@ test.describe("Search", () => {
     expect((await page.request.patch(`/api/v1/entities/${lamp}`, { data: { id: lamp, tagIds: [tag] } })).ok()).toBe(
       true
     );
-    // Which collection is open is known only after the filters were asked for.
-    const late = (ms: number) => async (route: Route) => {
-      await new Promise(resolve => setTimeout(resolve, ms));
+    // Which collection is open is known only after the filters were asked for. That
+    // empties the lists, and the first answer comes when they are asked for again.
+    let asked = 0;
+    let first = () => {};
+    let again = () => {};
+    const askedFirst = new Promise<void>(resolve => (first = resolve));
+    const askedAgain = new Promise<void>(resolve => (again = resolve));
+    const confirm = async (route: Route) => {
+      await askedFirst;
       await route.continue().catch(() => undefined);
     };
-    await page.route("**/api/v1/groups", late(600));
-    await page.route("**/api/v1/groups/all", late(600));
-    await page.route("**/api/v1/tags", late(900));
+    await page.route("**/api/v1/groups", confirm);
+    await page.route("**/api/v1/groups/all", confirm);
+    await page.route("**/api/v1/tags", async route => {
+      if (++asked === 1) {
+        first();
+        await askedAgain;
+      } else {
+        again();
+        // The answer to the first request is in, and of no use, before the next one.
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
+      await route.continue().catch(() => undefined);
+    });
     await page.goto(`/search?tag=${tag}`);
     await expect(names(page)).toHaveText(["Test lamp"], { timeout: 10_000 });
     await expect(main(page).getByRole("button", { name: "Remove filter Tag: Test tag" })).toBeVisible();
