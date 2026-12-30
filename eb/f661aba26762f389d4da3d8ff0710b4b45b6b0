@@ -1,0 +1,68 @@
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_1672d6d2f39feb::t_ff8bdd3b14b477 426-429
+  s_1672d6d2f39feb::t_55ad54053674e9 64-66,118-135,139-166,168-169,191,204,272-279,284-285,349-355,422-425,430-438,442-444,446-451
+  s_1672d6d2f39feb::t_c3f8adaa2c143a 136-138,167,439-441,445
+frontend/components/AI/TestPanel.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 94
+frontend/components/ui/alert-dialog/AlertDialogContent.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 34
+frontend/components/Garage/CatalogPanel.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 465,626-631
+  s_1672d6d2f39feb::t_f7be2ccfa52435 452-454,516-518,632-633
+frontend/components/Item/View/table/data-table.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 300
+frontend/components/Search/Filter.vue
+  s_1672d6d2f39feb::t_dca053c07f4402 93
+  s_1672d6d2f39feb::t_56d73f213b278b 14-19
+  s_1672d6d2f39feb::t_c3f8adaa2c143a 28,44
+frontend/locales/en.json
+  s_1672d6d2f39feb::t_f7be2ccfa52435 995
+frontend/components/Garage/CapturePanel.vue
+  s_1672d6d2f39feb::t_f7be2ccfa52435 459-460
+  s_1672d6d2f39feb::t_56d73f213b278b 454-458
+frontend/components/Home/ServerStatus.vue
+  s_1672d6d2f39feb::t_f7be2ccfa52435 75-79
+frontend/test/e2e/search-filters.browser.spec.ts
+  s_1672d6d2f39feb::t_55ad54053674e9 145-168
+frontend/components/QuickAdd/Capture.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 33-41,111
+frontend/components/global/AlphabetJump.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 23-25,27,29-33,38,46-51,54,65,78
+frontend/components/Item/BarcodeModal.vue
+  s_1672d6d2f39feb::t_f7be2ccfa52435 46-48
+  s_1672d6d2f39feb::t_56d73f213b278b 33,120-125,134-139
+frontend/components/Item/View/table/bulk-action-bar.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 60
+frontend/components/App/ScannerModal.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 131
+frontend/components/Template/Card.vue
+  s_1672d6d2f39feb::t_f7be2ccfa52435 9-10,136-141
+frontend/components/App/ScrollRow.vue
+  s_1672d6d2f39feb::t_c3f8adaa2c143a 37-39
+frontend/components/App/MoreActions.vue
+  s_1672d6d2f39feb::t_f7be2ccfa52435 10-11,17
+frontend/components/App/IconTooltip.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 85-87
+frontend/components/Garage/CaptureReview.vue
+  s_1672d6d2f39feb::t_f7be2ccfa52435 827-833
+frontend/pages/label-templates/queue.vue
+  s_1672d6d2f39feb::t_56d73f213b278b 278
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_1672d6d2f39feb::t_55ad54053674e9 171,212-213
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ebf661aba26762f389d4da3d8ff0710b4b45b6b0",
+  "prompts": {},
+  "sessions": {
+    "s_1672d6d2f39feb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2999b0-fa74-4313-bb97-bd2aadeb6392",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
