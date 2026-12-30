@@ -1,0 +1,48 @@
+frontend/test/e2e/sources.enrich.browser.spec.ts
+  s_e2d9685f003a36::t_a187925baee908 1-26
+  s_e2d9685f003a36::t_698f1585f4d437 27-33
+backend/internal/enrich/sources/catalog.go
+  s_e2d9685f003a36::t_e1198874b37bc0 59-61
+backend/internal/enrich/sources/data/LICENSE
+  s_e2d9685f003a36::t_0801c829a4c5ba 1-30
+backend/internal/enrich/sources/data/pci.ids
+  s_e2d9685f003a36::t_642f0120ea6575 1-44062
+backend/internal/enrich/sources/data/usb.ids
+  s_e2d9685f003a36::t_481457e2711a2b 1-25758
+backend/internal/enrich/sources/hardware_test.go
+  s_e2d9685f003a36::t_4e874f63106ae5 1-20
+backend/internal/enrich/sources/hwids.go
+  s_e2d9685f003a36::t_cf8427d01b15e6 1-66
+backend/internal/enrich/stages/files.go
+  s_e2d9685f003a36::t_c80dd18aa080e4 40
+backend/internal/enrich/stages/hardware_test.go
+  s_e2d9685f003a36::t_dc252302ad5e64 1-15
+backend/internal/enrich/stages/identify.go
+  s_e2d9685f003a36::t_4b2da626c18458 30
+backend/internal/enrich/stages/identify_test.go
+  s_e2d9685f003a36::t_dbd502e6d3cd2b 63
+backend/internal/enrich/tools.go
+  s_e2d9685f003a36::t_4156f088046f66 36,108-109
+backend/internal/enrich/tools_hardware.go
+  s_e2d9685f003a36::t_c56187223e2561 1-37
+frontend/locales/en.json
+  s_e2d9685f003a36::t_3f9e92b8e886ee 1969-1975,1993-1999,7604
+frontend/lib/enrich-settings.ts
+  s_e2d9685f003a36::t_ecd5afdda66c79 15-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24f74797c17f2688bf59d0fcb440b60071fa4c03",
+  "prompts": {},
+  "sessions": {
+    "s_e2d9685f003a36": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c8be-7327-7753-9d80-300c0880ccd5",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
