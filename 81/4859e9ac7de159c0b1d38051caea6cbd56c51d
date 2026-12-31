@@ -1,0 +1,24 @@
+docs/package.json
+  h_cb7f8177e9a94f 60
+docs/pnpm-lock.yaml
+  h_cb7f8177e9a94f 14,3331-3332,3807,6183,6199,7111
+frontend/decoders/README.md
+  h_cb7f8177e9a94f 84,86
+frontend/package.json
+  h_cb7f8177e9a94f 32,57,80,128,148
+frontend/pnpm-lock.yaml
+  h_cb7f8177e9a94f 12,32,51-52,120-121,283-284,287,1410-1411,3034-3035,3863-3864,4319-4321,5425-5427,8387,10017,10354,11181,11255,11263,11687,11690,13079,13399,14802
+ptouch-wasm/Cargo.lock
+  h_cb7f8177e9a94f 7,9,50,52,131,147,149,158,160,167,169,173-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "814859e9ac7de159c0b1d38051caea6cbd56c51d",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
