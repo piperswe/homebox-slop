@@ -37,6 +37,10 @@ func wording(kind QuestionKind) (string, []Choice) {
 		return "Move this section into the AI description?", []Choice{{applyChoice, "Move section"}, {"keep", "Keep both fields"}}
 	case spec.QuestionNewTag:
 		return "Add this tag to the collection and item?", []Choice{{"create", "Add tag"}, {"skip", "Skip"}}
+	case spec.QuestionDuplicate:
+		// No stage asks this any more; duplicates are an Inbox notice. The
+		// wording stays so a question saved before that can still be answered.
+		return "Is this a duplicate item?", []Choice{{"yes", "Duplicate"}, {"no", "Distinct item"}}
 	case spec.QuestionPackaging:
 		return "Is this item packaging only?", []Choice{{"yes", "Packaging only"}, {"no", "Product"}}
 	default:
