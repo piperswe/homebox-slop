@@ -29,7 +29,6 @@ export enum DialogID {
   OIDCConfirm = "oidc-confirm",
   CreateNotifier = "create-notifier",
   CreateTemplate = "create-template",
-  DuplicateSettings = "duplicate-settings",
   DuplicateTemporarySettings = "duplicate-temporary-settings",
   EditMaintenance = "edit-maintenance",
   Import = "import",
@@ -158,7 +157,12 @@ export type DialogParamsMap = {
     onDone?: () => void;
   };
   [DialogID.CreateCollection]?: { redirectTo?: string };
-  [DialogID.CreateGroupInvite]: { collectionId: string; sessionVersion: number };
+  [DialogID.CreateGroupInvite]: {
+    collectionId: string;
+    sessionVersion: number;
+    /** An invite whose link is gone, to fill in the form for another one like it. */
+    like?: { uses: number; expiresAt: Date | string };
+  };
   [DialogID.JoinCollection]?: { redirectTo?: string; inviteCode?: string };
   [DialogID.PrintLabelTemplate]: {
     itemIds?: string[];

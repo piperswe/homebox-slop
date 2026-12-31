@@ -7,6 +7,10 @@ export const collectionMembersKey: InjectionKey<{
   loading: Readonly<Ref<boolean>>;
   error: Readonly<Ref<string | null>>;
   load: () => Promise<void>;
+  /** What a live answer says about the signed-in user. Undefined while nobody knows. */
+  role: Readonly<Ref<"owner" | "member" | undefined>>;
+  /** A member is being removed, or the collection left or deleted. */
+  busy: Readonly<Ref<boolean>>;
   canRemove: (id: string) => boolean;
   remove: (id: string) => Promise<void>;
 }> = Symbol("collection-members");

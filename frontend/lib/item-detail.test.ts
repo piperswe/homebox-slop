@@ -77,6 +77,7 @@ describe("A01, A02, A14 entry points", () => {
     ["/item/i/maintenance", "service", undefined],
     ["/item/i#purchase-details", "ownership", "purchase"],
     ["/item/i#market-value-details", "ownership", "valuation"],
+    ["/item/i#warranty-details", "ownership", "warranty"],
     ["/item/i#garage-ownership", "ownership", "warranties"],
     ["/item/i?tab=equipment#garage-ownership", "equipment", undefined],
     ["/garage/i?tab=usage&tab=service", "overview", undefined],
@@ -89,6 +90,7 @@ describe("A01, A02, A14 entry points", () => {
       ["/item/i?tab=financial", "financial", undefined, undefined],
       ["/item/i#purchase-details", "purchase", "#purchase-details", "#purchase-details"],
       ["/item/i#market-value-details", "valuation", "#market-value-details", "#market-value-details"],
+      ["/item/i#warranty-details", "warranty", "#warranty-details", "#warranty-details"],
       ["/item/i#garage-ownership", "warranties", "#garage-ownership", "#garage-ownership"],
     ] as const;
     for (const [path, section, focus, anchor] of cases) {

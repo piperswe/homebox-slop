@@ -28,3 +28,17 @@ test("stays stopped when scheduled after disposal", () => {
   timer.schedule();
   expect(vi.getTimerCount()).toBe(0);
 });
+
+test("follows the midnight of a time zone, and the local one where the zone is unknown", () => {
+  const callback = vi.fn();
+  vi.setSystemTime(new Date("2026-06-15T18:00:00Z"));
+  const timer = midnightTimer(callback);
+  timer.schedule("Asia/Kolkata");
+  vi.advanceTimersByTime(30 * 60_000);
+  expect(callback).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(1000);
+  expect(callback).toHaveBeenCalledTimes(1);
+  timer.schedule("Mars/Olympus");
+  vi.advanceTimersByTime(24 * 3_600_000 + 1000);
+  expect(callback).toHaveBeenCalledTimes(2);
+});

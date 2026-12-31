@@ -178,6 +178,20 @@ func (w *Writer) resolvePurchase(s *stageWrite, run repo.EnrichRun, rows []repo.
 	var choices []Choice
 	var evidence []Evidence
 	slots := []string{"line1", "line2", "line3"}
+	// Only three lines fit in the question. The line the model chose and the
+	// lines that can still be claimed come first, so a fully claimed line
+	// never pushes a usable one out.
+	rank := func(r repo.ReceiptEvidence) int {
+		switch {
+		case r.Line.ID == selected:
+			return 0
+		case optionFor(r, item, currency, w.registry, s.retired).Eligible:
+			return 1
+		}
+		return 2
+	}
+	rows = slices.Clone(rows)
+	slices.SortStableFunc(rows, func(a, b repo.ReceiptEvidence) int { return rank(a) - rank(b) })
 	for _, row := range rows[:min(3, len(rows))] {
 		o := optionFor(row, item, currency, w.registry, s.retired)
 		if s.rc.Guard.Check(string(writerJSON(o))) != nil {

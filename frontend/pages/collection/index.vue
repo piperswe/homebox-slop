@@ -194,7 +194,9 @@
     loading: shallowReadonly(membersLoading),
     error: shallowReadonly(membersError),
     load: loadMembers,
-    canRemove: id => !actionLoading.value && allowsRemoval(id),
+    role: computed(() => actor.value && (actor.value.role === "owner" ? "owner" : "member")),
+    busy: shallowReadonly(actionLoading),
+    canRemove: allowsRemoval,
     remove: id => mutateMembers(id === currentUserId.value ? "leave" : "remove", id),
   });
 </script>

@@ -641,8 +641,7 @@
             "failed_to_delete": "항목 삭제에 실패했습니다",
             "failed_to_update": "항목 업데이트에 실패했습니다"
         },
-        "total_cost": "총액",
-        "total_entries": "총 항목 수"
+        "total_cost": "총액"
     },
     "menu": {
         "collection": "컬렉션",
@@ -688,12 +687,6 @@
         "example": "예시",
         "inactive": "비활성",
         "language": "언어",
-        "moved_notice_body": "알림, 초대 및 통화 설정 메뉴가 컬렉션 페이지로 이동되었습니다.",
-        "moved_notice_description": "이제 이 설정들은 각 컬렉션별로 관리됩니다.",
-        "moved_notice_link_invites": "컬렉션 초대",
-        "moved_notice_link_notifiers": "컬렉션 알림",
-        "moved_notice_link_settings": "컬렉션 통화 설정",
-        "moved_notice_title": "알림, 초대 또는 통화 설정을 찾으시나요?",
         "new_password": "새로운 비밀번호",
         "no_api_keys": "생성된 API 키가 없습니다",
         "no_notifiers": "설정된 알림이 없습니다",
@@ -703,7 +696,6 @@
         "override_locale": "날짜 및 통화 언어 재설정",
         "test": "테스트",
         "theme_settings": "테마 설정",
-        "theme_settings_sub": "테마 설정은 브라우저의 로컬 스토리지에 저장됩니다. 테마는 언제든지 변경할 수 있으며, \n설정이 정상적으로 적용되지 않을 경우 브라우저를 새로고침해 보세요.",
         "toast": {
             "account_deleted": "계정이 삭제되었습니다.",
             "api_key_created": "API 키가 생성되었습니다.",
@@ -721,14 +713,7 @@
             "password_changed": "비밀번호가 성공적으로 변경되었습니다."
         },
         "url": "URL",
-        "user_profile": "사용자 프로필",
-        "user_profile_sub": "사용자를 초대하고 계정을 관리하세요."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "첫 라벨 건너뛰기",
-            "title": "라벨 생성기"
-        }
+        "user_profile": "사용자 프로필"
     },
     "scanner": {
         "barcode_detected_message": "제품 바코드가 감지되었습니다",

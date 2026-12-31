@@ -34,7 +34,7 @@ func Registry() []AppResource {
 		{
 			URI:           "ui://homebox/spend-dashboard.html",
 			Name:          "homebox-spend-dashboard",
-			Title:         "Homebox Spend & Valuation Dashboard",
+			Title:         "HomeBox Spend & Valuation Dashboard",
 			Description:   "Interactive spend summary dashboard with SVG charts, date filtering, and click-to-drill-down.",
 			File:          "spend-dashboard.html",
 			PrefersBorder: true,
@@ -42,7 +42,7 @@ func Registry() []AppResource {
 		{
 			URI:           "ui://homebox/inventory-explorer.html",
 			Name:          "homebox-inventory-explorer",
-			Title:         "Homebox Inventory Explorer",
+			Title:         "HomeBox Inventory Explorer",
 			Description:   "Interactive searchable inventory table and card grid with lazy thumbnails and quick actions.",
 			File:          "inventory-explorer.html",
 			PrefersBorder: true,

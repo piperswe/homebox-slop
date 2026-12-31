@@ -490,7 +490,6 @@
                     "label": "Štítek",
                     "layers": "Vrstvy"
                 },
-                "text_toolbar_hint": "Vyberte textový prvek, abyste mohli upravit jeho formátování",
                 "title": "Upravit šablonu štítku",
                 "toast": {
                     "test_print_failed": "Zkušební tisk se nezdařil",
@@ -1085,8 +1084,7 @@
             "failed_to_delete": "Nepodařilo se odstranit záznam",
             "failed_to_update": "Nepodařilo se aktualizovat záznam"
         },
-        "total_cost": "Náklady celkem",
-        "total_entries": "Záznamů celkem"
+        "total_cost": "Náklady celkem"
     },
     "menu": {
         "collection": "Sbírka",
@@ -1104,13 +1102,10 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_many": "Stáhnout PDF, {count} listů",
-                "action_download_pdf_one": "Stáhnout PDF, 1 list",
                 "action_download_png": "Stáhnout PNG",
                 "action_print_browser": "Vytisknout {count} štítků",
                 "clear_selection": "Vymazat výběr",
                 "create_template": "Nejprve si vytvořte šablonu",
-                "description": "Vyberte šablonu a více položek a vytiskněte štítky hromadně.",
                 "deselect_all": "Zrušit výběr všeho",
                 "direct_print_failed": "Tisk štítků se nezdařil",
                 "direct_print_success": "Odesláno {count} štítků do tiskárny",
@@ -1140,19 +1135,14 @@
                 "select_all": "Vybrat vše",
                 "select_items": "2. Vyberte položky",
                 "select_items_description": "Vyhledejte a vyberte položky, pro které chcete vytisknout štítky.",
-                "select_template": "1. Vyberte šablonu",
                 "select_template_description": "Vyberte šablonu štítku, kterou chcete použít pro tisk.",
                 "selected_count": "{count} vybraných",
                 "send_to_printer": "Odeslat {count} do tiskárny",
-                "sheet_count_many": "{count} listů",
-                "sheet_count_one": "1 list",
                 "sheet_preview": "První list · {per} za list · {sheets} list(y)",
                 "sheets_need_pdf": "listy musí být v PDF",
                 "show_cut_guides": "Zobrazit vodítka pro řezání (u předem nařezaných listů tuto funkci deaktivujte)",
                 "single_image": "Jeden obrázek",
-                "skip_first": "Přeskočit první",
-                "summary": "{labels} štítků z {count} vybraných · {template}",
-                "title": "Hromadný tisk štítků"
+                "summary": "{labels} štítků z {count} vybraných · {template}"
             },
             "empty_hint": "Šablona je návrh štítku: text, datová pole a čárové kódy rozmístěné na štítku dané velikosti. Spolu s ní se tisknou položky a umístění.",
             "import_json": "Importovat JSON",
@@ -1199,12 +1189,6 @@
         "measurement_imperial": "Impériální (palce)",
         "measurement_metric": "Metrické (mm)",
         "measurement_system": "Označení měrných jednotek",
-        "moved_notice_body": "Oznamovače, pozvánky a nastavení měny byly přesunuty na stránky sbírek.",
-        "moved_notice_description": "Tato nastavení jsou nyní spravována podle sbírky.",
-        "moved_notice_link_invites": "Pozvánky do sbírky",
-        "moved_notice_link_notifiers": "Oznamovače sbírky",
-        "moved_notice_link_settings": "Nastavení měny sbírky",
-        "moved_notice_title": "Hledáte oznamovače, pozvánky nebo nastavení měny?",
         "new_password": "Nové heslo",
         "no_api_keys": "Zatím žádné klíče API",
         "no_notifiers": "Nejsou nakonfigurovány žádné oznamovače",
@@ -1226,7 +1210,6 @@
         "theme_dark": "Tmavé motivy",
         "theme_light": "Světlé motivy",
         "theme_settings": "Nastavení motivu",
-        "theme_settings_sub": "Nastavení motivu jsou uložena v místním úložišti prohlížeče. Motiv můžete kdykoli změnit. Pokud máte s \n nastavením motivu potíže, zkuste obnovit prohlížeč.",
         "toast": {
             "account_deleted": "Váš účet byl odstraněn.",
             "api_key_created": "API klíč byl vytvořen.",
@@ -1247,7 +1230,7 @@
             "notifier_test_success": "Oznamovač úspěšně otestován.",
             "oidc_link_already_linked": "Váš účet je již propojen s účtem SSO. Nejprve tuto vazbu zrušte.",
             "oidc_link_failed": "Nepodařilo se propojit váš účet SSO. Zkuste to prosím znovu.",
-            "oidc_link_identity_in_use": "Tento účet SSO je již propojen s jiným účtem Homebox.",
+            "oidc_link_identity_in_use": "Tento účet SSO je již propojen s jiným účtem HomeBox.",
             "password_changed": "Heslo bylo úspěšně změněno.",
             "sso_linked": "Účet SSO je propojen.",
             "sso_unlinked": "Účet SSO byl odpojen.",
@@ -1255,7 +1238,6 @@
         },
         "url": "URL",
         "user_profile": "Uživatelský profil",
-        "user_profile_sub": "Pozvěte uživatele a spravujte svůj účet.",
         "workload_identity": {
             "add_condition": "Přidat podmínku",
             "audience": "Cílová skupina",
@@ -1302,9 +1284,7 @@
             "print_tip": "Při tisku nastavte měřítko na 100 % a okraje na „žádné“ a nejprve vytiskněte zkušební stránku.",
             "range_hint": "Funkce „Přeskočit“ ponechá na začátku mnoho pozic pro štítky prázdných, aby bylo možné znovu použít částečně spotřebovaný list.",
             "range_title": "ID majetku",
-            "sheet_capacity": "Tento list šablony obsahuje {count} štítků.",
-            "skip_first_labels": "Přeskočit první etikety",
-            "title": "Generátor etiket"
+            "sheet_capacity": "Tento list šablony obsahuje {count} štítků."
         }
     },
     "scanner": {

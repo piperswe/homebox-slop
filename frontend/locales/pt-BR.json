@@ -655,8 +655,7 @@
             "failed_to_delete": "Falha ao deletar entrada",
             "failed_to_update": "Falha ao atualizar entrada"
         },
-        "total_cost": "Custo Total",
-        "total_entries": "Total de Entradas"
+        "total_cost": "Custo Total"
     },
     "menu": {
         "collection": "Coleção",
@@ -687,12 +686,6 @@
         "example": "Exemplo",
         "inactive": "Inativo",
         "language": "Idioma",
-        "moved_notice_body": "Notificadores, convites e configurações de moeda foram movidos para as páginas da coleção.",
-        "moved_notice_description": "Essas configurações agora são gerenciadas por coleção.",
-        "moved_notice_link_invites": "Convites da coleção",
-        "moved_notice_link_notifiers": "Notificadores da coleção",
-        "moved_notice_link_settings": "Configurações de moeda da coleção",
-        "moved_notice_title": "Procurando por notificadores, convites ou configurações de moeda?",
         "new_password": "Nova Senha",
         "no_notifiers": "Nenhum notificador configurado",
         "no_override": "Não sobrepor",
@@ -701,7 +694,6 @@
         "override_locale": "Sobrepor Linguagem da Data e Moeda",
         "test": "Teste",
         "theme_settings": "Configurações do Tema",
-        "theme_settings_sub": "As configurações de tema são salvas localmente em seu navegador. Você pode mudar o tema a qualquer momento. Se está\ntendo problemas com a mudança de tema, tente recarregar a pagina.",
         "toast": {
             "account_deleted": "Sua conta foi deletada.",
             "failed_change_password": "Falha ao alterar senha.",
@@ -715,14 +707,7 @@
             "password_changed": "Senha alterada com sucesso."
         },
         "url": "URL",
-        "user_profile": "Perfil do usuário",
-        "user_profile_sub": "Convide usuários e gerencie sua conta."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Ignorar os primeiros rótulos",
-            "title": "Gerador de Etiquetas"
-        }
+        "user_profile": "Perfil do usuário"
     },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",

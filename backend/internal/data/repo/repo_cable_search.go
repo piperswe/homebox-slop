@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"slices"
-	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
@@ -259,7 +258,17 @@ func sortCableRows(rows []CableRow, by string) {
 		}
 		return time.Time{}
 	}
-	slices.SortFunc(rows, func(a, b CableRow) int {
+	// Names and places sort naturally, so that "Cable 2" comes before "Cable 10".
+	type keyed struct {
+		row         CableRow
+		name, place nameKey
+	}
+	list := make([]keyed, len(rows))
+	for i, row := range rows {
+		list[i] = keyed{row: row, name: newNameKey(row.Item.Name, row.Item.ID), place: newNameKey(location(row), uuid.Nil)}
+	}
+	slices.SortFunc(list, func(x, y keyed) int {
+		a, b := x.row, y.row
 		var n int
 		switch by {
 		case "length":
@@ -269,15 +278,13 @@ func sortCableRows(rows []CableRow, by string) {
 		case "rate":
 			n = cmp.Compare(b.rate, a.rate)
 		case "location":
-			n = cmp.Compare(location(a), location(b))
-		default:
-			n = cmp.Compare(strings.ToLower(a.Item.Name), strings.ToLower(b.Item.Name))
+			n = x.place.compare(y.place)
 		}
-		if n != 0 {
-			return n
-		}
-		return strings.Compare(a.Item.ID.String(), b.Item.ID.String())
+		return cmp.Or(n, x.name.compare(y.name))
 	})
+	for i, entry := range list {
+		rows[i] = entry.row
+	}
 }
 
 type cableCandidate struct {

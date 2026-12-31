@@ -195,4 +195,118 @@ test.describe("authentication flow and settings races", () => {
       releaseSettings.resolve();
     }
   });
+
+  for (const used of [false, true]) {
+    test(`a setting changed before the account is loaded is ${used ? "dropped in a browser someone else used" : "kept in a new browser"}`, async ({
+      page,
+      request,
+    }) => {
+      const current = await account(request, "New browser fixture tag", {
+        displayLegacyHeader: false,
+        legacyImageFit: false,
+        itemsPerTablePage: 48,
+      });
+      const headers = { Authorization: current.session.token };
+      await setSessionCookies(page, current.session);
+      if (used) {
+        await page.addInitScript(owner => {
+          if (localStorage.getItem("homebox/preferences/owner")) return;
+          localStorage.setItem("homebox/preferences/owner", owner);
+          localStorage.setItem("homebox/preferences/location", JSON.stringify({ legacyImageFit: true }));
+          localStorage.setItem("homebox/preferences/unsynced", JSON.stringify({ legacyImageFit: true }));
+        }, randomUUID());
+      }
+
+      const releaseSettings = Promise.withResolvers<void>();
+      await page.route("**/api/v1/users/self/settings", async route => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        await releaseSettings.promise;
+        await route.fulfill({ response });
+      });
+      const saved = async () => {
+        const { item } = await (await request.get("/api/v1/users/self/settings", { headers })).json();
+        return [item.displayLegacyHeader, item.legacyImageFit, item.itemsPerTablePage];
+      };
+      try {
+        await page.goto("/profile?tab=display");
+        const header = page.getByRole("switch", { name: "Old header", exact: true });
+        const crop = page.getByRole("switch", { name: "Crop photos to fill their frame", exact: true });
+        await expect(crop).toBeChecked({ checked: used });
+        await header.click();
+        await expect(header).toBeChecked();
+        releaseSettings.resolve();
+        await expect.poll(() => page.evaluate(() => localStorage.getItem("homebox/preferences/unsynced"))).toBeNull();
+        await expect(header).toBeChecked({ checked: !used });
+        await expect(crop).not.toBeChecked();
+        await expect.poll(saved).toEqual([!used, false, 48]);
+      } finally {
+        releaseSettings.resolve();
+      }
+    });
+  }
+
+  test("a search saved before the account is loaded does not delete the saved ones", async ({ page, request }) => {
+    const savedSearches = [{ id: "one", name: "Fixture search", query: "q=one" }];
+    const current = await account(request, "Saved search fixture tag", { savedSearches });
+    await setSessionCookies(page, current.session);
+    const releaseSettings = Promise.withResolvers<void>();
+    await page.route("**/api/v1/users/self/settings", async route => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      await releaseSettings.promise;
+      await route.fulfill({ response });
+    });
+    const stored = (key: string) =>
+      page.evaluate(k => JSON.parse(localStorage.getItem("homebox/preferences/location") ?? "{}")[k], key);
+    try {
+      await page.goto("/search?q=early");
+      await page.locator("#main-content").getByRole("button", { name: "Saved searches" }).click();
+      const name = page.getByRole("textbox", { name: "Save search as…" });
+      await name.fill("Early search");
+      await name.press("Enter");
+      await expect.poll(() => stored("savedSearches")).toHaveLength(1);
+    } finally {
+      releaseSettings.resolve();
+    }
+    await expect.poll(() => stored("savedSearches")).toEqual(savedSearches);
+    const answer = await request.get("/api/v1/users/self/settings", {
+      headers: { Authorization: current.session.token },
+    });
+    expect((await answer.json()).item.savedSearches).toEqual(savedSearches);
+  });
+
+  test("what another tab wrote before the account is loaded is not saved to it", async ({ page, request }) => {
+    const current = await account(request, "Other tab fixture tag", { legacyImageFit: false });
+    await setSessionCookies(page, current.session);
+    const releaseSettings = Promise.withResolvers<void>();
+    await page.route("**/api/v1/users/self/settings", async route => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      await releaseSettings.promise;
+      await route.fulfill({ response });
+    });
+    try {
+      await page.goto("/profile?tab=display");
+      const crop = page.getByRole("switch", { name: "Crop photos to fill their frame", exact: true });
+      await expect(crop).not.toBeChecked();
+      // A page without the app, so that only the browser announces the write.
+      const other = await page.context().newPage();
+      await other.goto("/api/v1/status");
+      await other.evaluate(() => {
+        const key = "homebox/preferences/location";
+        const value = JSON.parse(localStorage.getItem(key) ?? "{}");
+        localStorage.setItem(key, JSON.stringify({ ...value, legacyImageFit: true }));
+      });
+      await expect(crop).toBeChecked();
+      releaseSettings.resolve();
+      await expect(crop).not.toBeChecked();
+    } finally {
+      releaseSettings.resolve();
+    }
+    const answer = await request.get("/api/v1/users/self/settings", {
+      headers: { Authorization: current.session.token },
+    });
+    expect((await answer.json()).item.legacyImageFit).toBe(false);
+  });
 });

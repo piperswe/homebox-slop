@@ -112,6 +112,25 @@ it("writes nothing for an absent date and the day itself for an ancient one", ()
   expect(fmtDate("0985-06-01")).toBe("0985-06-01");
 });
 
+it("counts the days to a calendar date, whatever the hour is", () => {
+  for (const hour of [0, 9, 23]) {
+    vi.useFakeTimers({ now: new Date(2026, 11, 28, hour, 30) });
+    const say = (day: string) => fmtDate(day, "relative");
+    expect(say("2027-01-09")).toBe("in 12 days (Jan 9, 2027)");
+    expect(say("2026-12-29")).toBe("tomorrow (Dec 29, 2026)");
+    expect(say("2026-12-28")).toBe("today (Dec 28, 2026)");
+    expect(say("2026-12-27")).toBe("yesterday (Dec 27, 2026)");
+    expect(say("2026-12-18")).toBe("10 days ago (Dec 18, 2026)");
+  }
+  preferences.value = { dateFormat: "locale-default", overrideFormatLocale: "de" };
+  expect(fmtDate("2026-12-28", "relative")).toBe("heute (28. Dez. 2026)");
+});
+
+it("knows no distance to a month or a year", () => {
+  expect(fmtDate("2027-03", "relative")).toBe("Mar 2027");
+  expect(fmtDate("2027", "relative")).toBe("2027");
+});
+
 it("uses one date in every style, in the chosen order and language", () => {
   vi.useFakeTimers({ now: new Date(2026, 11, 28, 12) });
   const day = new Date(2026, 11, 28, 11, 59);

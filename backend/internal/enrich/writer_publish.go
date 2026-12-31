@@ -425,10 +425,12 @@ func (s *stageWrite) checkFileInputs(run repo.EnrichRun, res Result, queued *boo
 	// run's product identity was settled from the old fields, and a second
 	// evaluation would research or reuse cached files for that old product.
 	// The same holds when the item changed between Identify and this stage's
-	// snapshot. Warranty reads the item's own terms and may try once more.
-	stale := changed || identityMoved(s.rc.Identity, s.item)
+	// snapshot. Warranty may try once more when its own inputs changed, but
+	// it researches the same identified product, so a moved identity stops it too.
+	moved := identityMoved(s.rc.Identity, s.item)
+	stale := changed || moved
 	if s.def.Stage == StageWarranty {
-		stale = changed && retried(run, s.def.Stage)
+		stale = moved || changed && retried(run, s.def.Stage)
 	}
 	reason, err := outdated(s.rc, s.tx, s.def.Stage, stale)
 	if err != nil {

@@ -1,6 +1,8 @@
 package enrich
 
 import (
+	"bytes"
+	"slices"
 	"testing"
 	"time"
 
@@ -8,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptclaim"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
 )
@@ -217,4 +220,25 @@ func TestPurchaseRule_ReceiptBeforeParentValue(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestPurchaseRule_ClaimedLinesDoNotCrowdOutTheChosenOne(t *testing.T) {
+	writerTest(t, StagePurchase, false, func(f *writerFixture) {
+		ids := []uuid.UUID{seedReceipt(f, "invoice"), seedReceipt(f, "invoice"), seedReceipt(f, "invoice"), seedReceipt(f, "invoice")}
+		slices.SortFunc(ids, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+		typ, err := f.Repos.EntityTypes.GetDefault(f.Context, f.GroupID, false)
+		require.NoError(f.T, err)
+		parent := f.db.Entity.GetX(f.Context, f.EntityID).QueryParent().OnlyIDX(f.Context)
+		// The three lines that sort first are used up; only the last can be claimed.
+		for _, id := range ids[:3] {
+			other, err := f.Repos.Entities.Create(f.Context, f.GroupID, repo.EntityCreate{Name: "Earlier purchase", EntityTypeID: typ.ID, ParentID: parent})
+			require.NoError(f.T, err)
+			f.db.ReceiptLine.UpdateOneID(id).SetQuantity(1).ExecX(f.Context)
+			f.db.ReceiptClaim.Create().SetGroupID(f.GroupID).SetLineID(id).SetEntityID(other.ID).SetQuantity(1).SetExtra(0).SetAmountMinor(2700).ExecX(f.Context)
+		}
+		require.Len(f.T, f.result(selection(ids[3])).Asked, 1)
+		_, err = f.Answer(f.Context, f.GroupID, f.uid, f.questions()[0].ID, repo.AnswerInput{Choice: "line1"})
+		require.NoError(f.T, err)
+		require.Equal(f.T, 1, f.db.ReceiptClaim.Query().Where(receiptclaim.EntityID(f.EntityID), receiptclaim.LineID(ids[3])).CountX(f.Context))
+	})
 }

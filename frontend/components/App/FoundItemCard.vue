@@ -7,7 +7,7 @@
 </script>
 
 <template>
-  <Card class="mb-4 md:w-[500px]" data-testid="found-item-card">
+  <Card class="mb-4 sm:w-[500px]" data-testid="found-item-card">
     <CardHeader>
       <CardTitle as="h2" class="flex items-center gap-2">
         <MdiHandHeart class="mr-1 size-7" aria-hidden="true" />

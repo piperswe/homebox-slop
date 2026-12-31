@@ -52,7 +52,7 @@ func runResetPasswordCLI(args []string) (handled bool, exitCode int) {
 		return true, 2
 	}
 
-	cfg, err := config.New(build(), "Homebox inventory management system")
+	cfg, err := config.New(build(), "HomeBox inventory management system")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "failed to load config: %v\n", err)
 		return true, 1

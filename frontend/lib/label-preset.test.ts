@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { changePreset, labelPresetDimensions } from "./label-preset";
+import { changePreset, labelPresetDimensions, presetOfSize } from "./label-preset";
 
 const presets = [
   { key: "brother_tze_12mm", height: 10.8, tapeMm: 12 },
@@ -54,5 +54,26 @@ describe("new preset dimensions", () => {
       height: 10.8,
       dpi: 180,
     });
+  });
+});
+
+describe("presetOfSize", () => {
+  const sizes = [
+    { key: "custom", width: 0, height: 0 },
+    { key: "tape", width: 66.7, height: 25.4, tapeMm: 24 },
+    { key: "roll", width: 66.7, height: 25.4, continuous: true },
+    { key: "avery_5160", width: 66.7, height: 25.4 },
+    { key: "avery_5260", width: 66.7, height: 25.4 },
+  ];
+
+  it("finds the first sheet or die-cut label of that size, also after a conversion", () => {
+    expect(presetOfSize({ width: 66.7, height: 25.4 }, sizes)?.key).toBe("avery_5160");
+    expect(presetOfSize({ width: 2.626 * 25.4, height: 25.4 }, sizes)?.key).toBe("avery_5160");
+  });
+
+  it("does not turn a label around or round it", () => {
+    expect(presetOfSize({ width: 25.4, height: 66.7 }, sizes)).toBeUndefined();
+    expect(presetOfSize({ width: 66, height: 25.4 }, sizes)).toBeUndefined();
+    expect(presetOfSize({ width: 0, height: 0 }, sizes)).toBeUndefined();
   });
 });

@@ -647,8 +647,7 @@
             "failed_to_delete": "No s'ha pogut suprimir l'entrada",
             "failed_to_update": "No s'ha pogut actualitzar l'entrada"
         },
-        "total_cost": "Cost total",
-        "total_entries": "Nombre d'entrades"
+        "total_cost": "Cost total"
     },
     "menu": {
         "create_location": "Ubicació",
@@ -674,10 +673,8 @@
         "notifiers_sub": "Rebeu notificacions per als pròxims recordatoris de manteniment",
         "test": "Prova",
         "theme_settings": "Configuracions del tema",
-        "theme_settings_sub": "La configuració del tema s'emmagatzema a l'emmagatzematge local del navegador. Podeu canviar el tema en qualsevol moment. \nSi teniu problemes per definir el tema, proveu d'actualitzar el navegador.",
         "url": "URL",
-        "user_profile": "Perfil d'usuari",
-        "user_profile_sub": "Convida usuaris i gestiona el compte."
+        "user_profile": "Perfil d'usuari"
     },
     "tools": {
         "actions": "Accions d'inventari",

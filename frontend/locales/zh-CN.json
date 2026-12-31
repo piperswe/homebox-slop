@@ -490,7 +490,6 @@
                     "label": "标签",
                     "layers": "图层"
                 },
-                "text_toolbar_hint": "选择一个文本元素以编辑其格式",
                 "title": "编辑标签模板",
                 "toast": {
                     "test_print_failed": "测试打印失败",
@@ -1085,8 +1084,7 @@
             "failed_to_delete": "删除项目失败",
             "failed_to_update": "更新项目失败"
         },
-        "total_cost": "成本总和",
-        "total_entries": "项目总数"
+        "total_cost": "成本总和"
     },
     "menu": {
         "collection": "集合",
@@ -1104,13 +1102,10 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_many": "下载 PDF，共 {count} 版",
-                "action_download_pdf_one": "下载 PDF，共 1 版",
                 "action_download_png": "下载 PNG",
                 "action_print_browser": "打印 {count} 张标签",
                 "clear_selection": "清除选择",
                 "create_template": "请先创建模板",
-                "description": "选择模板和多个物品以批量打印标签。",
                 "deselect_all": "全部取消选择",
                 "direct_print_failed": "打印标签失败",
                 "direct_print_success": "已将 {count} 张标签发送至打印机",
@@ -1140,19 +1135,14 @@
                 "select_all": "全选",
                 "select_items": "2. 选择物品",
                 "select_items_description": "搜索并选择要打印标签的物品。",
-                "select_template": "1. 选择模板",
                 "select_template_description": "选择用于打印的标签模板。",
                 "selected_count": "已选择 {count} 项",
                 "send_to_printer": "将 {count} 项发送至打印机",
-                "sheet_count_many": "{count} 版",
-                "sheet_count_one": "1 版",
                 "sheet_preview": "第一版 · 每版 {per} 枚 · 共 {sheets} 版",
                 "sheets_need_pdf": "整版标签需使用 PDF",
                 "show_cut_guides": "显示裁切参考线（预切标签纸请禁用）",
                 "single_image": "单张图片",
-                "skip_first": "跳过前几枚",
-                "summary": "从所选 {count} 个物品生成 {labels} 张标签 · {template}",
-                "title": "批量打印标签"
+                "summary": "从所选 {count} 个物品生成 {labels} 张标签 · {template}"
             },
             "empty_hint": "模板即标签设计：在选定标签尺寸上布局文本、数据字段和条码。物品和位置均可使用模板打印。",
             "import_json": "导入 JSON",
@@ -1199,12 +1189,6 @@
         "measurement_imperial": "英制（英寸）",
         "measurement_metric": "公制（毫米）",
         "measurement_system": "标签测量单位",
-        "moved_notice_body": "通知器、邀请和货币设置已移至集合页面。",
-        "moved_notice_description": "这些设置现在按集合进行管理。",
-        "moved_notice_link_invites": "集合邀请",
-        "moved_notice_link_notifiers": "集合通知器",
-        "moved_notice_link_settings": "集合币种设置",
-        "moved_notice_title": "正在寻找通知器、邀请或货币设置？",
         "new_password": "新密码",
         "no_api_keys": "尚无 API 密钥",
         "no_notifiers": "尚未配置通知器",
@@ -1226,7 +1210,6 @@
         "theme_dark": "深色主题",
         "theme_light": "浅色主题",
         "theme_settings": "主题设置",
-        "theme_settings_sub": "主题设置存储在浏览器的本地存储中。您可以随时更改主题。\n如果您在设置主题时遇到问题，请尝试刷新浏览器。",
         "toast": {
             "account_deleted": "您的账户已删除。",
             "api_key_created": "API 密钥已创建。",
@@ -1247,7 +1230,7 @@
             "notifier_test_success": "通知器测试成功。",
             "oidc_link_already_linked": "你的账号已关联 SSO 账号。请先取消关联。",
             "oidc_link_failed": "无法关联 SSO 账号，请重试。",
-            "oidc_link_identity_in_use": "该 SSO 账号已关联到另一个 Homebox 账号。",
+            "oidc_link_identity_in_use": "该 SSO 账号已关联到另一个 HomeBox 账号。",
             "password_changed": "已成功修改密码。",
             "sso_linked": "SSO 账号已关联。",
             "sso_unlinked": "SSO 账号已取消关联。",
@@ -1255,7 +1238,6 @@
         },
         "url": "网址",
         "user_profile": "用户资料",
-        "user_profile_sub": "邀请用户共同管理您的资产。",
         "workload_identity": {
             "add_condition": "添加条件",
             "audience": "受众",
@@ -1302,9 +1284,7 @@
             "print_tip": "打印时，请将缩放设为 100%、边距设为“无”，并先打印测试页。",
             "range_hint": "跳过数量会在开头留出相应数量的空白标签位，以便复用已使用一部分的标签纸。",
             "range_title": "资产编号",
-            "sheet_capacity": "此模板的标签纸可容纳 {count} 枚标签。",
-            "skip_first_labels": "空出前几个标签位",
-            "title": "标签生成器"
+            "sheet_capacity": "此模板的标签纸可容纳 {count} 枚标签。"
         }
     },
     "scanner": {

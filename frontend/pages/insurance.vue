@@ -4,11 +4,15 @@
   import StatCard from "~/components/global/StatCard/StatCard.vue";
   import BaseContainer from "@/components/Base/Container.vue";
   import OverviewItemList from "~/components/Overview/ItemList.vue";
+  import ItemPhotoPlaceholder from "~/components/Item/PhotoPlaceholder.vue";
   import { Badge } from "@/components/ui/badge";
   import { Button } from "@/components/ui/button";
   import { Input } from "@/components/ui/input";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-  import { type InsuranceFilters, coverageValue, filterInsurance, insuranceSummary } from "~~/lib/overview/insurance";
+  import type { CoverageItem } from "~~/lib/api/types/data-contracts";
+  import { coverageValue, filterInsurance, insuranceSummary } from "~~/lib/overview/insurance";
+  import { oneOf, pageNumber, searchText } from "~~/lib/query-state";
+  import { indexLocations } from "~~/lib/value/model";
 
   const { t } = useI18n();
 
@@ -17,10 +21,20 @@
   });
   usePageTitle(() => t("menu.insurance"));
 
-  const { items, failed, money, load } = useCoverage();
+  const api = useUserApi();
+  const { items, locations, failed, money, load } = useCoverage();
 
-  const filters = reactive<InsuranceFilters>({ tab: "all", q: "", sort: "desc" });
-  const shown = computed(() => filterInsurance(items.value ?? [], filters));
+  const filters = useQueryState({
+    tab: oneOf(["all", "insured", "uninsured"]),
+    q: searchText,
+    sort: oneOf(["desc", "asc", "name"]),
+    page: pageNumber,
+  });
+  useScrollReturn(() => items.value);
+  const places = computed(() => indexLocations(locations.value));
+  const shown = computed(() => filterInsurance(items.value ?? [], filters, places.value.locationPath));
+  const photo = (item: CoverageItem) =>
+    item.imageId ? api.authURL(`/entities/${item.id}/attachments/${item.thumbnailId || item.imageId}`) : undefined;
   const summary = computed(() => insuranceSummary(items.value ?? []));
 
   const tabs = computed(() => [
@@ -51,8 +65,8 @@
     {
       id: "percent",
       label: t("insurance.cards.percent"),
-      text: `${summary.value.percentInsured}%`,
-      hint: t("insurance.cards.percent_hint"),
+      text: t("insurance.cards.share", { insured: summary.value.insuredCount, count: items.value?.length ?? 0 }),
+      hint: `${summary.value.percentInsured}%`,
     },
   ]);
 </script>
@@ -116,9 +130,25 @@
         </div>
 
         <p v-if="shown.length === 0" class="text-sm">{{ $t("items.no_results") }}</p>
-        <OverviewItemList v-else :rows="shown" :reset-key="JSON.stringify(filters)">
+        <OverviewItemList v-else v-model:page="filters.page" :rows="shown">
           <template #default="{ row }">
-            <span class="min-w-0 grow break-words font-medium">{{ row.name }}</span>
+            <img
+              v-if="photo(row)"
+              class="size-12 shrink-0 rounded-md object-cover"
+              loading="lazy"
+              :src="photo(row)"
+              alt=""
+            />
+            <ItemPhotoPlaceholder v-else class="size-12 shrink-0 rounded-md [&_svg]:size-6" />
+            <span class="min-w-0 grow">
+              <span class="block font-medium [overflow-wrap:anywhere]">{{ row.name }}</span>
+              <span
+                v-if="places.locationPath(row.locationId)"
+                class="block text-sm text-muted-foreground [overflow-wrap:anywhere]"
+              >
+                {{ places.locationPath(row.locationId) }}
+              </span>
+            </span>
             <span class="flex shrink-0 flex-col items-end gap-1">
               <span class="text-sm tabular-nums">{{ money(coverageValue(row)) }}</span>
               <Badge :variant="row.insured ? 'default' : 'outline'">

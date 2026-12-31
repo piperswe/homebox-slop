@@ -101,6 +101,21 @@ export function useLabelTemplate(id: MaybeRefOrGetter<string>) {
   return { template, pending, refresh, error, scopeKey };
 }
 
+/**
+ * Whether a template is still the one on screen. Someone can have changed it meanwhile, and the server prints it as it
+ * is now, so a position on the sheet before could be another one. Asks the server itself, never a kept copy.
+ */
+export async function isSameTemplate(
+  api: LabelTemplatesApi,
+  shown: Pick<LabelTemplateSummary, "id" | "updatedAt">
+): Promise<boolean> {
+  const { data, error, fromCache, status } = await networkOnly(() => api.get(shown.id));
+  // Deleted, or no longer shared.
+  if (status === 404 || status === 403) return false;
+  if (error || fromCache || !data) throw new Error("Could not check the label template");
+  return data.updatedAt === shown.updatedAt;
+}
+
 export function useLabelPresets() {
   const api = useUserApi();
 

@@ -151,7 +151,7 @@ func (a *app) mountMCPRoutes(r *chi.Mux, oidcInitialized bool) {
 
 	oauth.MountRoutes(r, oauth.RouterOptions{
 		AppBase:          base,
-		ResourceName:     "Homebox",
+		ResourceName:     "HomeBox",
 		AllowLocalLogin:  a.conf.Options.AllowLocalLogin,
 		OIDCEnabled:      a.conf.OIDC.Enabled && oidcInitialized,
 		OIDCAutoRedirect: a.conf.OIDC.AutoRedirect,

@@ -40,7 +40,13 @@
         <Label for="preset">{{ $t("components.label_template.form.label_preset") }}</Label>
         <Select :model-value="form.preset || 'none'" @update:model-value="handlePresetChange">
           <SelectTrigger id="preset">
-            <SelectValue :placeholder="$t('components.label_template.form.preset_placeholder')" />
+            <SelectValue :placeholder="$t('components.label_template.form.preset_placeholder')">
+              <template v-if="selectedPreset">
+                {{ [selectedPreset.brand, selectedPreset.name].filter(Boolean).join(" ") }} ({{
+                  presetSize(selectedPreset)
+                }})
+              </template>
+            </SelectValue>
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="none">{{ $t("components.label_template.form.preset_custom") }}</SelectItem>
@@ -53,17 +59,7 @@
                 <span v-if="preset.twoColor" class="ml-1 font-medium text-red-600 dark:text-red-400">
                   {{ $t("components.label_template.form.two_color") }}
                 </span>
-                <span class="text-muted-foreground">
-                  ({{
-                    preset.continuous
-                      ? $t("components.label_template.form.size_continuous", {
-                          width: measurement.format(preset.tapeMm || preset.width),
-                        })
-                      : $t("components.label_template.form.size_die_cut", {
-                          size: measurement.formatSize(preset.width, preset.height),
-                        })
-                  }})
-                </span>
+                <span class="text-muted-foreground"> ({{ presetSize(preset) }}) </span>
               </SelectItem>
             </template>
           </SelectContent>
@@ -197,6 +193,7 @@
       const { data, error } = await api.labelTemplates.getPresets();
       if (!error && data) {
         labelPresets.value = data;
+        suggestPreset();
       }
     } catch {
       // Silently fail - presets are optional
@@ -289,6 +286,16 @@
   });
   const isTape = computed(() => !!selectedPreset.value?.tapeMm);
 
+  function presetSize(preset: LabelmakerLabelPreset) {
+    return preset.continuous
+      ? t("components.label_template.form.size_continuous", {
+          width: measurement.format(preset.tapeMm || preset.width),
+        })
+      : t("components.label_template.form.size_die_cut", {
+          size: measurement.formatSize(preset.width, preset.height),
+        });
+  }
+
   // Determine if width should be locked (preset selected)
   const isWidthLocked = computed(() => {
     return !!selectedPreset.value && !selectedPreset.value.tapeMm;
@@ -305,7 +312,28 @@
   let customSize = { ...defaultSize };
   let paperDpi = defaultSize.dpi;
 
+  // A blank design starts as the most common sheet label. Only once for each form, and
+  // not over anything chosen or typed while the presets were still loading.
+  const SUGGESTED_PRESET = "avery_5160";
+  let suggested = false;
+  function suggestPreset() {
+    const untouched =
+      starter.value === "blank" &&
+      !form.preset &&
+      form.width === defaultSize.width &&
+      form.height === defaultSize.height &&
+      form.dpi === defaultSize.dpi;
+    if (suggested || !untouched || !labelPresets.value.some(p => p.key === SUGGESTED_PRESET)) return;
+    suggested = true;
+    applyPreset(SUGGESTED_PRESET);
+  }
+
   function handlePresetChange(value: unknown) {
+    suggested = true;
+    applyPreset(value);
+  }
+
+  function applyPreset(value: unknown) {
     const preset = labelPresets.value.find(p => p.key === value && p.key !== "custom");
     if (!form.preset) customSize = { width: form.width, height: form.height, dpi: form.dpi };
     if (!isTape.value) paperDpi = form.dpi;
@@ -323,8 +351,11 @@
       resetDesign();
       if (nameWasAutomatic) form.name = "";
       starterName = "";
+      suggested = false;
+      suggestPreset();
       return;
     }
+    suggested = true;
     starter.value = chosen.key;
     form.preset = chosen.preset;
     form.width = chosen.width;
@@ -381,6 +412,8 @@
     resetDesign();
     form.isShared = false;
     form.outputFormat = "png";
+    suggested = false;
+    suggestPreset();
   }
 
   const unregister = registerOpenDialogCallback(DialogID.CreateLabelTemplate, resetForm);

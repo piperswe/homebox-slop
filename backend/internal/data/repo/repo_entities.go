@@ -358,6 +358,21 @@ func withEntitySummaryEdges(q *ent.EntityQuery) *ent.EntityQuery {
 
 var mapEntitiesSummaryErr = mapTEachErrFunc(mapEntitySummary)
 
+// primaryPhoto is the photo that stands for an entity, and the small version of
+// it. Both are nil without one. The attachments have to be loaded.
+func primaryPhoto(e *ent.Entity) (image, thumbnail *uuid.UUID) {
+	photo, ok := lo.Find(e.Edges.Attachments, func(a *ent.Attachment) bool {
+		return a.Primary && a.Type == attachment.TypePhoto
+	})
+	if !ok {
+		return nil, nil
+	}
+	if photo.Edges.Thumbnail != nil && photo.Edges.Thumbnail.ID != uuid.Nil {
+		thumbnail = &photo.Edges.Thumbnail.ID
+	}
+	return &photo.ID, thumbnail
+}
+
 func mapEntitySummary(e *ent.Entity) EntitySummary {
 	var parent *EntitySummary
 	if e.Edges.Parent != nil {
@@ -379,18 +394,7 @@ func mapEntitySummary(e *ent.Entity) EntitySummary {
 
 	tags := lo.Ternary(e.Edges.Tag != nil, mapEach(e.Edges.Tag, mapTagSummary), []TagSummary{})
 
-	var imageID *uuid.UUID
-	var thumbnailID *uuid.UUID
-	if e.Edges.Attachments != nil {
-		if a, ok := lo.Find(e.Edges.Attachments, func(a *ent.Attachment) bool {
-			return a.Primary && a.Type == attachment.TypePhoto
-		}); ok {
-			imageID = &a.ID
-			if a.Edges.Thumbnail != nil && a.Edges.Thumbnail.ID != uuid.Nil {
-				thumbnailID = &a.Edges.Thumbnail.ID
-			}
-		}
-	}
+	imageID, thumbnailID := primaryPhoto(e)
 
 	return EntitySummary{
 		ID:                   e.ID,

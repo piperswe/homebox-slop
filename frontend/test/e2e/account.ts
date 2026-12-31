@@ -24,6 +24,7 @@ export async function signIn(page: Page, request: APIRequestContext) {
   const typeId = (isLocation: boolean) => types.find(type => type.isLocation === isLocation)!.id;
   return {
     call,
+    headers,
     get: (id: string) => call<EntityOut>("get", `/entities/${id}`),
     location: async (name: string, parentId?: string) =>
       (await call<EntityOut>("post", "/entities", { name, quantity: 1, entityTypeId: typeId(true), parentId })).id,
@@ -47,4 +48,14 @@ export async function change(account: Account, id: string, values: Record<string
     tagIds: stored.tags.map(tag => tag.id),
     ...values,
   });
+}
+
+/** The list of collections is read again when the sidebar comes back. An open dialog does not matter. */
+export async function reloadCollections(page: Page) {
+  const selector = page.locator('[role="combobox"][aria-label="Select collection"]');
+  const size = page.viewportSize()!;
+  await expect(selector).toHaveCount(1);
+  await page.setViewportSize({ width: 600, height: size.height });
+  await expect(selector).toHaveCount(0);
+  await page.setViewportSize(size);
 }

@@ -790,8 +790,7 @@
             "failed_to_delete": "Kan invoer niet verwijderen",
             "failed_to_update": "Kan invoer niet bijwerken"
         },
-        "total_cost": "Totale kosten",
-        "total_entries": "Totaal aantal invoeren"
+        "total_cost": "Totale kosten"
     },
     "menu": {
         "collection": "Collectie",
@@ -840,12 +839,6 @@
         "language": "Taal",
         "logout_all_confirm": "Hierdoor word je op alle apparaten uitgelogd, inclusief dit apparaat. Je moet opnieuw inloggen. Wil je doorgaan?",
         "logout_all_devices": "Afmelden op alle apparaten",
-        "moved_notice_body": "Notificaties, uitnodigingen en valuta-instellingen zijn verplaatst naar de collectiepagina's.",
-        "moved_notice_description": "Deze instellingen worden nu per collectie beheerd.",
-        "moved_notice_link_invites": "Uitnodigingen collectie",
-        "moved_notice_link_notifiers": "Notificaties collectie",
-        "moved_notice_link_settings": "Valuta-instellingen collectie",
-        "moved_notice_title": "Op zoek naar notificaties, uitnodigingen of valuta-instellingen?",
         "new_password": "Nieuw Wachtwoord",
         "no_api_keys": "Nog geen API keys",
         "no_notifiers": "Geen melders geconfigureerd",
@@ -855,7 +848,6 @@
         "override_locale": "Datum en valutataal overschrijven",
         "test": "Test",
         "theme_settings": "Thema-instellingen",
-        "theme_settings_sub": "Thema-instellingen worden opgeslagen in de lokale opslag van uw browser. Je kan deze wijzigen op elk moment. \nAls je problemen hebt met de instellingen kun je de browser verversen.",
         "toast": {
             "account_deleted": "Uw account is verwijderd.",
             "api_key_created": "API key aangemaakt.",
@@ -875,14 +867,7 @@
             "password_changed": "Wachtwoord wijzigen gelukt."
         },
         "url": "URL",
-        "user_profile": "Gebruikersprofiel",
-        "user_profile_sub": "Nodig gebruikers uit, en beheer je account."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "Eerste labels overslaan",
-            "title": "Label Generator"
-        }
+        "user_profile": "Gebruikersprofiel"
     },
     "scanner": {
         "barcode_detected_message": "productbarcode gedetecteerd",

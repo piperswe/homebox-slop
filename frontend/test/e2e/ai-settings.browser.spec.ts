@@ -389,8 +389,27 @@ test("members see index progress without owner controls", async ({ page }) => {
       json: rows.map((m: { role: string }) => ({ ...m, role: "member" })),
     });
   });
+  let build: object | undefined = { status: "paused", revision: 3, processed: 4, remaining: 2 };
+  await page.route("**/api/v1/groups/statistics/search-index", route =>
+    route.fulfill({ json: { enabled: true, text: { enabled: false }, photos: { enabled: false }, build } })
+  );
+  // The link is there while nothing is known. It has to stay when both answers have come.
+  const answers = ["**/api/v1/groups/statistics/search-index", "**/api/v1/entities/fields"].map(url =>
+    page.waitForResponse(url).then(response => response.finished())
+  );
   await page.goto("/collection/tools");
+  await Promise.all(answers);
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => setTimeout(done, 100))));
   await expect(page.getByText("Search index progress").first()).toBeVisible();
+  // It may go once that is known, so nothing that can be pressed is below it.
+  await expect(page.getByRole("heading", { level: 2 }).last()).toHaveText("Search index progress");
+  // Nothing is indexed, and nothing is about to be.
+  for (const over of [undefined, { status: "complete", revision: 3, processed: 6, remaining: 0 }]) {
+    build = over;
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Inventory actions" })).toBeVisible();
+    await expect(page.getByText("Search index progress")).toHaveCount(0);
+  }
   await expect(page.getByText("Open AI settings", { exact: true })).toHaveCount(0);
   await expect(page.locator("[data-ai-entry]")).toHaveCount(0);
   expect(adminReads).toBe(0);

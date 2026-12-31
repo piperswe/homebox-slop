@@ -1,6 +1,15 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { addEntries, consumeCopy, groupByWidth, sanitize, setCopies, tapeDots, type NewEntry } from "./label-queue";
+import {
+  addEntries,
+  consumeCopy,
+  groupByWidth,
+  limitTo,
+  sanitize,
+  setCopies,
+  tapeDots,
+  type NewEntry,
+} from "./label-queue";
 
 let ids = 0;
 const newId = () => String(++ids);
@@ -50,6 +59,19 @@ describe("groupByWidth", () => {
       [24, ["wide"], 1],
     ]);
     expect(unprintable.map(e => e.templateId)).toEqual(["deleted"]);
+  });
+});
+
+describe("limitTo", () => {
+  it("keeps to what was asked for, and to what is left of it", () => {
+    const entry = (id: string, copies: number) => ({ id, ...a(copies) });
+    const asked = [entry("1", 2), entry("2", 5), entry("3", 1)];
+    const now = [entry("1", 4), entry("2", 3), entry("4", 7)];
+    expect(limitTo(now, asked).map(e => [e.id, e.copies])).toEqual([
+      ["1", 2],
+      ["2", 3],
+    ]);
+    expect(limitTo(now, [])).toEqual([]);
   });
 });
 
