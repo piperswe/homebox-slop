@@ -1,0 +1,21 @@
+backend/internal/enrich/agent.go
+  s_a2739b256e8c18::t_0f7176d16ed165 263-269
+backend/internal/enrich/agent_test.go
+  s_a2739b256e8c18::t_6e0cae1e58e802 188-192
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ce2731edca54f243c4199b32ae3c497d5f8ee3fe",
+  "prompts": {},
+  "sessions": {
+    "s_a2739b256e8c18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8391fa1f-f4f2-4287-a2ff-07483f56ee9f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
