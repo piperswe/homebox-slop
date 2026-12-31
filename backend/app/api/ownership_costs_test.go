@@ -250,6 +250,16 @@ func TestGarageDispositionRESTAndMCP(t *testing.T) {
 	out := do(http.MethodPut, ownershipAPICosts+"/disposition", correction)
 	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
 	require.Contains(t, out.Body.String(), `"amountMinor":0`)
+	// Item edits cannot change the price confirmation of a Garage disposition.
+	priceEdit := map[string]any{"id": item, testSoldPriceKnown: false}
+	o.fails("items_update", priceEdit, "use the Garage disposition editor")
+	for _, dryRun := range []bool{true, false} {
+		row := callPriceBatch(t, o, "items_batch_update", "updates", priceEdit, dryRun)
+		require.Equal(t, "error", row.Status)
+		require.Contains(t, row.Error, "use the Garage disposition editor")
+	}
+	require.True(t, o.entity(item).SoldPriceKnown)
+
 	out = do(http.MethodGet, ownershipAPICosts+"/sale-checklist", nil)
 	require.Equal(t, http.StatusOK, out.Code, out.Body.String())
 	var checklist repo.GarageSaleChecklist

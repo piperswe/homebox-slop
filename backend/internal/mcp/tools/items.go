@@ -211,6 +211,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyModelNumber:                       propStr(""),
 				keyManufacturer:                      propStr(""),
 				keyPurchasePrice:                     propNum(""),
+				keyPurchasePriceKnown:                propBool(priceKnownDescription),
 				keyPurchaseFrom:                      propStr(""),
 				keyPurchaseDate:                      propStr("YYYY-MM-DD"),
 				keyEstimatedMarketValue:              propNullableNum("Estimated used-market value for the whole record (null to leave unset; 0 is distinct from null)"),
@@ -225,7 +226,8 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"notifyWarrantyExpiration":           propBool(""),
 				"soldDate":                           propStr("YYYY-MM-DD"),
 				"soldTo":                             propStr(""),
-				"soldPrice":                          propNum(""),
+				keySoldPrice:                         propNum(""),
+				keySoldPriceKnown:                    propBool(priceKnownDescription),
 				"soldNotes":                          propStr(""),
 				"importRef":                          propStr("Optional stable import/idempotency reference"),
 				keyTagIDs:                            propStrArray("Tag UUIDs", 0),
@@ -261,6 +263,7 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				keyModelNumber:                       propStr(""),
 				keyManufacturer:                      propStr(""),
 				keyPurchasePrice:                     propNum(""),
+				keyPurchasePriceKnown:                propBool(priceKnownDescription),
 				keyPurchaseFrom:                      propStr(""),
 				keyPurchaseDate:                      propStr("YYYY-MM-DD"),
 				"purchaseTime":                       propStr("Deprecated alias for purchaseDate"),
@@ -274,7 +277,8 @@ func itemTools(env *Env) []ToolDef { //nolint:gocyclo // declarative tool regist
 				"notifyWarrantyExpiration":           propBool(""),
 				"soldDate":                           propStr("YYYY-MM-DD"),
 				"soldTo":                             propStr(""),
-				"soldPrice":                          propNum(""),
+				keySoldPrice:                         propNum(""),
+				keySoldPriceKnown:                    propBool(priceKnownDescription),
 				"soldNotes":                          propStr(""),
 				"garageSaleIncludes": map[string]any{"type": schemaTypeArray, keyItems: schemaObj(map[string]any{
 					"id": propSafeID("Installation included in the sale"), "revision": propInt("Current installation revision", intPtr(1), nil),
@@ -852,10 +856,10 @@ func validateCreateItemWithFullArgs(args map[string]any) (repo.EntityCreate, boo
 		in.ImportRef = strings.TrimSpace(ref)
 	}
 	extendedKeys := []string{
-		keySerialNumber, keyPurchasePrice, keyPurchaseFrom, keyPurchaseDate,
+		keySerialNumber, keyPurchasePrice, keyPurchasePriceKnown, keyPurchaseFrom, keyPurchaseDate,
 		keyEstimatedMarketValue, keyEstimatedMarketValueDate, keyEstimatedMarketValueJustification,
 		keyNotes, keyInsured, keyArchived, keyLifetimeWarranty, keyWarrantyDetails, keyWarrantyExpires,
-		"notifyWarrantyExpiration", "soldDate", "soldTo", "soldPrice", "soldNotes",
+		"notifyWarrantyExpiration", "soldDate", "soldTo", keySoldPrice, keySoldPriceKnown, "soldNotes",
 	}
 	needsUpdate := false
 	for _, k := range extendedKeys {
@@ -922,6 +926,11 @@ func applyItemUpdate(args map[string]any, existing repo.EntityOut, upd *repo.Ent
 		return err
 	}
 	upd.ID = existing.ID
+	upd.SetPurchasePriceKnown = getBoolPtr(args, keyPurchasePriceKnown)
+	upd.SetSoldPriceKnown = getBoolPtr(args, keySoldPriceKnown)
+	if known := upd.SetSoldPriceKnown; known != nil && existing.DispositionRecorded && *known != existing.SoldPriceKnown {
+		return repo.ErrDispositionConflict
+	}
 
 	_, hasParent := args[keyParentID]
 	_, hasLocation := args[keyLocationID]
