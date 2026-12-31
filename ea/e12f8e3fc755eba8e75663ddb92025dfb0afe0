@@ -1,0 +1,24 @@
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_5d00a5cb77059b::t_a3df05cf137363 248-263,269-277
+  s_5d00a5cb77059b::t_9d3b364bc76d60 264-268
+  s_5d00a5cb77059b::t_f8f42077f4a5a1 278-311
+frontend/composables/use-preferences.ts
+  s_5d00a5cb77059b::t_f8f42077f4a5a1 428-429,431
+  s_5d00a5cb77059b::t_a3df05cf137363 242-245,265-267,269,273-276,367,400-401,430,432-434,448
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "eae12f8e3fc755eba8e75663ddb92025dfb0afe0",
+  "prompts": {},
+  "sessions": {
+    "s_5d00a5cb77059b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a30b406-9b2e-4bf4-8e1f-d1877476a147",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
