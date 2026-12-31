@@ -81,9 +81,9 @@ Update the decoder manifest by running `build-assets.mjs` with the rebuilt outpu
 | Frontend dependency | Version | Terms |
 | --- | --- | --- |
 | SheetJS CE | 0.20.3 (locked tarball integrity) | Apache-2.0 |
-| cfb / MSGReader | 1.2.2 / 1.29.0 | Apache-2.0 |
+| cfb / MSGReader | 1.2.2 / 1.30.2 | Apache-2.0 |
 | PostalMime | 4.3.1 | MIT-0 |
-| zip.js / smol-toml | 2.29.0 / 1.9.1 | BSD-3-Clause |
+| zip.js / smol-toml | 2.31.1 / 1.9.1 | BSD-3-Clause |
 | yaml / saxes | 2.9.1 / 6.0.0 | ISC |
 | Three.js / Noble Hashes / UTIF | 0.188.0 / 2.5.1 / 3.1.0 | MIT |
 | ical.js | 2.2.1 | MPL-2.0 |
