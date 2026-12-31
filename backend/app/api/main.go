@@ -118,7 +118,7 @@ func main() {
 		os.Exit(code)
 	}
 
-	cfg, err := config.New(build(), "Homebox inventory management system")
+	cfg, err := config.New(build(), "HomeBox inventory management system")
 	if err != nil {
 		panic(err)
 	}

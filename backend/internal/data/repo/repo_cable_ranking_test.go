@@ -52,3 +52,26 @@ func TestCableLocationSort(t *testing.T) {
 	sortCableRows(rows, "location")
 	require.Equal(t, []byte{4, 3, 2, 1}, []byte{rows[0].Item.ID[0], rows[1].Item.ID[0], rows[2].Item.ID[0], rows[3].Item.ID[0]})
 }
+
+func TestCableNaturalSort(t *testing.T) {
+	names := func(rows []CableRow) (out []string) {
+		for _, row := range rows {
+			out = append(out, row.Item.Name)
+		}
+		return out
+	}
+	var rows []CableRow
+	for i, name := range []string{"Cable 100", "cable 2", "Cable 10", "Adapter", "Cable 1"} {
+		rows = append(rows, CableRow{Item: EntitySummary{ID: uuid.UUID{byte(i + 1)}, Name: name}})
+	}
+	want := []string{"Adapter", "Cable 1", "cable 2", "Cable 10", "Cable 100"}
+	sortCableRows(rows, "")
+	require.Equal(t, want, names(rows))
+
+	// Equal places fall back to the name; the places themselves sort naturally too.
+	for i, place := range []string{"Bin 10", "Bin 2", "Bin 2", "Bin 10", "Bin 1"} {
+		rows[i].Item.Location = &EntitySummary{Name: place}
+	}
+	sortCableRows(rows, "location")
+	require.Equal(t, []string{"Cable 100", "Cable 1", "cable 2", "Adapter", "Cable 10"}, names(rows))
+}

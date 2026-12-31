@@ -49,3 +49,11 @@ it("exports the parent fallback unless the item has its own location", () => {
   expect(tableExportValue({ parent } as unknown as EntitySummary, "location")).toEqual(parent);
   expect(tableExportValue({ parent, location: own } as unknown as EntitySummary, "location")).toEqual(own);
 });
+
+it("exports a purchase price only when it is known", () => {
+  const price = (purchasePrice: number, purchasePriceKnown: boolean) =>
+    tableExportValue({ purchasePrice, purchasePriceKnown } as EntitySummary, "purchasePrice");
+  expect(price(0, false)).toBeNull();
+  expect(price(0, true)).toBe(0);
+  expect(price(12.5, false)).toBe(12.5);
+});

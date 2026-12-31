@@ -318,7 +318,7 @@ test("toCsv quotes, neutralizes formulas in text and links under a sub-path", ()
     "https://host/homebox/"
   );
   expect(csv.split("\r\n")).toEqual([
-    '"Name","Location","Tags","Quantity","Value","As of","Homebox link","Value source"',
+    '"Name","Location","Tags","Quantity","Value","As of","HomeBox link","Value source"',
     `"'=SUM(""A1"")","Home / Garage / Shelf","Tools","1","-2","2026-03-01","https://host/homebox/item/id1","Purchase price"`,
     `"'@x","","","1","","","https://host/homebox/item/id2",""`,
   ]);

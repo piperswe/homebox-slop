@@ -161,13 +161,17 @@ function buildSyncedSettings(preferences: LocationViewPreferences): Record<strin
 function mergeSyncedSettings(
   settings: Record<string, unknown>,
   preferences: LocationViewPreferences,
-  localChanges: PreferenceChanges = {}
+  localChanges: PreferenceChanges = {},
+  // Where the changed values are read from, when `preferences` no longer holds them.
+  changed: LocationViewPreferences = preferences
 ): LocationViewPreferences {
   const nextPreferences = { ...preferences };
 
   forEachSyncedPreference(key => {
     if (key in settings) {
-      nextPreferences[key] = mergeSyncedValue(settings[key], preferences[key], localChanges[key]) as never;
+      nextPreferences[key] = mergeSyncedValue(settings[key], changed[key], localChanges[key]) as never;
+    } else if (localChanges[key] !== undefined) {
+      nextPreferences[key] = mergeSyncedValue(preferences[key], changed[key], localChanges[key]) as never;
     }
   });
 
@@ -235,6 +239,11 @@ export function useViewPreferencesSync() {
   let saveInFlight = false;
   let refreshInFlight = false;
   let refreshRequested = false;
+  // Which account this page's session belongs to is known once its settings were read.
+  let ownerConfirmed = false;
+  // What was changed on this page before that. Unlike the stored unsynced changes,
+  // these cannot come from someone who used this browser earlier.
+  let unconfirmedChanges: PreferenceChanges = {};
   // Changes left over from before a reload still need saving.
   let localRevision = hasUnsynced() ? 1 : 0;
   let syncedRevision = 0;
@@ -257,7 +266,13 @@ export function useViewPreferencesSync() {
     const next = cloneSyncedSettings(buildSyncedSettings(preferences.value));
     // Signed out, the server's copy wins at the next sign-in.
     if (auth.isAuthorized()) {
-      addUnsynced(getChangedPreferences(lastSeen, preferences.value));
+      const changes = getChangedPreferences(lastSeen, preferences.value);
+      addUnsynced(changes);
+      if (!ownerConfirmed) {
+        // Collections are chosen by membership discovery, not by the user.
+        const { collectionId: _, ...own } = changes;
+        unconfirmedChanges = mergeChanges(unconfirmedChanges, own);
+      }
     }
     lastSeen = next;
     queueSaveToServer();
@@ -347,9 +362,15 @@ export function useViewPreferencesSync() {
             // A full-page SSO login can also replace the account behind local
             // preferences. Unknown legacy ownership is deliberately not inherited.
             const ownerChanged = preferenceOwner.value !== snapshot.owner;
+            const beforeReset = { ...preferences.value };
+            const pageChanges = ownerConfirmed ? {} : unconfirmedChanges;
+            ownerConfirmed = true;
+            unconfirmedChanges = {};
             if (ownerChanged && !freshSession) {
               clearUnsynced();
-              localRevision = 0;
+              // The server still has to learn what was changed on this page.
+              addUnsynced(pageChanges);
+              localRevision = Object.keys(pageChanges).length > 0 ? 1 : 0;
               syncedRevision = 0;
               // Membership discovery and settings load run independently. If
               // the new owner's collection selection was already validated, keep
@@ -366,13 +387,13 @@ export function useViewPreferencesSync() {
             preferenceOwner.value = snapshot.owner;
             const localChanges =
               ownerChanged && !freshSession
-                ? {}
+                ? pageChanges
                 : mergeChanges(
                     loadUnsynced(),
                     localRevision === refreshRevision ? {} : getChangedPreferences(refreshSettings, preferences.value)
                   );
             freshSession = false;
-            preferences.value = mergeSyncedSettings(snapshot.settings, preferences.value, localChanges);
+            preferences.value = mergeSyncedSettings(snapshot.settings, preferences.value, localChanges, beforeReset);
             lastSeen = cloneSyncedSettings(buildSyncedSettings(preferences.value));
           }
         } finally {
@@ -416,6 +437,8 @@ export function useViewPreferencesSync() {
       localRevision = 0;
       syncedRevision = 0;
       clearUnsynced();
+      ownerConfirmed = false;
+      unconfirmedChanges = {};
       freshSession = true;
       applyingServerSnapshot = true;
       try {

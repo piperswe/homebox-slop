@@ -195,4 +195,44 @@ test.describe("authentication flow and settings races", () => {
       releaseSettings.resolve();
     }
   });
+
+  test("a setting changed before a new browser has loaded the account is kept", async ({ page, request }) => {
+    const current = await account(request, "New browser fixture tag", {
+      displayLegacyHeader: false,
+      legacyImageFit: false,
+      itemsPerTablePage: 48,
+    });
+    const headers = { Authorization: current.session.token };
+    await setSessionCookies(page, current.session);
+    // Someone else used this browser before and left a change behind.
+    await page.addInitScript(owner => {
+      if (localStorage.getItem("homebox/preferences/owner")) return;
+      localStorage.setItem("homebox/preferences/owner", owner);
+      localStorage.setItem("homebox/preferences/location", JSON.stringify({ legacyImageFit: true }));
+      localStorage.setItem("homebox/preferences/unsynced", JSON.stringify({ legacyImageFit: true }));
+    }, randomUUID());
+
+    const releaseSettings = Promise.withResolvers<void>();
+    await page.route("**/api/v1/users/self/settings", async route => {
+      if (route.request().method() !== "GET") return route.continue();
+      const response = await route.fetch();
+      await releaseSettings.promise;
+      await route.fulfill({ response });
+    });
+    try {
+      await page.goto("/profile?tab=device");
+      const header = page.getByRole("switch", { name: "Old header", exact: true });
+      await header.click();
+      await expect(header).toBeChecked();
+      releaseSettings.resolve();
+      const saved = async () => {
+        const { item } = await (await request.get("/api/v1/users/self/settings", { headers })).json();
+        return [item.displayLegacyHeader, item.legacyImageFit, item.itemsPerTablePage];
+      };
+      await expect.poll(saved).toEqual([true, false, 48]);
+      await expect(header).toBeChecked();
+    } finally {
+      releaseSettings.resolve();
+    }
+  });
 });
