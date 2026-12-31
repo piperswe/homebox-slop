@@ -227,7 +227,28 @@
   "inbox": {
     "title": "Inbox",
     "empty": "Nothing is waiting on you.",
-    "description": "Questions and failed runs are shared with everyone in this collection.",
+    "description": "Review questions, deadlines and drafts for this collection.",
+    "filter": "Filter by source",
+    "filtered_empty": "Nothing is waiting in this source.",
+    "stale": "That entry is no longer available.",
+    "duplicate": "Possible duplicate",
+    "expires": "Warranty ends on {date}",
+    "review": "Review {task}",
+    "snooze_shared": "Snoozing hides this for everyone in the collection for 7 days.",
+    "discard_confirm": "Discard this draft for everyone in the collection? Receipts and original files will stay in place.",
+    "groups": {
+      "all": "All",
+      "enrichment": "Enrichment",
+      "maintenance": "Maintenance",
+      "garage": "Garage",
+      "warranty": "Warranty",
+      "capture": "Capture"
+    },
+    "stages": {
+      "due": "Due",
+      "approaching": "Coming up",
+      "check_reading": "Check the reading"
+    },
     "load_failed": "Could not load the inbox.",
     "action_failed": "Could not save your response. Try again.",
     "changed": "The proposal changed. Review the latest details before answering.",
@@ -237,7 +258,11 @@
     "shared": "Dismissing this removes it for everyone in the collection.",
     "sources": {
       "enrichment": "Enrichment question",
-      "enrichment_failed": "Enrichment failed"
+      "enrichment_failed": "Enrichment failed",
+      "maintenance": "Maintenance",
+      "garage": "Garage",
+      "warranty": "Warranty",
+      "capture": "Capture"
     },
     "actions": {
       "apply": "Apply",
@@ -248,7 +273,14 @@
       "no": "No",
       "dismiss": "Dismiss",
       "open": "Open",
-      "rerun": "Run again"
+      "rerun": "Run again",
+      "complete": "Done",
+      "snooze": "Snooze 7 days",
+      "discard": "Discard draft",
+      "review": "Review",
+      "distinct": "Not a duplicate",
+      "open_first": "Open first item",
+      "open_second": "Open second item"
     }
   },
   "attachment_catalog": {
@@ -2057,6 +2089,7 @@
     "api_failure": "The server could not do that."
   },
   "capture": {
+    "draft_missing": "That draft is no longer available.",
     "matches": {
       "title": "Possible duplicate invoices",
       "error": "Could not check for existing invoices.",

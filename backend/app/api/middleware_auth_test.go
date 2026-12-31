@@ -28,10 +28,14 @@ func newAuthTestApp(t *testing.T) (*app, services.UserAuthTokenDetail) {
 
 func newAuthTestAppWithSQLite(t *testing.T, dsn string) (*app, services.UserAuthTokenDetail) {
 	t.Helper()
-	ctx := context.Background()
-
 	client, err := ent.Open("sqlite3", dsn)
 	require.NoError(t, err)
+	return newAuthTestAppWithClient(t, client)
+}
+
+func newAuthTestAppWithClient(t *testing.T, client *ent.Client) (*app, services.UserAuthTokenDetail) {
+	t.Helper()
+	ctx := context.Background()
 	t.Cleanup(func() { _ = client.Close() })
 	require.NoError(t, client.Schema.Create(ctx))
 

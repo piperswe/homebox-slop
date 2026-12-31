@@ -208,6 +208,14 @@ describe("enrichment settings", () => {
   });
 });
 
+it.each([0, 60])("persists the warranty lead of %i days", async days => {
+  const { state, save, load } = await fixture();
+  state.draft!.warrantyLeadDays = days;
+  await save();
+  await load();
+  expect(state.draft!.warrantyLeadDays).toBe(days);
+});
+
 it("saves and removes both keys together without putting them in the draft", async () => {
   const { state, secret, api } = await fixture();
   state.catalog.push({

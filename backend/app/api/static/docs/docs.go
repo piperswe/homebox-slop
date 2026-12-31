@@ -14513,6 +14513,12 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "boolean",
+                        "description": "Only include possible duplicate notices",
+                        "name": "duplicatesOnly",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
                         "description": "Include vehicle identifiers when permitted",
                         "name": "identifiers",
                         "in": "query"
@@ -14530,6 +14536,62 @@ const docTemplate = `{
                     },
                     "403": {
                         "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inbox/act": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Inbox"
+                ],
+                "summary": "Complete maintenance or discard a draft",
+                "parameters": [
+                    {
+                        "description": "Source-qualified entry ID",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.InboxAct"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
@@ -14580,7 +14642,7 @@ const docTemplate = `{
                 "tags": [
                     "Inbox"
                 ],
-                "summary": "Dismiss an Inbox entry for this member",
+                "summary": "Dismiss an Inbox entry for the collection",
                 "parameters": [
                     {
                         "description": "Source-qualified entry ID",
@@ -14608,8 +14670,70 @@ const docTemplate = `{
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
                     },
-                    "404": {
-                        "description": "Not Found",
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/inbox/snooze": {
+            "post": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "consumes": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Inbox"
+                ],
+                "summary": "Snooze a collection entry for 1 to 30 days",
+                "parameters": [
+                    {
+                        "description": "Source-qualified entry ID",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/v1.InboxSnooze"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "schema": {
+                            "$ref": "#/definitions/validate.ErrorResponse"
+                        }
+                    },
+                    "422": {
+                        "description": "Unprocessable Entity",
                         "schema": {
                             "$ref": "#/definitions/validate.ErrorResponse"
                         }
@@ -23886,7 +24010,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "kind": {
-                    "description": "\"answer\" | \"open\" | \"rerun\" | \"dismiss\"",
+                    "description": "\"answer\" | \"open\" | \"rerun\" | \"dismiss\" | \"complete\" | \"snooze\" | \"discard\"",
                     "type": "string"
                 },
                 "label": {
@@ -23918,7 +24042,7 @@ const docTemplate = `{
                     }
                 },
                 "id": {
-                    "description": "\"\u003csource\u003e:\u003cuuid\u003e\"",
+                    "description": "opaque source-qualified ID",
                     "type": "string"
                 },
                 "itemId": {
@@ -39191,6 +39315,23 @@ const docTemplate = `{
                 }
             }
         },
+        "v1.InboxAct": {
+            "type": "object",
+            "required": [
+                "action",
+                "id"
+            ],
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "maxLength": 96
+                },
+                "id": {
+                    "type": "string",
+                    "maxLength": 96
+                }
+            }
+        },
         "v1.InboxCount": {
             "type": "object",
             "properties": {
@@ -39205,6 +39346,23 @@ const docTemplate = `{
                 "id"
             ],
             "properties": {
+                "id": {
+                    "type": "string",
+                    "maxLength": 96
+                }
+            }
+        },
+        "v1.InboxSnooze": {
+            "type": "object",
+            "required": [
+                "id"
+            ],
+            "properties": {
+                "days": {
+                    "type": "integer",
+                    "maximum": 30,
+                    "minimum": 1
+                },
                 "id": {
                     "type": "string",
                     "maxLength": 96

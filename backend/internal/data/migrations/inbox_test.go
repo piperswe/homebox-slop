@@ -38,6 +38,9 @@ func testInboxMigration(t *testing.T, upgrade bool) {
 			}
 			uid := uuid.New()
 			require.NoError(t, insert(gid, uid))
+			require.NoError(t, goose.Up(db, driver))
+			require.NoError(t, db.QueryRow("SELECT count(*) FROM inbox_dismissals WHERE until IS NULL").Scan(&n))
+			require.Equal(t, 1, n)
 			require.Error(t, insert(gid, uid))
 			// A dismissal covers the collection, so a second member's is a duplicate.
 			require.Error(t, insert(gid, uuid.New()))

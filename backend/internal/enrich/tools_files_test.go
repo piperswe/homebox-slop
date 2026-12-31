@@ -177,9 +177,9 @@ func TestItemRead_OmitsFileFingerprints(t *testing.T) {
 	}
 }
 
-func TestToolsFor_BarcodeAloneWithholdsDuplicates(t *testing.T) {
+func TestToolsFor_BarcodeAlone(t *testing.T) {
 	_, d, rc := stageFixture(t)
-	d.Tools = []string{"duplicates_search", barcodeTool}
+	d.Tools = []string{barcodeTool}
 	rc.Repos = &repo.AllRepos{Entities: &repo.EntityRepository{}}
 	rc.Research.Barcode.Client = &recordingSource{}
 	for _, source := range []string{"icecat", "upcitemdb"} {

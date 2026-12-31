@@ -57,6 +57,7 @@ tasks:
       - "../providers/**/*.go"
       - "../../../internal/data/**/*.go"
       - "../../../internal/core/services/**/*.go"
+      - "../../../internal/core/inbox/**/*.go"
       - "../../tools/typegen/main.go"
   typescript-types:
     desc: Generates typescript types from swagger definition

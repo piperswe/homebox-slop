@@ -188,12 +188,13 @@ func New(repos *repo.AllRepos, opts ...OptionsFunc) *AllServices {
 	enrichment := NewEnrichService(repos, options.ai, options.barcode, func(ctx context.Context, rawURL, message string) error {
 		return validate.SendNotifierMessageContext(ctx, rawURL, message, options.notifierConfig)
 	}, currencyRegistry)
-	return &AllServices{Receipts: receipts.NewService(repos, options.ai, currencyRegistry), Inbox: NewInboxService(repos, enrichment), Enrich: enrichment, AI: options.ai, TagSuggestions: tags,
-		User:  userSvc,
-		Group: &GroupService{repos},
-		Garage: &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
-			autoIncrementAssetID: options.autoIncrementAssetID,
-			capture:              garage},
+	garageService := &GarageService{repos: repos, emergencyStop: options.garage.EmergencyStop, currencies: currencyRegistry, catalog: options.catalog,
+		autoIncrementAssetID: options.autoIncrementAssetID,
+		capture:              garage}
+	return &AllServices{Receipts: receipts.NewService(repos, options.ai, currencyRegistry), Inbox: NewInboxService(repos, enrichment, garageService), Enrich: enrichment, AI: options.ai, TagSuggestions: tags,
+		User:   userSvc,
+		Group:  &GroupService{repos},
+		Garage: garageService,
 		Entities: &EntityService{
 			currencies:           currencyRegistry,
 			repo:                 repos,

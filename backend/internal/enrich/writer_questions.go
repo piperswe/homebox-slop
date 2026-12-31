@@ -38,6 +38,8 @@ func wording(kind QuestionKind) (string, []Choice) {
 	case spec.QuestionNewTag:
 		return "Add this tag to the collection and item?", []Choice{{"create", "Add tag"}, {"skip", "Skip"}}
 	case spec.QuestionDuplicate:
+		// No stage asks this any more; duplicates are an Inbox notice. The
+		// wording stays so a question saved before that can still be answered.
 		return "Is this a duplicate item?", []Choice{{"yes", "Duplicate"}, {"no", "Distinct item"}}
 	case spec.QuestionPackaging:
 		return "Is this item packaging only?", []Choice{{"yes", "Packaging only"}, {"no", "Product"}}
@@ -86,14 +88,6 @@ func (s *stageWrite) suggestion(a Ask) error {
 			return nil
 		}
 		p.Value = writerJSON(name)
-	case a.Kind == spec.QuestionDuplicate && s.def.Stage == StageIdentify:
-		id, err := uuid.Parse(name)
-		if err != nil || id == uuid.Nil || id == s.item.ID {
-			s.reject(p.Change, "invalid duplicate")
-			return nil
-		}
-		name = id.String()
-		p.Value = writerJSON(id)
 	case a.Kind == spec.QuestionPackaging && s.def.Stage == StageIdentify:
 		name = "item"
 		p.Value = writerJSON(true)

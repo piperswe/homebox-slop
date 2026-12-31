@@ -477,7 +477,14 @@ func captureDraftView(row *ent.CaptureDraft) (CaptureDraftView, error) {
 	return CaptureDraftView{CaptureDraftSummary: repo.SummarizeCaptureDraft(row), CaptureDraftPayload: payload}, nil
 }
 
-func (s *GarageService) DismissCaptureDraft(ctx Context, itemID, id uuid.UUID) error {
+// DismissCaptureDraft deletes only the draft. Inbox callers supply a clock to enforce review eligibility at deletion.
+func (s *GarageService) DismissCaptureDraft(ctx Context, itemID, id uuid.UUID, inboxClock ...time.Time) error {
+	if len(inboxClock) > 0 {
+		if s.emergencyStop || RequireGaragePrivateAccess(ctx) != nil {
+			return repo.ErrInboxStale
+		}
+		return s.repos.Garage.DiscardReviewableDraft(ctx, ctx.GID, itemID, id, inboxClock[0])
+	}
 	return s.repos.Garage.DismissCaptureDraft(ctx, ctx.GID, itemID, id)
 }
 

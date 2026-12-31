@@ -412,7 +412,20 @@ func (r *MaintenanceEntryRepository) CompleteLocal(ctx context.Context, gid, id 
 // Complete sets only the completion date, conditional on ownership and an empty
 // date. A false result returns the date already recorded by another writer.
 func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.UUID, date types.Date) (types.Date, bool, error) {
-	if date.Time().IsZero() {
+	return r.complete(ctx, gid, id, date, nil)
+}
+
+// CompleteDue completes unlinked work only if it is still due under the storage lock.
+func (r *MaintenanceEntryRepository) CompleteDue(ctx context.Context, gid, id uuid.UUID, now time.Time) error {
+	_, changed, err := r.complete(ctx, gid, id, types.Date{}, &now)
+	if ent.IsNotFound(err) || errors.Is(err, ErrStructuredMaintenance) || errors.Is(err, ErrBookedMaintenance) || err == nil && !changed {
+		return ErrInboxStale
+	}
+	return err
+}
+
+func (r *MaintenanceEntryRepository) complete(ctx context.Context, gid, id uuid.UUID, date types.Date, clock *time.Time) (types.Date, bool, error) {
+	if clock == nil && date.Time().IsZero() {
 		return types.Date{}, false, validate.NewRequestError(errors.New("completion date is required"), http.StatusBadRequest)
 	}
 	ctx = withChangeSet(ctx)
@@ -421,6 +434,12 @@ func (r *MaintenanceEntryRepository) Complete(ctx context.Context, gid, id uuid.
 		return types.Date{}, false, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if clock != nil {
+		date, err = (&InboxRepository{db: tx.Client()}).DueMaintenance(ctx, gid, id, *clock)
+		if err != nil {
+			return types.Date{}, false, err
+		}
+	}
 	if err := ensureEditableMaintenance(ctx, tx.Client(), gid, id); err != nil {
 		return types.Date{}, false, err
 	}

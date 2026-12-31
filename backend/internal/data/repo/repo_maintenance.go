@@ -69,7 +69,12 @@ func scheduledMaintenance(today time.Time) predicate.MaintenanceEntry {
 }
 
 func (r *MaintenanceEntryRepository) GetAllMaintenance(ctx context.Context, groupID uuid.UUID, filters MaintenanceFilters) ([]MaintenanceEntryWithDetails, error) {
-	return r.listMaintenance(ctx, groupID, nil, filters, time.Now())
+	return r.GetAllMaintenanceAt(ctx, groupID, filters, time.Now())
+}
+
+// GetAllMaintenanceAt evaluates status and relative dates against the supplied clock.
+func (r *MaintenanceEntryRepository) GetAllMaintenanceAt(ctx context.Context, groupID uuid.UUID, filters MaintenanceFilters, now time.Time) ([]MaintenanceEntryWithDetails, error) {
+	return r.listMaintenance(ctx, groupID, nil, filters, now)
 }
 
 func maintenanceCalendar(collection *ent.Group, now time.Time) (today, zone string, err error) {

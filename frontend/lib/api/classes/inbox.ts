@@ -1,11 +1,11 @@
 import { BaseAPI, route } from "../base";
-import type { InboxCount, InboxDismiss, InboxEntry } from "../types/data-contracts";
+import type { InboxAct, InboxSnooze, InboxCount, InboxDismiss, InboxEntry } from "../types/data-contracts";
 
 /** Member-specific views must never be served from a shared request cache. */
 export class InboxAPI extends BaseAPI {
-  list(tenant: string, signal?: AbortSignal, identifiers = false) {
+  list(tenant: string, signal?: AbortSignal, identifiers = false, duplicatesOnly = false) {
     return this.http.get<InboxEntry[]>({
-      url: route("/inbox", identifiers ? { identifiers } : {}),
+      url: route("/inbox", { ...(identifiers ? { identifiers } : {}), ...(duplicatesOnly ? { duplicatesOnly } : {}) }),
       headers: { "X-Tenant": tenant },
       signal,
       cache: "no-store",
@@ -25,6 +25,22 @@ export class InboxAPI extends BaseAPI {
     return this.http.post<InboxDismiss, void>({
       url: route("/inbox/dismiss"),
       body: { id },
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+  act(tenant: string, id: string, action: string, signal?: AbortSignal) {
+    return this.http.post<InboxAct, void>({
+      url: route("/inbox/act"),
+      body: { id, action },
+      headers: { "X-Tenant": tenant },
+      signal,
+    });
+  }
+  snooze(tenant: string, id: string, days: number, signal?: AbortSignal) {
+    return this.http.post<InboxSnooze, void>({
+      url: route("/inbox/snooze"),
+      body: { id, days },
       headers: { "X-Tenant": tenant },
       signal,
     });

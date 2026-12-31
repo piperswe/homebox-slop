@@ -2531,7 +2531,7 @@ export interface GarageWheelLayout {
 export interface InboxAction {
   href: string;
   id: string;
-  /** "answer" | "open" | "rerun" | "dismiss" */
+  /** "answer" | "open" | "rerun" | "dismiss" | "complete" | "snooze" | "discard" */
   kind: string;
   /** i18n key */
   label: string;
@@ -2543,7 +2543,7 @@ export interface InboxEntry {
   at: string;
   detail: string;
   evidence: InboxEvidence[];
-  /** "<source>:<uuid>" */
+  /** opaque source-qualified ID */
   id: string;
   itemId: string;
   itemName: string;
@@ -7625,11 +7625,28 @@ export interface GroupInvitationCreate {
   uses: number;
 }
 
+export interface InboxAct {
+  /** @maxLength 96 */
+  action: string;
+  /** @maxLength 96 */
+  id: string;
+}
+
 export interface InboxCount {
   count: number;
 }
 
 export interface InboxDismiss {
+  /** @maxLength 96 */
+  id: string;
+}
+
+export interface InboxSnooze {
+  /**
+   * @min 1
+   * @max 30
+   */
+  days: number;
   /** @maxLength 96 */
   id: string;
 }

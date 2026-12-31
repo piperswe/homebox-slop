@@ -23,6 +23,8 @@ const (
 	FieldGroupID = "group_id"
 	// FieldDismissedBy holds the string denoting the dismissed_by field in the database.
 	FieldDismissedBy = "dismissed_by"
+	// FieldUntil holds the string denoting the until field in the database.
+	FieldUntil = "until"
 	// FieldEntryID holds the string denoting the entry_id field in the database.
 	FieldEntryID = "entry_id"
 	// EdgeGroup holds the string denoting the group edge name in mutations.
@@ -45,6 +47,7 @@ var Columns = []string{
 	FieldUpdatedAt,
 	FieldGroupID,
 	FieldDismissedBy,
+	FieldUntil,
 	FieldEntryID,
 }
 
@@ -97,6 +100,11 @@ func ByGroupID(opts ...sql.OrderTermOption) OrderOption {
 // ByDismissedBy orders the results by the dismissed_by field.
 func ByDismissedBy(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDismissedBy, opts...).ToFunc()
+}
+
+// ByUntil orders the results by the until field.
+func ByUntil(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUntil, opts...).ToFunc()
 }
 
 // ByEntryID orders the results by the entry_id field.

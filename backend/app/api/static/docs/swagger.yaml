@@ -4383,7 +4383,8 @@ definitions:
       id:
         type: string
       kind:
-        description: '"answer" | "open" | "rerun" | "dismiss"'
+        description: '"answer" | "open" | "rerun" | "dismiss" | "complete" | "snooze"
+          | "discard"'
         type: string
       label:
         description: i18n key
@@ -4405,7 +4406,7 @@ definitions:
           $ref: '#/definitions/inbox.Evidence'
         type: array
       id:
-        description: '"<source>:<uuid>"'
+        description: opaque source-qualified ID
         type: string
       itemId:
         type: string
@@ -14973,6 +14974,18 @@ definitions:
     required:
     - uses
     type: object
+  v1.InboxAct:
+    properties:
+      action:
+        maxLength: 96
+        type: string
+      id:
+        maxLength: 96
+        type: string
+    required:
+    - action
+    - id
+    type: object
   v1.InboxCount:
     properties:
       count:
@@ -14980,6 +14993,18 @@ definitions:
     type: object
   v1.InboxDismiss:
     properties:
+      id:
+        maxLength: 96
+        type: string
+    required:
+    - id
+    type: object
+  v1.InboxSnooze:
+    properties:
+      days:
+        maximum: 30
+        minimum: 1
+        type: integer
       id:
         maxLength: 96
         type: string
@@ -24438,6 +24463,10 @@ paths:
   /v1/inbox:
     get:
       parameters:
+      - description: Only include possible duplicate notices
+        in: query
+        name: duplicatesOnly
+        type: boolean
       - description: Include vehicle identifiers when permitted
         in: query
         name: identifiers
@@ -24458,6 +24487,41 @@ paths:
       security:
       - Bearer: []
       summary: List the member's Inbox, newest first
+      tags:
+      - Inbox
+  /v1/inbox/act:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source-qualified entry ID
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.InboxAct'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Complete maintenance or discard a draft
       tags:
       - Inbox
   /v1/inbox/count:
@@ -24500,13 +24564,52 @@ paths:
           description: Forbidden
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
-        "404":
-          description: Not Found
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
           schema:
             $ref: '#/definitions/validate.ErrorResponse'
       security:
       - Bearer: []
-      summary: Dismiss an Inbox entry for this member
+      summary: Dismiss an Inbox entry for the collection
+      tags:
+      - Inbox
+  /v1/inbox/snooze:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Source-qualified entry ID
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/v1.InboxSnooze'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+        "422":
+          description: Unprocessable Entity
+          schema:
+            $ref: '#/definitions/validate.ErrorResponse'
+      security:
+      - Bearer: []
+      summary: Snooze a collection entry for 1 to 30 days
       tags:
       - Inbox
   /v1/label-templates:

@@ -3,7 +3,7 @@
   import { Button } from "~/components/ui/button";
   import { Badge } from "~/components/ui/badge";
   import { DialogID, useDialog } from "~/components/ui/dialog-provider/utils";
-  import type { EnrichRun, EnrichUndoReport, ItemStatus } from "~/lib/api/types/data-contracts";
+  import type { InboxEntry, EnrichRun, EnrichUndoReport, ItemStatus } from "~/lib/api/types/data-contracts";
   import { read, problem, cost, progressed, stageFiles } from "./shared";
   import QuestionCard from "./QuestionCard.vue";
   import TranscriptViewer from "./TranscriptViewer.vue";
@@ -15,6 +15,43 @@
   const confirm = useConfirm();
   const api = useUserApi(null);
   const { tenant, session, readOnly } = useGarageContext();
+  const duplicates = shallowRef<InboxEntry[]>([]);
+  const refreshCount = useRefreshInboxCount();
+  watch(
+    [tenant, session, () => props.itemId],
+    async ([group, user, item], _, cleanup) => {
+      duplicates.value = [];
+      if (!group || !user) return;
+      const controller = new AbortController();
+      cleanup(() => controller.abort());
+      const response = await api.inbox.list(group, controller.signal, false, true).catch(() => undefined);
+      if (!controller.signal.aborted && response && !response.error) {
+        duplicates.value = response.data.filter(
+          row => row.id.startsWith("duplicate:") && row.actions.some(a => a.href === "/item/" + item)
+        );
+      }
+    },
+    { immediate: true }
+  );
+  async function dismissDuplicate(row: InboxEntry) {
+    const group = tenant.value;
+    if (!group || readOnly.value || busy.value) return;
+    busy.value = true;
+    try {
+      const result = await api.inbox.dismiss(group, row.id);
+      if (!duplicates.value.includes(row)) return;
+      if (result.error && result.status !== 409) {
+        error.value = "inbox.action_failed";
+        return;
+      }
+      duplicates.value = duplicates.value.filter(entry => entry !== row);
+      refreshCount();
+    } catch {
+      if (duplicates.value.includes(row)) error.value = "inbox.action_failed";
+    } finally {
+      busy.value = false;
+    }
+  }
   const selected = computed(() => (typeof route.query.run === "string" ? route.query.run : ""));
   const status = shallowRef<ItemStatus>();
   const run = computed(() => status.value?.run);
@@ -167,6 +204,18 @@
     data-testid="enrichment-panel"
     class="mt-4 min-w-0 space-y-4 rounded-lg border bg-card p-4 [overflow-wrap:anywhere] sm:p-5"
   >
+    <div v-for="row in duplicates" :key="row.id" class="space-y-2 rounded-md bg-muted p-3">
+      <p class="font-semibold">{{ t("inbox.duplicate") }}</p>
+      <NuxtLink
+        class="underline"
+        :to="row.actions.find(a => a.kind === 'open' && a.href !== '/item/' + itemId)?.href ?? '/inbox'"
+        >{{ row.detail }}</NuxtLink
+      >
+      <p class="text-sm">{{ t("inbox.shared") }}</p>
+      <Button size="sm" variant="outline" :disabled="busy || readOnly" @click="dismissDuplicate(row)">{{
+        t("inbox.actions.distinct")
+      }}</Button>
+    </div>
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
         <h2 class="text-lg font-semibold">{{ t("enrich.title") }}</h2>

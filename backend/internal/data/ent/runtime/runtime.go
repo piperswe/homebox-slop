@@ -4613,7 +4613,7 @@ func init() {
 	// inboxdismissal.UpdateDefaultUpdatedAt holds the default value on update for the updated_at field.
 	inboxdismissal.UpdateDefaultUpdatedAt = inboxdismissalDescUpdatedAt.UpdateDefault.(func() time.Time)
 	// inboxdismissalDescEntryID is the schema descriptor for entry_id field.
-	inboxdismissalDescEntryID := inboxdismissalFields[2].Descriptor()
+	inboxdismissalDescEntryID := inboxdismissalFields[3].Descriptor()
 	// inboxdismissal.EntryIDValidator is a validator for the "entry_id" field. It is called by the builders before save.
 	inboxdismissal.EntryIDValidator = func() func(string) error {
 		validators := inboxdismissalDescEntryID.Validators

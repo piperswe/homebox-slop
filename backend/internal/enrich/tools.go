@@ -39,7 +39,6 @@ func RegisterTools() {
 		{Spec: toolSpec("tags_tree", "List collection tags and parent IDs.", ""), Run: tagsTree},
 		{Spec: toolSpec("custom_fields_list", "List available custom field names.", ""), Run: customFields},
 		{Spec: toolSpec("attachments_list", "List item photo IDs.", ""), Run: attachmentsList},
-		{Spec: toolSpec("duplicates_search", "Find items with a matching name or model.", "query"), Run: duplicatesSearch},
 		{Spec: toolSpec(photoTool, "Inspect one original item photo by ID.", "id"), Run: photoFull},
 		{Spec: toolSpec(downloadTool, "Stage a file from a trusted site. Use the returned handle or propose a link on refusal.", ""), Web: true, Run: download},
 		{Spec: toolSpec(archiveTool, "Find an archived snapshot of a public URL.", "url"), Web: true, Run: archiveFind},
@@ -112,15 +111,6 @@ func available(t Tool, def Definition, rc *RunContext) bool {
 		return rc.Repos != nil && rc.Repos.Tags != nil && p.Allows("tags")
 	case "custom_fields_list":
 		return rc.Repos != nil && rc.Repos.Entities != nil && p.Allows("customFields")
-	case "duplicates_search":
-		// Its results are other items of the collection. Never offer it to
-		// a conversation that can also send text to the web.
-		for _, name := range def.Tools {
-			if registry.tools[name].Web && researchAvailable(name, stage, rc) {
-				return false
-			}
-		}
-		return rc.Repos != nil && rc.Repos.Entities != nil
 	case "attachments_list":
 		return rc.Repos != nil && rc.Repos.Attachments != nil && stage == StageIdentify && rc.PhaseOne && p.Allows("photos")
 	case photoTool:

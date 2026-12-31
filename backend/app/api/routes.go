@@ -214,10 +214,12 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.Post("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIJob(), aiEditMW...))
 		r.Get("/groups/ai/index/jobs", chain.ToHandlerFunc(v1Ctrl.HandleAIProgress(), aiOwnerMW...))
 
-		// Inbox entries and dismissals belong to the authenticated member.
+		// The collection shares dismissals and snoozes. Visibility depends on the caller.
 		r.Get("/inbox", chain.ToHandlerFunc(v1Ctrl.HandleInboxList(), userMW...))
 		r.Get("/inbox/count", chain.ToHandlerFunc(v1Ctrl.HandleInboxCount(), userMW...))
 		r.Post("/inbox/dismiss", chain.ToHandlerFunc(v1Ctrl.HandleInboxDismiss(), append(slices.Clone(userMW), a.mwCSRFOriginCheck(true))...))
+		r.Post("/inbox/act", chain.ToHandlerFunc(v1Ctrl.HandleInboxAct(), append(slices.Clone(userMW), a.mwCSRFOriginCheck(true))...))
+		r.Post("/inbox/snooze", chain.ToHandlerFunc(v1Ctrl.HandleInboxSnooze(), append(slices.Clone(userMW), a.mwCSRFOriginCheck(true))...))
 
 		receiptWriteMW := append(slices.Clone(userMW), a.mwCSRFOriginCheck(false))
 		r.Post("/receipts", chain.ToHandlerFunc(v1Ctrl.HandleReceiptUpload(), receiptWriteMW...))

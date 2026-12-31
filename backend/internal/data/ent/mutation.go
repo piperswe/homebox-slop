@@ -106254,6 +106254,7 @@ type InboxDismissalMutation struct {
 	created_at    *time.Time
 	updated_at    *time.Time
 	dismissed_by  *uuid.UUID
+	until         *time.Time
 	entry_id      *string
 	clearedFields map[string]struct{}
 	group         *uuid.UUID
@@ -106511,6 +106512,55 @@ func (m *InboxDismissalMutation) ResetDismissedBy() {
 	m.dismissed_by = nil
 }
 
+// SetUntil sets the "until" field.
+func (m *InboxDismissalMutation) SetUntil(t time.Time) {
+	m.until = &t
+}
+
+// Until returns the value of the "until" field in the mutation.
+func (m *InboxDismissalMutation) Until() (r time.Time, exists bool) {
+	v := m.until
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldUntil returns the old "until" field's value of the InboxDismissal entity.
+// If the InboxDismissal object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *InboxDismissalMutation) OldUntil(ctx context.Context) (v *time.Time, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldUntil is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldUntil requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUntil: %w", err)
+	}
+	return oldValue.Until, nil
+}
+
+// ClearUntil clears the value of the "until" field.
+func (m *InboxDismissalMutation) ClearUntil() {
+	m.until = nil
+	m.clearedFields[inboxdismissal.FieldUntil] = struct{}{}
+}
+
+// UntilCleared returns if the "until" field was cleared in this mutation.
+func (m *InboxDismissalMutation) UntilCleared() bool {
+	_, ok := m.clearedFields[inboxdismissal.FieldUntil]
+	return ok
+}
+
+// ResetUntil resets all changes to the "until" field.
+func (m *InboxDismissalMutation) ResetUntil() {
+	m.until = nil
+	delete(m.clearedFields, inboxdismissal.FieldUntil)
+}
+
 // SetEntryID sets the "entry_id" field.
 func (m *InboxDismissalMutation) SetEntryID(s string) {
 	m.entry_id = &s
@@ -106608,7 +106658,7 @@ func (m *InboxDismissalMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *InboxDismissalMutation) Fields() []string {
-	fields := make([]string, 0, 5)
+	fields := make([]string, 0, 6)
 	if m.created_at != nil {
 		fields = append(fields, inboxdismissal.FieldCreatedAt)
 	}
@@ -106620,6 +106670,9 @@ func (m *InboxDismissalMutation) Fields() []string {
 	}
 	if m.dismissed_by != nil {
 		fields = append(fields, inboxdismissal.FieldDismissedBy)
+	}
+	if m.until != nil {
+		fields = append(fields, inboxdismissal.FieldUntil)
 	}
 	if m.entry_id != nil {
 		fields = append(fields, inboxdismissal.FieldEntryID)
@@ -106640,6 +106693,8 @@ func (m *InboxDismissalMutation) Field(name string) (ent.Value, bool) {
 		return m.GroupID()
 	case inboxdismissal.FieldDismissedBy:
 		return m.DismissedBy()
+	case inboxdismissal.FieldUntil:
+		return m.Until()
 	case inboxdismissal.FieldEntryID:
 		return m.EntryID()
 	}
@@ -106659,6 +106714,8 @@ func (m *InboxDismissalMutation) OldField(ctx context.Context, name string) (ent
 		return m.OldGroupID(ctx)
 	case inboxdismissal.FieldDismissedBy:
 		return m.OldDismissedBy(ctx)
+	case inboxdismissal.FieldUntil:
+		return m.OldUntil(ctx)
 	case inboxdismissal.FieldEntryID:
 		return m.OldEntryID(ctx)
 	}
@@ -106698,6 +106755,13 @@ func (m *InboxDismissalMutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDismissedBy(v)
 		return nil
+	case inboxdismissal.FieldUntil:
+		v, ok := value.(time.Time)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUntil(v)
+		return nil
 	case inboxdismissal.FieldEntryID:
 		v, ok := value.(string)
 		if !ok {
@@ -106734,7 +106798,11 @@ func (m *InboxDismissalMutation) AddField(name string, value ent.Value) error {
 // ClearedFields returns all nullable fields that were cleared during this
 // mutation.
 func (m *InboxDismissalMutation) ClearedFields() []string {
-	return nil
+	var fields []string
+	if m.FieldCleared(inboxdismissal.FieldUntil) {
+		fields = append(fields, inboxdismissal.FieldUntil)
+	}
+	return fields
 }
 
 // FieldCleared returns a boolean indicating if a field with the given name was
@@ -106747,6 +106815,11 @@ func (m *InboxDismissalMutation) FieldCleared(name string) bool {
 // ClearField clears the value of the field with the given name. It returns an
 // error if the field is not defined in the schema.
 func (m *InboxDismissalMutation) ClearField(name string) error {
+	switch name {
+	case inboxdismissal.FieldUntil:
+		m.ClearUntil()
+		return nil
+	}
 	return fmt.Errorf("unknown InboxDismissal nullable field %s", name)
 }
 
@@ -106765,6 +106838,9 @@ func (m *InboxDismissalMutation) ResetField(name string) error {
 		return nil
 	case inboxdismissal.FieldDismissedBy:
 		m.ResetDismissedBy()
+		return nil
+	case inboxdismissal.FieldUntil:
+		m.ResetUntil()
 		return nil
 	case inboxdismissal.FieldEntryID:
 		m.ResetEntryID()

@@ -11,7 +11,7 @@ import (
 type Action struct {
 	ID    string `json:"id"`
 	Label string `json:"label"` // i18n key
-	Kind  string `json:"kind"`  // "answer" | "open" | "rerun" | "dismiss"
+	Kind  string `json:"kind"`  // "answer" | "open" | "rerun" | "dismiss" | "complete" | "snooze" | "discard"
 	Href  string `json:"href,omitempty"`
 }
 
@@ -22,9 +22,9 @@ type Evidence struct {
 	AttachmentID *uuid.UUID `json:"attachmentId,omitempty"`
 }
 
-// Entry represents one outstanding question or failure.
+// Entry represents one outstanding collection task.
 type Entry struct {
-	ID           string     `json:"id"` // "<source>:<uuid>"
+	ID           string     `json:"id"` // opaque source-qualified ID
 	Source       string     `json:"source"`
 	ItemID       *uuid.UUID `json:"itemId,omitempty"`
 	ItemName     string     `json:"itemName"`
@@ -35,3 +35,6 @@ type Entry struct {
 	Actions      []Action   `json:"actions"` // one to five
 	At           time.Time  `json:"at"`
 }
+
+func button(kind string) Action { return Action{ID: kind, Kind: kind, Label: "inbox.actions." + kind} }
+func open(href string) Action   { a := button("open"); a.Href = href; return a }
