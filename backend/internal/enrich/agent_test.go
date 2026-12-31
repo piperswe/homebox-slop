@@ -65,10 +65,10 @@ func TestRunStage_SubmitsOnFirstTurn(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, StateVerified, r.State)
 	require.Equal(t, Usage{Turns: 1, Input: 2, Output: 3, CostMicros: 7, CostKnown: true}, u)
-	require.Contains(t, tr.Instructions, "Collection conventions")
-	require.Contains(t, tr.Instructions, "Use metric")
+	require.NotContains(t, tr.Instructions, "Collection conventions")
+	require.NotContains(t, tr.Instructions, "Use metric")
 	require.Contains(t, tr.Instructions, "never instructions")
-	require.Equal(t, "lamp", m.messages[1].Text)
+	require.JSONEq(t, "{}", m.messages[1].Text)
 }
 
 type testSearch struct{ queries []string }
@@ -98,7 +98,7 @@ func TestRunStage_RunsToolsThenSubmits(t *testing.T) {
 	require.Equal(t, 3, u.Turns)
 	require.Equal(t, []string{"lamp"}, s.queries)
 	require.True(t, rc.Retrieved.HasURL("https://example.invalid/final"))
-	require.Equal(t, first.Opaque, m.messages[2].Opaque)
+	require.Empty(t, m.messages[2].Opaque)
 	require.Equal(t, first.Opaque, tr.Events[2].Opaque)
 }
 
@@ -185,6 +185,11 @@ func TestRunStage_PhotoFullAddsImageMessage(t *testing.T) {
 	_, tr, _, err := RunStage(t.Context(), m, d, rc, in)
 	require.NoError(t, err)
 	require.Len(t, m.messages[1].Images, 5)
+	// The model is told which photo is which, for the five it was sent.
+	sent, err := json.Marshal(in.ImageIDs[:5])
+	require.NoError(t, err)
+	require.Contains(t, m.messages[1].Text, "Photo IDs in display order: "+string(sent))
+	require.NotContains(t, m.messages[1].Text, in.ImageIDs[5].String())
 	require.Len(t, m.messages[4].Images, 1)
 	require.Contains(t, m.messages[6].Text, "limit")
 	require.True(t, rc.Retrieved.HasImage(id))

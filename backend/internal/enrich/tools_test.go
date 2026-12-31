@@ -75,8 +75,10 @@ func TestToolsFor_PhaseAndSourceAccess(t *testing.T) {
 	require.Equal(t, []string{itemTool, searchTool, pageTool, barcodeTool}, names())
 	rc.Caller.IdentifierAccess = true
 	m.fakeModel[serialClass] = true
-	require.Contains(t, names(), vinTool)
+	require.NotContains(t, names(), vinTool)
+	require.True(t, researchAvailable(vinTool, StageIdentify, rc))
 	rc.Caller.CredentialKind = "workload"
+	require.False(t, researchAvailable(vinTool, StageIdentify, rc))
 	require.NotContains(t, names(), vinTool)
 	rc.Settings.Sources["exa"] = repo.EnrichSourceConfig{Enabled: true, Stages: []string{"record"}}
 	require.NotContains(t, names(), searchTool)

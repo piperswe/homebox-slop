@@ -3,6 +3,7 @@ package sources
 import (
 	"context"
 	"errors"
+	"slices"
 	"strconv"
 
 	"golang.org/x/time/rate"
@@ -48,10 +49,18 @@ func Catalog() []SourceInfo {
 		sourceInfo("download", []string{"File URL"}, Free, 0, 1),
 		sourceInfo("wayback", []string{"Page URL"}, Free, 0, 1),
 		sourceInfo("icecat", []string{barcodeData}, Free, 0, 1),
-		sourceInfo("fetch", []string{"Page URL"}, Free, 0, 1),
+		sourceInfo(fetchSource, []string{"Page URL"}, Free, 0, 1),
 		sourceInfo("exa", []string{searchQueryData}, PerCall, 7000, 1),
 		sourceInfo("kagi", []string{searchQueryData}, PerCall, 12000, 1),
 		sourceInfo("browser_run", []string{"Page URL"}, PerCall, 0, 1),
+		sourceInfo("musicbrainz", []string{barcodeData}, Free, 0, 1),
+		sourceInfo("openlibrary", []string{barcodeData}, Unavailable, 0, 0),
+		sourceInfo("rebrickable", []string{"Set number"}, Unavailable, 0, 0),
+		sourceInfo("igdb", []string{"Game title"}, Unavailable, 0, 0),
+		sourceInfo("ifixit", []string{searchQueryData}, Unavailable, 0, 0),
+		sourceInfo("fcc", []string{"FCC ID"}, Unavailable, 0, 0),
+		sourceInfo("lvfs", []string{searchQueryData}, Unavailable, 0, 0),
+		sourceInfo("nhtsa_recalls", []string{"Make, model and model year"}, Free, 0, 1),
 		sourceInfo("nhtsa", []string{"Vehicle identification number"}, Free, 0, 1),
 		sourceInfo("upcitemdb", []string{barcodeData}, Free, 0, 1),
 		sourceInfo("openfacts", []string{barcodeData}, Free, 0, 1),
@@ -118,3 +127,35 @@ var sharedLimits = newLimits(Catalog())
 
 // Wait shares each source's request allowance across all runs.
 func Wait(ctx context.Context, name string) error { return sharedLimits.wait(ctx, name) }
+
+// AllowedStage is the server-side source consent matrix.
+func AllowedStage(name, stage string) bool {
+	if fixture := FixtureSearch(); fixture != nil && name == fixture.Name() {
+		name = "exa"
+	}
+	switch name {
+	case fetchSource, "browser_run":
+		if stage == "cable" {
+			return true
+		}
+		fallthrough
+	case "exa", "kagi":
+		return slices.Contains([]string{"identify", "record", "documents", "drivers", "warranty", "value", "garage"}, stage)
+	case "download":
+		return slices.Contains([]string{"documents", "drivers", "warranty", "garage"}, stage)
+	case "wayback":
+		return stage == "documents" || stage == "drivers"
+	case "ifixit":
+		return stage == "documents"
+	case "lvfs":
+		return stage == "drivers"
+	case "nhtsa_recalls":
+		return stage == "garage"
+	case "ebay", "pricecharting", "discogs_market":
+		return stage == "value"
+	default:
+		return stage == "identify"
+	}
+}
+
+const fetchSource = "fetch"

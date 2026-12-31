@@ -26,11 +26,21 @@ Open an item and look under **Enrichment**. Expand a stage and choose **Transcri
 - **Value** estimates what the whole item could fetch in a private sale. Expand **Saved estimate** for its research date, method and explanation. The stage below it describes the latest attempt.
 - **Purchase** matches an item to [receipt lines](/en/user-guide/receipts/#match-a-purchase). Open the item from Inbox to compare candidates or decline the match.
 - **Warranty** looks up manufacturer coverage. HomeBox calculates the expiry locally using the purchase date. [Review coverage](/en/user-guide/receipts/#check-coverage) before replacing existing terms.
+- **Cable** can fill in a single cable’s specifications from manufacturer pages. Creating a profile always requires your approval. Compare the proposed connectors with the cable before applying. HomeBox preserves existing endpoints, tests, reservations and stock. A published length cannot replace a measured or marked length.
+- **Garage** can fill the year, market, generation, trim, powertrain, drivetrain and paint code on an editable vehicle. It can save a manufacturer’s maintenance schedule as a document while a description change awaits review. It creates no service plans, reminders or issues. Workload credentials cannot run Garage or approve or undo its changes.
 - **Verify** checks results against the item. It needs no model. A **Verified** stage doesn't guarantee that every product claim is correct. Check the evidence before relying on it.
 
 **Waiting on you** means a decision is open. A dependent stage can be **Blocked** until you answer. Compare **Current value**, **Proposed value** and **Evidence** on the item or in the Inbox. **Accept all renames** on the batch page applies the proposed names together after confirmation. A **Finished** batch may still have questions. Answering one can restart the affected work. Starting another real run on the item can supersede earlier questions when processing begins. Previews and skipped items leave them alone.
 
 **Not applicable** can mean a stage is off. **Unresolved** means the model couldn't settle the question. For **Retry needed** or **Failed**, inspect the reason and transcript, correct the problem and choose **Run again**.
+
+## Review a profile or duplicate
+
+Check the evidence for each field in a Cable or Garage question. **Apply** accepts the listed changes together. **Keep** preserves your existing values. HomeBox can already have filled blank fields in the same run. If the profile has changed since the question was raised, run enrichment again to compare with the new values.
+
+Expand **Garage** to see **Possible recalls for this model year**. These campaigns match a make, model and year. Open the official campaign to check which vehicles it covers. If the run filled in a missing year, run it again to look up the new year.
+
+Matching serials can put two items in the [Inbox](/en/user-guide/inbox/#compare-possible-duplicates). Compare both records before choosing **Not a duplicate**. The decision is shared with the collection. HomeBox never merges these items automatically.
 
 ## Review a market estimate
 
@@ -74,7 +84,7 @@ To reverse an item's changes, select the run under **Enrichment**, choose **Undo
 
 Owners can open **Collection → Tools → Open enrichment settings**. Use **Model settings** to [assign and price models](/en/quick-start/configure/ai/#prepare-enrichment-profiles). Without an active **Identify** assignment, members can't start a batch.
 
-Under **Stages**, Identify and Verify stay on. Record, Documents, Drivers, Purchase and Warranty each need an enabled stage and an active model assignment. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
+Under **Stages**, Identify and Verify stay on. Record, Documents, Drivers, Purchase, Warranty, Value, Cable and Garage each need an enabled stage and an active model assignment. Use **Conventions** for naming and description preferences shared with models. Keep private details out of that text. **Parallelism** controls how many items run at once, from 1 to 8. Choose **Save settings**.
 
 ### Choose download sites and limits
 
@@ -112,6 +122,10 @@ All research sources start off. Enable only the ones you want. Under **Web searc
 | Wayback Machine | The Internet Archive receives the page address to look for a snapshot. Downloading the snapshot requires separate download permission. |
 | Open Icecat | Identify sends the product barcode, English language selection and configured Open Icecat username. |
 | Cloudflare Browser Run | With web reading enabled, Cloudflare can receive a short page's final URL for rendering, the Browser Run account ID and token. |
+| MusicBrainz | A barcode for release metadata. Commercial use requires a separate agreement. |
+| USB and PCI registries | The built-in tables resolve vendor and device numbers locally. No request leaves the server. |
+| NHTSA recalls | Garage sends only the make, model and model year. Enable this separately and grant profile access. |
+| Open Library, IGDB, Rebrickable, iFixit, FCC and LVFS | Unavailable. No data is sent. The settings page explains the lookup or use restriction for each service. |
 | NHTSA | The US vehicle decoder receives the VIN only with identifier access and permission to share serials. Workload credentials cannot initiate this lookup. No key is needed. |
 | UPCitemdb | The trial lookup receives the product barcode without a key. |
 | Open Facts | Open Food Facts, Open Beauty Facts and Open Products Facts can receive the barcode and the server's configured contact in the request header. No key is needed. |
@@ -120,9 +134,26 @@ All research sources start off. Enable only the ones you want. Under **Web searc
 
 For paid sources, check **Price per request in US dollars** against your plan. Exa starts at $0.007 and Kagi at $0.012 per request. A source set to zero may still bill you. Discogs and Barcodespider can also use an existing server token.
 
-The assigned AI provider receives instructions, conventions and tool results, which can include text from websites. Identify can receive the item name, type, description, manufacturer, model number, notes, custom fields, serials and photos according to the assignment. Record can receive the name, type, description, manufacturer, model number, custom fields and tags. It can also see the product identity and existing AI description when allowed. If you allow photos, Identify reads up to five thumbnails and can request one full photo. A label may reveal a serial even when you excluded the serial field. Research uses a separate conversation with selected observations. HomeBox checks research requests for known private identifiers. Keep sensitive material out of free text and photos you share.
+### What a model can see
+
+**Identify** uses a public product view for research. A separate photo conversation can inspect up to five thumbnails and one full photo when permitted. A label can reveal a serial number. The web conversation receives validated observations and lookup facts. Notes and the original description stay out of Identify. Only Identify can decode a VIN, with both the source and permission enabled. Redirects from that lookup are refused.
+
+**Record** uses two conversations when research is available. The first sees permitted product details and can read public pages. The second has no web tools. It can use the cited facts and the allowed fields, including the description, tags and custom fields, to propose edits. Page text, item text and attachments are evidence only. Keep private details out of shared names and model conventions.
+
+**Profile** is an optional permission for Cable and Garage. It starts off. Cable can share its type, length and measurement source, standard connector keys and which properties are empty. Garage can share vehicle type, capabilities, model year and which fields are empty. Neither profile view includes identifiers or free text. Garage never receives a VIN or frame number.
 
 Active collection notifiers receive a completion summary with counts and a batch link unless you choose **Silent**. A delivery interrupted after sending can arrive twice. Use **Manage notifiers** to check destinations.
+
+## Troubleshooting
+
+| State or reason | What to check |
+| --- | --- |
+| Not applicable | Check the selected stages, the model assignment and collection settings. Garage needs an editable vehicle profile. Cable needs write access and an existing profile or a cable identification. |
+| Waiting on you or blocked | Review the open question. If identification is incomplete, add the missing model or revision marking before retrying. |
+| Unresolved | Compare the evidence with the physical item. A cable profile requires a single item. Separate mixed lots before retrying. |
+| Search exhausted | Check the enabled sources and stage permissions. Use **Run every stage again** if you want to repeat the same research. |
+| Retry needed or failed | Check the transcript and the stage reason. If the item or its download policy changed, review the latest record before running again. |
+| Recalls were not checked for this model year | Verify the make, model and year, enable the recall source and profile permission, then run Garage again. |
 
 ## Use an MCP client
 

@@ -290,8 +290,13 @@ func TestPageRead_FileTargets(t *testing.T) {
 	}
 	plain, err := json.Marshal(sources.Page{URL: page, Via: "fetch", Text: "X10 Download now"})
 	require.NoError(t, err)
-	require.Equal(t, plain, read(StageIdentify))
-	require.Equal(t, plain, read(StageRecord))
+	for _, stage := range []Stage{StageIdentify, StageRecord} {
+		var got map[string]any
+		require.NoError(t, json.Unmarshal(read(stage), &got))
+		require.Regexp(t, "^P[0-9a-f]{8}$", got["handle"])
+		delete(got, "handle")
+		require.JSONEq(t, string(plain), string(writerJSON(got)))
+	}
 	raw := string(read(StageDrivers))
 	require.Contains(t, raw, `"links":[{"url":"https://example.com/packages/driver.zip","text":"Download now"}]`)
 	require.NotContains(t, raw, "Context")

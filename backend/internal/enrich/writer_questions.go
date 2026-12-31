@@ -27,6 +27,8 @@ func subject(c Change) string {
 func wording(kind QuestionKind) (string, []Choice) {
 	replace := []Choice{{applyChoice, "Apply"}, {"keep", "Keep current value"}}
 	switch kind {
+	case spec.QuestionProfile:
+		return "Apply these profile changes?", replace
 	case spec.QuestionValueNote:
 		return "Explain your decision.", []Choice{{applyChoice, "Apply"}, {"skip", "Skip"}}
 	case spec.QuestionOverwrite:
@@ -165,6 +167,10 @@ func (w *Writer) Answer(ctx context.Context, gid, uid, questionID uuid.UUID, in 
 			return err
 		}
 		switch {
+		case q.Kind == spec.QuestionProfile:
+			if err := w.answerNative(ctx, tx, item, q, in.Choice); err != nil {
+				return err
+			}
 		case q.Stage == string(StageValue):
 			if in.Choice == applyChoice {
 				if err = w.approveValue(tx, item, q, in.Note); err != nil {
@@ -198,6 +204,10 @@ func answerDefinition(stage Stage) Definition {
 	}
 	// A persisted question may outlive the worker that registered its stage.
 	switch stage {
+	case StageGarage:
+		return Definition{Stage: stage, Owns: []string{vehicleYear, "vehicle:market", "vehicle:generation", "vehicle:trim", "vehicle:powertrain", "vehicle:drivetrain", "vehicle:paintCode"}}
+	case StageCable:
+		return Definition{Stage: stage, Owns: []string{cableKind, cableLength, cableEnds, "cable:colors", "cable:construction", "cable:shielding", "cable:jacket", "cable:environmentRating"}}
 	case StageValue:
 		return Definition{Stage: stage, Owns: []string{marketKey}}
 	case StageWarranty:
@@ -334,7 +344,13 @@ func settleAnswer(tx *repo.EnrichWrite, stage string) error {
 	}
 	for _, row := range run.Stages {
 		if row.Stage == stage {
-			if err := tx.SaveStage(stage, repo.EnrichStageUpdate{State: string(StateVerified), Level: row.Level, Fingerprint: row.Fingerprint, Applied: true}); err != nil {
+			u := repo.EnrichStageUpdate{State: string(StateVerified), Level: row.Level, Fingerprint: row.Fingerprint, Applied: true}
+			if stage == string(StageGarage) {
+				if err := refreshRecalls(tx, row, &u); err != nil {
+					return err
+				}
+			}
+			if err := tx.SaveStage(stage, u); err != nil {
 				return err
 			}
 			return tx.Requeue()

@@ -114,7 +114,7 @@ func TestProjectAllStages(t *testing.T) {
 			require.NoError(t, err)
 			require.NotContains(t, in.Text, "ABC-2123")
 			require.Equal(t, s == StageIdentify, strings.Contains(in.Text, "SERIAL-22"))
-			require.Equal(t, s == StageIdentify, strings.Contains(in.Text, "private note"))
+			require.NotContains(t, in.Text, "private note")
 			require.Equal(t, s == StagePurchase, strings.Contains(in.Text, "157.42"))
 			require.Equal(t, s == StagePurchase, strings.Contains(in.Text, "merchant"))
 			require.Equal(t, s == StagePurchase, strings.Contains(in.Text, "purchaseDate"))

@@ -40643,6 +40643,7 @@
                     "duplicate",
                     "packaging",
                     "receipt_choice",
+                    "profile",
                     "value_note"
                 ],
                 "x-enum-varnames": [
@@ -40653,6 +40654,7 @@
                     "QuestionDuplicate",
                     "QuestionPackaging",
                     "QuestionReceiptChoice",
+                    "QuestionProfile",
                     "QuestionValueNote"
                 ]
             },

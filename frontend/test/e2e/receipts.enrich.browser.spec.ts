@@ -24,6 +24,7 @@ test("read a receipt and compare its lines from the Inbox", async ({ page, baseU
   await setSessionCookies(page, owner);
   const headers = { Authorization: owner.token, Origin: baseURL! };
   await page.goto("/receipts");
+  await expect(page.getByRole("button", { name: "Upload receipt" })).toBeEnabled();
   await page.locator('input[type="file"][accept*=".eml"]').setInputFiles({
     name: "Orchard tools.eml",
     mimeType: "message/rfc822",

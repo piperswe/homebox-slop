@@ -169,7 +169,7 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 		step.Arguments = strings.ReplaceAll(step.Arguments, "{{receiptLines}}", string(rawIDs))
 	}
 	// Record sends the projected item as one JSON line after "Item record".
-	if stage == "record" && len(msgs) > 1 && strings.Contains(step.Arguments, "{{itemName}}") {
+	if (stage == "record" || stage == "record.decision") && len(msgs) > 1 && strings.Contains(step.Arguments, "{{itemName}}") {
 		_, rest, _ := strings.Cut(msgs[1].text(), "\n")
 		line, _, _ := strings.Cut(rest, "\n")
 		var item struct{ Name string }

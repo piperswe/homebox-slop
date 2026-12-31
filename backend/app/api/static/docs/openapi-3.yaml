@@ -26446,6 +26446,7 @@ components:
         - duplicate
         - packaging
         - receipt_choice
+        - profile
         - value_note
       x-enum-varnames:
         - QuestionOverwrite
@@ -26455,6 +26456,7 @@ components:
         - QuestionDuplicate
         - QuestionPackaging
         - QuestionReceiptChoice
+        - QuestionProfile
         - QuestionValueNote
     spec.Stage:
       type: string

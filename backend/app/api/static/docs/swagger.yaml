@@ -14436,6 +14436,7 @@ definitions:
     - duplicate
     - packaging
     - receipt_choice
+    - profile
     - value_note
     type: string
     x-enum-varnames:
@@ -14446,6 +14447,7 @@ definitions:
     - QuestionDuplicate
     - QuestionPackaging
     - QuestionReceiptChoice
+    - QuestionProfile
     - QuestionValueNote
   spec.Stage:
     enum:

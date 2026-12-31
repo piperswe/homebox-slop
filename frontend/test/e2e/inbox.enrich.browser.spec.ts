@@ -35,6 +35,8 @@ test("keeping a name resolves the shared question for both collection members", 
   });
   expect(login.ok()).toBeTruthy();
   const second = await login.json();
+  // Other scenarios can leave unrelated decisions in this shared collection.
+  const before = await (await api.get("/api/v1/inbox", { headers })).json();
   const types = await (await api.get("/api/v1/entity-types", { headers })).json();
   const name = "Fictum drill " + crypto.randomUUID().slice(0, 8);
   const item = await api.post("/api/v1/entities", {
@@ -76,16 +78,18 @@ test("keeping a name resolves the shared question for both collection members", 
     await api.get("/api/v1/inbox", { headers })
   ).json();
   const dbg = JSON.stringify(waiting.map(row => [row.source, row.statement, row.itemName]));
-  await expect(badge, dbg).toHaveText("1");
+  await expect(badge, dbg).toHaveText(String(before.length + 1));
   await start.getByRole("link", { name: "Inbox" }).click();
   const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
   await expect(row).toContainText(`${name} → ${name} (enriched)`);
   await row.getByRole("button", { name: "Keep", exact: true }).click();
   await expect(row).toHaveCount(0);
-  await expect(badge).toHaveCount(0);
+  if (before.length) await expect(badge).toHaveText(String(before.length));
+  else await expect(badge).toHaveCount(0);
   await setSessionCookies(page, second);
   await page.reload();
-  await expect(page.getByText("Nothing is waiting on you.")).toBeVisible();
+  await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0);
+  if (!before.length) await expect(page.getByText("Nothing is waiting on you.")).toBeVisible();
   const resolved = await request.get("/api/v1/inbox", { headers: { Authorization: second.token } });
-  expect(await resolved.json()).toEqual([]);
+  expect(await resolved.json()).not.toEqual(expect.arrayContaining([expect.objectContaining({ itemId })]));
 });

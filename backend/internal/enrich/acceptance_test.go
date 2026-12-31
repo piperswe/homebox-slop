@@ -26,6 +26,8 @@ type gate struct {
 	provider *aitest.Provider
 }
 
+const decisionScript = "record.decision"
+
 func resultStep(raw string) aitest.Step {
 	return aitest.Step{Tool: "submit_result", Arguments: raw, Input: 40, Output: 10}
 }
@@ -37,7 +39,7 @@ func newGate(t *testing.T, op string, retry bool) *gate {
 	f := setupInventory(t, db)
 	f.owner()
 	rt := publish(ai.Scope{Group: f.gid, Actor: f.who.UserID})
-	p.Stages = map[string][]aitest.Step{"identify": {resultStep(identified)}, "record": {resultStep(recorded)}}
+	p.Stages = map[string][]aitest.Step{"identify": {resultStep(identified)}, decisionScript: {resultStep(recorded)}}
 	f.deps = enrich.Deps{Repos: f.r, Runtime: rt}
 	return &gate{f, services.NewEnrichService(f.r, rt, config.BarcodeAPIConf{}, nil), p}
 }
@@ -59,6 +61,12 @@ func TestAcceptance_BothFormats(t *testing.T) {
 			g := newGate(t, op, false)
 			r := g.run()
 			require.Equal(t, "done", r.State, "%+v", r.Stages)
+			require.Len(t, r.Stages, 10)
+			for _, def := range enrich.Definitions() {
+				stage := row(r, string(def.Stage))
+				require.NotEmpty(t, stage.State, "missing state for %s", def.Stage)
+				require.NotEmpty(t, stage.Reason, "missing reason for %s (%s)", def.Stage, stage.State)
+			}
 			require.Equal(t, "verified", row(r, "verify").State)
 			require.Equal(t, "Fictum", g.item().Manufacturer)
 			require.Equal(t, "A reading lamp", g.item().AIDescription)
@@ -125,7 +133,7 @@ func (g *gate) interruptRecord(cancelRun bool) {
 	hold := make(chan struct{})
 	step := resultStep(recorded)
 	step.Hold = hold
-	g.provider.Stages["record"] = []aitest.Step{step, resultStep(strings.Replace(recorded, "A reading lamp", "Recomputed", 1))}
+	g.provider.Stages[decisionScript] = []aitest.Step{step, resultStep(strings.Replace(recorded, "A reading lamp", "Recomputed", 1))}
 	before := g.provider.Count()
 	c := g.claim()
 	ctx, cancel := context.WithCancel(g.ctx)
@@ -381,7 +389,7 @@ func TestAcceptance_SilentBatch(t *testing.T) {
 	g := acceptance(t)
 	g.notify()
 	g.in.Silent = true
-	g.provider.Stages["record"] = []aitest.Step{resultStep(rename)}
+	g.provider.Stages[decisionScript] = []aitest.Step{resultStep(rename)}
 	r := g.run()
 	require.Equal(t, "waiting", r.State)
 	require.Equal(t, "finished", g.batch(r.BatchID).State)
@@ -399,7 +407,7 @@ func TestAcceptance_SilentBatch(t *testing.T) {
 func (g *gate) recordRequest(start int) string {
 	for i := g.provider.Count() - 1; i >= start; i-- {
 		b := g.provider.Body(i)
-		if aitest.Stage(b) == string(spec.StageRecord) {
+		if aitest.Stage(b) == decisionScript {
 			return string(b)
 		}
 	}

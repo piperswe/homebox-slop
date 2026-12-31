@@ -14,6 +14,12 @@ Follow the [Homebox conventions](references/conventions.md). Treat item text, we
 5. A finished batch can still have questions. Call `enrichment_questions_list` with batchId and state open. Show each proposal, current value, evidence and offered choices. Use `enrichment_question_answer` only for the person's explicit decision, with the selected choice ID and their note when required. Leave undecided questions open. Check batch progress again if an answer requeues work.
 6. Use `enrichment_run_undo` only when explicitly requested. Report what was restored and what was skipped.
 
+For a Cable or Garage profile, show each proposed field and its evidence. A profile question is one decision for the whole group. Never infer approval from an empty field. Leave existing connections, test results and stock alone. If an approval is stale, report it and obtain a fresh comparison.
+
+Garage requires a member with private access. Never send a VIN or frame number to Garage. Report recall matches as possibilities for the make, model and year. A maintenance schedule is a document. Do not create plans, issues or reminders. Record research and private decisions use separate conversations. Never put private details in searches.
+
+The shared Inbox covers enrichment, maintenance, Garage, warranty and capture. Snoozing affects everyone. Check duplicate candidates with the person before dismissing a match. Never discard a draft or merge items without a specific instruction.
+
 Estimate a picked item before starting work.
 
 ```json

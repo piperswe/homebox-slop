@@ -3,6 +3,7 @@ package inbox
 import (
 	"encoding/json"
 	"errors"
+	"sort"
 	"strings"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -26,6 +27,29 @@ func Question(q repo.EnrichQuestion) (Entry, error) {
 	}
 	if len(q.Current) > 0 || len(q.Proposed) > 0 {
 		e.Detail = value(q.Current) + " → " + value(q.Proposed)
+	}
+	if q.Kind == spec.QuestionProfile && len(q.Proposed) > 0 {
+		var current, proposed map[string]json.RawMessage
+		if err := json.Unmarshal(q.Proposed, &proposed); err != nil {
+			return Entry{}, err
+		}
+		if len(q.Current) > 0 {
+			if err := json.Unmarshal(q.Current, &current); err != nil {
+				return Entry{}, err
+			}
+		}
+		var lines []string
+		for key, v := range proposed {
+			_, name, _ := strings.Cut(key, ":")
+			var parts []string
+			after := value(v)
+			if json.Unmarshal(v, &parts) == nil {
+				after = strings.Join(parts, " + ")
+			}
+			lines = append(lines, name+" · "+value(current[key])+" → "+after)
+		}
+		sort.Strings(lines)
+		e.Detail = strings.Join(lines, " / ")
 	}
 	if q.Stage == string(spec.StageValue) && len(q.Proposed) > 0 {
 		var v struct {

@@ -19,7 +19,7 @@ func verify() enrich.Definition {
 // outcome after this verdict is recorded, including blocked and off stages.
 func runVerify(ctx context.Context, rc *enrich.RunContext) (enrich.Result, error) {
 	var result enrich.Result
-	err := rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
+	err := rc.Repos.Enrich.ApplyFiles(ctx, rc.GroupID, rc.RunID, rc.Token, func(tx *repo.EnrichWrite) error {
 		if rc.DryRun {
 			run, err := tx.Run()
 			if err != nil {
@@ -57,6 +57,12 @@ func runVerify(ctx context.Context, rc *enrich.RunContext) (enrich.Result, error
 			if h.Kind == repo.HistoryAttachmentAdded && h.RefID != nil && removed[*h.RefID] {
 				continue
 			}
+			if h.Kind == repo.HistoryCableProfile || h.Kind == repo.HistoryVehicleProfile {
+				if err := rc.VerifyProfile(tx, h); err != nil {
+					return err
+				}
+				continue
+			}
 			kept = append(kept, h)
 		}
 		result, err = readBack(item, kept, tx.NewestChange, count)
@@ -86,11 +92,12 @@ func simulatedVerdict(run repo.EnrichRun, result *enrich.Result) error {
 		stages = append(stages, s)
 	}
 	*result = verdict(spec.BuildOutcome(stages).Questions)
+	result.Reason = "Checked the preview without saving changes"
 	return nil
 }
 
 func verdict(count int) enrich.Result {
-	return enrich.Result{State: spec.StateVerified, Notes: map[string]string{"openQuestions": strconv.Itoa(count)}}
+	return enrich.Result{State: spec.StateVerified, Reason: "Checked saved changes against item history", Notes: map[string]string{"openQuestions": strconv.Itoa(count)}}
 }
 
 type newestChange func(string, uuid.UUID) (repo.ItemChange, bool, error)

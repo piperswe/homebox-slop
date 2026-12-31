@@ -63,6 +63,14 @@
       return {
         ...row,
         files: stageFiles(row),
+        recalls:
+          row.Stage === "garage"
+            ? (
+                row.Decision as {
+                  recalls?: { rows?: { campaign: string; component: string; summary: string; url: string }[] };
+                } | null
+              )?.recalls?.rows
+            : undefined,
         receiptId: row.Stage === "purchase" ? changes?.find(c => c.source?.receiptId)?.source?.receiptId : undefined,
         coverage: row.Stage === "warranty" ? changes?.find(c => c.field === "warrantyDetails")?.value : undefined,
       };
@@ -286,6 +294,15 @@
           >
             {{ row.coverage }}
           </p>
+          <section v-if="row.recalls?.length" class="space-y-2 break-words px-4 pt-2 text-sm">
+            <h4 class="font-medium">{{ t("enrich.possible_recalls") }}</h4>
+            <div v-for="recall in row.recalls" :key="recall.campaign">
+              <a class="underline" :href="recall.url" target="_blank" rel="noopener noreferrer"
+                >{{ recall.campaign }} · {{ recall.component }}</a
+              >
+              <p>{{ recall.summary }}</p>
+            </div>
+          </section>
           <div v-if="row.files" class="space-y-2 px-4 pt-2 text-sm">
             <p v-if="row.Reason && !attemptFor(row.Stage).some(attempt => attempt.Reason === row.Reason)">
               {{ reason(row.Reason) }}

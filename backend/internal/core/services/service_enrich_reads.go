@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 
@@ -260,7 +261,7 @@ func (s *EnrichService) Transcript(ctx context.Context, c EnrichCaller, id uuid.
 }
 
 func (s *EnrichService) projectQuestion(ctx context.Context, c EnrichCaller, q *repo.EnrichQuestion) error {
-	if q.Stage == string(spec.StageValue) {
+	if q.Kind == spec.QuestionProfile || q.Stage == string(spec.StageValue) {
 		q.Change = nil
 	}
 	if q.Kind == spec.QuestionReceiptChoice && q.State == "open" {
@@ -314,10 +315,13 @@ func (s *EnrichService) Answer(ctx context.Context, c EnrichCaller, id uuid.UUID
 	if err := s.projectQuestion(ctx, c, &q); err != nil {
 		return repo.EnrichQuestion{}, err
 	}
-	if !canAnswerQuestion(c, q) {
+	if !canAnswerQuestion(c, q) || q.Stage == string(spec.StageGarage) && !privateGarage(ctx, c) {
 		return repo.EnrichQuestion{}, ErrEnrichForbidden
 	}
-	q, err = s.writer.Answer(ctx, c.GroupID, c.Initiator.UserID, id, in)
+	if c.Initiator.CableAccess {
+		ctx = repo.WithCableActor(ctx, c.Initiator.UserID, repo.CableWrite)
+	}
+	q, err = s.writer.Answer(enrich.WithGaragePermission(ctx, privateGarage(ctx, c)), c.GroupID, c.Initiator.UserID, id, in)
 	if err != nil {
 		return repo.EnrichQuestion{}, err
 	}
@@ -361,7 +365,15 @@ func (s *EnrichService) Undo(ctx context.Context, c EnrichCaller, id uuid.UUID) 
 	if err := s.member(ctx, c); err != nil {
 		return enrich.UndoReport{}, err
 	}
-	return s.writer.Undo(ctx, c.GroupID, c.Initiator.UserID, id)
+	if c.Initiator.CableAccess {
+		ctx = repo.WithCableActor(ctx, c.Initiator.UserID, repo.CableWrite)
+	}
+	ctx = enrich.WithGaragePermission(ctx, privateGarage(ctx, c))
+	report, err := s.writer.Undo(ctx, c.GroupID, c.Initiator.UserID, id)
+	if errors.Is(err, repo.ErrCableAccess) || errors.Is(err, repo.ErrVehicleIneligible) {
+		return enrich.UndoReport{}, ErrEnrichForbidden
+	}
+	return report, err
 }
 
 func canAnswerQuestion(c EnrichCaller, q repo.EnrichQuestion) bool {
@@ -369,6 +381,8 @@ func canAnswerQuestion(c EnrichCaller, q repo.EnrichQuestion) bool {
 		return false
 	}
 	switch q.Stage {
+	case string(spec.StageGarage):
+		return c.Initiator.CredentialKind != "workload"
 	case string(spec.StageCable):
 		return c.Initiator.CableAccess
 	default:

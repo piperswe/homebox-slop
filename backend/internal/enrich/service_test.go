@@ -71,6 +71,12 @@ func TestService_EstimateUpperBound(t *testing.T) {
 	require.EqualValues(t, 20_000_000, e.CeilingMicros)
 	require.Empty(t, e.Blocked)
 	require.Equal(t, []spec.Stage{spec.StageIdentify, spec.StageRecord, spec.StageDocuments, spec.StageDrivers, spec.StagePurchase, spec.StageWarranty}, e.Stages)
+	require.NoError(t, f.db.Group.UpdateOneID(f.gid).SetGarageEnabled(true).SetCablesEnabled(true).Exec(f.ctx))
+	f.who.CableAccess = true
+	enabled, err := svc.Estimate(f.ctx, f.caller(), in)
+	require.NoError(t, err)
+	require.Contains(t, enabled.Stages, spec.StageCable)
+	require.Contains(t, enabled.Stages, spec.StageGarage)
 	b, err := svc.Start(f.ctx, f.caller(), services.StartInput{ItemIDs: []uuid.UUID{f.id}})
 	require.NoError(t, err)
 	require.NoError(t, svc.Pause(f.ctx, f.caller(), b.ID))

@@ -253,7 +253,7 @@ func TestEnrichFeature_DraftProbePublishResolve(t *testing.T) {
 			require.Len(t, turn.Calls, 1)
 			b, err = f.lookup(t, FeatureEnrichIdentify, "")
 			require.NoError(t, err)
-			require.ElementsMatch(t, []string{"name", maker, modelClass, classSummary, FeaturePhotos}, b.OrderedData())
+			require.ElementsMatch(t, []string{"name", maker, modelClass, FeaturePhotos}, b.OrderedData())
 			require.True(t, b.Model().Vision)
 			b, err = f.lookup(t, FeatureEnrichRecord, strongProfile)
 			require.NoError(t, err, "the escalation profile serves an inheriting stage too")

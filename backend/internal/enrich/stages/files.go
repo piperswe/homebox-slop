@@ -37,6 +37,7 @@ func fileDefinition(stage spec.Stage, feature, instructions string, cats []strin
 		d.Owns = append(d.Owns, "attachment:"+c, "link:"+c)
 	}
 	if stage == spec.StageDrivers {
+		d.Tools = append(d.Tools, "hardware_id")
 		d.Owns = append(d.Owns, "manifest:drivers")
 	}
 	d.Files = func(items []repo.EnrichAttachment, s repo.EnrichSettings) json.RawMessage {
@@ -66,7 +67,7 @@ func fileDefinition(stage spec.Stage, feature, instructions string, cats []strin
 		in.Values["files:"+string(stage)] = private
 		policy := encode(schema{"existing": public, "trustedDomains": rc.Settings.TrustedDomains, "approvedArchives": rc.Settings.ApprovedArchives, "maxFileBytes": rc.Settings.MaxFileBytes, "maxItemBytes": rc.Settings.MaxItemBytes})
 		if rc.Guard.Check(string(policy)) == nil {
-			in.Extra += "\nFiles and download policy: " + string(policy)
+			rc.PublicFiles(policy)
 		}
 		return in, nil
 	}
@@ -79,6 +80,9 @@ func fileSchema(categories []string, stage spec.Stage) json.RawMessage {
 	version["pattern"] = "^$|" + spec.VersionPattern
 	file := object(schema{"handle": text, "category": enum(categories...), "title": nonblank, "version": version, "platform": enum(append(spec.Platforms(), "")...), "page": text, "source": source}, "category", "title", "source")
 	props := schema{"state": enum("verified", "not_applicable", "unresolved", "search_exhausted", "retry"), "reason": text, "files": array(file)}
+	if stage == spec.StageGarage {
+		props["changes"] = profileChanges(vehicleFields)
+	}
 	if stage == spec.StageWarranty {
 		props["warranty"] = warrantySchema()
 	}

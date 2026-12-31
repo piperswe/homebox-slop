@@ -65,7 +65,7 @@ func newFileGate(t *testing.T) *fileGate {
 		switch aitest.Stage(b) {
 		case identifyStage:
 			return resultStep(productAnswer)
-		case string(enrich.StageRecord):
+		case decisionScript:
 			return resultStep(recorded)
 		case string(enrich.StageDocuments):
 			g.model.Add(1)

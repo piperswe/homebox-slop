@@ -267,7 +267,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	if rollback && !rt.warrantyApproved(scope, s, st.PreviousRevision) {
 		return plan, s, ErrPolicy
 	}
-	s.pruneWarranty()
+	s.pruneRetiredGrants()
 	if err := rt.options.validateProfiles(scope.Group, s); err != nil {
 		return plan, s, err
 	}

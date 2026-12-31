@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -26,7 +27,7 @@ var identifyInstructions string
 
 func identify() enrich.Definition {
 	return enrich.Definition{Stage: spec.StageIdentify, Feature: ai.FeatureEnrichIdentify, Owns: []string{manufacturerKey, "modelNumber", serialNumberKey, "productBarcode"},
-		Tools:  []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "vin_decode", "web_search", "page_read"},
+		Tools:  []string{"item_read", "attachments_list", "photo_full", "barcode_lookup", "hardware_id", "web_search", "page_read"},
 		Limits: enrich.Limits{MaxTurns: 16}, Schema: resultSchema(true), Instructions: identifyInstructions, Inputs: identifyInputs, Converse: runIdentify, Restore: RestoreObservations, Skip: SkipIdentify}
 }
 
@@ -83,27 +84,6 @@ func addPhotos(in *enrich.Inputs, rows []*ent.Attachment, read func(*ent.Attachm
 	}
 	return nil
 }
-
-// researchText is the item as the research conversation sees it: the
-// projected values without the serial and without notes, which are free text
-// a member wrote for themselves. Both stay in Values for the writer and the
-// fingerprint.
-func researchText(in enrich.Inputs) string {
-	_, serial := in.Values[serialNumberKey]
-	_, notes := in.Values[notesKey]
-	if !serial && !notes {
-		return in.Text
-	}
-	public := make(map[string]json.RawMessage, len(in.Values))
-	for key, value := range in.Values {
-		if key != serialNumberKey && key != notesKey && key != "aiDescription" {
-			public[key] = value
-		}
-	}
-	return string(encode(public))
-}
-
-const notesKey = "notes"
 
 func observationAAD(rc *enrich.RunContext) []byte {
 	return []byte(rc.GroupID.String() + "/observations/" + rc.EntityID.String())
@@ -185,13 +165,14 @@ func runIdentify(ctx context.Context, m enrich.Model, d enrich.Definition, rc *e
 		d.Limits.MaxTurns -= u.Turns
 		addObservations(rc, &in, *obs)
 	}
+	rc.Mode = enrich.ModePublic
 	photoIDs := in.ImageIDs
 	in.Images = nil
 	in.ImageIDs = nil
 	// From here the model can search and read pages. It gets no serial and
 	// no notes to be talked into sending: matching outbound text cannot catch
 	// what a hostile page asks for in pieces or encoded.
-	in.Text = researchText(in)
+	in.Text = enrich.PublicView(rc).Text
 	if err := prelookup(ctx, rc, &in); err != nil {
 		return enrich.Result{}, first, total, err
 	}
@@ -215,14 +196,20 @@ func runIdentify(ctx context.Context, m enrich.Model, d enrich.Definition, rc *e
 	return r, tr, u, err
 }
 
+var labelPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 ._/+-]{1,39}$`)
+
 func addObservations(rc *enrich.RunContext, in *enrich.Inputs, o enrich.Observations) {
 	public := map[string]string{}
 	for k, v := range map[string]string{brandKey: o.Brand, modelKey: o.Model, barcodeKey: o.Barcode} {
-		if v != "" && rc.Guard.Check(v) == nil && (k != barcodeKey || rc.Model.Allows("customFields")) {
+		valid := labelPattern.MatchString(v)
+		if k == barcodeKey {
+			valid = gtin.ValidLabel(v) && rc.Model.Allows("customFields")
+		}
+		if valid && rc.Guard.Check(v) == nil {
 			public[k] = v
 		}
 	}
-	in.Extra += "\nLabel observations: " + string(encode(public))
+	rc.LabelFacts(public)
 }
 
 // SkipIdentify requires photo observations even if older memory has a matching fingerprint.
@@ -233,15 +220,20 @@ func SkipIdentify(_ *enrich.RunContext, m repo.EnrichMemory, in enrich.Inputs, f
 func prelookup(ctx context.Context, rc *enrich.RunContext, in *enrich.Inputs) error {
 	var code string
 	_ = json.Unmarshal(in.Values["productBarcode"], &code)
+	if !gtin.ValidLabel(code) {
+		code = rc.ObservedBarcode()
+	}
+	if err := rc.KeyedResearch(ctx, code); err != nil {
+		return err
+	}
 	for _, tool := range enrich.ToolsFor(identify(), rc) {
-		args := json.RawMessage("{}")
+		var args json.RawMessage
 		switch tool.Spec.Name {
 		case "barcode_lookup":
-			if !gtin.Valid(code) || !rc.Model.Allows("customFields") {
+			if !gtin.ValidLabel(code) || !rc.Model.Allows("customFields") {
 				continue
 			}
 			args = encode(map[string]string{barcodeKey: code})
-		case "vin_decode":
 		default:
 			continue
 		}
@@ -252,7 +244,7 @@ func prelookup(ctx context.Context, rc *enrich.RunContext, in *enrich.Inputs) er
 			}
 			continue
 		}
-		in.Text += "\nLookup results (" + tool.Spec.Name + "): " + string(encode(out.Value))
+		rc.AddProductRows(out.Value)
 	}
 	return nil
 }

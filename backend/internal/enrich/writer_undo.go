@@ -73,10 +73,19 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 		if err != nil {
 			return err
 		}
+		if err := w.undoGarage(ctx, tx, rows, &report); err != nil {
+			return err
+		}
+		if err := undoCable(tx, rows, &report); err != nil {
+			return err
+		}
 		groups := undoGroups(rows)
 		for i := len(groups) - 1; i >= 0; i-- {
 			g := groups[i]
 			h := g.last
+			if isNativeHistory(h.Kind) {
+				continue
+			}
 			c := Change{Field: repo.ChangeField(h.Kind, h.Field), Value: writerJSON(historyText(g.first, g.first.Old))}
 			if h.RefID != nil {
 				c.Ref = *h.RefID
@@ -146,6 +155,9 @@ func (w *Writer) Undo(ctx context.Context, gid, uid, runID uuid.UUID) (UndoRepor
 }
 
 func attachmentStage(h repo.ItemChange) Stage {
+	if h.Field == "maintenance_schedule" {
+		return StageGarage
+	}
 	stage := StageDocuments
 	if h.Field == warrantyKey {
 		stage = StageWarranty
@@ -157,4 +169,8 @@ func attachmentStage(h repo.ItemChange) Stage {
 		stage = StageDrivers
 	}
 	return stage
+}
+
+func isNativeHistory(kind string) bool {
+	return kind == repo.HistoryVehicleProfile || kind == repo.HistoryCableProfile
 }

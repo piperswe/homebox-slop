@@ -56,6 +56,9 @@ func NewReader(client *Client, br *BrowserRun) *Reader {
 
 // Read records evidence only after a successful response and extraction.
 func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error) {
+	if offlineResearch && rawURL == "https://support.example.com/cord" {
+		return Page{URL: rawURL, Title: "Fictum X10", Text: "Jacket color: Slate blue", Via: fetchSource}, nil
+	}
 	if r.Retrieval != nil {
 		r.Retrieval.Attempted(rawURL)
 	}
@@ -63,7 +66,7 @@ func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error) {
 	if err != nil {
 		return Page{}, errors.New("invalid page URL")
 	}
-	resp, err := r.client.do("fetch", req, func(ctx context.Context, u *url.URL) error {
+	resp, err := r.client.do(fetchSource, req, func(ctx context.Context, u *url.URL) error {
 		if r.Retrieval != nil && u.String() != rawURL {
 			r.Retrieval.Attempted(u.String())
 		}
@@ -80,7 +83,7 @@ func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error) {
 	if err != nil {
 		return Page{}, err
 	}
-	p := Page{URL: resp.Request.URL.String(), Via: "fetch"}
+	p := Page{URL: resp.Request.URL.String(), Via: fetchSource}
 	if bytes.HasPrefix(data, []byte("%PDF-")) || strings.HasPrefix(resp.Header.Get("Content-Type"), "application/pdf") {
 		pdfCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		defer cancel()

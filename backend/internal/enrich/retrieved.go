@@ -13,6 +13,7 @@ import (
 
 // Retrieved is an attempt-local evidence ledger. Its zero value is ready for use.
 type Retrieved struct {
+	pages                      map[string]string
 	turn                       int
 	listings                   map[string]listingRecord
 	searches                   []searchRecord

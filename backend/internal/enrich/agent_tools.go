@@ -82,12 +82,17 @@ func (a *agent) invoke(ctx context.Context, c ai.ToolCall) (ToolOutput, *Result,
 			return ToolOutput{}, nil, errPrivateResult
 		}
 		var result Result
-		if a.rc.PhaseOne {
+		switch {
+		case a.tr.Stage == StageRecord && a.rc.Mode == ModePublic:
+			if err := json.Unmarshal(c.Arguments, &result); err != nil {
+				return ToolOutput{}, nil, err
+			}
+		case a.rc.PhaseOne:
 			result.Observations = &Observations{}
 			if err := json.Unmarshal(c.Arguments, result.Observations); err != nil {
 				return ToolOutput{}, nil, err
 			}
-		} else {
+		default:
 			if err := json.Unmarshal(c.Arguments, &result); err != nil {
 				return ToolOutput{}, nil, err
 			}
@@ -156,7 +161,11 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 		}
 		out.Value = map[string]string{"error": reason}
 	}
-	if a.tr.Stage == StageValue {
+	original, err := boundedResult(out.Value)
+	if err != nil {
+		return nil, err
+	}
+	if a.rc.Mode == ModePublic && guardedJSON(a.rc.Guard, writerJSON(out.Value)) {
 		var decoded any
 		if err := json.Unmarshal(writerJSON(out.Value), &decoded); err != nil {
 			return nil, err
@@ -167,7 +176,7 @@ func (a *agent) execute(ctx context.Context, c ai.ToolCall, replayIndex, callInd
 	if err != nil {
 		return nil, err
 	}
-	if err := a.record(Event{Kind: kind, CallID: c.ID, Result: raw}); err != nil {
+	if err := a.record(Event{Kind: kind, CallID: c.ID, Result: original}); err != nil {
 		return nil, err
 	}
 	a.messages = append(a.messages, ai.Message{Role: "tool", CallID: c.ID, Text: string(raw)})

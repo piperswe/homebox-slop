@@ -30,15 +30,15 @@ const (
 
 // The single requirement table for enrichment (plan amendment F5).
 var enrichRows = map[string][]string{
-	FeatureEnrichIdentify:  {"name", "entityType", classSummary, maker, modelClass, "notes", "customFields", classSerials, FeaturePhotos},
+	FeatureEnrichIdentify:  {"name", "entityType", maker, modelClass, "customFields", classSerials, FeaturePhotos},
 	FeatureEnrichRecord:    {"name", "entityType", classSummary, maker, modelClass, "customFields", "tags"},
 	FeatureEnrichDocuments: {"name", maker, modelClass},
 	FeatureEnrichDrivers:   {"name", maker, modelClass},
 	FeatureEnrichPurchase:  {"name", maker, modelClass, "receipts", classPurchaseDate, classPurchaseSeller, "purchasePrice"},
 	FeatureEnrichWarranty:  {"name", maker, modelClass},
 	FeatureEnrichValue:     {"name", maker, modelClass, "condition", "quantity", "relatedItems"},
-	FeatureEnrichCable:     {"name", maker, modelClass, "customFields"},
-	FeatureEnrichGarage:    {"name", maker, modelClass},
+	FeatureEnrichCable:     {"name", maker, modelClass, "customFields", "profile"},
+	FeatureEnrichGarage:    {"name", maker, modelClass, "profile"},
 }
 
 func TestRequirements_EnrichFeatures(t *testing.T) {

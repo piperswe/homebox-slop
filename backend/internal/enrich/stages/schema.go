@@ -16,6 +16,8 @@ func RegisterAll() {
 	enrich.Register(purchase())
 	enrich.Register(warranty())
 	enrich.Register(value())
+	enrich.Register(cable())
+	enrich.Register(garageStage())
 	enrich.Register(verify())
 }
 

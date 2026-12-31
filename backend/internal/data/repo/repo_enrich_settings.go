@@ -181,7 +181,7 @@ func (s EnrichSettings) check() error {
 	}
 	for name, source := range s.Sources {
 		for _, stage := range source.Stages {
-			if !enrichStageKnown(stage) {
+			if !sources.AllowedStage(name, stage) {
 				return enrichInvalid("unknown stage %q on source %q", stage, name)
 			}
 		}
@@ -324,6 +324,11 @@ func (r *EnrichRepository) Settings(ctx context.Context, gid uuid.UUID) (EnrichS
 	default:
 		if err := json.Unmarshal([]byte(row.Body), &s); err != nil {
 			return EnrichSettings{}, fmt.Errorf("stored enrichment settings: %w", err)
+		}
+		// Drop obsolete stage permissions on read. Never translate a VIN grant into recall access.
+		for name, cfg := range s.Sources {
+			cfg.Stages = slices.DeleteFunc(cfg.Stages, func(stage string) bool { return !sources.AllowedStage(name, stage) })
+			s.Sources[name] = cfg
 		}
 		s.Version = row.Version
 		s.Parallelism = row.Parallelism

@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
@@ -15,11 +16,15 @@ import (
 //go:embed instructions/record.md
 var recordInstructions string
 
+const itemReadTool = "item_read"
+const pageReadTool = "page_read"
+const webSearchTool = "web_search"
+
 func record() enrich.Definition {
 	return enrich.Definition{
 		Stage: spec.StageRecord, Feature: ai.FeatureEnrichRecord,
 		Owns:   []string{"name", "aiDescription", "tags", "custom:*"},
-		Tools:  []string{"item_read", "tags_tree", "custom_fields_list", "web_search", "page_read"},
+		Tools:  []string{itemReadTool, "tags_tree", "custom_fields_list", webSearchTool, pageReadTool},
 		Limits: enrich.Limits{MaxTurns: 20}, Schema: resultSchema(false), Instructions: recordInstructions,
 		Inputs: recordInputs, Converse: runRecord,
 	}
@@ -63,7 +68,32 @@ func projectedCustom(in enrich.Inputs, c enrich.Change) bool {
 }
 
 func runRecord(ctx context.Context, m enrich.Model, d enrich.Definition, rc *enrich.RunContext, in enrich.Inputs) (enrich.Result, enrich.Transcript, enrich.Usage, error) {
-	r, tr, u, err := enrich.RunStage(ctx, m, d, rc, in)
+	if d.Limits.Timeout == 0 {
+		d.Limits.Timeout = 10 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(ctx, d.Limits.Timeout)
+	defer cancel()
+	facts, first, total, err := recordResearch(ctx, m, d, rc)
+	if err != nil || facts.State == spec.StateRetry {
+		return facts, first, total, err
+	}
+	rc.Mode = enrich.ModePrivate
+	d.Tools = []string{itemReadTool, "tags_tree", "custom_fields_list"}
+	d.Limits.MaxTurns -= total.Turns
+	var evidence []map[string]string
+	for _, f := range facts.Facts {
+		if url := rc.Retrieved.PageURL(f.Page); url != "" && rc.Guard.Check(f.Claim) == nil && rc.Guard.Check(url) == nil {
+			evidence = append(evidence, map[string]string{"claim": f.Claim, "url": url})
+		}
+	}
+	in.Extra += "\nRetrieved evidence: " + string(encode(evidence))
+	r, tr, u, err := enrich.RunStage(ctx, rc.Model, d, rc, in)
+	tr.Events = append(first.Events, tr.Events...)
+	u.Turns += total.Turns
+	u.Input += total.Input
+	u.Output += total.Output
+	u.CostMicros += total.CostMicros
+	u.CostKnown = u.CostKnown && total.CostKnown
 	if err != nil {
 		return r, tr, u, err
 	}
@@ -125,4 +155,19 @@ func addIdentity(in *enrich.Inputs, rc *enrich.RunContext) error {
 		}
 	}
 	return nil
+}
+
+//go:embed instructions/record_research.md
+var researchInstructions string
+
+func recordResearch(ctx context.Context, m enrich.Model, d enrich.Definition, rc *enrich.RunContext) (enrich.Result, enrich.Transcript, enrich.Usage, error) {
+	rc.Mode = enrich.ModePublic
+	d.Tools = []string{webSearchTool, pageReadTool}
+	if len(enrich.ToolsFor(d, rc)) == 0 {
+		return enrich.Result{}, enrich.Transcript{}, enrich.Usage{CostKnown: true}, nil
+	}
+	d.Instructions = researchInstructions
+	d.Limits.MaxTurns -= 4
+	d.Schema = encode(object(schema{"facts": array(object(schema{"claim": nonblank, "page": nonblank}, "claim", "page"))}, "facts"))
+	return enrich.RunStage(ctx, m, d, rc, enrich.PublicView(rc))
 }

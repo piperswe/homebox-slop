@@ -121,6 +121,7 @@ describe("enrichment settings", () => {
       "drivers",
       "warranty",
       "value",
+      "garage",
     ]);
     state.draft!.sources.kagi!.stages = ["record"];
     toggle("kagi", false);
@@ -130,9 +131,19 @@ describe("enrichment settings", () => {
   it.each([
     ...["exa", "kagi", "fetch", "browser_run"].map(name => ({
       name,
-      expected: ["identify", "record", "documents", "drivers", "warranty", "value"],
+      expected: [
+        "identify",
+        "record",
+        "documents",
+        "drivers",
+        "warranty",
+        "value",
+        ...(["fetch", "browser_run"].includes(name) ? ["cable"] : []),
+        "garage",
+      ],
     })),
-    { name: "download", expected: ["documents", "drivers", "warranty"] },
+    { name: "download", expected: ["documents", "drivers", "warranty", "garage"] },
+    { name: "nhtsa_recalls", expected: ["garage"] },
     { name: "wayback", expected: ["documents", "drivers"] },
     ...["ebay", "pricecharting", "discogs_market"].map(name => ({ name, expected: ["value"] })),
     ...["icecat", "nhtsa", "upcitemdb", "barcodespider", "openfacts", "discogs"].map(name => ({

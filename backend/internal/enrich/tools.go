@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 )
 
 const (
@@ -33,6 +34,11 @@ func toolSpec(name, description, field string) ai.ToolSpec {
 // RegisterTools installs the built-ins once at startup, before registering stages.
 func RegisterTools() {
 	for _, tool := range []Tool{
+		{Spec: toolSpec(vehicleTool, "Read granted vehicle properties.", ""), Run: vehicleRead},
+		{Spec: toolSpec(recallsTool, "Look up possible recalls for this model year.", ""), Web: true, Run: vehicleRecalls},
+		{Spec: toolSpec(cableProfileTool, "Read granted cable properties.", ""), Run: cableProfile},
+		{Spec: toolSpec(cableCatalogTool, "List built-in cable kinds and connectors.", ""), Run: cableCatalog},
+		{Spec: hardwareSpec(), Run: hardwareID},
 		{Spec: toolSpec(receiptSearchTool, "Search the private directory using only the server-provided identity. No query arguments.", ""), Private: true, Run: receiptSearch},
 		{Spec: ai.ToolSpec{Name: receiptGetTool, Description: "Read more lines of a previously returned receipt. Pass nextOffset as offset.", Parameters: json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"receiptId":{"type":"string","format":"uuid"},"offset":{"type":"integer","minimum":0,"maximum":200}},"required":["receiptId"]}`)}, Private: true, Run: receiptGet},
 		{Spec: toolSpec(itemTool, "Read the projected item.", ""), Run: itemRead},
@@ -46,7 +52,6 @@ func RegisterTools() {
 		{Spec: toolSpec(searchTool, "Search for public product information.", "query"), Web: true, Run: webSearch},
 		{Spec: toolSpec(pageTool, "Read a public page.", "url"), Web: true, Run: pageRead},
 		{Spec: toolSpec(barcodeTool, "Look up a product barcode.", "barcode"), Web: true, Run: barcodeLookup},
-		{Spec: toolSpec(vinTool, "Decode the vehicle already on this item.", ""), Web: true, Run: vinDecode},
 	} {
 		RegisterTool(tool)
 	}
@@ -54,7 +59,7 @@ func RegisterTools() {
 
 func enabled(rc *RunContext, stage Stage, name string) bool {
 	cfg := rc.Settings.Sources[name]
-	return cfg.Enabled && slices.Contains(cfg.Stages, string(stage))
+	return cfg.Enabled && slices.Contains(cfg.Stages, string(stage)) && sources.AllowedStage(name, string(stage))
 }
 
 // ToolsFor exposes only declared, authorized capabilities for this conversation.
@@ -105,6 +110,12 @@ func available(t Tool, def Definition, rc *RunContext) bool {
 	}
 	p := Projection{Stage: stage, Model: rc.Model, Caller: rc.Caller}
 	switch t.Spec.Name {
+	case vehicleTool:
+		return garageGranted(rc, stage)
+	case cableProfileTool, cableCatalogTool:
+		return stage == StageCable && rc.Repos != nil && rc.Caller.CableAccess && (t.Spec.Name == cableCatalogTool || p.Allows(profileGrant))
+	case hardwareTool:
+		return !rc.PhaseOne && (stage == StageIdentify || stage == StageDrivers)
 	case receiptSearchTool, receiptGetTool:
 		return stage == StagePurchase && p.Allows(receiptClass) && rc.Repos != nil && rc.Repos.Receipts != nil
 	case "tags_tree":
@@ -119,14 +130,22 @@ func available(t Tool, def Definition, rc *RunContext) bool {
 	return true
 }
 
+func garageGranted(rc *RunContext, stage Stage) bool {
+	return stage == StageGarage && rc.native.vehicle != nil && rc.native.blocked == nil && rc.Model != nil && rc.Model.Allows(profileGrant)
+}
+
 func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 	req := stageRequirement(stage)
-	if rc.PhaseOne || slices.Contains(req.Data, "receipts") || slices.Contains(req.Data, "documents") {
+	if rc.Mode == ModePrivate || rc.PhaseOne || slices.Contains(req.Data, "receipts") || slices.Contains(req.Data, "documents") {
 		return false
 	}
 	switch name {
+	case vinTool:
+		return vinAvailable(rc, stage)
+	case recallsTool:
+		return garageGranted(rc, stage) && rc.Research.Archive != nil && enabled(rc, stage, recallsSource)
 	case downloadTool:
-		return (stage == StageDocuments || stage == StageDrivers || stage == StageWarranty) && rc.Stager != nil && enabled(rc, stage, "download")
+		return slices.Contains([]Stage{StageDocuments, StageDrivers, StageWarranty, StageGarage}, stage) && rc.Stager != nil && enabled(rc, stage, "download")
 	case archiveTool:
 		return (stage == StageDocuments || stage == StageDrivers) && rc.Research.Archive != nil && enabled(rc, stage, "wayback")
 	case listingsTool:
@@ -138,9 +157,11 @@ func researchAvailable(name string, stage Stage, rc *RunContext) bool {
 		return rc.Research.Reader != nil && enabled(rc, stage, "fetch")
 	case barcodeTool:
 		return stage == StageIdentify && rc.Research.Barcode.Client != nil && len(barcodeSources(rc)) > 0
-	case vinTool:
-		access := vinAccess(rc)
-		return stage == StageIdentify && rc.Research.decodeVIN != nil && access.Identifiers && access.Serials && access.Enabled
 	}
 	return true
+}
+
+func vinAvailable(rc *RunContext, stage Stage) bool {
+	a := vinAccess(rc)
+	return stage == StageIdentify && rc.Research.decodeVIN != nil && a.Identifiers && a.Serials && a.Enabled
 }
