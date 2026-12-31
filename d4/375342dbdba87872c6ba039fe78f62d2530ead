@@ -1,0 +1,25 @@
+backend/internal/core/inbox/source_maintenance.go
+  s_a2739b256e8c18::t_20c1e323c0498e 5-12
+backend/internal/core/services/service_inbox_test.go
+  s_a2739b256e8c18::t_20c1e323c0498e 269-286
+backend/internal/core/inbox/sources_test.go
+  s_a2739b256e8c18::t_13b59303ef6f42 16,20,23-29,31,35
+backend/internal/core/services/service_inbox.go
+  s_a2739b256e8c18::t_20c1e323c0498e 152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d4375342dbdba87872c6ba039fe78f62d2530ead",
+  "prompts": {},
+  "sessions": {
+    "s_a2739b256e8c18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8391fa1f-f4f2-4287-a2ff-07483f56ee9f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
