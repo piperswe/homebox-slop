@@ -241,9 +241,12 @@ export function useViewPreferencesSync() {
   let refreshRequested = false;
   // Which account this page's session belongs to is known once its settings were read.
   let ownerConfirmed = false;
-  // What was changed on this page before that. Unlike the stored unsynced changes,
-  // these cannot come from someone who used this browser earlier.
+  // What was changed on this page before that, in a browser no account has used yet.
+  // Only for settings that still had their default: anything else could be a leftover
+  // of someone who used this browser earlier.
   let unconfirmedChanges: PreferenceChanges = {};
+  const newBrowser = preferenceOwner.value === "";
+  const changedAtStart = getChangedPreferences(buildSyncedSettings(DEFAULT_PREFERENCES), preferences.value);
   // Changes left over from before a reload still need saving.
   let localRevision = hasUnsynced() ? 1 : 0;
   let syncedRevision = 0;
@@ -268,10 +271,10 @@ export function useViewPreferencesSync() {
     if (auth.isAuthorized()) {
       const changes = getChangedPreferences(lastSeen, preferences.value);
       addUnsynced(changes);
-      if (!ownerConfirmed) {
+      if (newBrowser && !ownerConfirmed) {
         // Collections are chosen by membership discovery, not by the user.
-        const { collectionId: _, ...own } = changes;
-        unconfirmedChanges = mergeChanges(unconfirmedChanges, own);
+        const own = Object.entries(changes).filter(([key]) => key !== "collectionId" && !(key in changedAtStart));
+        unconfirmedChanges = mergeChanges(unconfirmedChanges, Object.fromEntries(own));
       }
     }
     lastSeen = next;
@@ -285,7 +288,7 @@ export function useViewPreferencesSync() {
 
     // Sending everything without having read the server's copy would undo
     // changes made elsewhere in the meantime.
-    if (!haveServerCopy && hasUnsynced()) {
+    if (!haveServerCopy) {
       retryTimer = setTimeout(() => {
         retryTimer = null;
         void refreshFromServer();
@@ -363,7 +366,7 @@ export function useViewPreferencesSync() {
             // preferences. Unknown legacy ownership is deliberately not inherited.
             const ownerChanged = preferenceOwner.value !== snapshot.owner;
             const beforeReset = { ...preferences.value };
-            const pageChanges = ownerConfirmed ? {} : unconfirmedChanges;
+            const pageChanges = ownerConfirmed || preferenceOwner.value !== "" ? {} : unconfirmedChanges;
             ownerConfirmed = true;
             unconfirmedChanges = {};
             if (ownerChanged && !freshSession) {

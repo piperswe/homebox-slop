@@ -196,43 +196,53 @@ test.describe("authentication flow and settings races", () => {
     }
   });
 
-  test("a setting changed before a new browser has loaded the account is kept", async ({ page, request }) => {
-    const current = await account(request, "New browser fixture tag", {
-      displayLegacyHeader: false,
-      legacyImageFit: false,
-      itemsPerTablePage: 48,
-    });
-    const headers = { Authorization: current.session.token };
-    await setSessionCookies(page, current.session);
-    // Someone else used this browser before and left a change behind.
-    await page.addInitScript(owner => {
-      if (localStorage.getItem("homebox/preferences/owner")) return;
-      localStorage.setItem("homebox/preferences/owner", owner);
-      localStorage.setItem("homebox/preferences/location", JSON.stringify({ legacyImageFit: true }));
-      localStorage.setItem("homebox/preferences/unsynced", JSON.stringify({ legacyImageFit: true }));
-    }, randomUUID());
+  for (const used of [false, true]) {
+    test(`a setting changed before the account is loaded is ${used ? "dropped in a browser someone else used" : "kept in a new browser"}`, async ({
+      page,
+      request,
+    }) => {
+      const current = await account(request, "New browser fixture tag", {
+        displayLegacyHeader: false,
+        legacyImageFit: false,
+        itemsPerTablePage: 48,
+      });
+      const headers = { Authorization: current.session.token };
+      await setSessionCookies(page, current.session);
+      if (used) {
+        await page.addInitScript(owner => {
+          if (localStorage.getItem("homebox/preferences/owner")) return;
+          localStorage.setItem("homebox/preferences/owner", owner);
+          localStorage.setItem("homebox/preferences/location", JSON.stringify({ legacyImageFit: true }));
+          localStorage.setItem("homebox/preferences/unsynced", JSON.stringify({ legacyImageFit: true }));
+        }, randomUUID());
+      }
 
-    const releaseSettings = Promise.withResolvers<void>();
-    await page.route("**/api/v1/users/self/settings", async route => {
-      if (route.request().method() !== "GET") return route.continue();
-      const response = await route.fetch();
-      await releaseSettings.promise;
-      await route.fulfill({ response });
-    });
-    try {
-      await page.goto("/profile?tab=device");
-      const header = page.getByRole("switch", { name: "Old header", exact: true });
-      await header.click();
-      await expect(header).toBeChecked();
-      releaseSettings.resolve();
+      const releaseSettings = Promise.withResolvers<void>();
+      await page.route("**/api/v1/users/self/settings", async route => {
+        if (route.request().method() !== "GET") return route.continue();
+        const response = await route.fetch();
+        await releaseSettings.promise;
+        await route.fulfill({ response });
+      });
       const saved = async () => {
         const { item } = await (await request.get("/api/v1/users/self/settings", { headers })).json();
         return [item.displayLegacyHeader, item.legacyImageFit, item.itemsPerTablePage];
       };
-      await expect.poll(saved).toEqual([true, false, 48]);
-      await expect(header).toBeChecked();
-    } finally {
-      releaseSettings.resolve();
-    }
-  });
+      try {
+        await page.goto("/profile?tab=display");
+        const header = page.getByRole("switch", { name: "Old header", exact: true });
+        const crop = page.getByRole("switch", { name: "Crop photos to fill their frame", exact: true });
+        await expect(crop).toBeChecked({ checked: used });
+        await header.click();
+        await expect(header).toBeChecked();
+        releaseSettings.resolve();
+        await expect.poll(() => page.evaluate(() => localStorage.getItem("homebox/preferences/unsynced"))).toBeNull();
+        await expect(header).toBeChecked({ checked: !used });
+        await expect(crop).not.toBeChecked();
+        await expect.poll(saved).toEqual([!used, false, 48]);
+      } finally {
+        releaseSettings.resolve();
+      }
+    });
+  }
 });
