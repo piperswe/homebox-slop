@@ -139,6 +139,10 @@ func saveVehicle(tx *repo.EnrichWrite, stop bool, p repo.VehicleProfileData, cha
 	return saved, nil
 }
 
+// errVehicleMoved reports that the vehicle's make, model or year changed
+// while Garage researched it, so nothing found for the old vehicle is written.
+var errVehicleMoved = errors.New("vehicle changed during research")
+
 func (s *stageWrite) writeGarage(res *Result, stop bool) error {
 	if res.State == StateNotApplicable || res.State == StateRetry {
 		return nil
@@ -146,6 +150,9 @@ func (s *stageWrite) writeGarage(res *Result, stop bool) error {
 	p, err := s.tx.VehicleSnapshot(stop)
 	if err != nil {
 		return err
+	}
+	if s.rc.garageTuple(p) != s.rc.native.tuple {
+		return errVehicleMoved
 	}
 	settings, err := s.tx.Settings()
 	if err != nil {

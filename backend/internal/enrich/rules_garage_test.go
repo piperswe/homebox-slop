@@ -62,6 +62,22 @@ func TestGarageRule_RevisionConflictAsks(t *testing.T) {
 	})
 }
 
+func TestGarageRule_VehicleChangedDuringResearch(t *testing.T) {
+	writerTest(t, StageGarage, false, func(f *writerFixture) {
+		c := vehicleFixture(f)
+		// The schedule and description were researched for a 2020 vehicle;
+		// the profile no longer says so.
+		f.native.tuple.Year = 2020
+		d := f.apply(c)
+		require.Empty(f.T, d.Applied)
+		require.Empty(f.T, d.Asked)
+		require.Empty(f.T, f.questions())
+		detail, err := f.Repos.Garage.GetVehicle(f.Context, f.GroupID, f.EntityID, repo.EntityOut{}, garage.Definitions(), true)
+		require.NoError(f.T, err)
+		require.Nil(f.T, detail.Profile.ModelYear)
+	})
+}
+
 func TestGarageRule_IdentifiersPreserved(t *testing.T) {
 	writerTest(t, StageGarage, false, func(f *writerFixture) {
 		c := vehicleFixture(f)

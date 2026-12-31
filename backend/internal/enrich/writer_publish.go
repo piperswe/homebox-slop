@@ -451,7 +451,11 @@ func (w *Writer) applyMixed(s *stageWrite, res *Result, run repo.EnrichRun) (boo
 	case StageIdentify, StageRecord, StageDocuments, StageDrivers, StagePurchase, StageValue, StageCable, StageVerify:
 		return true, nil
 	case StageGarage:
-		if err := s.writeGarage(res, w.stop); err != nil {
+		err := s.writeGarage(res, w.stop)
+		if errors.Is(err, errVehicleMoved) {
+			return false, s.finish(run, retry("The vehicle changed while it was researched"))
+		}
+		if err != nil {
 			return false, err
 		}
 	case StageWarranty:
