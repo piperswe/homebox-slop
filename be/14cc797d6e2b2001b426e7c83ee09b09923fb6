@@ -1,0 +1,20 @@
+frontend/test/e2e/inbox.enrich.browser.spec.ts
+  s_a2739b256e8c18::t_bf84bd0d317c79 74-78
+  s_a2739b256e8c18::t_068e1a66ba77c0 79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "be14cc797d6e2b2001b426e7c83ee09b09923fb6",
+  "prompts": {},
+  "sessions": {
+    "s_a2739b256e8c18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8391fa1f-f4f2-4287-a2ff-07483f56ee9f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
