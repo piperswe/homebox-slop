@@ -100,14 +100,14 @@ jobs:
         with:
           name: api-linux-amd64
           path: ${{ runner.temp }}
-      - run: tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP" go/bin/api go/bin/aitest
+      - run: tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$RUNNER_TEMP" go/bin/api-enrichtest go/bin/aitest
       - working-directory: frontend
         run: |
           pnpm install --frozen-lockfile
           pnpm exec playwright install-deps chromium
       - run: task test:e2e:enrich
         env:
-          E2E_API_BINARY: ${{ runner.temp }}/go/bin/api
+          E2E_API_BINARY: ${{ runner.temp }}/go/bin/api-enrichtest
           E2E_AITEST_BINARY: ${{ runner.temp }}/go/bin/aitest
 
   mcp-apps:

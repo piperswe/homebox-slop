@@ -165,6 +165,63 @@ func TestPurchaseRule_LineClaimedOnce(t *testing.T) {
 	})
 }
 
+func TestPurchaseRule_ParentAlreadyIncludesPart(t *testing.T) {
+	for label, dry := range map[string]bool{"apply": false, "preview": true} {
+		t.Run(label, func(t *testing.T) {
+			writerTest(t, StagePurchase, dry, func(f *writerFixture) {
+				id := seedReceipt(f, "invoice")
+				item := f.item()
+				parent, err := f.Repos.Entities.Create(repo.WithoutHistory(f.Context), f.GroupID, repo.EntityCreate{Name: "Camera kit", EntityTypeID: item.EntityType.ID, ParentID: item.Parent.ID})
+				require.NoError(f.T, err)
+				f.edit(func(d *repo.EntityUpdate) { d.ParentID = parent.ID })
+				ctx := repo.WithHistoryBasis(repo.WithActor(f.Context, repo.Actor{Kind: repo.ActorEnrichment, RunID: f.RunID, UserID: f.uid}), "inferred", `{"scope":"includes_children"}`)
+				update, err := parent.AsUpdate()
+				require.NoError(f.T, err)
+				update.EstimatedMarketValue = new(100.0)
+				_, err = f.Repos.Entities.UpdateByGroup(ctx, f.GroupID, update)
+				require.NoError(f.T, err)
+				f.snapshot()
+				decision := f.result(selection(id))
+				require.Len(f.T, decision.Asked, 1)
+				require.Empty(f.T, decision.Applied)
+				require.False(f.T, f.item().PurchasePriceKnown)
+				if !dry {
+					require.Contains(f.T, f.questions()[0].Prompt, parentWarning)
+				}
+			})
+		})
+	}
+}
+
+func TestPurchaseRule_ReceiptBeforeParentValue(t *testing.T) {
+	for label, dry := range map[string]bool{"apply": false, "preview": true} {
+		t.Run(label, func(t *testing.T) {
+			writerTest(t, StagePurchase, dry, func(f *writerFixture) {
+				id := seedReceipt(f, "invoice")
+				item := f.item()
+				parent, err := f.Repos.Entities.Create(repo.WithoutHistory(f.Context), f.GroupID, repo.EntityCreate{Name: "Camera kit", EntityTypeID: item.EntityType.ID, ParentID: item.Parent.ID})
+				require.NoError(f.T, err)
+				f.edit(func(d *repo.EntityUpdate) { d.ParentID = parent.ID })
+				f.snapshot()
+				require.Len(f.T, f.result(selection(id)).Applied, 3)
+				rel, err := f.Repos.Enrich.ValueContext(f.Context, f.GroupID, f.BatchID, &parent, dry)
+				require.NoError(f.T, err)
+				require.Len(f.T, rel.Children, 1)
+				require.NotNil(f.T, rel.Children[0].Worth)
+				require.InDelta(f.T, 13.5, *rel.Children[0].Worth, 1e-7)
+				v := Valuation{ValueProposal: ValueProposal{Scope: includesChildren}}
+				key, reasons := valueReasons(v, snapshotForValue(parent, rel, f.registry), true)
+				require.Equal(f.T, "children", key)
+				require.Contains(f.T, reasons[0], "13.50 USD")
+				child := f.item()
+				_, err = f.Repos.Enrich.ValueContext(f.Context, f.GroupID, f.BatchID, &child, dry)
+				require.NoError(f.T, err)
+				require.InDelta(f.T, 13.5, child.PurchasePrice, 1e-7)
+			})
+		})
+	}
+}
+
 func TestPurchaseRule_ClaimedLinesDoNotCrowdOutTheChosenOne(t *testing.T) {
 	writerTest(t, StagePurchase, false, func(f *writerFixture) {
 		ids := []uuid.UUID{seedReceipt(f, "invoice"), seedReceipt(f, "invoice"), seedReceipt(f, "invoice"), seedReceipt(f, "invoice")}

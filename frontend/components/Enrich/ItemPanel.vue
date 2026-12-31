@@ -190,6 +190,24 @@
     </p>
     <p v-else-if="!status" role="status">{{ t("global.loading") }}</p>
     <p v-else-if="!run">{{ t("enrich.empty") }}</p>
+    <details v-if="status?.value" class="rounded-lg bg-muted/60 px-4 py-3 text-sm" data-testid="saved-value">
+      <summary class="cursor-pointer font-medium">
+        {{ t("enrich.saved_value") }} · {{ fmtMoney(status.value.amount, status.value.currency) }}
+        <span v-if="status.value.basis"> · {{ status.value.basis }}</span>
+        <span v-if="status.value.date"> · {{ status.value.date }}</span>
+      </summary>
+      <p class="mt-2 whitespace-pre-line">{{ status.value.lines.join("\n") }}</p>
+      <template v-for="link in status.value.links" :key="link">
+        <a
+          v-if="link.startsWith('https://')"
+          :href="link"
+          target="_blank"
+          rel="noreferrer"
+          class="mt-2 block underline"
+          >{{ link }}</a
+        >
+      </template>
+    </details>
     <template v-if="run">
       <div class="divide-y">
         <details v-for="row in stages" :key="row.Stage" data-testid="enrichment-stage" class="py-2">

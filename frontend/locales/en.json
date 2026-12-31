@@ -66,6 +66,15 @@
     }
   },
   "enrich": {
+    "saved_value": "Saved estimate",
+    "required_note": "Reason for your decision (required)",
+    "long_note": "Use 500 characters or fewer.",
+    "revalue_count": "Revalue {count} stale estimate | Revalue {count} stale estimates",
+    "revalue_title": "Revalue stale estimates",
+    "revalue_help": "HomeBox checks the oldest estimates again when you start. The batch will show which items were selected.",
+    "revalue_unavailable": "Enable a model and a search source for valuation, then refresh the selection.",
+    "revalue_save": "Save your settings to refresh the count.",
+    "revalue_cap": "Only the oldest 5,000 estimates will be checked.",
     "title": "Enrichment",
     "action": "Enrich",
     "start": "Start",
@@ -1932,6 +1941,11 @@
     "reader": "Page reader",
     "account": "Browser Run account ID",
     "lookups": "Lookups",
+    "listings": "Listings and price guides",
+    "marketplace": "Marketplace",
+    "ebay_client_id": "Client ID",
+    "ebay_client_secret": "Client secret",
+    "key_pair": "Enter both the client ID and the client secret.",
     "files": "File downloads",
     "used_by": "Used by",
     "unused_files": "Not used by {documents}, {drivers} or {warranty} yet",
@@ -1948,6 +1962,9 @@
       "upcitemdb": "UPCitemdb",
       "openfacts": "Open Facts",
       "barcodespider": "Barcodespider",
+      "ebay": "eBay",
+      "pricecharting": "PriceCharting",
+      "discogs_market": "Discogs marketplace",
       "discogs": "Discogs"
     },
     "disclosure": {
@@ -1962,6 +1979,9 @@
       "upcitemdb": "Sends the product barcode to UPCitemdb.",
       "openfacts": "Sends the product barcode to Open Facts.",
       "barcodespider": "Sends the product barcode to Barcodespider.",
+      "ebay": "Unavailable because listing evidence cannot be kept after a listing disappears. Saving keys does not enable searches.",
+      "pricecharting": "Unavailable because sharing price data requires written permission.",
+      "discogs_market": "Unavailable because marketplace data cannot be shared with a model provider.",
       "discogs": "Sends the product barcode and release ID to Discogs."
     },
     "sends": "Sends {data} to {name}.",
@@ -7130,7 +7150,9 @@
       "purchaseDate": "Purchase date",
       "purchaseSeller": "Seller",
       "purchasePrice": "Purchase price",
-      "condition": "Condition"
+      "condition": "Condition",
+      "quantity": "Number of units in this item",
+      "relatedItems": "Parent and child item names"
     },
     "compatible": "OpenAI or compatible server",
     "auth_secret": "API key",

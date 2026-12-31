@@ -38,6 +38,11 @@
                 </Tooltip>
               </TooltipProvider>
             </template>
+            <span
+              v-else-if="detail.field === 'estimatedMarketValueJustification'"
+              class="whitespace-pre-line [overflow-wrap:anywhere]"
+              >{{ detail.text }}</span
+            >
             <template v-else-if="detail.type === 'markdown'">
               <ClientOnly>
                 <!-- eslint-disable-next-line tailwindcss/no-custom-classname -->

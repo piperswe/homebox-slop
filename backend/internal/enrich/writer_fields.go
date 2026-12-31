@@ -177,6 +177,10 @@ func fieldAllowed(def Definition, retired []string, c Change) string {
 		return "retired field"
 	}
 	switch c.Field {
+	case marketKey:
+		if def.Stage == StageValue && c.Ref == uuid.Nil {
+			return ""
+		}
 	case repo.HistoryFieldPurchasePrice:
 		if def.Stage == StagePurchase && c.Ref == uuid.Nil {
 			return ""

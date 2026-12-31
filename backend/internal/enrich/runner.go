@@ -9,6 +9,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/data/types"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/core/currencies"
 
 	"github.com/google/uuid"
@@ -16,6 +18,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
+	"github.com/sysadminsmedia/homebox/backend/internal/enrich/sources"
 	"github.com/sysadminsmedia/homebox/backend/internal/enrich/spec"
 	"github.com/sysadminsmedia/homebox/backend/internal/sys/config"
 )
@@ -24,6 +27,8 @@ const lease = 2 * time.Minute
 
 // Deps supplies the shared repositories and published AI runtime.
 type Deps struct {
+	// Listing providers are installed by the application, never by collection settings.
+	Listings   map[string]func(ListingConfig) sources.ListingSource
 	Currencies *currencies.CurrencyRegistry
 	Repos      *repo.AllRepos
 	Runtime    *ai.Runtime
@@ -34,7 +39,10 @@ type Deps struct {
 }
 
 // Runner schedules claims, with collection parallelism enforced at claim time.
-type Runner struct{ d Deps }
+type Runner struct {
+	d      Deps
+	tokens sources.TokenCache
+}
 
 // NewRunner constructs a worker pool without starting any goroutines.
 func NewRunner(d Deps) *Runner {
@@ -47,7 +55,7 @@ func NewRunner(d Deps) *Runner {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	return &Runner{d}
+	return &Runner{d: d}
 }
 
 // Run polls once per pool, then fills free slots until no batch is eligible.
@@ -271,12 +279,29 @@ func (r *Runner) dispatch(ctx context.Context, c repo.EnrichClaim, ready []Stage
 func (r *Runner) restore(ctx context.Context, e evaluation) error {
 	rc, m := e.rc, e.memory
 	stale := false
-	err := rc.Repos.Enrich.Apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(w *repo.EnrichWrite) error {
+	apply := rc.Repos.Enrich.Apply
+	if e.def.Stage == StageValue {
+		apply = rc.Repos.Enrich.ApplyValue
+	}
+	err := apply(ctx, rc.GroupID, rc.RunID, rc.Token, func(w *repo.EnrichWrite) error {
 		// The memory matched the item as it was read. A member may have
 		// edited it since, so compare again under the lock, as Apply does.
 		item, err := w.Item()
 		if err != nil {
 			return err
+		}
+		if e.def.Stage == StageValue {
+			snap, err := r.d.Writer.lockedSnapshot(w, item, rc.DryRun)
+			if err != nil {
+				return err
+			}
+			current, err := w.Settings()
+			if err != nil {
+				return err
+			}
+			rc.value = snap
+			rc.Settings = current
+			stale = snap.digest(current) != e.in.PrivateDigest || !SkipValue(rc, *m, e.in, m.Fingerprint, false, r.d.Now())
 		}
 		if e.def.Stage == StagePurchase && rc.Model != nil && rc.Model.Allows(receiptClass) {
 			rev, currency, err := w.ReceiptContext()
@@ -383,6 +408,11 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 			return empty, err
 		}
 	}
+	if e.def.Stage == StageValue {
+		if err = r.prepareValue(ctx, rc, item); err != nil {
+			return empty, err
+		}
+	}
 	e.in, err = e.def.Inputs(ctx, rc)
 	if err == nil && e.def.Stage == StagePurchase && rc.Model != nil && rc.Model.Allows(receiptClass) {
 		var currency string
@@ -404,8 +434,25 @@ func (r *Runner) prepare(ctx context.Context, c repo.EnrichClaim, e *evaluation,
 	return mem[string(e.def.Stage)], err
 }
 
+func (r *Runner) noValueSource(stage Stage, settings repo.EnrichSettings) bool {
+	if stage != StageValue || ValueSourceAvailable(settings) {
+		return false
+	}
+	for name := range r.d.Listings {
+		if enabled(&RunContext{Settings: settings}, stage, name) {
+			return false
+		}
+	}
+	return true
+}
+
 func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation, settings repo.EnrichSettings, id *Identity) error {
 	d := e.def
+	if r.noValueSource(d.Stage, settings) {
+		e.rc = &RunContext{}
+		e.result = Result{State: StateNotApplicable, Reason: "No value source is enabled"}
+		return nil
+	}
 	var override string
 	if c.Batch.DryRun {
 		override = c.Batch.Profiles[string(d.Stage)]
@@ -444,12 +491,12 @@ func (r *Runner) evaluate(ctx context.Context, c repo.EnrichClaim, e *evaluation
 			}
 			return nil
 		}
-		if d.Stage == StagePurchase && (rc.Model == nil || !rc.Model.Allows(receiptClass)) {
+		if purchaseUnavailable(d.Stage, rc.Model) {
 			e.result = Result{State: StateNotApplicable, Reason: "Receipts are not enabled for this stage"}
 			return nil
 		}
 		if !escalated && !changed && !c.Batch.Force && override == "" {
-			skip, err := e.recall(mem, id, settings)
+			skip, err := e.recall(mem, id, settings, r.d.Now())
 			if err != nil || skip {
 				return err
 			}
@@ -498,7 +545,7 @@ func (e *evaluation) failure(ctx context.Context, err error) error {
 	return nil
 }
 
-func (e *evaluation) recall(mem repo.EnrichMemory, id *Identity, settings repo.EnrichSettings) (bool, error) {
+func (e *evaluation) recall(mem repo.EnrichMemory, id *Identity, settings repo.EnrichSettings, now time.Time) (bool, error) {
 	d := e.def
 	if d.Run == nil && len(mem.Output) > 0 {
 		var previous Result
@@ -512,7 +559,7 @@ func (e *evaluation) recall(mem repo.EnrichMemory, id *Identity, settings repo.E
 		fp := Fingerprint(d.Stage, e.in, key, settings.Conventions)
 		skip := SkipByMemory(mem, fp, false)
 		if d.Skip != nil {
-			skip = d.Skip(mem, e.in, fp, false)
+			skip = d.Skip(e.rc, mem, e.in, fp, false, now)
 		}
 		if skip {
 			e.memory = &mem
@@ -557,6 +604,9 @@ func (r *Runner) attempt(ctx context.Context, e *evaluation) (bool, State, error
 			return false, StateRetry, failure
 		}
 	}
+	if d.Stage == StageValue {
+		rc.researchDay = types.DateFromTime(r.d.Now().UTC())
+	}
 	state, reason := e.result.State, e.result.Reason
 	if fileStage(d) {
 		items, err := readFiles(ctx, rc, d)
@@ -572,4 +622,8 @@ func (r *Runner) attempt(ctx context.Context, e *evaluation) (bool, State, error
 		return false, StateRetry, err
 	}
 	return conflict, state, nil
+}
+
+func purchaseUnavailable(stage Stage, m Model) bool {
+	return stage == StagePurchase && (m == nil || !m.Allows(receiptClass))
 }

@@ -1,6 +1,8 @@
 package enrich
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"maps"
 	"strings"
 	"sync"
@@ -11,6 +13,9 @@ import (
 
 // Retrieved is an attempt-local evidence ledger. Its zero value is ready for use.
 type Retrieved struct {
+	turn                       int
+	listings                   map[string]listingRecord
+	searches                   []searchRecord
 	receiptLines               map[uuid.UUID]uuid.UUID
 	mu                         sync.RWMutex
 	attempted, fetched         map[string]bool
@@ -202,4 +207,69 @@ func (r *Retrieved) deniedURL(raw string) bool {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return r.denied[urlKey(raw)]
+}
+
+type listingRecord struct {
+	listing sources.Listing
+	turn    int
+}
+type searchRecord struct {
+	tool    string
+	success bool
+	turn    int
+}
+
+// NextTurn makes only the preceding replies available as supporting evidence.
+func (r *Retrieved) NextTurn() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.turn++
+}
+
+// AddListing creates an opaque reference scoped to this attempt.
+func (r *Retrieved) AddListing(l sources.Listing) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.listings == nil {
+		r.listings = map[string]listingRecord{}
+	}
+	for {
+		var id [4]byte
+		rand.Read(id[:])
+		h := "L" + hex.EncodeToString(id[:])
+		if _, exists := r.listings[h]; !exists {
+			r.listings[h] = listingRecord{l, r.turn}
+			return h
+		}
+	}
+}
+
+// Listing returns a copy of a record the model could already have seen.
+func (r *Retrieved) Listing(handle string) (sources.Listing, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	row, ok := r.listings[handle]
+	if !ok || row.turn >= r.turn {
+		return sources.Listing{}, false
+	}
+	return row.listing, true
+}
+
+// RecordSearch records the outcome of a single tool call, including empty results.
+func (r *Retrieved) RecordSearch(tool string, success bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.searches = append(r.searches, searchRecord{tool, success, r.turn})
+}
+
+// SuccessfulSearch reports whether an earlier turn returned a successful search.
+func (r *Retrieved) SuccessfulSearch() bool {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, s := range r.searches {
+		if s.success && s.turn < r.turn {
+			return true
+		}
+	}
+	return false
 }

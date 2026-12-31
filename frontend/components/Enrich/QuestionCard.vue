@@ -63,6 +63,13 @@
   const note = ref(""),
     busy = ref(false),
     error = ref("");
+  const valuation = computed(() =>
+    q.value.Stage === "value"
+      ? (q.value.Proposed as { amount: number; currency: string; justification: string } | null)
+      : null
+  );
+  const needsNote = computed(() => q.value.Kind === "value_note");
+  const invalidNote = computed(() => (needsNote.value && !note.value.trim()) || Array.from(note.value).length > 500);
   function shown(value: unknown) {
     return value == null ? t("enrich.withheld") : typeof value === "string" ? value : JSON.stringify(value);
   }
@@ -84,6 +91,7 @@
     }
   }
   async function answer(choice: string) {
+    if (invalidNote.value) return;
     if (!tenant.value || busy.value) return;
     busy.value = true;
     error.value = "";
@@ -112,6 +120,13 @@
       <Button variant="outline" :disabled="busy" data-enrich-reveal @click="reveal">{{
         t("garage.show_identifiers")
       }}</Button>
+    </div>
+    <div v-else-if="valuation" class="space-y-2">
+      <p v-if="typeof q.Current === 'number'" class="text-sm">
+        {{ t("enrich.current") }} · {{ fmtMoney(q.Current, valuation.currency) }}
+      </p>
+      <p class="font-medium">{{ t("enrich.proposed") }} · {{ fmtMoney(valuation.amount, valuation.currency) }}</p>
+      <p class="whitespace-pre-line text-sm">{{ valuation.justification }}</p>
     </div>
     <template v-else-if="receipt">
       <p
@@ -212,19 +227,22 @@
         </li>
       </ul>
     </div>
-    <Input
-      v-if="!hidden"
-      v-model="note"
-      maxlength="500"
-      :aria-label="t('enrich.note')"
-      :placeholder="t('enrich.note')"
-    />
+    <label v-if="!hidden" class="grid gap-1 text-sm">
+      <span v-if="needsNote">{{ t("enrich.required_note") }}</span>
+      <Input
+        v-model="note"
+        :required="needsNote"
+        :aria-label="t(needsNote ? 'enrich.required_note' : 'enrich.note')"
+        :placeholder="needsNote ? '' : t('enrich.note')"
+      />
+      <span v-if="Array.from(note).length > 500" role="alert">{{ t("enrich.long_note") }}</span>
+    </label>
     <div v-if="!hidden" class="flex flex-wrap gap-2">
       <Button
         v-for="(choice, i) in actions"
         :key="choice.ID"
         :variant="i || receipt ? 'outline' : 'default'"
-        :disabled="busy || readOnly"
+        :disabled="busy || readOnly || invalidNote"
         @click="answer(choice.ID)"
         >{{ receipt ? t("receipts.none") : choice.Label }}</Button
       >

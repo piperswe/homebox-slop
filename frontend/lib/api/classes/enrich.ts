@@ -6,6 +6,7 @@ import type {
   EnrichQuestion,
   EnrichRun,
   EnrichSecret,
+  EnrichSecrets,
   EnrichSettings,
   EnrichTranscriptEvent,
   EnrichUndoReport,
@@ -16,6 +17,8 @@ import type {
   PaginationResultEnrichRun,
   SourcesSourceInfo,
   StartInput,
+  RevalueInput,
+  RevaluePreview,
 } from "../types/data-contracts";
 
 type Page = { page?: number; pageSize?: number };
@@ -27,6 +30,17 @@ function request(tenant: string, url: string, signal?: AbortSignal) {
 }
 
 export class EnrichAPI extends BaseAPI {
+  revaluePreview(tenant: string, signal?: AbortSignal) {
+    return this.http.get<RevaluePreview>(request(tenant, route("/enrichment/revalue"), signal));
+  }
+
+  revalue(tenant: string, body: RevalueInput, signal?: AbortSignal) {
+    return this.http.post<RevalueInput, EnrichBatch>({
+      ...request(tenant, route("/enrichment/revalue"), signal),
+      body,
+    });
+  }
+
   estimate(tenant: string, body: StartInput, signal?: AbortSignal) {
     return this.http.post<StartInput, Estimate>({ ...request(tenant, route("/enrichment/estimate"), signal), body });
   }
@@ -125,6 +139,19 @@ export class EnrichAPI extends BaseAPI {
 
   deleteSecret(tenant: string, name: string, signal?: AbortSignal) {
     return this.http.delete<void>(request(tenant, route(`/enrichment/secrets/${encodeURIComponent(name)}`), signal));
+  }
+
+  setSecrets(tenant: string, name: string, values: Record<string, string>, signal?: AbortSignal) {
+    return this.http.put<EnrichSecrets, void>({
+      ...request(tenant, route(`/enrichment/sources/${encodeURIComponent(name)}/secrets`), signal),
+      body: { values },
+    });
+  }
+
+  deleteSecrets(tenant: string, name: string, signal?: AbortSignal) {
+    return this.http.delete<void>(
+      request(tenant, route(`/enrichment/sources/${encodeURIComponent(name)}/secrets`), signal)
+    );
   }
 
   clearCache(tenant: string, signal?: AbortSignal) {

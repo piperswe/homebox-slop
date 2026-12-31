@@ -27,6 +27,16 @@ func Question(q repo.EnrichQuestion) (Entry, error) {
 	if len(q.Current) > 0 || len(q.Proposed) > 0 {
 		e.Detail = value(q.Current) + " → " + value(q.Proposed)
 	}
+	if q.Stage == string(spec.StageValue) && len(q.Proposed) > 0 {
+		var v struct {
+			Amount                  float64
+			Currency, Justification string
+		}
+		if err := json.Unmarshal(q.Proposed, &v); err != nil {
+			return Entry{}, err
+		}
+		e.Detail = repo.HistoryValue(v.Amount) + " " + v.Currency + " · " + v.Justification
+	}
 	var evidence []spec.Evidence
 	if len(q.Evidence) > 0 {
 		if err := json.Unmarshal(q.Evidence, &evidence); err != nil {

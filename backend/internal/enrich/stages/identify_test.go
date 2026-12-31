@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/require"
@@ -242,9 +243,9 @@ func TestIdentify_SkipMemoryGuardsPhotoSerial(t *testing.T) {
 		require.Equal(t, !sealed, json.Valid(data))
 		mem := repo.EnrichMemory{Stage: "identify", Fingerprint: "same", State: "verified", Secrets: data}
 		in := enrich.Inputs{Images: [][]byte{{1}}}
-		require.True(t, SkipIdentify(mem, in, "same", false))
+		require.True(t, SkipIdentify(nil, mem, in, "same", false, time.Time{}))
 		mem.Secrets = nil
-		require.False(t, SkipIdentify(mem, in, "same", false))
+		require.False(t, SkipIdentify(nil, mem, in, "same", false, time.Time{}))
 		require.NoError(t, RestoreObservations(rc, data))
 		require.ErrorIs(t, rc.Guard.Check("manual ONLYPHOTO99"), enrich.ErrPrivateOutbound)
 		if sealed {

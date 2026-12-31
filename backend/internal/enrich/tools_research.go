@@ -16,7 +16,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 )
 
-func webSearch(ctx context.Context, rc *RunContext, args json.RawMessage) (ToolOutput, error) {
+func webSearch(ctx context.Context, rc *RunContext, args json.RawMessage) (out ToolOutput, err error) {
+	defer func() { rc.Retrieved.RecordSearch(searchTool, err == nil) }()
 	var a struct{ Query string }
 	if err := json.Unmarshal(args, &a); err != nil {
 		return ToolOutput{}, err

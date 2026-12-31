@@ -50,7 +50,7 @@ func enrichRequirements() []Requirement {
 		FeatureEnrichDrivers:   identity,
 		FeatureEnrichPurchase:  with("receipts", "purchaseDate", "purchaseSeller", "purchasePrice"),
 		FeatureEnrichWarranty:  identity,
-		FeatureEnrichValue:     with("condition"),
+		FeatureEnrichValue:     with("condition", "quantity", "relatedItems"),
 		FeatureEnrichCable:     with("customFields"),
 		FeatureEnrichGarage:    identity,
 	}

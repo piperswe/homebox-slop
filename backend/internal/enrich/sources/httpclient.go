@@ -125,6 +125,9 @@ func (c *Client) Stream(source string, req *http.Request, check hopCheck, w io.W
 }
 
 func (c *Client) follow(ctx context.Context, source string, req *http.Request, check hopCheck, sameOrigin bool) (*http.Response, error) {
+	if offlineResearch {
+		return nil, errors.New("offline research fixture")
+	}
 	var body []byte
 	if req.Body != nil {
 		defer func() { _ = req.Body.Close() }()
@@ -247,7 +250,7 @@ func (c *Client) send(source string, r *http.Request) (*http.Response, error) {
 			break
 		}
 	}
-	if info.Name == "" {
+	if info.Name == "" || info.Pricing == Unavailable {
 		return nil, errors.New("unknown research source")
 	}
 	var settle func(context.Context, int64, bool)

@@ -28,7 +28,17 @@ it("labels each stage state and shows the question on the waiting stage", async 
     State: "waiting",
     Stages: states.map((State, i) => ({ Stage: stages[i], State })),
   };
-  const status = { run, questions: [{ ID: "q", RunID: "one", Stage: stages[2], Prompt: "Replace the value?" }] };
+  const status = {
+    value: {
+      amount: 0,
+      currency: "USD",
+      basis: "Limited evidence",
+      lines: ["<img src=x>", "![photo](https://example.test)"],
+      links: [],
+    },
+    run,
+    questions: [{ ID: "q", RunID: "one", Stage: stages[2], Prompt: "Replace the value?" }],
+  };
   const t = (key: string) =>
     key.split(".").reduce<unknown>((obj, k) => (obj as Record<string, unknown>)?.[k], en) ?? key;
   const app = createSSRApp({
@@ -43,6 +53,7 @@ it("labels each stage state and shows the question on the waiting stage", async 
       runs: [],
       itemId: "item",
       preview: false,
+      fmtMoney: () => "USD 0",
       fmtDate: () => "",
       cost: () => "",
       reason: () => "",
@@ -58,6 +69,9 @@ it("labels each stage state and shows the question on the waiting stage", async 
   for (const name of ["Button", "NuxtLink", "Badge"]) app.component(name, (_, ctx) => h("span", ctx.slots.default?.()));
   app.component("QuestionCard", props => h("p", props.question.Prompt));
   const html = await renderToString(app);
+  expect(html).toContain("USD 0");
+  expect(html).toContain("&lt;img src=x&gt;");
+  expect(html).not.toContain("<img");
   for (const state of states) expect(html).toContain(en.enrich.state[state]);
   expect(html).toContain("Replace the value?");
 });

@@ -69,6 +69,9 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 	}
 	queued := false
 	apply := w.store.Apply
+	if def.Stage == StageValue {
+		apply = w.store.ApplyValue
+	}
 	if def.Stage == StagePurchase {
 		apply = w.store.ApplyFiles
 	}
@@ -89,6 +92,9 @@ func (w *Writer) Apply(ctx context.Context, rc *RunContext, def Definition, in I
 		s.item, err = tx.Item()
 		if err != nil {
 			return err
+		}
+		if def.Stage == StageValue {
+			return w.writeValue(&s, run, res, &queued)
 		}
 		if res.State == "" {
 			res.State = StateVerified

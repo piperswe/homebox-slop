@@ -42,7 +42,7 @@ type Definition struct {
 	Files  func([]repo.EnrichAttachment, repo.EnrichSettings) json.RawMessage
 	// Identify owns the private observation format and its memory skip rule.
 	Restore func(*RunContext, []byte) error
-	Skip    func(repo.EnrichMemory, Inputs, string, bool) bool
+	Skip    func(*RunContext, repo.EnrichMemory, Inputs, string, bool, time.Time) bool
 	// Converse coordinates stages that require more than one isolated conversation.
 	Converse     func(context.Context, Model, Definition, *RunContext, Inputs) (Result, Transcript, Usage, error)
 	Stage        Stage

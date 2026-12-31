@@ -35,15 +35,15 @@ type EnrichWrite struct {
 
 // Apply runs a lease-fenced worker change set.
 func (r *EnrichRepository) Apply(ctx context.Context, gid, id, token uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, token, false, false, fn)
+	return r.apply(ctx, gid, id, token, false, false, false, fn)
 }
 
 // ApplyUser serializes a member's answer or undo with worker edits.
 func (r *EnrichRepository) ApplyUser(ctx context.Context, gid, id uuid.UUID, fn func(*EnrichWrite) error) error {
-	return r.apply(ctx, gid, id, uuid.Nil, true, false, fn)
+	return r.apply(ctx, gid, id, uuid.Nil, true, false, false, fn)
 }
 
-func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, user, files bool, fn func(*EnrichWrite) error) error {
+func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, user, files, value bool, fn func(*EnrichWrite) error) error {
 	actor := ActorFrom(ctx)
 	actor.RunID = id
 	if !user {
@@ -54,6 +54,11 @@ func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, 
 	w := &EnrichWrite{ctx: ctx, user: user}
 	err := r.transact(ctx, func(tx *ent.Tx) error {
 		w.tx = tx
+		if value {
+			if err := lockValueGroup(ctx, tx, gid); err != nil {
+				return err
+			}
+		}
 		if files {
 			if err := w.lockFiles(); err != nil {
 				return err
@@ -78,6 +83,11 @@ func (r *EnrichRepository) apply(ctx context.Context, gid, id, token uuid.UUID, 
 		}
 		if files {
 			if err := w.lockFileItem(); err != nil {
+				return err
+			}
+		}
+		if value {
+			if err := w.LockValueSet(); err != nil {
 				return err
 			}
 		}
@@ -172,6 +182,10 @@ func (w *EnrichWrite) Item() (EntityOut, error) {
 
 // NewestChange finds the last non-undo history entry for a field.
 func (w *EnrichWrite) NewestChange(field string, ref uuid.UUID) (ItemChange, bool, error) {
+	if field == HistoryFieldMarketValue {
+		h, err := newestValue(w.ctx, w.tx.Client(), w.run.GroupID, *w.run.EntityID)
+		return h, h.ID != uuid.Nil, err
+	}
 	kind, name := HistoryField(field)
 	kinds := []string{kind}
 	if kind == HistoryTagAdded {
