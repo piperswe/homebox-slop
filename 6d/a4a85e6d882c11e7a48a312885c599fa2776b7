@@ -1,0 +1,36 @@
+frontend/locales/sk-SK.json
+  s_5d00a5cb77059b::t_d8b5311f9db51c 1232
+frontend/composables/use-preferences.ts
+  s_5d00a5cb77059b::t_735fa591fb6eea 244-246,248-249,274,276-277,291,369
+frontend/test/e2e/account-switch.browser.spec.ts
+  s_5d00a5cb77059b::t_3ad2a4865a92b6 232
+  s_5d00a5cb77059b::t_735fa591fb6eea 199-218,220-226,231,233-247
+frontend/locales/zh-CN.json
+  s_5d00a5cb77059b::t_d8b5311f9db51c 1233
+frontend/locales/da-DK.json
+  s_5d00a5cb77059b::t_d8b5311f9db51c 1236
+frontend/locales/ja-JP.json
+  s_5d00a5cb77059b::t_d4c90484b5d83b 1233
+frontend/locales/nb-NO.json
+  s_5d00a5cb77059b::t_d8b5311f9db51c 1224,2425,2593,2597,2599,3296
+frontend/locales/cs-CZ.json
+  s_5d00a5cb77059b::t_d8b5311f9db51c 1233
+frontend/components/LabelTemplate/starters.json
+  s_5d00a5cb77059b::t_d8b5311f9db51c 63,240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6da4a85e6d882c11e7a48a312885c599fa2776b7",
+  "prompts": {},
+  "sessions": {
+    "s_5d00a5cb77059b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a30b406-9b2e-4bf4-8e1f-d1877476a147",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
