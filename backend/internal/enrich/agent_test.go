@@ -185,6 +185,11 @@ func TestRunStage_PhotoFullAddsImageMessage(t *testing.T) {
 	_, tr, _, err := RunStage(t.Context(), m, d, rc, in)
 	require.NoError(t, err)
 	require.Len(t, m.messages[1].Images, 5)
+	// The model is told which photo is which, for the five it was sent.
+	sent, err := json.Marshal(in.ImageIDs[:5])
+	require.NoError(t, err)
+	require.Contains(t, m.messages[1].Text, "Photo IDs in display order: "+string(sent))
+	require.NotContains(t, m.messages[1].Text, in.ImageIDs[5].String())
 	require.Len(t, m.messages[4].Images, 1)
 	require.Contains(t, m.messages[6].Text, "limit")
 	require.True(t, rc.Retrieved.HasImage(id))

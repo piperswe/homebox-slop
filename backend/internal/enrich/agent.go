@@ -260,6 +260,13 @@ func (a *agent) prepare(def Definition, in Inputs) error {
 		}
 		user.Images = in.Images[:n]
 		a.ids = in.ImageIDs[:n]
+		if n > 0 {
+			// The public view drops the stage's own inputs, so say again
+			// which photo is which; a serial must name the photo it was read from.
+			ids := writerJSON(a.ids)
+			user.Text += "\nPhoto IDs in display order: " + string(ids)
+			a.tr.Inputs = user.Text
+		}
 	}
 	return a.message("user", user, a.ids)
 }
