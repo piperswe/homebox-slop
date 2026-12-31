@@ -124,7 +124,7 @@ type MCPConf struct {
 	AppsEnabled              bool   `yaml:"apps_enabled"                conf:"default:true"`
 	Readonly                 bool   `yaml:"readonly"                    conf:"default:false"`
 	PublicURL                string `yaml:"public_url"`
-	LabelBrandingText        string `yaml:"label_branding_text"         conf:"default:Homebox"`
+	LabelBrandingText        string `yaml:"label_branding_text"         conf:"default:HomeBox"`
 	MaxBulkActionItems       int    `yaml:"max_bulk_action_items"       conf:"default:500"`
 	BodyLimitBytes           int64  `yaml:"body_limit_bytes"            conf:"default:146800640"`
 	MaxInlineAttachmentBytes int64  `yaml:"max_inline_attachment_bytes" conf:"default:20971520"`
@@ -705,7 +705,7 @@ type AuthConfig struct {
 // explicit fields here or fall back to Options.Hostname.
 type PasskeysConf struct {
 	Enabled       bool          `yaml:"enabled"         conf:"default:true"`
-	RPDisplayName string        `yaml:"rp_display_name" conf:"default:Homebox"`
+	RPDisplayName string        `yaml:"rp_display_name" conf:"default:HomeBox"`
 	RPID          string        `yaml:"rp_id"           conf:"env:AUTH_PASSKEYS_RP_ID"`
 	RPOrigins     []string      `yaml:"rp_origins"`
 	ChallengeTTL  time.Duration `yaml:"challenge_ttl"   conf:"default:5m"`
@@ -718,7 +718,7 @@ func (c *PasskeysConf) Validate() error {
 		return errors.New("auth.passkeys.challenge_ttl must be positive")
 	}
 	if strings.TrimSpace(c.RPDisplayName) == "" {
-		c.RPDisplayName = "Homebox"
+		c.RPDisplayName = "HomeBox"
 	}
 	if rawID := strings.TrimSpace(c.RPID); rawID != "" {
 		if err := validateRPID(rawID); err != nil {
@@ -749,7 +749,7 @@ func (c *PasskeysConf) Validate() error {
 func (c PasskeysConf) ResolveRP(options Options) (id, displayName string, origins []string, ok bool) {
 	displayName = strings.TrimSpace(c.RPDisplayName)
 	if displayName == "" {
-		displayName = "Homebox"
+		displayName = "HomeBox"
 	}
 
 	rawHostname := strings.TrimSpace(options.Hostname)

@@ -270,7 +270,7 @@ const csvSource: Record<ValueItem["valueSource"], string> = {
 export function toCsv(index: Index, items: ValueItem[], baseUrl: string): string {
   const base = baseUrl.replace(/\/+$/, "");
   const rows = [
-    ["Name", "Location", "Tags", "Quantity", "Value", "As of", "Homebox link", "Value source"],
+    ["Name", "Location", "Tags", "Quantity", "Value", "As of", "HomeBox link", "Value source"],
     ...items.map(item => [
       neutralizeCsvCell(item.name),
       neutralizeCsvCell(csvPath(index, item.locationId)),

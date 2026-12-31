@@ -106,7 +106,7 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 	bldr := strings.Builder{}
 
 	if len(entries) > 0 {
-		bldr.WriteString("Homebox Maintenance for (")
+		bldr.WriteString("HomeBox Maintenance for (")
 		bldr.WriteString(today.String())
 		bldr.WriteString("):\n")
 
@@ -122,7 +122,7 @@ func (svc *BackgroundService) sendLegacyNotifiers(ctx context.Context, group rep
 		if bldr.Len() > 0 {
 			bldr.WriteString("\n")
 		}
-		bldr.WriteString("Homebox Warranties expiring on (")
+		bldr.WriteString("HomeBox Warranties expiring on (")
 		bldr.WriteString(warrantyTarget.String())
 		bldr.WriteString("):\n")
 

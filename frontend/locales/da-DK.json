@@ -1233,7 +1233,7 @@
       "notifier_test_success": "Notifikator-testen er gennemført.",
       "oidc_link_already_linked": "Din konto er allerede knyttet til en SSO-konto. Fjern først tilknytningen.",
       "oidc_link_failed": "Kunne ikke linke til din SSO-konto. Prøv igen.",
-      "oidc_link_identity_in_use": "Den SSO-konto er allerede knyttet til en anden Homebox-konto.",
+      "oidc_link_identity_in_use": "Den SSO-konto er allerede knyttet til en anden HomeBox-konto.",
       "password_changed": "Adgangskoden er ændret.",
       "sso_linked": "SSO-konto linket.",
       "sso_unlinked": "Tilknytning til SSO-konto fjernet.",

@@ -164,7 +164,7 @@ func (svc *BackgroundService) sendGarageReminder(ctx context.Context, dispatch r
 
 func garageReminderMessage(dispatch reminders.Dispatch) string {
 	var body strings.Builder
-	fmt.Fprintf(&body, "Homebox Garage · %s\n", strings.Join(strings.Fields(dispatch.ItemName), " "))
+	fmt.Fprintf(&body, "HomeBox Garage · %s\n", strings.Join(strings.Fields(dispatch.ItemName), " "))
 	shown := make(map[reminders.Work]reminders.Source)
 	var order []reminders.Work
 	for _, source := range dispatch.Sources {

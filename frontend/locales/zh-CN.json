@@ -1230,7 +1230,7 @@
             "notifier_test_success": "通知器测试成功。",
             "oidc_link_already_linked": "你的账号已关联 SSO 账号。请先取消关联。",
             "oidc_link_failed": "无法关联 SSO 账号，请重试。",
-            "oidc_link_identity_in_use": "该 SSO 账号已关联到另一个 Homebox 账号。",
+            "oidc_link_identity_in_use": "该 SSO 账号已关联到另一个 HomeBox 账号。",
             "password_changed": "已成功修改密码。",
             "sso_linked": "SSO 账号已关联。",
             "sso_unlinked": "SSO 账号已取消关联。",

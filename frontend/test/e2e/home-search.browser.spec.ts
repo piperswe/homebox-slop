@@ -299,6 +299,8 @@ test.describe("Search", () => {
     await page.getByRole("menuitem", { name: "Download as JSON" }).click();
     const json = JSON.parse(await readFile(await (await download).path(), "utf8"));
     expect(json.data.map((row: { name: string }) => row.name)).toEqual(["Test box 1", "Test box 2", "Test box 10"]);
+    // Nobody recorded what these cost, so the file does not say 0.
+    expect(json.data.map((row: { purchasePrice: unknown }) => row.purchasePrice)).toEqual([null, null, null]);
     await reconnect(page);
   });
 

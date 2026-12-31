@@ -1230,7 +1230,7 @@
       "notifier_test_success": "通知先のテストに成功しました。",
       "oidc_link_already_linked": "アカウントはすでにSSOアカウントと連携されています。先に連携を解除してください。",
       "oidc_link_failed": "SSOアカウントを連携できませんでした。もう一度お試しください。",
-      "oidc_link_identity_in_use": "そのSSOアカウントは、すでに別のHomeboxアカウントと連携されています。",
+      "oidc_link_identity_in_use": "そのSSOアカウントは、すでに別のHomeBoxアカウントと連携されています。",
       "password_changed": "パスワードを変更しました。",
       "sso_linked": "SSOアカウントを連携しました。",
       "sso_unlinked": "SSOアカウントの連携を解除しました。",
