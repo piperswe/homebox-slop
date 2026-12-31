@@ -25,7 +25,7 @@ func TestPasskeysConfig_EnvParsing(t *testing.T) {
 		cfg, err := New("test", "test")
 		require.NoError(t, err)
 		assert.True(t, cfg.Auth.Passkeys.Enabled)
-		assert.Equal(t, "Homebox", cfg.Auth.Passkeys.RPDisplayName)
+		assert.Equal(t, "HomeBox", cfg.Auth.Passkeys.RPDisplayName)
 
 		_, _, _, ok := cfg.Auth.Passkeys.ResolveRP(cfg.Options)
 		assert.False(t, ok)
@@ -39,7 +39,7 @@ func TestPasskeysConfig_EnvParsing(t *testing.T) {
 		id, display, origins, ok := cfg.Auth.Passkeys.ResolveRP(cfg.Options)
 		assert.True(t, ok)
 		assert.Equal(t, "home.example.com", id)
-		assert.Equal(t, "Homebox", display)
+		assert.Equal(t, "HomeBox", display)
 		assert.Equal(t, []string{"https://home.example.com"}, origins)
 	})
 

@@ -61,7 +61,7 @@ func (ctrl *V1Controller) HandleGetLocationLabel() errchain.HandlerFunc {
 			return validate.NewRequestError(fmt.Errorf("this item is not a location"), http.StatusBadRequest)
 		}
 		hbURL := ctrl.appURL(r)
-		return generateOrPrint(ctrl, w, r, location.Name, "Homebox Location", fmt.Sprintf("%s/location/%s", hbURL, location.ID))
+		return generateOrPrint(ctrl, w, r, location.Name, "HomeBox Location", fmt.Sprintf("%s/location/%s", hbURL, location.ID))
 	}
 }
 

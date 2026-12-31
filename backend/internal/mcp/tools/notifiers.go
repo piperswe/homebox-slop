@@ -132,7 +132,7 @@ func notifierTools(env *Env) []ToolDef {
 				if err := validate.ValidateNotifierURLContext(ctx, rawURL, env.Config.NotifierConfig); err != nil {
 					return nil, err
 				}
-				if err := validate.SendNotifierMessageContext(ctx, rawURL, "Homebox MCP test notification", env.Config.NotifierConfig); err != nil {
+				if err := validate.SendNotifierMessageContext(ctx, rawURL, "HomeBox MCP test notification", env.Config.NotifierConfig); err != nil {
 					// The delivery error can quote the URL and its credentials.
 					log.Debug().Msg("MCP notifier test failed")
 					return nil, errors.New("failed to send test notification")

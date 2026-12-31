@@ -1230,7 +1230,7 @@
             "notifier_test_success": "Oznamovač úspěšně otestován.",
             "oidc_link_already_linked": "Váš účet je již propojen s účtem SSO. Nejprve tuto vazbu zrušte.",
             "oidc_link_failed": "Nepodařilo se propojit váš účet SSO. Zkuste to prosím znovu.",
-            "oidc_link_identity_in_use": "Tento účet SSO je již propojen s jiným účtem Homebox.",
+            "oidc_link_identity_in_use": "Tento účet SSO je již propojen s jiným účtem HomeBox.",
             "password_changed": "Heslo bylo úspěšně změněno.",
             "sso_linked": "Účet SSO je propojen.",
             "sso_unlinked": "Účet SSO byl odpojen.",
