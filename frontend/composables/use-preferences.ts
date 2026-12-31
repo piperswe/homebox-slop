@@ -239,13 +239,10 @@ export function useViewPreferencesSync() {
   let saveInFlight = false;
   let refreshInFlight = false;
   let refreshRequested = false;
-  // Which account this page's session belongs to is known once its settings were read.
-  let ownerConfirmed = false;
-  // What was changed on this page before that, in a browser no account has used yet.
-  // Only for settings that still had their default: anything else could be a leftover
-  // of someone who used this browser earlier.
-  let unconfirmedChanges: PreferenceChanges = {};
-  const newBrowser = preferenceOwner.value === "";
+  // What was changed in a new browser while the account's settings load for the first
+  // time. Null once that no longer applies: anything else could belong to someone who
+  // used this browser, or another tab, with another account.
+  let earlyChanges: PreferenceChanges | null = preferenceOwner.value === "" ? {} : null;
   const changedAtStart = getChangedPreferences(buildSyncedSettings(DEFAULT_PREFERENCES), preferences.value);
   // Changes left over from before a reload still need saving.
   let localRevision = hasUnsynced() ? 1 : 0;
@@ -265,19 +262,20 @@ export function useViewPreferencesSync() {
   };
 
   const markDirty = () => {
+    const changes = getChangedPreferences(lastSeen, preferences.value);
+    // The active collection, for one, is not saved with the account.
+    if (Object.keys(changes).length === 0) return;
     localRevision += 1;
-    const next = cloneSyncedSettings(buildSyncedSettings(preferences.value));
+    lastSeen = cloneSyncedSettings(buildSyncedSettings(preferences.value));
     // Signed out, the server's copy wins at the next sign-in.
     if (auth.isAuthorized()) {
-      const changes = getChangedPreferences(lastSeen, preferences.value);
       addUnsynced(changes);
-      if (newBrowser && !ownerConfirmed) {
-        // Collections are chosen by membership discovery, not by the user.
-        const own = Object.entries(changes).filter(([key]) => key !== "collectionId" && !(key in changedAtStart));
-        unconfirmedChanges = mergeChanges(unconfirmedChanges, Object.fromEntries(own));
+      if (earlyChanges) {
+        // Saved searches are replaced as a whole, which would delete those of the account.
+        const own = Object.entries(changes).filter(([key]) => key !== "savedSearches" && !(key in changedAtStart));
+        earlyChanges = mergeChanges(earlyChanges, Object.fromEntries(own));
       }
     }
-    lastSeen = next;
     queueSaveToServer();
   };
 
@@ -366,9 +364,7 @@ export function useViewPreferencesSync() {
             // preferences. Unknown legacy ownership is deliberately not inherited.
             const ownerChanged = preferenceOwner.value !== snapshot.owner;
             const beforeReset = { ...preferences.value };
-            const pageChanges = ownerConfirmed || preferenceOwner.value !== "" ? {} : unconfirmedChanges;
-            ownerConfirmed = true;
-            unconfirmedChanges = {};
+            const pageChanges = (preferenceOwner.value === "" && earlyChanges) || {};
             if (ownerChanged && !freshSession) {
               clearUnsynced();
               // The server still has to learn what was changed on this page.
@@ -401,6 +397,8 @@ export function useViewPreferencesSync() {
           }
         } finally {
           if (session === auth.sessionVersion) {
+            // Also after a failure: the next answer can be for another account.
+            earlyChanges = null;
             applyingServerSnapshot = false;
             pauseServerSaves = false;
           }
@@ -427,6 +425,13 @@ export function useViewPreferencesSync() {
     { deep: true, flush: "sync" }
   );
 
+  // Another tab wrote to the shared preferences, perhaps for another account. VueUse
+  // announces this tab's own writes the same way, but only the browser's are trusted.
+  useEventListener(window, "storage", (event: StorageEvent) => {
+    if (!event.isTrusted) return;
+    if (event.key === null || event.key.startsWith("homebox/preferences/")) earlyChanges = null;
+  });
+
   watch(
     () => auth.sessionVersion,
     () => {
@@ -440,8 +445,7 @@ export function useViewPreferencesSync() {
       localRevision = 0;
       syncedRevision = 0;
       clearUnsynced();
-      ownerConfirmed = false;
-      unconfirmedChanges = {};
+      earlyChanges = null;
       freshSession = true;
       applyingServerSnapshot = true;
       try {
