@@ -32,7 +32,7 @@ func drivers() enrich.Definition {
 }
 
 func fileDefinition(stage spec.Stage, feature, instructions string, cats []string, settle func(*enrich.RunContext, enrich.Result, *enrich.FilePlan)) enrich.Definition {
-	d := enrich.Definition{Stage: stage, Feature: feature, Instructions: instructions, Tools: []string{"item_read", "web_search", "page_read", "download", "archive_find"}, Limits: enrich.Limits{MaxTurns: 24, Timeout: 10 * time.Minute}, Schema: fileSchema(cats, stage == spec.StageDrivers), Settle: settle, Converse: runFiles}
+	d := enrich.Definition{Stage: stage, Feature: feature, Instructions: instructions, Tools: []string{"item_read", "web_search", "page_read", "download", "archive_find"}, Limits: enrich.Limits{MaxTurns: 24, Timeout: 10 * time.Minute}, Schema: fileSchema(cats, stage), Settle: settle, Converse: runFiles}
 	for _, c := range cats {
 		d.Owns = append(d.Owns, "attachment:"+c, "link:"+c)
 	}
@@ -73,13 +73,16 @@ func fileDefinition(stage spec.Stage, feature, instructions string, cats []strin
 	return d
 }
 
-func fileSchema(categories []string, platforms bool) json.RawMessage {
+func fileSchema(categories []string, stage spec.Stage) json.RawMessage {
 	source := object(schema{"kind": enum("retrieved"), "url": nonblank}, "kind", "url")
 	version := maps.Clone(text)
 	version["pattern"] = "^$|" + spec.VersionPattern
 	file := object(schema{"handle": text, "category": enum(categories...), "title": nonblank, "version": version, "platform": enum(append(spec.Platforms(), "")...), "page": text, "source": source}, "category", "title", "source")
 	props := schema{"state": enum("verified", "not_applicable", "unresolved", "search_exhausted", "retry"), "reason": text, "files": array(file)}
-	if platforms {
+	if stage == spec.StageWarranty {
+		props["warranty"] = warrantySchema()
+	}
+	if stage == spec.StageDrivers {
 		props["platforms"] = array(object(schema{"platform": enum(spec.Platforms()...), "architecture": enum(spec.Architectures()...), "status": enum(spec.PlatformStatuses()...), "version": version, "handle": text, "url": text}, "platform", "architecture", "status"))
 	}
 	return encode(object(props, "state", "reason"))

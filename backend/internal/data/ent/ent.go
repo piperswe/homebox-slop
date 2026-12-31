@@ -116,6 +116,11 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeychallenge"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passkeycredential"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/passwordresettokens"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receipt"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptattachment"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptclaim"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptdirectoryrevision"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receiptline"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecatalogsource"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/schedulecompletion"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/scheduleconditionreport"
@@ -307,6 +312,11 @@ func checkColumn(t, c string) error {
 			passkeychallenge.Table:            passkeychallenge.ValidColumn,
 			passkeycredential.Table:           passkeycredential.ValidColumn,
 			passwordresettokens.Table:         passwordresettokens.ValidColumn,
+			receipt.Table:                     receipt.ValidColumn,
+			receiptattachment.Table:           receiptattachment.ValidColumn,
+			receiptclaim.Table:                receiptclaim.ValidColumn,
+			receiptdirectoryrevision.Table:    receiptdirectoryrevision.ValidColumn,
+			receiptline.Table:                 receiptline.ValidColumn,
 			schedulecatalogsource.Table:       schedulecatalogsource.ValidColumn,
 			schedulecompletion.Table:          schedulecompletion.ValidColumn,
 			scheduleconditionreport.Table:     scheduleconditionreport.ValidColumn,

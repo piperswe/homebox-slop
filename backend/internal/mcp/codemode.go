@@ -375,7 +375,7 @@ func buildCodemodeRegistry(activeTools []tools.ToolDef, allowWrite bool) codemod
 		byName: make(map[string]tools.ToolDef, len(activeTools)),
 	}
 	for _, t := range activeTools {
-		if isCodemodeTool(t.Name) {
+		if t.Private || isCodemodeTool(t.Name) {
 			continue
 		}
 		if t.UI.IsAppOnly() {

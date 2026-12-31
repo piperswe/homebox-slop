@@ -295,6 +295,7 @@ func run(cfg *config.Config) error {
 		// arrive here with the full URL path.
 		mid.MaxBodySizeByPath(cfg.Web.MaxUploadSize+1, map[string]int64{
 			strings.TrimSuffix(cfg.Web.AppBase, "/") + "/api/v1/group/import": cfg.Web.MaxImportSize + 1,
+			strings.TrimSuffix(cfg.Web.AppBase, "/") + "/api/v1/receipts":     26,
 		}),
 		middleware.Recoverer,
 		middleware.StripSlashes,
@@ -310,7 +311,8 @@ func run(cfg *config.Config) error {
 	stages.RegisterAll()
 	repo.SetEnrichCollectionCeiling(cfg.Enrich.MaxCollectionGB << 30)
 	repo.SetEnrichInstanceCeiling(cfg.Enrich.MaxInstanceGB << 30)
-	worker := enrich.NewRunner(enrich.Deps{Repos: app.repos, Runtime: managed, Barcode: cfg.Barcode})
+	worker := enrich.NewRunner(enrich.Deps{Currencies: app.services.Currencies, Repos: app.repos, Runtime: managed, Barcode: cfg.Barcode})
+	runner.AddFunc("receipts", app.services.Receipts.Run)
 	runner.AddFunc("enrichment-notifications", app.services.Enrich.RunNotifications)
 	runner.AddFunc("enrichment", func(ctx context.Context) error { worker.Run(ctx); return nil })
 

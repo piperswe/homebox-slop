@@ -13,6 +13,8 @@ func RegisterAll() {
 	enrich.Register(record())
 	enrich.Register(documents())
 	enrich.Register(drivers())
+	enrich.Register(purchase())
+	enrich.Register(warranty())
 	enrich.Register(verify())
 }
 

@@ -249,6 +249,7 @@ func (s Snapshot) Lookup(ctx context.Context, f, id string) (Binding, error) {
 	if slices.Contains(s.disabled, b.connection.ID) && !b.reactivate || s.Settings.Approvals[f+"/"+id] != b.FlowID() {
 		return Binding{}, ErrPolicy
 	}
+	b.data = effectiveGrants(f, b.data)
 	if err := b.ready(ctx, s.rt.db); err != nil {
 		return Binding{}, err
 	}

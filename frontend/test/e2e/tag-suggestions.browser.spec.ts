@@ -68,6 +68,14 @@ test("suggests existing tags on demand in both item forms", async ({ page, reque
   const suggest = page.getByRole("button", { name: "Suggest tags", exact: true });
   await expect(suggest).toBeVisible();
   expect(calls).toBe(0);
+  await page.route("**/api/v1/receipts/contains?*", async route => {
+    expect(new URL(route.request().url()).searchParams.get("sha256")).toMatch(/^[a-f0-9]{64}$/);
+    return route.fulfill({ json: { contains: true } });
+  });
+  await suggest.click();
+  await expect(dialog.getByText("A receipt is not used for suggestions")).toBeVisible();
+  expect(calls).toBe(0);
+  await page.unroute("**/api/v1/receipts/contains?*");
   await suggest.click();
   const add = page.getByRole("button", { name: "Add Photography", exact: true });
   await expect(add).toBeVisible();

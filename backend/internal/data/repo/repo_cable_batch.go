@@ -312,6 +312,9 @@ func writeCableUnit(ctx context.Context, db *ent.Client, gid uuid.UUID, src *ent
 		if target == src.ID {
 			continue
 		}
+		if err = checkReceiptProof(ctx, db, gid, []uuid.UUID{a.ID}); err != nil {
+			return err
+		}
 		if err = db.Attachment.UpdateOne(a).SetEntityID(target).Exec(ctx); err != nil {
 			return err
 		}

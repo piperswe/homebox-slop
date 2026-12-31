@@ -1417,7 +1417,9 @@
                 >
                 <div>
                   <p class="!font-medium !text-foreground">{{ t("ai.data") }}</p>
-                  <small data-ai-data-rule>{{ t("ai.data_rules." + r.feature.split(".")[0]) }}</small>
+                  <small data-ai-data-rule>{{
+                    t("ai.data_rules." + (enrichment(r.feature) ? "enrich" : featureKey(r.feature)))
+                  }}</small>
                   <small v-if="!draft.assignments[r.feature]!.profile">{{ t("ai.data_blocked.no_profile") }}</small>
                 </div>
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" data-field="data">

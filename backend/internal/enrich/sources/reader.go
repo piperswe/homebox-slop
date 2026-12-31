@@ -14,7 +14,8 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
+	"github.com/sysadminsmedia/homebox/backend/pkgs/htmltext"
 	"golang.org/x/net/html"
 )
 
@@ -83,7 +84,7 @@ func (r *Reader) Read(ctx context.Context, rawURL string) (Page, error) {
 	if bytes.HasPrefix(data, []byte("%PDF-")) || strings.HasPrefix(resp.Header.Get("Content-Type"), "application/pdf") {
 		pdfCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		defer cancel()
-		p.Text, err = capture.PDFText(pdfCtx, data, 30)
+		p.Text, err = docextract.PDFText(pdfCtx, data, 30)
 	} else {
 		err = p.readHTML(data, resp.Request.URL)
 		if err == nil && r.browser != nil && utf8.RuneCountInString(p.Text) < 500 {
@@ -109,66 +110,25 @@ func (p *Page) readHTML(data []byte, base *url.URL) error {
 	if err != nil {
 		return err
 	}
-	var title, text strings.Builder
-	var heading *html.Node
 	var anchors []*html.Node
-	spans := map[*html.Node][2]int{}
-	var walk func(*html.Node, *strings.Builder)
-	walk = func(n *html.Node, out *strings.Builder) {
-		if n.Type == html.ElementNode {
-			if hidden(n) {
-				return
-			}
-			switch n.Data {
-			case "script", "style", "nav", "header", "footer", "template", "noscript":
-				return
-			case "title":
-				out = &title
-			case "h1":
-				if heading == nil {
-					heading = n
-				}
-			case "a":
-				if len(p.Links) < 500 {
-					if target := anchorURL(base, n); target != "" {
-						p.Links = append(p.Links, Link{URL: target})
-						anchors = append(anchors, n)
-					}
-				}
+	visible := htmltext.Walk(doc, func(n *html.Node) {
+		if len(p.Links) < 500 {
+			if target := anchorURL(base, n); target != "" {
+				p.Links = append(p.Links, Link{URL: target})
+				anchors = append(anchors, n)
 			}
 		}
-		start := out.Len()
-		if n.Type == html.TextNode {
-			out.WriteString(n.Data)
-			out.WriteByte(' ')
-		}
-		for child := n.FirstChild; child != nil; child = child.NextSibling {
-			walk(child, out)
-		}
-		if n.Type == html.ElementNode && out == &text {
-			switch n.Data {
-			case "tr", "li", "dd", "a", "h1":
-				spans[n] = [2]int{start, out.Len()}
-			}
-		}
-	}
-	walk(doc, &text)
-	content := func(n *html.Node) string {
-		span := spans[n]
-		return text.String()[span[0]:span[1]]
-	}
-	p.Title = strings.Join(strings.Fields(title.String()), " ")
-	p.Text = strings.Join(strings.Fields(text.String()), " ")
-	p.Heading = strings.Join(strings.Fields(content(heading)), " ")
+	})
+	p.Title, p.Text, p.Heading = visible.Title, visible.Text, visible.Heading
 	for i, n := range anchors {
 		link := &p.Links[i]
-		own := contextText(content(n))
+		own := contextText(visible.Content(n))
 		link.Text = own
 		link.Context = own
 		for a := n.Parent; a != nil; a = a.Parent {
 			if a.Data == "tr" || a.Data == "li" || a.Data == "dd" {
 				link.HasAncestor = true
-				link.Context = contextText(own + " " + contextText(content(a)))
+				link.Context = contextText(own + " " + contextText(visible.Content(a)))
 				break
 			}
 		}
@@ -209,14 +169,4 @@ func contextText(raw string) string {
 		}
 	}
 	return string(result[:min(1000, len(result))])
-}
-
-func hidden(n *html.Node) bool {
-	for _, attr := range n.Attr {
-		v := strings.ToLower(strings.Join(strings.Fields(attr.Val), ""))
-		if attr.Key == "hidden" || attr.Key == "aria-hidden" && v == "true" || attr.Key == "style" && (strings.Contains(v, "display:none") || strings.Contains(v, "visibility:hidden")) {
-			return true
-		}
-	}
-	return false
 }

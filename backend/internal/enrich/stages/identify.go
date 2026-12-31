@@ -39,6 +39,11 @@ func identifyInputs(ctx context.Context, rc *enrich.RunContext) (enrich.Inputs, 
 	if err != nil {
 		return in, err
 	}
+	rows = slices.DeleteFunc(rows, func(row *ent.Attachment) bool {
+		skip := row.Type == attachment.TypePhoto && !a.ProductPhoto(ctx, rc.GroupID, row)
+		in.SkippedReceipt = in.SkippedReceipt || skip
+		return skip
+	})
 	err = addPhotos(&in, rows, func(row *ent.Attachment) ([]byte, error) {
 		return a.PhotoThumbnail(ctx, rc.GroupID, rc.EntityID, row.ID)
 	})
@@ -199,6 +204,12 @@ func runIdentify(ctx context.Context, m enrich.Model, d enrich.Definition, rc *e
 	if err == nil {
 		in.ImageIDs = photoIDs
 		identifyChanges(&r, in, obs, rc)
+		if in.SkippedReceipt {
+			if r.Notes == nil {
+				r.Notes = map[string]string{}
+			}
+			r.Notes["photos"] = "A photo was skipped because it is a receipt"
+		}
 	}
 	return r, tr, u, err
 }

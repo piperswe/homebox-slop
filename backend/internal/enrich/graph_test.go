@@ -75,7 +75,8 @@ func TestProject(t *testing.T) {
 	p.Stage = StageWarranty
 	in, err = Project(item, p)
 	require.NoError(t, err)
-	require.Contains(t, in.Text, "shop")
+	require.NotContains(t, in.Text, "shop")
+	require.NotContains(t, in.Values, "purchaseFrom")
 	require.NotContains(t, in.Text, "PRIVATE")
 }
 
@@ -115,7 +116,8 @@ func TestProjectAllStages(t *testing.T) {
 			require.Equal(t, s == StageIdentify, strings.Contains(in.Text, "SERIAL-22"))
 			require.Equal(t, s == StageIdentify, strings.Contains(in.Text, "private note"))
 			require.Equal(t, s == StagePurchase, strings.Contains(in.Text, "157.42"))
-			require.Equal(t, s == StagePurchase || s == StageWarranty, strings.Contains(in.Text, "merchant"))
+			require.Equal(t, s == StagePurchase, strings.Contains(in.Text, "merchant"))
+			require.Equal(t, s == StagePurchase, strings.Contains(in.Text, "purchaseDate"))
 			if s == StageCable {
 				p.Caller.CableAccess = false
 				in, err = Project(item, p)

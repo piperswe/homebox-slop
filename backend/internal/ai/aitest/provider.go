@@ -2,6 +2,7 @@
 package aitest
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/sysadminsmedia/homebox/backend/internal/ai/probeimage"
 )
 
 // Step is one wire attempt. CostMicros distinguishes an explicit zero from
@@ -126,6 +129,9 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 	stage := strings.TrimPrefix(req.Model, "enrich.")
 	if len(msgs) > 0 {
 		first := msgs[0]
+		if first.Role == "system" && strings.Contains(first.text(), "Read the six digits in the image") && len(msgs) > 1 {
+			return receiptProbe(msgs[1]), req.Model, i
+		}
 		if first.Role == "user" && strings.HasPrefix(first.text(), `Call the echo tool with the value "white square".`) {
 			last := msgs[len(msgs)-1]
 			if last.Role == "tool" || last.Type == "function_call_output" {
@@ -148,6 +154,20 @@ func (p *Provider) take(raw []byte) (Step, string, int) {
 	n := p.next[stage]
 	p.next[stage]++
 	step := steps[min(n, len(steps)-1)]
+	// Use only the IDs the fixture actually received from receipt_search.
+	if stage == "purchase" && strings.Contains(step.Arguments, "{{receiptLines}}") {
+		ids := []string{}
+		for _, m := range msgs {
+			var page struct{ Lines []struct{ LineID string } }
+			if m.Role == "tool" && json.Unmarshal([]byte(m.text()), &page) == nil {
+				for _, line := range page.Lines {
+					ids = append(ids, line.LineID)
+				}
+			}
+		}
+		rawIDs, _ := json.Marshal(ids)
+		step.Arguments = strings.ReplaceAll(step.Arguments, "{{receiptLines}}", string(rawIDs))
+	}
 	// Record sends the projected item as one JSON line after "Item record".
 	if stage == "record" && len(msgs) > 1 && strings.Contains(step.Arguments, "{{itemName}}") {
 		_, rest, _ := strings.Cut(msgs[1].text(), "\n")
@@ -227,4 +247,27 @@ func stageName(first message, stage string) string {
 		}
 	}
 	return stage
+}
+
+func receiptProbe(m message) Step {
+	var parts []struct {
+		URL json.RawMessage `json:"image_url"`
+	}
+	if json.Unmarshal(m.Content, &parts) == nil {
+		for _, part := range parts {
+			var link string
+			if json.Unmarshal(part.URL, &link) != nil {
+				var obj struct{ URL string }
+				_ = json.Unmarshal(part.URL, &obj)
+				link = obj.URL
+			}
+			if encoded, ok := strings.CutPrefix(link, "data:image/jpeg;base64,"); ok {
+				data, err := base64.StdEncoding.DecodeString(encoded)
+				if code, ok := probeimage.Read(data); ok && err == nil {
+					return Step{Text: fmt.Sprintf(`{"code":"%s"}`, code), Input: 40, Output: 8}
+				}
+			}
+		}
+	}
+	return Step{Status: http.StatusBadRequest}
 }

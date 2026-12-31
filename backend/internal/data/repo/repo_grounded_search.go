@@ -116,6 +116,7 @@ func (r *EntityRepository) groundedPhotoScores(ctx context.Context, gid uuid.UUI
 		}
 		defer func() { _ = bucket.Close() }()
 	}
+	r.filterReceiptPhotos(ctx, gid, rows)
 	jobs, err := groundedPhotoJobs(gid, rows)
 	if err != nil {
 		return nil, err
@@ -243,6 +244,7 @@ func (r *EntityRepository) DecisionPhotos(ctx context.Context, gid, id uuid.UUID
 	if err != nil || !vision {
 		return nil, err
 	}
+	r.filterReceiptPhotos(ctx, gid, []*ent.Entity{row})
 	jobs, err := groundedPhotoJobs(gid, []*ent.Entity{row})
 	if err != nil || len(jobs) == 0 {
 		return nil, err

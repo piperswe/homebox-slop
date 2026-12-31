@@ -11,6 +11,7 @@ import (
 
 // Retrieved is an attempt-local evidence ledger. Its zero value is ready for use.
 type Retrieved struct {
+	receiptLines               map[uuid.UUID]uuid.UUID
 	mu                         sync.RWMutex
 	attempted, fetched         map[string]bool
 	denied, linkable, mentions map[string]bool

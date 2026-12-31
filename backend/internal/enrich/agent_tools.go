@@ -43,6 +43,9 @@ func (t validatedTool) validate(raw json.RawMessage) error {
 	if err == nil {
 		err = t.schema.Validate(v)
 	}
+	if err != nil && t.Private {
+		return errors.New("Invalid arguments") //nolint:staticcheck // Fixed private-tool protocol response.
+	}
 	if err == nil || !t.Web {
 		return err
 	}

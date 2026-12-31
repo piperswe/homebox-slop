@@ -19,7 +19,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/attachmentcatalog"
 	"github.com/sysadminsmedia/homebox/backend/pkgs/httputil"
 	"golang.org/x/net/publicsuffix"
@@ -318,7 +318,7 @@ func inspect(ctx context.Context, file *os.File, f *Staged, contentType, expect 
 		defer cancel()
 		data, err := io.ReadAll(io.NewSectionReader(file, 0, f.Size))
 		if err == nil {
-			if text, err := capture.PDFText(pdfCtx, data, 3); err == nil {
+			if text, err := docextract.PDFText(pdfCtx, data, 3); err == nil {
 				chars := []rune(text)
 				preview := string(chars[:min(len(chars), 2000)])
 				if g.Check(preview) == nil {

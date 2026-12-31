@@ -475,3 +475,13 @@ test("enrichment stages share a test while other features keep their own", () =>
   expect(evidenceFeature("invoice")).toBe("invoice");
   expect(evidenceFeature("enrichment")).toBe("enrichment");
 });
+
+test("receipt features use independent probes and grant instructions", () => {
+  for (const feature of ["receipts", "receipts.index"]) {
+    expect(evidenceFeature(feature)).toBe(feature);
+    const key = feature.replaceAll(".", "_");
+    expect(te("ai.features." + key)).toBe(true);
+    expect(te("ai.feature_help." + key)).toBe(true);
+    expect(te("ai.data_rules." + key)).toBe(true);
+  }
+});

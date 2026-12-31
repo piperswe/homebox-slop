@@ -8,8 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 
+	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
@@ -21,7 +22,7 @@ const (
 	warnDuplicateInvoice = "This vehicle already has a visit with the same invoice number and shop."
 )
 
-func (s *GarageService) captureWarnings(ctx Context, prepared preparedCapture, fields []capture.Field) ([]string, error) {
+func (s *GarageService) captureWarnings(ctx Context, prepared preparedCapture, fields []docextract.Field) ([]string, error) {
 	warnings := []string{}
 	seen, err := s.repos.Garage.CaptureDigestSeen(ctx, ctx.GID, prepared.digest)
 	if err != nil {

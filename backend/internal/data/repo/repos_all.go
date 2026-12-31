@@ -28,6 +28,7 @@ type AllRepos struct {
 	LabelTemplates      *LabelTemplatesRepository
 	Value               *ValueRepository
 	Garage              *GarageRepository
+	Receipts            *ReceiptRepository
 	Enrich              *EnrichRepository
 	Inbox               *InboxRepository
 	ItemHistory         *ItemHistoryRepository
@@ -66,6 +67,7 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 		LabelTemplates:      &LabelTemplatesRepository{db, bus},
 		Value:               &ValueRepository{db},
 		Garage:              &GarageRepository{db},
+		Receipts:            &ReceiptRepository{db, attachments},
 		Enrich:              enrich,
 		Inbox:               &InboxRepository{db: db},
 		ItemHistory:         &ItemHistoryRepository{db},

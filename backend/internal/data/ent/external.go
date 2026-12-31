@@ -73,3 +73,33 @@ func bindQueryPath[Q interface{ Clone() Q }](source Q, resolve func(Q, context.C
 		snapshot: func() queryPath { return bindQueryPath(source.Clone(), resolve) },
 	}
 }
+
+// ExecResult preserves the affected row count of a conditional write.
+func (tx *Tx) ExecResult(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	var result sql.Result
+	err := tx.config.driver.Exec(ctx, query, args, &result)
+	return result, err
+}
+
+// QueryRowScan reads from this transaction, including its uncommitted writes.
+func (tx *Tx) QueryRowScan(ctx context.Context, query string, args []any, dest ...any) error {
+	var rows entsql.Rows
+	if err := tx.config.driver.Query(ctx, query, args, &rows); err != nil {
+		return err
+	}
+	defer rows.Close()
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		return sql.ErrNoRows
+	}
+	return rows.Scan(dest...)
+}
+
+// FenceTx adapts an Ent transaction to the AI publication fence.
+type FenceTx struct{ *Tx }
+
+func (tx FenceTx) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	return tx.ExecResult(ctx, query, args...)
+}

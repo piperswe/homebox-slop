@@ -10,6 +10,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
+
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage"
 )
 
@@ -52,7 +54,7 @@ type CSVPreview struct {
 }
 
 func ReadCSV(data []byte, mapping map[string]string, today string) (CSVPreview, error) {
-	if len(data) == 0 || len(data) > MaxCSVBytes || !ValidText(string(data), MaxCSVBytes) || len(mapping) > len(csvFields) {
+	if len(data) == 0 || len(data) > MaxCSVBytes || !docextract.ValidText(string(data), MaxCSVBytes) || len(mapping) > len(csvFields) {
 		return CSVPreview{}, ErrCSV
 	}
 	reader := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(data, []byte("\uFEFF"))))
@@ -64,7 +66,7 @@ func ReadCSV(data []byte, mapping map[string]string, today string) (CSVPreview, 
 	columns := make(map[string]int, len(headers))
 	for i, name := range headers {
 		name = strings.TrimSpace(name)
-		if _, exists := columns[name]; exists || name == "" || !ValidText(name, 80) {
+		if _, exists := columns[name]; exists || name == "" || !docextract.ValidText(name, 80) {
 			return CSVPreview{}, ErrCSV
 		}
 		headers[i] = name
@@ -119,9 +121,9 @@ func readCSVRow(values []string, line int, mapping map[string]string, columns ma
 	if row.Kind == DispositionRow {
 		row.Notes = rawCell("notes")
 	}
-	validSourceID := ValidText(row.SourceID, 100)
-	if !validSourceID || !ValidText(row.Title, 255) || !ValidText(row.Notes, 1000) ||
-		!ValidText(string(row.DispositionKind), 7) || !ValidText(string(row.DatePrecision), 7) || !ValidText(row.Date, 10) || !ValidText(row.Unit, 16) || !ValidText(row.Value, 20) || !ValidText(row.Kind, 20) {
+	validSourceID := docextract.ValidText(row.SourceID, 100)
+	if !validSourceID || !docextract.ValidText(row.Title, 255) || !docextract.ValidText(row.Notes, 1000) ||
+		!docextract.ValidText(string(row.DispositionKind), 7) || !docextract.ValidText(string(row.DatePrecision), 7) || !docextract.ValidText(row.Date, 10) || !docextract.ValidText(row.Unit, 16) || !docextract.ValidText(row.Value, 20) || !docextract.ValidText(row.Kind, 20) {
 		// Keep a bounded source identifier without retaining oversized cells.
 		if !validSourceID {
 			row.SourceID = ""

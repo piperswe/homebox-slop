@@ -3,6 +3,8 @@ package services
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -13,7 +15,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/decisions"
-	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search/embed"
@@ -116,14 +118,14 @@ func scopeFor(ctx Context) ai.Scope { return ai.Scope{Group: ctx.GID, Actor: ctx
 func (s *TagSuggestions) effective(auth Context) (TagModel, *ai.Binding, error) {
 	snap, err := s.runtime.Resolve(auth, scopeFor(auth))
 	if err != nil {
-		return TagModel{}, nil, capture.ErrModel
+		return TagModel{}, nil, docextract.ErrModel
 	}
 	if !snap.Managed {
 		return TagModel{CaptureModel: s.model}, nil, nil
 	}
 	b, err := snap.Lookup(auth, ai.FeatureTags, "")
 	if err != nil {
-		return TagModel{}, nil, capture.ErrModel
+		return TagModel{}, nil, docextract.ErrModel
 	}
 	return TagModel{CaptureModel: b.Model(), Flow: b.FlowID(), Recipient: b.Recipient(), Fields: snap.Settings.Assignments[ai.FeatureTags].Data, Review: b.Profile().ReviewSelected}, &b, nil
 }
@@ -147,11 +149,11 @@ func (s TagSuggestions) Decide(auth Context, in TagDraft, files [][]byte, review
 	s.binding, s.review, s.model = b, review, m.CaptureModel
 	client := s.client
 	if b == nil && client == nil {
-		return nil, capture.ErrModel
+		return nil, docextract.ErrModel
 	}
 	vision := s.model.Vision
 	if len(files) > 3 || len(files) > 0 && (!vision || in.ItemID != uuid.Nil) || strings.TrimSpace(in.Name) == "" {
-		return nil, capture.ErrFile
+		return nil, docextract.ErrFile
 	}
 	fields := map[string]string{"name": in.Name, "manufacturer": in.Manufacturer, "modelNumber": in.ModelNumber, "description": in.Description}
 	if b != nil {
@@ -177,13 +179,18 @@ func (s TagSuggestions) Decide(auth Context, in TagDraft, files [][]byte, review
 			return nil, repo.ErrTagNotFound
 		}
 		if err != nil {
-			return nil, capture.ErrFile
+			return nil, docextract.ErrFile
 		}
 	}
 	for _, file := range files {
+		digest := sha256.Sum256(file)
+		found, err := s.repos.Receipts.IsReceiptDigest(ctx, auth.GID, hex.EncodeToString(digest[:]))
+		if err != nil || found {
+			continue
+		}
 		photo, err := embed.DecisionPhoto(file)
 		if err != nil {
-			return nil, capture.ErrFile
+			return nil, docextract.ErrFile
 		}
 		photos = append(photos, photo)
 	}
@@ -232,8 +239,8 @@ func (s *TagSuggestions) rank(ctx context.Context, auth Context, client decision
 	offset := 0
 	for _, batch := range batches {
 		scores, err := client.Score(ctx, state, batch, photos)
-		if err != nil && s.binding != nil && errors.Is(managedError(err), capture.ErrBusy) {
-			return nil, capture.ErrBusy
+		if err != nil && s.binding != nil && errors.Is(managedError(err), docextract.ErrBusy) {
+			return nil, docextract.ErrBusy
 		}
 		if err != nil || len(scores) != len(batch) {
 			return nil, decisions.ErrProvider
@@ -264,7 +271,7 @@ func managedError(err error) error {
 	// sent, so trying again later is right for them too.
 	if errors.Is(err, ai.ErrQuota) || errors.Is(err, ai.ErrCapacity) || errors.Is(err, ai.ErrBudget) || embed.IsRateLimited(err) ||
 		errors.Is(err, ai.ErrReservation) || errors.Is(err, ai.ErrAccounting) {
-		return capture.ErrBusy
+		return docextract.ErrBusy
 	}
-	return capture.ErrProvider
+	return docextract.ErrProvider
 }

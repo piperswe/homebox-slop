@@ -135,6 +135,10 @@ func (b Binding) validData() bool {
 		return b.Allows(fieldQuery) && len(b.data) >= 2
 	case FeatureTags:
 		return b.Allows("name") && b.Allows("paths") && (!b.Allows(FeaturePhotos) || b.profile.Vision)
+	case FeatureReceipts:
+		return b.Allows(FeatureReceipts) && b.Allows("documents")
+	case FeatureReceiptsIndex:
+		return b.Allows(FeatureReceipts) && b.Allows(fieldQuery)
 	case FeatureInvoice:
 		return b.Allows("documents") && b.Allows(FeaturePhotos)
 	case FeaturePhotos:
@@ -260,6 +264,10 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 	if err != nil {
 		return plan, s, err
 	}
+	if rollback && !rt.warrantyApproved(scope, s, st.PreviousRevision) {
+		return plan, s, ErrPolicy
+	}
+	s.pruneWarranty()
 	if err := rt.options.validateProfiles(scope.Group, s); err != nil {
 		return plan, s, err
 	}
@@ -304,7 +312,7 @@ func (rt *Runtime) impact(ctx context.Context, q reader, scope Scope, st State, 
 			if slices.Contains(st.Disabled, b.connection.ID) && !slices.Contains(s.Reactivate, b.connection.ID) {
 				s.Reactivate = append(s.Reactivate, b.connection.ID)
 			}
-			plan.Flows = append(plan.Flows, Flow{f, id, b.target.Provider, b.target.Endpoint, b.profile.Model, a.Data, flow, st.Active.Approvals[key] != flow || slices.Contains(st.Disabled, b.connection.ID)})
+			plan.Flows = append(plan.Flows, Flow{f, id, b.target.Provider, b.target.Endpoint, b.profile.Model, a.Data, flow, !rt.approved(scope, st, f, id, flow) || slices.Contains(st.Disabled, b.connection.ID)})
 			plan.indexChange(b, s, st)
 		}
 	}
@@ -511,4 +519,33 @@ func (rt *Runtime) seedLegacyText(ctx context.Context, tx *sql.Tx, gid uuid.UUID
  SELECT $1,entity_id,group_id,provider,model,dimensions,content_hash,vector,updated_at
  FROM entity_embeddings WHERE group_id=$2 AND generation=0 AND provider=$3 AND model=$4 AND dimensions=$5 AND LENGTH(vector)=4*dimensions`, s.Spaces[FeatureSearch].Generation, gid, g.Provider, model, dims)
 	return err
+}
+
+// Verify consent against the original grants before comparing effective flows.
+func (rt *Runtime) approved(scope Scope, st State, feature, id, flow string) bool {
+	prior := st.Active.Approvals[feature+"/"+id]
+	if feature != FeatureEnrichWarranty {
+		return prior == flow
+	}
+	b, err := rt.binding(scope, st.Active, st.ActiveRevision, feature, id)
+	if err != nil || prior != b.FlowID() {
+		return false
+	}
+	b.data = effectiveGrants(feature, b.data)
+	return b.FlowID() == flow
+}
+
+// A rollback target still carries the approval of the original publication.
+func (rt *Runtime) warrantyApproved(scope Scope, s Settings, rev int64) bool {
+	a := s.Assignments[FeatureEnrichWarranty]
+	if a.Mode != ModeAssigned {
+		return true
+	}
+	for _, id := range append([]string{a.Profile}, a.Alternatives...) {
+		b, err := rt.binding(scope, s, rev, FeatureEnrichWarranty, id)
+		if err != nil || s.Approvals[FeatureEnrichWarranty+"/"+id] != b.FlowID() {
+			return false
+		}
+	}
+	return true
 }

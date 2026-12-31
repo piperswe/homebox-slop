@@ -420,6 +420,26 @@ func (_m *PasswordResetTokens) GetID() uuid.UUID {
 	return _m.ID
 }
 
+func (_m *Receipt) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ReceiptAttachment) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ReceiptClaim) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ReceiptDirectoryRevision) GetID() uuid.UUID {
+	return _m.ID
+}
+
+func (_m *ReceiptLine) GetID() uuid.UUID {
+	return _m.ID
+}
+
 func (_m *ScheduleCatalogSource) GetID() uuid.UUID {
 	return _m.ID
 }

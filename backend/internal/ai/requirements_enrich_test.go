@@ -14,16 +14,18 @@ import (
 )
 
 const (
-	maker          = "manufacturer"
-	modelClass     = "modelNumber"
-	otherProfile   = "other"
-	classDocuments = "documents"
-	classPaths     = "paths"
-	classSerials   = "serials"
-	classSummary   = keyDescription
-	agentModel     = "Example/Agent"
-	strongProfile  = "strong"
-	toolsSignal    = "tools"
+	classPurchaseDate   = "purchaseDate"
+	classPurchaseSeller = "purchaseSeller"
+	maker               = "manufacturer"
+	modelClass          = "modelNumber"
+	otherProfile        = "other"
+	classDocuments      = "documents"
+	classPaths          = "paths"
+	classSerials        = "serials"
+	classSummary        = keyDescription
+	agentModel          = "Example/Agent"
+	strongProfile       = "strong"
+	toolsSignal         = "tools"
 )
 
 // The single requirement table for enrichment (plan amendment F5).
@@ -32,8 +34,8 @@ var enrichRows = map[string][]string{
 	FeatureEnrichRecord:    {"name", "entityType", classSummary, maker, modelClass, "customFields", "tags"},
 	FeatureEnrichDocuments: {"name", maker, modelClass},
 	FeatureEnrichDrivers:   {"name", maker, modelClass},
-	FeatureEnrichPurchase:  {"name", maker, modelClass, "receipts", "purchaseDate", "purchaseSeller", "purchasePrice"},
-	FeatureEnrichWarranty:  {"name", maker, modelClass, "purchaseDate", "purchaseSeller"},
+	FeatureEnrichPurchase:  {"name", maker, modelClass, "receipts", classPurchaseDate, classPurchaseSeller, "purchasePrice"},
+	FeatureEnrichWarranty:  {"name", maker, modelClass},
 	FeatureEnrichValue:     {"name", maker, modelClass, "condition"},
 	FeatureEnrichCable:     {"name", maker, modelClass, "customFields"},
 	FeatureEnrichGarage:    {"name", maker, modelClass},
@@ -73,7 +75,8 @@ func TestRequirements_EnrichFeatures(t *testing.T) {
 	assert.ElementsMatch(t, union, r.Data)
 	for _, f := range []string{"receipts", "receipts.index"} {
 		_, ok := requirement(f)
-		assert.False(t, ok, "%s is registered with the receipt directory, not in this milestone", f)
+		assert.True(t, ok, f)
+		assert.NotContains(t, EnrichAssignable(), f)
 	}
 }
 
@@ -143,6 +146,8 @@ func TestEnrichAssignment_Rules(t *testing.T) {
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{"fast"}, Data: data}), ErrInvalid, f)
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeAssigned, Profile: "fast", Data: []string{classDocuments}}), ErrPolicy, f)
 	}
+	require.NoError(t, check(FeatureEnrichWarranty, Assignment{Mode: ModeAssigned, Profile: "fast", Data: []string{"name", classPurchaseDate, classPurchaseSeller}}))
+	require.ErrorIs(t, check(FeatureEnrichWarranty, Assignment{Mode: ModeAssigned, Profile: "fast", Data: []string{"name", classPurchaseDate, "purchasePrice"}}), ErrPolicy)
 	// Garage still selects by model ID.
 	require.ErrorIs(t, check(FeatureInvoice, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{strongProfile}, Data: []string{classDocuments, FeaturePhotos}}), ErrInvalid)
 	require.NoError(t, check(FeatureInvoice, Assignment{Mode: ModeAssigned, Profile: "fast", Alternatives: []string{otherProfile}, Data: []string{classDocuments, FeaturePhotos}}))
@@ -151,7 +156,7 @@ func TestEnrichAssignment_Rules(t *testing.T) {
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeDefault, Profile: "fast"}), ErrInvalid, f)
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeDefault, Data: data}), ErrInvalid, f)
 	}
-	for _, f := range []string{FeatureEnrichDefault, FeatureInvoice, FeatureTags, FeatureSearch} {
+	for _, f := range []string{FeatureEnrichDefault, FeatureInvoice, FeatureTags, FeatureSearch, FeatureReceipts, FeatureReceiptsIndex} {
 		require.ErrorIs(t, check(f, Assignment{Mode: ModeDefault}), ErrInvalid, f)
 	}
 }

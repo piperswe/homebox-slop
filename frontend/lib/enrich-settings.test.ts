@@ -112,7 +112,7 @@ describe("enrichment settings", () => {
     toggle("kagi", true);
     expect(state.draft?.searchBackend).toBe("kagi");
     expect(state.draft?.sources.nhtsa?.stages).toEqual(["identify"]);
-    expect(state.draft?.sources.kagi?.stages).toEqual(["identify", "record", "documents", "drivers"]);
+    expect(state.draft?.sources.kagi?.stages).toEqual(["identify", "record", "documents", "drivers", "warranty"]);
     state.draft!.sources.kagi!.stages = ["record"];
     toggle("kagi", false);
     toggle("kagi", true);
@@ -121,9 +121,10 @@ describe("enrichment settings", () => {
   it.each([
     ...["exa", "kagi", "fetch", "browser_run"].map(name => ({
       name,
-      expected: ["identify", "record", "documents", "drivers"],
+      expected: ["identify", "record", "documents", "drivers", "warranty"],
     })),
-    ...["download", "wayback"].map(name => ({ name, expected: ["documents", "drivers"] })),
+    { name: "download", expected: ["documents", "drivers", "warranty"] },
+    { name: "wayback", expected: ["documents", "drivers"] },
     ...["icecat", "nhtsa", "upcitemdb", "barcodespider", "openfacts", "discogs"].map(name => ({
       name,
       expected: ["identify"],

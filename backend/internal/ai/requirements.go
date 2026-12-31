@@ -27,6 +27,8 @@ func Requirements() []Requirement {
 		{FeatureRegions, []string{opRegions}, []string{opRegions}, nil, []string{"photos", "name"}},
 		{FeatureRerank, []string{opRerank}, []string{"scores"}, nil, text},
 		{FeatureTags, []string{opDecisions}, []string{"binary"}, []string{"vision"}, []string{"name", "manufacturer", "modelNumber", "description", "paths", "photos"}},
+		{FeatureReceipts, []string{opChat, opResponses}, []string{signalVision, "extraction"}, nil, []string{FeatureReceipts, "documents"}},
+		{FeatureReceiptsIndex, []string{opEmbed}, []string{"query", "document"}, nil, []string{FeatureReceipts, fieldQuery}},
 		{FeatureInvoice, []string{opChat, opResponses}, []string{"vision", "extraction"}, nil, []string{"documents", "photos"}},
 		{FeatureOdometer, []string{opChat, opResponses}, []string{"vision", "extraction"}, nil, []string{"photos"}},
 	}
@@ -47,7 +49,7 @@ func enrichRequirements() []Requirement {
 		FeatureEnrichDocuments: identity,
 		FeatureEnrichDrivers:   identity,
 		FeatureEnrichPurchase:  with("receipts", "purchaseDate", "purchaseSeller", "purchasePrice"),
-		FeatureEnrichWarranty:  with("purchaseDate", "purchaseSeller"),
+		FeatureEnrichWarranty:  identity,
 		FeatureEnrichValue:     with("condition"),
 		FeatureEnrichCable:     with("customFields"),
 		FeatureEnrichGarage:    identity,
@@ -118,6 +120,7 @@ func (p Options) validateProfiles(gid uuid.UUID, s Settings) error {
 		if !ok {
 			continue
 		}
+		a.Data = effectiveGrants(r.Feature, a.Data)
 		if err := p.validateAssignment(gid, s, r.Feature, a); err != nil {
 			return at("assignments."+r.Feature, err)
 		}
@@ -304,4 +307,20 @@ func (p Options) validateAssignment(gid uuid.UUID, s Settings, feature string, a
 		}
 	}
 	return nil
+}
+
+// effectiveGrants removes only the retired Warranty classes. Never mutate
+// stored data, which is part of the original approval digest.
+func effectiveGrants(feature string, data []string) []string {
+	if feature != FeatureEnrichWarranty {
+		return data
+	}
+	return slices.DeleteFunc(slices.Clone(data), func(class string) bool { return class == "purchaseDate" || class == "purchaseSeller" })
+}
+
+func (s Settings) pruneWarranty() {
+	if a, ok := s.Assignments[FeatureEnrichWarranty]; ok {
+		a.Data = effectiveGrants(FeatureEnrichWarranty, a.Data)
+		s.Assignments[FeatureEnrichWarranty] = a
+	}
 }

@@ -1,4 +1,4 @@
-package capture
+package docextract
 
 import (
 	"encoding/json"
@@ -6,22 +6,10 @@ import (
 	"unicode"
 )
 
+// MaxFields bounds a single cited draft.
 const MaxFields = 60
 
-var invoiceFieldKinds = []string{
-	"vehicle", "shop", "date", "odometer", "unit", "invoice", "currency", "total",
-	"subtotal", "tax", "fee", "credit", "operation", "component", "historical_event",
-}
-
-var odometerFieldKinds = []string{"vehicle", "date", "odometer", "unit"}
-
-func captureFieldKinds(task string) []string {
-	if task == "odometer" {
-		return odometerFieldKinds
-	}
-	return invoiceFieldKinds
-}
-
+// Field is one observed value with a citation to its original page.
 type Field struct {
 	Kind      string `json:"kind"`
 	Value     string `json:"value"`
@@ -29,15 +17,17 @@ type Field struct {
 	Uncertain bool   `json:"uncertain"`
 }
 
-type Extraction struct {
+// Fields contains the observations returned by a cited extraction task.
+type Fields struct {
 	Fields []Field `json:"fields"`
 }
 
-func (e Extraction) Validate(task string, pages []Page) error {
+// Validate checks values against the approved field kinds and page numbers.
+func (e Fields) Validate(kinds []string, pages []Page) error {
 	if e.Fields == nil || len(e.Fields) > MaxFields {
 		return ErrOutput
 	}
-	kinds := captureFieldKinds(task)
+
 	allowed := make(map[string]bool, len(kinds))
 	for _, kind := range kinds {
 		allowed[kind] = true
@@ -55,7 +45,7 @@ func (e Extraction) Validate(task string, pages []Page) error {
 	return nil
 }
 
-func extractionSchema(task string) any {
+func extractionSchema(kinds []string) any {
 	return map[string]any{
 		"type": "object", "additionalProperties": false, "required": []string{"fields"},
 		"properties": map[string]any{
@@ -65,7 +55,7 @@ func extractionSchema(task string) any {
 					"type": "object", "additionalProperties": false,
 					"required": []string{"kind", "value", "page", "uncertain"},
 					"properties": map[string]any{
-						"kind":      map[string]any{"type": "string", "enum": captureFieldKinds(task)},
+						"kind":      map[string]any{"type": "string", "enum": kinds},
 						"value":     map[string]any{"type": "string"},
 						"page":      map[string]any{"type": "integer"},
 						"uncertain": map[string]any{"type": "boolean"},
@@ -76,6 +66,7 @@ func extractionSchema(task string) any {
 	}
 }
 
+// UnmarshalJSON distinguishes a missing uncertainty flag from explicit false.
 func (f *Field) UnmarshalJSON(data []byte) error {
 	var in struct {
 		Kind      string `json:"kind"`
@@ -90,13 +81,22 @@ func (f *Field) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-func decodeExtraction(data json.RawMessage, task string, pages []Page) (Extraction, error) {
-	var e Extraction
+// DecodeFields validates a complete reply before exposing typed fields.
+func DecodeFields(data json.RawMessage, kinds []string, pages []Page) (Fields, error) {
+	var e Fields
 	if err := strictJSON(data, &e); err != nil {
-		return Extraction{}, ErrOutput
+		return Fields{}, ErrOutput
 	}
-	if err := e.Validate(task, pages); err != nil {
-		return Extraction{}, err
+	if err := e.Validate(kinds, pages); err != nil {
+		return Fields{}, err
 	}
 	return e, nil
+}
+
+// FieldsTask binds a closed set of field kinds to both schema and validator.
+func FieldsTask(name, instructions string, kinds []string) Task {
+	return Task{Name: name, Instructions: instructions, Schema: extractionSchema(kinds), Validate: func(raw json.RawMessage, pages []Page) error {
+		_, err := DecodeFields(raw, kinds, pages)
+		return err
+	}}
 }

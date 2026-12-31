@@ -338,8 +338,13 @@ func (r route) reserve(ctx context.Context, req outbound, stale *Reservation) (*
 		a.MaxInput = int64(len(req.payload))*2 + 4096
 	}
 	var settle Settle
-	if req.converse {
-		bounded, boundErr := r.bound(ctx, &a, req)
+	_, metered := ctx.Value(meterKey{}).(Meter)
+	if req.converse || metered && r.profile.Operation == opEmbed {
+		var boundErr error
+		_, bounded := a.Price.cost(a.MaxInput, a.MaxOutput)
+		if req.converse {
+			bounded, boundErr = r.bound(ctx, &a, req)
+		}
 		a.boundedTurn = bounded
 		if m, ok := ctx.Value(meterKey{}).(Meter); ok {
 			var maximum int64

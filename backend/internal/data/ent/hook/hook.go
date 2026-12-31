@@ -1257,6 +1257,66 @@ func (f PasswordResetTokensFunc) Mutate(ctx context.Context, m ent.Mutation) (en
 	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.PasswordResetTokensMutation", m)
 }
 
+// The ReceiptFunc type is an adapter to allow the use of ordinary
+// function as Receipt mutator.
+type ReceiptFunc func(context.Context, *ent.ReceiptMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReceiptMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReceiptMutation", m)
+}
+
+// The ReceiptAttachmentFunc type is an adapter to allow the use of ordinary
+// function as ReceiptAttachment mutator.
+type ReceiptAttachmentFunc func(context.Context, *ent.ReceiptAttachmentMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptAttachmentFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReceiptAttachmentMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReceiptAttachmentMutation", m)
+}
+
+// The ReceiptClaimFunc type is an adapter to allow the use of ordinary
+// function as ReceiptClaim mutator.
+type ReceiptClaimFunc func(context.Context, *ent.ReceiptClaimMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptClaimFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReceiptClaimMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReceiptClaimMutation", m)
+}
+
+// The ReceiptDirectoryRevisionFunc type is an adapter to allow the use of ordinary
+// function as ReceiptDirectoryRevision mutator.
+type ReceiptDirectoryRevisionFunc func(context.Context, *ent.ReceiptDirectoryRevisionMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptDirectoryRevisionFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReceiptDirectoryRevisionMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReceiptDirectoryRevisionMutation", m)
+}
+
+// The ReceiptLineFunc type is an adapter to allow the use of ordinary
+// function as ReceiptLine mutator.
+type ReceiptLineFunc func(context.Context, *ent.ReceiptLineMutation) (ent.Value, error)
+
+// Mutate calls f(ctx, m).
+func (f ReceiptLineFunc) Mutate(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+	if mv, ok := m.(*ent.ReceiptLineMutation); ok {
+		return f(ctx, mv)
+	}
+	return nil, fmt.Errorf("unexpected mutation type %T. expect *ent.ReceiptLineMutation", m)
+}
+
 // The ScheduleCatalogSourceFunc type is an adapter to allow the use of ordinary
 // function as ScheduleCatalogSource mutator.
 type ScheduleCatalogSourceFunc func(context.Context, *ent.ScheduleCatalogSourceMutation) (ent.Value, error)

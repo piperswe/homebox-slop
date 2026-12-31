@@ -18,7 +18,19 @@
   const selected = computed(() => (typeof route.query.run === "string" ? route.query.run : ""));
   const status = shallowRef<ItemStatus>();
   const run = computed(() => status.value?.run);
-  const stages = computed(() => run.value?.Stages?.map(row => ({ ...row, files: stageFiles(row) })));
+  const stages = computed(() =>
+    run.value?.Stages?.map(row => {
+      const changes = (
+        row.Decision as { applied?: { field: string; value: unknown; source?: { receiptId?: string } }[] } | null
+      )?.applied;
+      return {
+        ...row,
+        files: stageFiles(row),
+        receiptId: row.Stage === "purchase" ? changes?.find(c => c.source?.receiptId)?.source?.receiptId : undefined,
+        coverage: row.Stage === "warranty" ? changes?.find(c => c.field === "warrantyDetails")?.value : undefined,
+      };
+    })
+  );
   const preview = computed(() =>
     run.value?.Stages?.some(row => (row.Decision as { simulated?: boolean } | null)?.simulated)
   );
@@ -113,6 +125,7 @@
     return attempts.value.filter(a => a.Stage === stage);
   }
   function reason(code: string) {
+    if (code === "waiting:purchase") return t("receipts.waiting_purchase");
     if (code === "not_selected") return t("enrich.not_selected");
     if (code === "stage_off") return t("enrich.stage_off");
     return code;
@@ -194,6 +207,18 @@
               </span>
             </span>
           </summary>
+          <NuxtLink
+            v-if="row.receiptId"
+            class="block px-4 pt-2 text-sm underline"
+            :to="{ path: '/receipts', query: { id: row.receiptId } }"
+            >{{ t("receipts.view") }}</NuxtLink
+          >
+          <p
+            v-if="typeof row.coverage === 'string'"
+            class="whitespace-pre-line px-4 pt-2 text-sm [overflow-wrap:anywhere]"
+          >
+            {{ row.coverage }}
+          </p>
           <div v-if="row.files" class="space-y-2 px-4 pt-2 text-sm">
             <p v-if="row.Reason && !attemptFor(row.Stage).some(attempt => attempt.Reason === row.Reason)">
               {{ reason(row.Reason) }}

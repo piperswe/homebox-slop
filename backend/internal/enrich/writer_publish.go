@@ -231,16 +231,8 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		}
 		// An owner may have removed a trusted site or lowered a limit since
 		// the files were researched. Both plans would agree under the old policy.
-		// A changed item is not evaluated again here: the run's product
-		// identity was settled from the old fields, and a second evaluation
-		// would research or reuse cached files for that old product. The same
-		// holds when the item changed between Identify and this stage's snapshot.
-		reason, err := outdated(rc, tx, d.Stage, s.inputChanged(res) || identityMoved(rc.Identity, s.item))
-		if err != nil {
+		if proceed, err := s.checkFileInputs(run, res, &queued); !proceed {
 			return err
-		}
-		if reason != "" {
-			return s.finish(run, retry(reason))
 		}
 		if !rc.DryRun && plan.State != StateRetry {
 			if err := saveDigests(tx, digests); err != nil {
@@ -267,6 +259,14 @@ func (w *Writer) filePass(ctx context.Context, s *stageWrite, res Result) error 
 		res.State, res.Reason = locked.State, locked.Reason
 		res.Platforms = locked.Platforms
 		s.decision.Platforms = locked.Platforms
+		if d.Stage == StageWarranty {
+			if err := s.applyWarranty(&res); err != nil {
+				return err
+			}
+			if res.State != StateVerified {
+				return s.finish(run, res)
+			}
+		}
 		if locked.State != StateRetry {
 			s.decision.Files = locked.Outcomes
 			if !rc.DryRun {
@@ -401,4 +401,45 @@ func saveDigests(tx *repo.EnrichWrite, digests []repo.EnrichDigests) error {
 		}
 	}
 	return nil
+}
+
+func (s *stageWrite) checkFileInputs(run repo.EnrichRun, res Result, queued *bool) (bool, error) {
+	changed := s.inputChanged(res)
+	if s.def.Stage == StageWarranty {
+		now := warrantySnapshot(s.item)
+		if s.rc.DryRun {
+			var err error
+			now, err = now.simulated(run)
+			if err != nil {
+				return false, err
+			}
+		}
+		changed = changed || now != s.rc.warranty
+		if changed && retried(run, s.def.Stage) {
+			return false, s.finish(run, Result{State: StateUnresolved, Reason: "Warranty inputs changed again"})
+		}
+	}
+	// A changed item is not evaluated again for a product file stage: the
+	// run's product identity was settled from the old fields, and a second
+	// evaluation would research or reuse cached files for that old product.
+	// The same holds when the item changed between Identify and this stage's
+	// snapshot. Warranty may try once more when its own inputs changed, but
+	// it researches the same identified product, so a moved identity stops it too.
+	moved := identityMoved(s.rc.Identity, s.item)
+	stale := changed || moved
+	if s.def.Stage == StageWarranty {
+		stale = moved || changed && retried(run, s.def.Stage)
+	}
+	reason, err := outdated(s.rc, s.tx, s.def.Stage, stale)
+	if err != nil {
+		return false, err
+	}
+	if reason != "" {
+		return false, s.finish(run, retry(reason))
+	}
+	if changed {
+		*queued = true
+		return false, s.queueInputRetry()
+	}
+	return true, nil
 }

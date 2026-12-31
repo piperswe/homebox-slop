@@ -260,7 +260,9 @@
               <p
                 v-if="
                   (group.id === 'search' || group.id === 'reader') &&
-                  !draft.sources[src.name]!.stages.some(id => id === 'documents' || id === 'drivers')
+                  !draft.sources[src.name]!.stages.some(
+                    id => id === 'documents' || id === 'drivers' || id === 'warranty'
+                  )
                 "
                 class="text-sm text-muted-foreground"
               >
@@ -268,6 +270,7 @@
                   t("enrich_settings.unused_files", {
                     documents: label("stage.documents"),
                     drivers: label("stage.drivers"),
+                    warranty: label("stage.warranty"),
                   })
                 }}
               </p>

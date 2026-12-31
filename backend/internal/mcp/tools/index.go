@@ -3,6 +3,7 @@ package tools
 // AllTools returns every MCP tool defined in the server (read and write).
 func AllTools(env *Env) []ToolDef {
 	var all []ToolDef
+	all = append(all, receiptTools(env)...)
 	all = append(all, itemTools(env)...)
 	all = append(all, enrichmentTools(env)...)
 	all = append(all, maintenanceTools(env)...)

@@ -23,6 +23,7 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/entity"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/export"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/group"
+	"github.com/sysadminsmedia/homebox/backend/internal/data/ent/receipt"
 )
 
 const (
@@ -108,6 +109,9 @@ func deleteAttachmentRows(ctx context.Context, tx *ent.Tx, gid uuid.UUID, origin
 		}
 	}
 
+	if err := checkReceiptProof(ctx, tx.Client(), gid, ids); err != nil {
+		return err
+	}
 	// Determine which thumbnails have no surviving original before mutating.
 	// Never follow a corrupt link into another collection.
 	thumbs, err := tx.Attachment.Query().Where(
@@ -249,6 +253,12 @@ func (r *AttachmentRepo) claimCleanup(ctx context.Context, id uuid.UUID, now, ex
 	}).Exist(ctx)
 	if err != nil {
 		return nil, uuid.Nil, err
+	}
+	if !referenced {
+		referenced, err = tx.Receipt.Query().Where(receipt.StoragePath(key)).Exist(ctx)
+		if err != nil {
+			return nil, uuid.Nil, err
+		}
 	}
 	if referenced {
 		if err := tx.AttachmentCleanupJob.DeleteOneID(id).Exec(ctx); err != nil {

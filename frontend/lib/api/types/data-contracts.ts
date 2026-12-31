@@ -968,13 +968,6 @@ export interface CaptureCSVRow {
   value: string;
 }
 
-export interface CaptureField {
-  kind: string;
-  page: number;
-  uncertain: boolean;
-  value: string;
-}
-
 export interface CatalogComponent {
   assembly: string;
   make: string;
@@ -1107,6 +1100,13 @@ export interface CurrenciesCurrency {
   local: string;
   name: string;
   symbol: string;
+}
+
+export interface DocextractField {
+  kind: string;
+  page: number;
+  uncertain: boolean;
+  value: string;
 }
 
 export interface EnrichUndoReport {
@@ -4517,6 +4517,7 @@ export interface GarageDocumentView {
   category: string;
   documentOn: string;
   external: boolean;
+  filename: string;
   id: string;
   links: GarageDocumentLink[];
   mimeType: string;
@@ -5654,6 +5655,13 @@ export interface PaginationResultEntitySummary {
   total: number;
 }
 
+export interface PaginationResultReceiptOut {
+  items: ReceiptOut[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
 export interface PasskeyOut {
   attachment: string;
   backupEligible: boolean;
@@ -5722,6 +5730,53 @@ export interface ReadingView {
   transition?: GarageCounterTransition | null;
   tripStart?: GarageUsagePoint | null;
   unit: string;
+}
+
+export interface ReceiptClaimOut {
+  entityId: string;
+  entityName: string;
+  quantity: number;
+}
+
+export interface ReceiptLineOut {
+  allocatedDiscount: number;
+  claims: ReceiptClaimOut[];
+  description: string;
+  discount: number;
+  id: string;
+  lineTotal: number;
+  /** LineTotal − AllocatedDiscount */
+  net: number;
+  page: number;
+  position: number;
+  quantity: number;
+  sku: string;
+  /** Quantity − claimed */
+  unclaimed: number;
+  unitPrice: number;
+}
+
+export interface ReceiptOut {
+  claimedLines: number;
+  createdAt: Date | string;
+  currency: string;
+  discount: number;
+  filename: string;
+  id: string;
+  kind: string;
+  lines: ReceiptLineOut[];
+  merchant: string;
+  mimeType: string;
+  notes: string;
+  orderDate: string;
+  orderNumber: string;
+  parseError: string;
+  shipping: number;
+  size: number;
+  state: string;
+  subtotal: number;
+  tax: number;
+  total: number;
 }
 
 export interface ReconcileServiceInput {
@@ -7101,7 +7156,7 @@ export interface CaptureDraftView {
   csvRows: CaptureCSVRow[];
   documentId?: string | null;
   expiresAt: Date | string;
-  fields: CaptureField[];
+  fields: DocextractField[];
   flow: string;
   headers: string[];
   id: string;
@@ -7699,6 +7754,20 @@ export interface PasskeyRegisterFinishRequest {
 export interface PasskeyStatus {
   enabled: boolean;
   initialized: boolean;
+}
+
+export interface ReceiptContains {
+  contains: boolean;
+}
+
+export interface ReceiptStatus {
+  parserAssigned: boolean;
+}
+
+export interface ReceiptUpload {
+  duplicate: boolean;
+  id: string;
+  state: string;
 }
 
 export interface ResetPasswordRequest {

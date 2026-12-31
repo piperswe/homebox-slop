@@ -40,6 +40,9 @@ type FilePlan struct {
 }
 
 func fileStage(d Definition) bool {
+	if d.Stage == StagePurchase {
+		return false
+	}
 	for _, k := range d.Owns {
 		if strings.HasPrefix(k, "attachment:") || strings.HasPrefix(k, "link:") || strings.HasPrefix(k, "manifest:") {
 			return true

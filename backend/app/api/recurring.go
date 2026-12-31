@@ -21,6 +21,11 @@ import (
 // registerPurgeTasks schedules the cleanup of expired tokens, invitations,
 // and exports.
 func registerPurgeTasks(app *app, runner *graceful.Runner) {
+	runner.AddPlugin(NewTask("receipt-reap", time.Minute, func(ctx context.Context) {
+		if err := app.repos.Receipts.ReapParses(ctx, time.Now()); err != nil {
+			log.Error().Msg("could not recover expired receipt jobs")
+		}
+	}))
 	runner.AddPlugin(NewTask("enrichment-reap", time.Minute, func(ctx context.Context) {
 		if _, err := app.repos.Enrich.ReapRuns(ctx, time.Now()); err != nil {
 			log.Error().Err(err).Msg("reap enrichment runs")

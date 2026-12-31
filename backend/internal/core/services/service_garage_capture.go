@@ -10,9 +10,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sysadminsmedia/homebox/backend/internal/ai"
+	"github.com/sysadminsmedia/homebox/backend/internal/core/docextract"
 
 	"github.com/google/uuid"
+	"github.com/sysadminsmedia/homebox/backend/internal/ai"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/garage/capture"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/repo"
@@ -38,15 +39,12 @@ func WithCaptureResponseDeadline(ctx context.Context, extend func(time.Time)) co
 type garageCapture struct {
 	runtime *ai.Runtime
 	models  map[string][]config.CaptureModel
-	clients map[config.CaptureModel]capture.Extractor
+	clients map[config.CaptureModel]docextract.Extractor
 	*inferenceBudget
 }
 
 type inferenceBudget struct {
-	maxDaily      int
-	preparationMu sync.Mutex
-	preparations  [2]struct{ tenant, principal uuid.UUID }
-
+	maxDaily          int
 	budgetMu          sync.Mutex
 	day               string
 	requests          int
@@ -59,14 +57,14 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 		limits = embed.NewInferenceLimits(2)
 	}
 	c := &garageCapture{
-		models: make(map[string][]config.CaptureModel), clients: make(map[config.CaptureModel]capture.Extractor),
+		models: make(map[string][]config.CaptureModel), clients: make(map[config.CaptureModel]docextract.Extractor),
 		inferenceBudget: newInferenceBudget(cfg.RequestsPerDay),
 	}
 	for _, task := range []string{config.CaptureInvoice, config.CaptureOdometer} {
 		for _, model := range cfg.TaskModels(task) {
 			client, ok := c.clients[model]
 			if !ok {
-				client = capture.NewProvider(model, auth, limits)
+				client = docextract.NewProvider(model, auth, limits)
 				c.clients[model] = client
 			}
 			if client != nil {
@@ -78,52 +76,15 @@ func newGarageCapture(cfg config.GarageCaptureConf, auth config.EmbeddingConf, l
 }
 
 func (c *inferenceBudget) acquire(ctx Context) (context.Context, func(), error) {
-	slot, err := c.claimPreparation(ctx)
+	bounded, release, err := docextract.Acquire(ctx.Context, ctx.GID, ctx.UID, captureTimeout)
 	if err != nil {
 		return ctx.Context, nil, err
 	}
-	bounded, cancel := context.WithTimeout(ctx.Context, captureTimeout)
 	if extend, ok := ctx.Value(captureResponseDeadlineKey{}).(func(time.Time)); ok {
 		deadline, _ := bounded.Deadline()
 		extend(deadline.Add(captureResponseGrace))
 	}
-	release := sync.OnceFunc(func() {
-		cancel()
-		c.preparationMu.Lock()
-		defer c.preparationMu.Unlock()
-		c.preparations[slot].tenant = uuid.Nil
-		c.preparations[slot].principal = uuid.Nil
-	})
 	return bounded, release, nil
-}
-
-func (c *inferenceBudget) claimPreparation(ctx Context) (int, error) {
-	c.preparationMu.Lock()
-	defer c.preparationMu.Unlock()
-	if err := ctx.Err(); err != nil {
-		return -1, err
-	}
-	if ctx.GID == uuid.Nil || ctx.UID == uuid.Nil {
-		return -1, capture.ErrBusy
-	}
-	// Check both scopes before claiming a slot. In-flight work is the only
-	// admission state, so tenant and account identifiers never accumulate.
-	slot := -1
-	for i, preparing := range c.preparations {
-		if preparing.tenant == ctx.GID || preparing.principal == ctx.UID {
-			return -1, capture.ErrBusy
-		}
-		if preparing.tenant == uuid.Nil {
-			slot = i
-		}
-	}
-	if slot < 0 {
-		return -1, capture.ErrBusy
-	}
-	c.preparations[slot].tenant = ctx.GID
-	c.preparations[slot].principal = ctx.UID
-
-	return slot, nil
 }
 
 func (c *inferenceBudget) spend(tenant, principal uuid.UUID, now time.Time) error {
@@ -138,7 +99,7 @@ func (c *inferenceBudget) reserve(tenant, principal uuid.UUID, now time.Time, n 
 		return ErrDecisionCapacity
 	}
 	if tenant == uuid.Nil || principal == uuid.Nil {
-		return capture.ErrBusy
+		return docextract.ErrBusy
 	}
 	c.budgetMu.Lock()
 	defer c.budgetMu.Unlock()
@@ -153,7 +114,7 @@ func (c *inferenceBudget) reserve(tenant, principal uuid.UUID, now time.Time, n 
 	if c.requests+n > c.maxDaily ||
 		c.tenantRequests[tenant]+n > max(1, c.maxDaily/2) ||
 		c.principalRequests[principal]+n > max(1, c.maxDaily/4) {
-		return capture.ErrBusy
+		return docextract.ErrBusy
 	}
 	// Only admitted attempts create entries, so the daily process limit also
 	// bounds the number of principals and tenants retained in memory.
@@ -205,14 +166,14 @@ type CaptureRun struct {
 }
 
 type CaptureDraftPayload struct {
-	Flow           string           `json:"flow,omitempty"`
-	ItemUpdatedAt  *time.Time       `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
-	OriginalItemID uuid.UUID        `json:"originalItemId"`
-	Pages          []int            `json:"pages"`
-	Fields         []capture.Field  `json:"fields"`
-	CSVRows        []capture.CSVRow `json:"csvRows"`
-	Headers        []string         `json:"headers"`
-	Warnings       []string         `json:"warnings"`
+	Flow           string             `json:"flow,omitempty"`
+	ItemUpdatedAt  *time.Time         `json:"itemUpdatedAt,omitempty" extensions:"x-nullable,x-omitempty"`
+	OriginalItemID uuid.UUID          `json:"originalItemId"`
+	Pages          []int              `json:"pages"`
+	Fields         []docextract.Field `json:"fields"`
+	CSVRows        []capture.CSVRow   `json:"csvRows"`
+	Headers        []string           `json:"headers"`
+	Warnings       []string           `json:"warnings"`
 }
 
 type CaptureDraftView struct {
@@ -228,7 +189,7 @@ type preparedCapture struct {
 	source  repo.CaptureAttachment
 	item    *ent.Entity
 	model   config.CaptureModel
-	pages   []capture.Page
+	pages   []docextract.Page
 }
 
 func (s *GarageService) captureEnabled(ctx Context) error {
@@ -251,7 +212,7 @@ func (s *GarageService) captureModel(task, name string) (config.CaptureModel, er
 			return model, nil
 		}
 	}
-	return config.CaptureModel{}, capture.ErrModel
+	return config.CaptureModel{}, docextract.ErrModel
 }
 
 func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in CaptureSelection) (preparedCapture, error) {
@@ -266,23 +227,23 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 	if err != nil {
 		return preparedCapture{}, err
 	}
-	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, in.DocumentID, capture.MaxFileBytes)
+	src, err := s.repos.Attachments.ReadCaptureAttachment(ctx, ctx.GID, itemID, in.AttachmentID, in.DocumentID, int64(docextract.GarageLimits.MaxFileBytes))
 	if err != nil {
 		return preparedCapture{}, err
 	}
-	kind, count, err := capture.Describe(ctx, src.Data)
+	kind, count, err := docextract.Describe(ctx, src.Data, docextract.GarageLimits)
 	if err != nil {
 		return preparedCapture{}, err
 	}
 	if in.Task == config.CaptureOdometer && kind != "image" {
-		return preparedCapture{}, capture.ErrFile
+		return preparedCapture{}, docextract.ErrFile
 	}
-	selected, err := capture.Selected(count, in.Pages)
+	selected, err := docextract.Selected(count, in.Pages)
 	if err != nil {
 		// Report the actual count so a client can offer the selection controls.
 		return preparedCapture{preview: CapturePreview{PageCount: count}}, err
 	}
-	pages, err := capture.Prepare(ctx, src.Data, kind, selected)
+	pages, err := docextract.Prepare(ctx, src.Data, kind, selected, docextract.GarageLimits)
 	if err != nil {
 		return preparedCapture{}, err
 	}
@@ -300,7 +261,7 @@ func (s *GarageService) prepareCapture(ctx Context, itemID uuid.UUID, in Capture
 		}
 	}
 	if len(preview.ImagePages) > 0 && !model.Vision {
-		return preparedCapture{}, capture.ErrModel
+		return preparedCapture{}, docextract.ErrModel
 	}
 	digest := captureDigest(src.Data)
 	preview.Token, err = captureKey(struct {
@@ -334,7 +295,7 @@ func (s *GarageService) PreviewCapture(ctx Context, itemID uuid.UUID, in Capture
 	defer done()
 	ctx.Context = bounded
 	prepared, err := s.prepareCapture(ctx, itemID, in)
-	if errors.Is(err, capture.ErrPages) && len(in.Pages) == 0 && prepared.preview.PageCount > capture.MaxSelectedPages {
+	if errors.Is(err, docextract.ErrPages) && len(in.Pages) == 0 && prepared.preview.PageCount > docextract.MaxSelectedPages {
 		return prepared.preview, nil
 	}
 	return prepared.preview, err
@@ -385,14 +346,15 @@ func (s *GarageService) RunCapture(ctx Context, itemID uuid.UUID, in CaptureRun,
 	} else if err := s.capture.spend(ctx.GID, ctx.UID, time.Now()); err != nil {
 		return CaptureDraftView{}, err
 	}
-	extraction, err := client.Extract(ctx, in.Task, prepared.pages)
+	raw, err := client.Extract(ctx, capture.Task(in.Task), prepared.pages)
 	if err != nil {
 		if prepared.binding != nil {
 			return CaptureDraftView{}, managedError(err)
 		}
 		return CaptureDraftView{}, err
 	}
-	if err := extraction.Validate(in.Task, prepared.pages); err != nil {
+	extraction, err := capture.Decode(raw, in.Task, prepared.pages)
+	if err != nil {
 		return CaptureDraftView{}, err
 	}
 	warnings, err := s.captureWarnings(ctx, prepared, extraction.Fields)
@@ -472,7 +434,7 @@ func (s *GarageService) PrepareCaptureCSV(ctx Context, itemID uuid.UUID, in Capt
 func (s *GarageService) saveCaptureDraft(ctx Context, itemID uuid.UUID, in repo.CaptureDraftCreate, payload CaptureDraftPayload, now time.Time) (CaptureDraftView, error) {
 	payload.OriginalItemID = in.Attachment.OwnerID
 	payload.Pages = append([]int{}, payload.Pages...)
-	payload.Fields = append([]capture.Field{}, payload.Fields...)
+	payload.Fields = append([]docextract.Field{}, payload.Fields...)
 	payload.CSVRows = append([]capture.CSVRow{}, payload.CSVRows...)
 	payload.Headers = append([]string{}, payload.Headers...)
 	payload.Warnings = append([]string{}, payload.Warnings...)
@@ -563,7 +525,7 @@ func (s *GarageService) EffectiveCaptureOptions(ctx Context) CaptureOptions {
 func (s *GarageService) resolveCapture(ctx Context, task, model string) (config.CaptureModel, *ai.Binding, error) {
 	snap, err := s.capture.runtime.Resolve(ctx, scopeFor(ctx))
 	if err != nil || task != config.CaptureInvoice && task != config.CaptureOdometer {
-		return config.CaptureModel{}, nil, capture.ErrModel
+		return config.CaptureModel{}, nil, docextract.ErrModel
 	}
 	if !snap.Managed {
 		m, err := s.captureModel(task, model)
@@ -576,7 +538,7 @@ func (s *GarageService) resolveCapture(ctx Context, task, model string) (config.
 			return b.Model(), &b, nil
 		}
 	}
-	return config.CaptureModel{}, nil, capture.ErrModel
+	return config.CaptureModel{}, nil, docextract.ErrModel
 }
 
 func (s *GarageService) checkCaptureFlow(ctx Context, draft *ent.CaptureDraft) error {

@@ -190,6 +190,7 @@ type Env struct {
 
 // ToolDef defines a single MCP tool with its JSON Schema and direct handler.
 type ToolDef struct {
+	Private      bool
 	Name         string
 	Description  string
 	Write        bool

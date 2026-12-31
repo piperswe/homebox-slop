@@ -58,6 +58,11 @@ func (r *AttachmentRepo) Upload(ctx context.Context, gid, itemID uuid.UUID, inpu
 }
 
 func comparableAttachment(gid, itemID uuid.UUID, size int64) predicate.Attachment {
+	return attachment.And(collectionOriginals(gid, size), attachment.HasEntityWith(entity.ID(itemID)))
+}
+
+func collectionOriginals(gid uuid.UUID, size int64) predicate.Attachment {
+	scope := entity.HasGroupWith(group.ID(gid))
 	return attachment.And(attachment.TypeNEQ(attachment.TypeThumbnail),
 		func(selector *sql.Selector) {
 			selector.Where(sql.P(func(builder *sql.Builder) {
@@ -68,7 +73,7 @@ func comparableAttachment(gid, itemID uuid.UUID, size int64) predicate.Attachmen
 					WriteString(")")
 			}))
 		},
-		attachment.HasEntityWith(entity.ID(itemID), entity.HasGroupWith(group.ID(gid))),
+		attachment.HasEntityWith(scope),
 		attachment.Or(attachment.SizeIsNil(), attachment.SizeEQ(size)))
 }
 
@@ -79,8 +84,12 @@ type originalDigest struct {
 }
 
 func (r *AttachmentRepo) digestOriginals(ctx context.Context, gid, itemID uuid.UUID, size int64) (map[uuid.UUID]originalDigest, error) {
+	return r.digestCandidates(ctx, gid, size, comparableAttachment(gid, itemID, size))
+}
+
+func (r *AttachmentRepo) digestCandidates(ctx context.Context, gid uuid.UUID, size int64, scope predicate.Attachment) (map[uuid.UUID]originalDigest, error) {
 	hashes := make(map[uuid.UUID]originalDigest)
-	query := r.db.Attachment.Query().Where(comparableAttachment(gid, itemID, size), attachment.Sha256IsNil())
+	query := r.db.Attachment.Query().Where(scope, attachment.Sha256IsNil())
 	bucket, err := blob.OpenBucket(ctx, r.GetConnString())
 	if err != nil {
 		return nil, err
