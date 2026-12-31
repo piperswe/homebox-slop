@@ -78,6 +78,20 @@ func TestGarageRule_VehicleChangedDuringResearch(t *testing.T) {
 	})
 }
 
+func TestGarageRule_CorrectsItsOwnModelYear(t *testing.T) {
+	writerTest(t, StageGarage, false, func(f *writerFixture) {
+		c := vehicleFixture(f)
+		require.Len(f.T, f.apply(c).Applied, 1)
+		// Enrichment wrote 2024 and no member touched it, so a correction
+		// needs no question.
+		f.native.revision, f.native.tuple.Year = 2, 2024
+		c.Value = wj(2025)
+		d := f.apply(c)
+		require.Empty(f.T, d.Asked)
+		require.Len(f.T, d.Applied, 1)
+	})
+}
+
 func TestGarageRule_IdentifiersPreserved(t *testing.T) {
 	writerTest(t, StageGarage, false, func(f *writerFixture) {
 		c := vehicleFixture(f)

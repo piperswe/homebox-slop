@@ -24,9 +24,19 @@ type profileEdit struct {
 	pending, auto []Change
 }
 
+// profileText gives a value the form history keeps it in: history stores a
+// number as text, so 1000 and "1000" are the same value.
+func profileText(raw json.RawMessage) string {
+	var text string
+	if json.Unmarshal(raw, &text) == nil {
+		return text
+	}
+	return string(bytes.TrimSpace(raw))
+}
+
 func (s *stageWrite) ownsProfileValue(field string, current json.RawMessage) (bool, error) {
 	h, found, err := s.tx.NewestChange(field, uuid.Nil)
-	if err != nil || !found || h.Imported || h.Actor.Kind != repo.ActorEnrichment || !bytes.Equal(h.New, current) {
+	if err != nil || !found || h.Imported || h.Actor.Kind != repo.ActorEnrichment || profileText(h.New) != profileText(current) {
 		return false, err
 	}
 	return s.tx.HasRun(h.Actor.RunID)
