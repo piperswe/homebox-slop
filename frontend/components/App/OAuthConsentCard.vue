@@ -66,10 +66,10 @@
 </script>
 
 <template>
-  <Card class="md:w-[500px]" data-testid="oauth-consent-card">
+  <Card class="sm:w-[500px]" data-testid="oauth-consent-card">
     <template v-if="errorMessage">
       <CardHeader>
-        <CardTitle as="h2" class="flex items-center gap-2 text-destructive">
+        <CardTitle as="h1" class="flex items-center gap-2 text-destructive">
           <MdiAlertCircle class="mr-1 size-7 shrink-0" aria-hidden="true" />
           {{ $t("index.oauth.invalid_title") }}
         </CardTitle>
@@ -86,7 +86,7 @@
 
     <template v-else>
       <CardHeader>
-        <CardTitle as="h2" class="flex items-center gap-2">
+        <CardTitle as="h1" class="flex items-center gap-2">
           <MdiShieldCheck class="mr-1 size-7 shrink-0" aria-hidden="true" />
           {{ $t("index.oauth.title") }}
         </CardTitle>

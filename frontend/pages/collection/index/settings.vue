@@ -9,9 +9,11 @@
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
   import MdiLoading from "~icons/mdi/loading";
   import FormTextField from "~/components/Form/TextField.vue";
+  import FormTimeZone from "~/components/Form/TimeZone.vue";
+  import BaseCard from "@/components/Base/Card.vue";
   import FormTextArea from "~/components/Form/TextArea.vue";
   import type { CurrenciesCurrency, Group } from "~~/lib/api/types/data-contracts";
-  import { collectionRequestError } from "~/composables/use-collection-members";
+  import { collectionMembersKey, collectionRequestError } from "~/composables/use-collection-members";
   import { loadCurrencyDecimals } from "~/composables/utils";
 
   definePageMeta({
@@ -28,6 +30,10 @@
   const prefs = useViewPreferences();
   const { selectedCollection, load: reloadCollections } = useCollections();
 
+  // The server takes changes from an owner only.
+  const role = inject(collectionMembersKey)?.role;
+  const readsOnly = computed(() => role?.value === "member");
+
   const loading = ref(true);
   const saving = ref(false);
   const error = ref<string | null>(null);
@@ -42,6 +48,8 @@
   const garageEnabled = ref(false);
   const garageTimeZone = ref("");
   let zoneBaseline = "";
+  // The server starts Garage in its own zone unless one is kept from before. Only a choice made here ends that one.
+  let zoneChoices = 0;
   const garageRemindersPaused = ref(true);
   const contactMessage = ref("");
   const contactDetails = ref("");
@@ -59,7 +67,7 @@
     };
   }
 
-  function hydrate(saved: Group, submitted = draft()) {
+  function hydrate(saved: Group, submitted = draft(), choices = zoneChoices) {
     group.value = saved;
     const enabled = saved.garage?.enabled ?? false;
     const zone = saved.garage?.timeZone ?? "";
@@ -68,7 +76,7 @@
     if (currencyCode.value === submitted.currency) currencyCode.value = saved.currency;
     if (cablesEnabled.value === submitted.cables) cablesEnabled.value = saved.cablesEnabled ?? false;
     if (garageEnabled.value === submitted.garage) garageEnabled.value = enabled;
-    if (garageTimeZone.value === submitted.zone) garageTimeZone.value = zoneBaseline;
+    if (garageTimeZone.value === submitted.zone && zoneChoices === choices) garageTimeZone.value = zoneBaseline;
     if (garageRemindersPaused.value === submitted.reminders)
       garageRemindersPaused.value = saved.garage?.remindersPaused ?? true;
     if (contactMessage.value === submitted.message) contactMessage.value = saved.contactMessage;
@@ -99,6 +107,7 @@
         return;
       }
 
+      zoneChoices = 0;
       hydrate(res.data);
     } catch (e) {
       if (signal.aborted) return;
@@ -160,11 +169,12 @@
 
   const save = async () => {
     const collectionId = group.value?.id;
-    if (saving.value || !collectionId || prefs.value.collectionId !== collectionId) return;
+    if (saving.value || readsOnly.value || !collectionId || prefs.value.collectionId !== collectionId) return;
 
     const { signal } = collectionScope;
     const submitted = draft();
     const zone = submitted.zone.trim();
+    const choices = zoneChoices;
     saving.value = true;
     error.value = null;
     fieldErrors.value = [];
@@ -177,7 +187,7 @@
           cablesEnabled: submitted.cables,
           garage: {
             enabled: submitted.garage,
-            timeZone: zone || (zoneBaseline ? "" : undefined),
+            timeZone: zone || (zoneBaseline || choices ? "" : undefined),
             remindersPaused: submitted.reminders,
           },
           contactMessage: submitted.message,
@@ -201,7 +211,9 @@
         return;
       }
 
-      hydrate(res.data, submitted);
+      hydrate(res.data, submitted, choices);
+      // One made while this was saved is for the next time.
+      zoneChoices -= choices;
       setCurrency(res.data.currency);
       garageNavigation.setEnabled(collectionId, res.data.garage.enabled);
       cableNavigation.setEnabled(collectionId, res.data.cablesEnabled);
@@ -231,90 +243,111 @@
         {{ $t("components.collection.selector.select_collection") }}
       </div>
 
-      <div v-else-if="group" class="space-y-4 rounded-md border bg-card p-4">
-        <FormTextField v-model="name" :label="$t('global.name')" />
+      <form v-else-if="group" @submit.prevent="save">
+        <p v-if="readsOnly" class="mb-4 text-sm text-muted-foreground">
+          {{ $t("collection.settings.owner_only") }}
+        </p>
+        <!-- One request saves all of it, so there is one button for all. -->
+        <fieldset :disabled="readsOnly" class="min-w-0 space-y-4">
+          <BaseCard>
+            <template #title>{{ $t("collection.settings.name_and_currency") }}</template>
+            <div class="space-y-4 border-t p-4 sm:px-6">
+              <FormTextField v-model="name" :label="$t('global.name')" />
+              <div class="flex flex-col gap-1.5">
+                <Label for="currency" class="px-1">{{ $t("profile.currency_format") }}</Label>
+                <Select :model-value="currencyCode" @update:model-value="val => (currencyCode = String(val || ''))">
+                  <SelectTrigger id="currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="c in currencies" :key="c.code" :value="c.code">
+                      {{ c.name }}
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <p class="px-1 text-sm text-muted-foreground">{{ $t("profile.example") }}: {{ currencyExample }}</p>
+              </div>
+            </div>
+          </BaseCard>
 
-        <div>
-          <Label for="currency"> {{ $t("profile.currency_format") }} </Label>
-          <Select :model-value="currencyCode" @update:model-value="val => (currencyCode = String(val || ''))">
-            <SelectTrigger id="currency">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="c in currencies" :key="c.code" :value="c.code">
-                {{ c.name }}
-              </SelectItem>
-            </SelectContent>
-          </Select>
-          <p class="m-2 text-sm">{{ $t("profile.example") }}: {{ currencyExample }}</p>
-        </div>
+          <BaseCard>
+            <template #title>{{ $t("cables.settings.title") }}</template>
+            <div class="space-y-2 border-t p-4 sm:px-6">
+              <label class="flex items-center gap-2">
+                <Checkbox v-model="cablesEnabled" aria-describedby="cable-visibility" />
+                {{ $t("cables.settings.enable") }}
+              </label>
+              <p id="cable-visibility" class="text-sm text-muted-foreground">{{ $t("cables.settings.visibility") }}</p>
+            </div>
+          </BaseCard>
 
-        <fieldset class="space-y-2">
-          <legend class="font-medium">{{ $t("cables.settings.title") }}</legend>
-          <label class="flex items-center gap-2">
-            <Checkbox v-model="cablesEnabled" aria-describedby="cable-visibility" />
-            {{ $t("cables.settings.enable") }}
-          </label>
-          <p id="cable-visibility" class="text-sm text-muted-foreground">{{ $t("cables.settings.visibility") }}</p>
+          <BaseCard>
+            <template #title>{{ $t("garage.settings.title") }}</template>
+            <div class="space-y-4 border-t p-4 sm:px-6">
+              <div class="space-y-2">
+                <label class="flex items-center gap-2">
+                  <Checkbox v-model="garageEnabled" aria-describedby="garage-visibility" />
+                  {{ $t("garage.settings.enable") }}
+                </label>
+                <p id="garage-visibility" class="text-sm text-muted-foreground">
+                  {{ $t("garage.settings.visibility") }}
+                </p>
+              </div>
+              <FormTimeZone
+                v-model="garageTimeZone"
+                :label="$t('garage.settings.time_zone')"
+                :none="$t('garage.reminders.server_time_zone')"
+                @choose="zoneChoices++"
+              />
+              <div class="space-y-2">
+                <label class="flex items-center gap-2">
+                  <Checkbox
+                    id="garage-reminders"
+                    :model-value="!garageRemindersPaused"
+                    aria-describedby="garage-reminders-help"
+                    @update:model-value="garageRemindersPaused = $event !== true"
+                  />
+                  {{ $t("garage.settings.send_reminders") }}
+                </label>
+                <p id="garage-reminders-help" class="text-sm text-muted-foreground">
+                  {{ $t("garage.settings.send_reminders_help") }}
+                </p>
+              </div>
+            </div>
+          </BaseCard>
+
+          <BaseCard>
+            <template #title>{{ $t("collection.contact.title") }}</template>
+            <template #subtitle>{{ $t("collection.contact.description") }}</template>
+            <div class="space-y-4 border-t p-4 sm:px-6">
+              <FormTextArea
+                v-model="contactMessage"
+                :label="$t('collection.contact.message')"
+                :placeholder="$t('collection.contact.message_placeholder')"
+                :max-length="1000"
+              />
+              <FormTextArea
+                v-model="contactDetails"
+                :label="$t('collection.contact.details')"
+                :placeholder="$t('collection.contact.details_placeholder')"
+                :max-length="500"
+              />
+            </div>
+          </BaseCard>
         </fieldset>
 
-        <fieldset class="space-y-2">
-          <legend class="font-medium">{{ $t("garage.settings.title") }}</legend>
-          <label class="flex items-center gap-2">
-            <Checkbox v-model="garageEnabled" />
-            {{ $t("garage.settings.enable") }}
-          </label>
-          <p class="text-sm text-muted-foreground">{{ $t("garage.settings.visibility") }}</p>
-          <FormTextField
-            v-model="garageTimeZone"
-            :label="$t('garage.settings.time_zone')"
-            :placeholder="$t('garage.reminders.server_time_zone')"
-          />
-          <label class="flex items-center gap-2">
-            <Checkbox
-              id="garage-reminders"
-              :model-value="!garageRemindersPaused"
-              aria-describedby="garage-reminders-help"
-              @update:model-value="garageRemindersPaused = $event !== true"
-            />
-            {{ $t("garage.settings.send_reminders") }}
-          </label>
-          <p id="garage-reminders-help" class="text-sm text-muted-foreground">
-            {{ $t("garage.settings.send_reminders_help") }}
-          </p>
-        </fieldset>
-
-        <div class="space-y-2">
-          <h3 class="font-medium">{{ $t("collection.contact.title") }}</h3>
-          <p class="text-sm text-muted-foreground">{{ $t("collection.contact.description") }}</p>
-          <FormTextArea
-            v-model="contactMessage"
-            :label="$t('collection.contact.message')"
-            :placeholder="$t('collection.contact.message_placeholder')"
-            :max-length="1000"
-          />
-          <FormTextArea
-            v-model="contactDetails"
-            :label="$t('collection.contact.details')"
-            :placeholder="$t('collection.contact.details_placeholder')"
-            :max-length="500"
-          />
-        </div>
-
-        <div v-if="error" role="alert" class="text-sm text-destructive">
+        <div v-if="error" role="alert" class="mt-4 text-sm text-destructive">
           <ul v-if="fieldErrors.length" class="list-disc pl-5">
             <li v-for="(reason, index) in fieldErrors" :key="index">{{ reason }}</li>
           </ul>
           <p v-else>{{ error }}</p>
         </div>
 
-        <div class="mt-4">
-          <Button v-write-guard size="sm" :disabled="saving" @click="save">
-            <MdiLoading v-if="saving" class="mr-2 inline-block animate-spin" />
-            <span>{{ $t("global.save") }}</span>
-          </Button>
-        </div>
-      </div>
+        <Button v-if="!readsOnly" v-write-guard type="submit" class="mt-4" :disabled="saving">
+          <MdiLoading v-if="saving" class="animate-spin" />
+          {{ $t("global.save") }}
+        </Button>
+      </form>
     </div>
   </div>
 </template>

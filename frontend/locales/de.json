@@ -978,8 +978,7 @@
             "failed_to_delete": "Eintrag konnte nicht gelöscht werden",
             "failed_to_update": "Fehler beim Aktualisieren des Eintrags"
         },
-        "total_cost": "Gesamtkosten",
-        "total_entries": "Gesamteinträge"
+        "total_cost": "Gesamtkosten"
     },
     "menu": {
         "collection": "Sammlung",
@@ -1043,12 +1042,6 @@
         "language": "Sprache",
         "logout_all_confirm": "Dies meldet Sie auf jedem Gerät ab, einschließlich diesem. Sie müssen sich erneut anmelden. Fortfahren?",
         "logout_all_devices": "Von allen Geräten abmelden",
-        "moved_notice_body": "Benachrichtigungen, Einladungen und Währungseinstellungen wurden auf die Sammlungsseiten verschoben.",
-        "moved_notice_description": "Diese Einstellungen werden nun pro Sammlung verwaltet.",
-        "moved_notice_link_invites": "Sammlungseinladungen",
-        "moved_notice_link_notifiers": "Sammlungsbenachrichtigungen",
-        "moved_notice_link_settings": "Währungseinstellungen der Sammlung",
-        "moved_notice_title": "Suchen Sie nach Benachrichtigungs-, Einladungs- oder Währungseinstellungen?",
         "new_password": "Neues Passwort",
         "no_api_keys": "Keine API-Keys vorhanden",
         "no_notifiers": "Keine Benachrichtigungen konfiguriert",
@@ -1060,7 +1053,6 @@
         "sso_confirm_description": "Aktuelles Passwort eingeben um fortzusetzen.",
         "test": "Test",
         "theme_settings": "Themes",
-        "theme_settings_sub": "Theme-Einstellungen werden im lokalen Speicher deines Browsers gespeichert. Du kannst das Theme jederzeit ändern.\nWenn du Probleme hast, dein Theme einzustellen, versuche, die Seite neu zu laden.",
         "toast": {
             "account_deleted": "Ihr Konto wurde gelöscht.",
             "api_key_created": "API-Key erstellt.",
@@ -1080,8 +1072,7 @@
             "password_changed": "Passwort erfolgreich geändert."
         },
         "url": "URL",
-        "user_profile": "Benutzerprofil",
-        "user_profile_sub": "Lade Benutzer ein und verwalte dein Konto."
+        "user_profile": "Benutzerprofil"
     },
     "reports": {
         "label_generator": {
@@ -1089,9 +1080,7 @@
             "errors": {
                 "too_many": "Es können maximal {max} Etiketten auf einmal generiert werden"
             },
-            "print_pdf": "Drucken",
-            "skip_first_labels": "Erste Labels überspringen",
-            "title": "Etikettengenerator"
+            "print_pdf": "Drucken"
         }
     },
     "scanner": {

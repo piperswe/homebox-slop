@@ -214,8 +214,7 @@ test.describe("sidebar", () => {
       [`/location/${ids.location}/edit`, "Locations", "true"],
       [`/tag/${ids.tag}`, "Tags", "true"],
       [`/template/${ids.template}`, "Templates", "true"],
-      ["/label-templates/queue", "Label templates", "true"],
-      ["/reports/label-generator", "Label templates", "true"],
+      ["/label-templates/print", "Label templates", "true"],
       ["/collection/invites", "Collection", "true"],
       ["/diagnostics", undefined, undefined],
     ] as const) {
@@ -426,9 +425,9 @@ for (const width of [1440, 390]) {
       ...destinations.filter(to => to !== "/box-finder").map((to): [string, boolean] => [to, false]),
       ["/quick-add", false],
       ["/attachment-search", false],
-      ["/label-templates/queue", false],
-      ["/label-templates/batch", false],
-      ["/reports/label-generator", false],
+      ["/label-templates/print", false],
+      ["/label-templates/print?tab=assets", false],
+      ["/label-templates/print?tab=queue", false],
       ["/reports/search-index", false],
       [`/item/${missing}`, false],
       ["/no/such/page", false],
@@ -473,7 +472,7 @@ test.describe("back links", () => {
       [`/location/${ids.location}/edit`, "Back to Tool cupboard", `/location/${ids.location}`],
       [`/tag/${ids.tag}`, "Back to Tags", "/tags"],
       [`/template/${ids.template}`, "Back to Templates", "/templates"],
-      ["/label-templates/queue", "Back to Label templates", "/label-templates"],
+      ["/label-templates/print?tab=queue", "Back to Label templates", "/label-templates"],
       [`/box-finder?item=${ids.item}`, "Back to Item", `/item/${ids.item}`],
     ] as const) {
       await page.goto(path);
@@ -1989,7 +1988,7 @@ for (const [width, height] of [
 
 test("Diagnostics opened from the app stays in it, and opened directly depends on nothing", async ({ page }) => {
   await signIn(page);
-  await page.goto("/profile");
+  await page.goto("/profile?tab=device");
   await page.getByRole("main").getByRole("link", { name: "Open diagnostics" }).click();
   await expect(page).toHaveURL(/\/diagnostics$/);
   await expect(sidebar(page)).toBeVisible();

@@ -135,7 +135,7 @@ test("a switch looks off when it is off and on when it is on in every theme", as
       ? route.fallback()
       : route.fulfill({ json: { item: route.request().postDataJSON() } })
   );
-  await page.goto("/profile");
+  await page.goto("/profile?tab=display");
   const control = page.getByRole("switch", { name: "Hide the line when it is blank" });
   await expect(control).toBeVisible();
   const thumb = control.locator("span");

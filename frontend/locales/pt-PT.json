@@ -565,8 +565,7 @@
             "failed_to_delete": "Falha ao eliminar entrada",
             "failed_to_update": "Falha ao atualizar entrada"
         },
-        "total_cost": "Custo Total",
-        "total_entries": "Total de Entradas"
+        "total_cost": "Custo Total"
     },
     "menu": {
         "create_location": "Localização",
@@ -596,7 +595,6 @@
         "override_locale": "Substituir Data e Idioma da Moeda",
         "test": "Testar",
         "theme_settings": "Definições do Tema",
-        "theme_settings_sub": "As definições do tema são guardadas no armazenamento local do seu navegador. Pode alterá-lo a qualquer\n momento. Se tiver problemas ao definir o tema, tente atualizar a página.",
         "toast": {
             "account_deleted": "A sua conta foi eliminada.",
             "failed_change_password": "Falha ao alterar palavra-passe.",
@@ -610,13 +608,7 @@
             "password_changed": "Palavra-passe alterada com sucesso."
         },
         "url": "URL",
-        "user_profile": "Perfil de Utilizador",
-        "user_profile_sub": "Convide utilizadores e faça a gestão da sua conta."
-    },
-    "reports": {
-        "label_generator": {
-            "title": "Gerador de Etiquetas"
-        }
+        "user_profile": "Perfil de Utilizador"
     },
     "scanner": {
         "barcode_detected_message": "código de barras do produto detectado",

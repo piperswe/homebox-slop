@@ -640,8 +640,7 @@
             "failed_to_delete": "刪除紀錄失敗",
             "failed_to_update": "更新紀錄失敗"
         },
-        "total_cost": "總金額",
-        "total_entries": "紀錄數"
+        "total_cost": "總金額"
     },
     "menu": {
         "collection": "收藏",
@@ -672,12 +671,6 @@
         "example": "範例",
         "inactive": "停用",
         "language": "語言",
-        "moved_notice_body": "通知、邀請和貨幣設定已移動至收藏頁面。",
-        "moved_notice_description": "這些設定將會針對每個收藏集分別設定。",
-        "moved_notice_link_invites": "收藏集邀請",
-        "moved_notice_link_notifiers": "收藏集通知",
-        "moved_notice_link_settings": "收藏集幣值設定",
-        "moved_notice_title": "正在尋找通知、邀請或幣值設定？",
         "new_password": "新密碼",
         "no_notifiers": "無已設定通知",
         "no_override": "預設",
@@ -686,7 +679,6 @@
         "override_locale": "日期和幣值語言設定",
         "test": "測試",
         "theme_settings": "主題設定",
-        "theme_settings_sub": "主題設定將儲存於本機瀏覽器中，且您可以隨時更換主題。\n若設定主題時發生問題，請嘗試重新整理頁面。",
         "toast": {
             "account_deleted": "已刪除你的帳號。",
             "failed_change_password": "無法變更密碼。",
@@ -700,14 +692,7 @@
             "password_changed": "密碼修改成功。"
         },
         "url": "網址",
-        "user_profile": "使用者資料",
-        "user_profile_sub": "邀請使用者並管理您的帳戶。"
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "略過起始標籤數",
-            "title": "標籤產生器"
-        }
+        "user_profile": "使用者資料"
     },
     "scanner": {
         "barcode_detected_message": "條碼掃描成功",

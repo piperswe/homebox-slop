@@ -605,8 +605,7 @@
             "failed_to_delete": "فشل حذف الإدخال",
             "failed_to_update": "فشل تحديث الإدخال"
         },
-        "total_cost": "إجمالي التكلفة",
-        "total_entries": "إجمالي الإدخالات"
+        "total_cost": "إجمالي التكلفة"
     },
     "menu": {
         "collection": "المجموعة",
@@ -652,12 +651,6 @@
         "example": "مثال",
         "inactive": "غير نشط",
         "language": "اللغة",
-        "moved_notice_body": "تم نقل وسائل الإشعار والدعوات وإعدادات العملة إلى صفحات المجموعة.",
-        "moved_notice_description": "تتم إدارة هذه الإعدادات الآن لكل مجموعة.",
-        "moved_notice_link_invites": "دعوات المجموعة",
-        "moved_notice_link_notifiers": "وسائل إشعار المجموعة",
-        "moved_notice_link_settings": "إعدادات عملة المجموعة",
-        "moved_notice_title": "هل تبحث عن وسائل الإشعار أو الدعوات أو إعدادات العملة؟",
         "new_password": "كلمة المرور الجديدة",
         "no_api_keys": "لا توجد مفاتيح API بعد",
         "no_notifiers": "لا توجد وسائل إشعار مُكوّنة",
@@ -667,7 +660,6 @@
         "override_locale": "تجاوز لغة التاريخ والعملة",
         "test": "اختبار",
         "theme_settings": "إعدادات السمة",
-        "theme_settings_sub": "تُخزّن إعدادات السمة في التخزين المحلي لمتصفحك. يمكنك تغيير السمة في أي وقت. إذا واجهت مشكلة في تعيين السمة، فجرّب تحديث المتصفح.",
         "toast": {
             "account_deleted": "تم حذف حسابك.",
             "api_key_created": "تم إنشاء مفتاح API.",
@@ -685,14 +677,7 @@
             "password_changed": "تم تغيير كلمة المرور بنجاح."
         },
         "url": "الرابط",
-        "user_profile": "الملف الشخصي للمستخدم",
-        "user_profile_sub": "ادعُ المستخدمين وأدر حسابك."
-    },
-    "reports": {
-        "label_generator": {
-            "skip_first_labels": "تخطي التسميات الأولى",
-            "title": "مولّد التسميات"
-        }
+        "user_profile": "الملف الشخصي للمستخدم"
     },
     "scanner": {
         "barcode_detected_message": "تم اكتشاف باركود المنتج",

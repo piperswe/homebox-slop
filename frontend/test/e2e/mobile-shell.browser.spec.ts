@@ -66,7 +66,7 @@ test("the tab bar navigates, adds and opens the full menu, and is phone only", a
 test("tab choices, the system theme and the date order apply without a reload", async ({ page }) => {
   await signIn(page);
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/profile");
+  await page.goto("/profile?tab=display");
 
   await page.getByLabel("Center button").click();
   await page.getByRole("option", { name: "Scan" }).click();
@@ -81,6 +81,7 @@ test("tab choices, the system theme and the date order apply without a reload", 
 
   const html = page.locator("html");
   const themeColor = page.locator('meta[name="theme-color"]');
+  await page.getByRole("button", { name: /^Show all \d+ themes$/ }).click();
   await page.locator('button[data-theme="garden"]').click();
   await expect(html).toHaveAttribute("data-theme", "garden");
   await page.getByTestId("theme-system").click();

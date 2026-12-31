@@ -177,6 +177,11 @@ test("an accepted restore refreshes the backup table without a server event", as
     progress: 0,
     createdAt: "2026-12-26T00:00:00Z",
   };
+  // The demo does not restore.
+  await page.route("**/api/v1/status", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { ...(await response.json()), demo: false } });
+  });
   let uploaded = false;
   await page.route("**/api/v1/group/exports", route => route.fulfill({ json: { items: uploaded ? [pending] : [] } }));
   await page.route("**/api/v1/group/import", route => {

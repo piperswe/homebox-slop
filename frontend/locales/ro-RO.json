@@ -359,8 +359,7 @@
             "failed_to_delete": "Nu s-a putut șterge înregistrarea",
             "failed_to_update": "Nu s-a putut actualiza înregistrarea"
         },
-        "total_cost": "Preț Total",
-        "total_entries": "Înregistrări Totale"
+        "total_cost": "Preț Total"
     },
     "menu": {
         "create_location": "Locație",
@@ -386,10 +385,8 @@
         "notifiers_sub": "Primiți notificări pentru mementourile de întreținere viitoare",
         "test": "Test",
         "theme_settings": "Setări Temă",
-        "theme_settings_sub": "Setările temei sunt stocate în spațiul de stocare local al browserului. Poți schimba tema oricând. Dacă ai \ndificultăți la setarea temei, poți încerca să reîmprospătezi browser-ul.",
         "url": "URL",
-        "user_profile": "Profil Utilizator",
-        "user_profile_sub": "Invitați utilizatori și gestionați-vă contul."
+        "user_profile": "Profil Utilizator"
     },
     "tools": {
         "actions": "Acțiuni Inventar",

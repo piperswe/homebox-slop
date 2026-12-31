@@ -656,10 +656,13 @@
     "deleted_collection": "Collection deleted.",
     "expires_at": "Expires",
     "invite_token": "Token",
-    "invite_token_hidden": "No longer visible",
+    "invite_again": "The link of the older invite cannot be shown again. This adds another invite. The older one works until it expires, is used up, or you delete it.",
+    "invite_once": "The link is shown only once, right after you add the invite. Copy it then.",
+    "invite_token_hidden": "Shown only once, when it was added",
     "invite_token_warning": "Invite tokens are only shown once. Copy the link now; you will not be able to view this token again after leaving or refreshing this page.",
     "invites": "Invites",
     "invites_delete_confirm": "Are you sure you want to delete this invite?",
+    "invites_owner_only": "Only an owner of the collection can add or delete invites.",
     "leave_collection": "Leave collection",
     "leave_confirm": "Are you sure you want to leave this collection?",
     "left_collection": "You have left the collection.",
@@ -671,10 +674,13 @@
       "member": "Member",
       "name": "Name",
       "owner": "Owner",
+      "remove": "Remove {name}",
       "remove_confirm": "Are you sure you want to remove this member?",
       "removed": "Member removed",
-      "role": "Role"
+      "role": "Role",
+      "you": "You"
     },
+    "new_invite_link": "New link",
     "no_collections": {
       "create": "Add a new collection",
       "join": "Join an existing collection",
@@ -683,6 +689,10 @@
     },
     "no_invites": "No invites",
     "remaining_uses": "Remaining uses",
+    "settings": {
+      "name_and_currency": "Name and currency",
+      "owner_only": "Only an owner of the collection can change these settings."
+    },
     "tabs": {
       "entity_types": "Item types",
       "invites": "Invites",
@@ -933,6 +943,11 @@
       "password": {
         "toggle_show": "Show or hide the password"
       },
+      "time_zone": {
+        "not_found": "No time zone with this name.",
+        "search": "Search for a city or region",
+        "this_device": "This device"
+      },
       "icons": {
         "tag-outline": "Tag",
         "tree-outline": "Tree",
@@ -1003,6 +1018,13 @@
       },
       "password_score": {
         "does_not_meet_requirement": "Doesn't meet password strength requirement",
+        "levels": {
+          "good": "Good",
+          "strong": "Strong",
+          "very_strong": "Very strong",
+          "very_weak": "Very weak",
+          "weak": "Weak"
+        },
         "password_strength": "Password strength"
       },
       "alphabet_rail": {
@@ -1450,7 +1472,11 @@
         "preset": "Label size preset",
         "preset_placeholder": "Select a preset or use custom",
         "preset_custom": "Custom dimensions",
+        "preset_custom_same_size": "Custom · same size as {preset}",
         "preset_hint": "Select a preset for automatic dimensions, or use custom to set your own",
+        "preset_same_size_hint": "This label has the size of {preset}. The preset also prints the labels where they are on that sheet. A custom label is packed on a plain page.",
+        "preset_same_size_hint_label": "This label has the size of {preset}. The preset keeps the dimensions fixed to that label.",
+        "preset_use": "Use {preset}",
         "sheet_preset_hint": "Sheet labels: {cols} columns × {rows} rows per page",
         "custom_size": "Custom size",
         "width": "Width",
@@ -1676,7 +1702,6 @@
           "rows": "Rows",
           "title": "Sheet layout"
         },
-        "text_toolbar_hint": "Select a text element to edit its formatting",
         "tools": {
           "title": "Tools",
           "select": "Select",
@@ -1812,8 +1837,7 @@
       }
     },
     "overview": {
-      "retry": "Retry",
-      "show_more": "Show more ({count})"
+      "retry": "Retry"
     }
   },
   "confirm": {
@@ -3854,7 +3878,7 @@
     },
     "oidc_unavailable": "Single sign-on is unavailable right now. Please contact your administrator.",
     "or": "or",
-    "register": "Register",
+    "register": "Create an account",
     "remember_me": "Remember me",
     "reset_password_invalid": "This reset link is invalid or has expired. Request a new one.",
     "reset_password_missing_token": "Missing reset token. Open the link from your email again, or request a new one.",
@@ -3895,15 +3919,15 @@
       "insured": "Insured value",
       "items": "{count, plural, =1 {1 item} other {# items}}",
       "percent": "Items insured",
-      "percent_hint": "Share of items",
       "total": "Total value",
       "total_hint": "Market estimate, or purchase price",
-      "uninsured": "Uninsured value"
+      "uninsured": "Uninsured value",
+      "share": "{insured} of {count}"
     },
     "intro": "Items you own, excluding archived, sold and disposed ones. Value is the market estimate, or else the purchase price.",
     "load_failed": "Could not load the insurance overview.",
     "not_insured": "Not insured",
-    "search": "Search items",
+    "search": "Search items and locations",
     "sort": {
       "asc": "Value: low to high",
       "desc": "Value: high to low",
@@ -4406,7 +4430,6 @@
     "modal": {
       "estimated_cost": "Estimated cost",
       "actual_cost": "Actual cost",
-      "legacy_cost": "Legacy cost",
       "completed_date": "Completed date",
       "cost": "Cost",
       "delete_confirmation": "Are you sure you want to delete this entry?",
@@ -4418,7 +4441,15 @@
       "scheduled_date": "Scheduled date",
       "unknown_outcome": "Could not confirm whether {count} maintenance changes were saved. Check the maintenance list before trying again.",
       "date_needed": "Enter a completed date or a scheduled date.",
-      "name_needed": "Enter a name."
+      "name_needed": "Enter a name.",
+      "uncounted_cost": "Cost, not counted",
+      "cost_hints": {
+        "counted": "An older amount. It counts as spent once the entry is completed, until you enter an actual cost.",
+        "uncounted": "An older amount that may be an estimate, so totals leave it out. Enter it as the actual cost to count it.",
+          "judged": "An older amount. Not every changed amount counts as spent. Enter it as the actual cost to be sure that it does.",
+        "replaced": "An older amount. Totals use the actual cost instead."
+      },
+      "later_cost": "Cost, not counted yet"
     },
     "monthly_average": "Monthly average",
     "toast": {
@@ -4427,12 +4458,18 @@
       "failed_to_update": "Could not save the entry"
     },
     "total_cost": "Total cost",
-    "total_entries": "Total entries",
     "urgency": {
       "completed": "Completed",
       "overdue": "Overdue",
-      "upcoming": "Upcoming"
-    }
+      "upcoming": "Upcoming",
+      "unscheduled": "No scheduled date"
+    },
+    "all_entries": "All entries",
+    "in_this_list": "In this list",
+    "entries": "Entries",
+    "uncounted_costs": "{count, plural, =1 {1 entry has an older cost that may be an estimate. It is} other {{count} entries have an older cost that may be an estimate. They are}} not counted here until you enter an actual cost.",
+    "previous_filter": "The entries below are the ones of the filter before.",
+    "average_hint": "The monthly average is the cost of completed work, divided by the months that have such a cost."
   },
   "menu": {
     "collection": "Collection",
@@ -4574,9 +4611,6 @@
       "title": "Label templates",
       "no_templates": "No label templates yet. Add one to design your own labels.",
       "batch": {
-        "title": "Batch print labels",
-        "description": "Select a template and multiple items to print labels in batch.",
-        "select_template": "1. Select template",
         "select_template_description": "Choose a label template to use for printing.",
         "no_templates": "No templates available.",
         "create_template": "Add a template first",
@@ -4593,51 +4627,52 @@
         "single_image": "Single image",
         "multi_page": "Multi-page document",
         "page_size": "Page size",
-        "show_cut_guides": "Show cut guides (disable for pre-cut sheets)",
+        "show_cut_guides": "Print cut guides",
         "print_queue": "Print queue",
         "print_queue_description": "Reorder items to change print order. Labels will print in the order shown.",
         "move_up": "Move up",
         "move_down": "Move down",
         "send_to_printer": "Send {count} to printer",
-        "direct_print_success": "Sent {count} labels to printer",
+        "direct_print_success": "{count, plural, =1 {Sent 1 label to printer} other {Sent {count} labels to printer}}",
         "direct_print_failed": "Failed to print labels",
         "kind_items": "Items",
         "kind_locations": "Locations",
         "results_selected": "{results} results, {selected} selected",
         "drag_hint": "Drag selected rows to set the print order",
-        "item_count": "{count} items",
+        "item_count": "{count, plural, =1 {1 item} other {{count} items}}",
         "preview_hint": "Select items and a template to preview the first label or sheet.",
-        "sheet_preview": "First sheet · {per} per sheet · {sheets} sheet(s)",
-        "skip_first": "Skip first",
+        "template_changed": "This template has changed. Check the settings, then try again.",
+        "sheet_preview": "First sheet · {per} per sheet · {sheets, plural, =1 {1 sheet} other {{sheets} sheets}}",
         "download_pdf": "Download PDF",
         "download_png": "Download PNG",
         "sheets_need_pdf": "sheets need PDF",
         "print_browser": "Print in this browser",
         "printer_not_for_sheets": "not for sheets, use PDF",
-        "summary": "{labels} labels from {count} selected · {template}",
+        "summary": "{labels, plural, =1 {1 label} other {{labels} labels}} from {count} selected · {template}",
         "nothing_selected": "Nothing selected yet.",
         "clear_selection": "Clear selection",
         "action_download_png": "Download PNG",
-        "action_print_browser": "Print {count} labels",
-        "sheet_count_one": "1 sheet",
-        "sheet_count_many": "{count} sheets",
-        "action_download_pdf_one": "Download PDF, 1 sheet",
-        "action_download_pdf_many": "Download PDF, {count} sheets",
-        "action_download_pdf_labels": "Download PDF, {count} labels",
-        "request_limit": "Select up to {max} labels per download or print request."
+        "action_print_browser": "{count, plural, =1 {Print 1 label} other {Print {count} labels}}",
+        "action_download_pdf_labels": "{count, plural, =1 {Download PDF, 1 label} other {Download PDF, {count} labels}}",
+        "request_limit": "Select up to {max} labels per download or print request.",
+        "start_position": "Start at label position",
+        "start_position_hint": "Positions count from 1 at the top left, up to {count}.",
+        "cut_guides_hint": "Leave cut guides off for pre-cut sheets.",
+        "order": "Position",
+        "sheet_count": "{count, plural, =1 {1 sheet} other {{count} sheets}}",
+        "action_download_pdf_sheets": "{count, plural, =1 {Download PDF, 1 sheet} other {Download PDF, {count} sheets}}"
       },
       "subtitle": "{count} total · {shared} shared with the collection",
       "new_template": "Add template",
       "import_json": "Import JSON",
       "empty_hint": "A template is a label design: text, data fields and barcodes laid out on a label size. Items and locations print with it.",
       "queue": {
-        "title": "Print queue",
-        "open": "Print queue ({count})",
+        "open": "Queue ({count})",
         "description": "Labels of one tape width print as one job, so you change cassettes as little as possible.",
-        "empty": "The queue is empty. Add labels from an item, a location or batch print.",
+        "empty": "The queue is empty. Add labels from an item, a location or the tab “Items and locations”.",
         "group": "{width} mm tape",
         "labels": "Labels: {count}",
-        "print": "Print queue",
+        "print": "{count, plural, =0 {Print labels} =1 {Print 1 label} other {Print {count} labels}}",
         "clear": "Clear",
         "clear_confirm": "Remove every label from the print queue?",
         "remove": "Remove {name}",
@@ -4655,7 +4690,16 @@
         "busy_elsewhere": "This queue is already printing in another tab.",
         "wrong_height": "This label doesn't fit {width} mm tape. Check the template's height.",
         "load_failed": "Couldn't load the label templates.",
-        "retry": "Retry"
+        "retry": "Retry",
+        "stop_first": "Labels are being printed. Cancel that first, or wait until they are done, to change the collection."
+      },
+      "print": {
+        "title": "Print labels",
+        "tabs": {
+          "items": "Items and locations",
+          "assets": "Asset ID range",
+          "queue": "Queue"
+        }
       }
     }
   },
@@ -4685,24 +4729,17 @@
     "delete_account_confirm": "Delete your account? Every collection where you are the only member is deleted with everything in it. A collection with other members needs another owner first. This action cannot be undone.",
     "delete_account_sub": "Delete your account and all its data. This cannot be undone.",
     "delete_notifier_confirm": "Are you sure you want to delete this notifier?",
-    "display_legacy_header": "{ currentValue, select, true {Hide the old header} other {Show the old header}}",
     "enabled": "Enabled",
     "example": "Example",
     "inactive": "Inactive",
     "language": "Language",
-    "legacy_image_fit": "{ currentValue, select, true {Show whole images} other {Crop images to fill the space}}",
+    "language_and_formats": "Language and formats",
     "logout_all_confirm": "This signs you out on every device, including this one. You will need to log in again. Continue?",
     "logout_all_devices": "Log out of all devices",
     "measurement_auto": "Automatic: {system}",
     "measurement_imperial": "Imperial (in)",
     "measurement_metric": "Metric (mm)",
     "measurement_system": "Label measurement units",
-    "moved_notice_body": "Notifiers, invites, and currency settings have been moved to the collection pages.",
-    "moved_notice_description": "These settings are now managed per collection.",
-    "moved_notice_link_invites": "Collection invites",
-    "moved_notice_link_notifiers": "Collection notifiers",
-    "moved_notice_link_settings": "Collection currency settings",
-    "moved_notice_title": "Looking for notifiers, invites, or currency settings?",
     "new_password": "New password",
     "no_api_keys": "No API keys yet",
     "no_notifiers": "No notifiers configured",
@@ -4710,11 +4747,22 @@
     "notifier_modal": "{ type, select, true {Edit} false {Add} other {Other}} notifier",
     "notifiers": "Notifiers",
     "notifiers_sub": "Get notifications for upcoming maintenance reminders and warranty expirations",
+    "old_header": "Old header",
+    "crop_photos": "Crop photos to fill their frame",
+    "show_all_themes": "Show all {count} themes",
+    "tabs": {
+      "account": "Account",
+      "adding": "Adding items",
+      "api": "API access",
+      "device": "This device",
+      "display": "Display"
+    },
     "override_locale": "Override date and currency language",
     "test": "Test",
+    "theme_current": "Current theme",
     "theme_dark": "Dark themes",
     "theme_light": "Light themes",
-    "theme_settings": "Theme settings",
+    "theme_settings": "Appearance",
     "sso": "Single sign-on",
     "sso_confirm_description": "Enter your current password to continue.",
     "sso_confirm_link_title": "Link SSO account",
@@ -4783,7 +4831,7 @@
       "usage": "How to use",
       "usage_help": "The response's access_token is a bearer token for the API. It expires with the workload's token, or sooner. Workload tokens can manage inventory but not your account, credentials, or collection membership."
     },
-    "theme_settings_sub": "Theme settings are stored in your browser's local storage. You can change the theme at any time. If you're\n having trouble setting your theme try refreshing your browser.",
+    "theme_settings_sub": "Kept with your account, so it applies on your other devices too.",
     "toast": {
       "account_deleted": "Your account has been deleted.",
       "api_key_created": "API key added.",
@@ -4817,17 +4865,16 @@
     },
     "url": "URL",
     "user_profile": "User profile",
-    "user_profile_sub": "Invite users, and manage your account.",
+    "user_profile_sub": "Your account, and how HomeBox looks and works for you.",
     "date_format": "Date format",
     "date_format_default": "Language default",
     "mobile_center_action": "Center button",
     "mobile_primary_tab": "Fourth tab",
     "mobile_tab_bar": "Phone tab bar",
     "mobile_tab_bar_sub": "Choose what the bar at the bottom of small screens offers.",
-    "theme_system": "System (automatic)",
     "theme_system_dark": "Theme in dark mode",
     "theme_system_light": "Theme in light mode",
-    "theme_system_sub": "Follow your device's light or dark appearance.",
+    "theme_system_sub": "Follow the light or dark setting of this device",
     "lists": {
       "card_subtitle": "Line under item card titles",
       "hide_blank_subtitle": "Hide the line when it is blank",
@@ -4844,6 +4891,7 @@
       "images": "Download product images",
       "move_down": "Move {provider} down",
       "move_up": "Move {provider} up",
+      "off": "Turn on the lookup to use these.",
       "providers": "Product databases",
       "providers_sub": "Results are listed in this order. Barcodespider and Discogs also need a token on the server.",
       "sub": "Kept for your account on this device.",
@@ -4858,8 +4906,9 @@
       "download_pdf": "Download PDF",
       "errors": {
         "end_before_start": "The last asset ID must be a whole number no lower than the first",
-        "skip_invalid": "Skipped labels must be a whole number between 0 and {max}.",
+        "skip_invalid": "The position of the first label must be a whole number between 1 and {max}.",
         "templates_load_failed": "Could not load label templates.",
+        "template_load_failed": "Could not load the selected template.",
         "presets_load_failed": "Could not load the selected template’s preset.",
         "start_invalid": "The first asset ID must be a whole number of 1 or more",
         "too_many": "At most {max} labels can be generated at once"
@@ -4868,12 +4917,11 @@
       "page_size_sheet_hint": "Sheet templates use their own sheet size; this only applies to other templates.",
       "print_pdf": "Print",
       "print_tip": "When printing, set the scale to 100% and margins to none, and print a test page first.",
-      "range_hint": "Skip leaves that many label positions empty at the start, for reusing a partly used sheet.",
+      "range_hint": "To reuse a partly used sheet, start at the position of its first free label. Positions count from 1 at the top left.",
       "range_title": "Asset IDs",
       "sheet_capacity": "This template's sheet holds {count} labels.",
-      "skip_first_labels": "Skip first labels",
       "template_hint": "Use '{{asset_id}}' and a QR code with the “Asset ID link” source for labels that you print ahead. Item fields fill in for asset IDs already in use.",
-      "title": "Label generator"
+      "page_capacity": "A {page} page has room for {count, plural, =1 {1 of these labels} other {{count} of these labels}}."
     }
   },
   "scanner": {
@@ -5035,6 +5083,7 @@
       "wipe_inventory_note": "Only an owner of the collection can do this.",
       "wipe_inventory_sub": "Permanently deletes all items in your inventory. This action is irreversible and will remove all item data including attachments and photos.",
       "wipe_inventory_tags": "Also wipe all tags",
+      "wipe_inventory_type": "To confirm, type the name of the collection: {name}",
       "zero_datetimes": "Repair dates saved with a time",
       "zero_datetimes_button": "Repair dates",
       "zero_datetimes_confirm": "Remove the time from every saved date? This can take a while and cannot be undone.",
@@ -5062,6 +5111,7 @@
     },
     "backups_sub": "Save your whole collection (items, locations, tags, attachments and settings) in one zip file. Restore it into a new, empty collection on this or another server.",
     "demo_mode_error": {
+      "restore": "Nothing can be restored in the demo.",
       "wipe_inventory": "The inventory cannot be wiped in the demo."
     },
     "import_export": "Import and export",
@@ -5143,21 +5193,20 @@
       "note": "Points without a label count items without a market estimate at their purchase price, and every vehicle in Garage as a vehicle.",
       "note_estimates": "“Estimates only” points were recorded before that: items without an estimate added nothing, and Garage vehicles without a vehicle tag counted as household. They are kept as recorded, so the total can jump where the two meet. Compare “From estimates” across them instead.",
       "note_imported": "“Imported” points came from another source and may count differently.",
-      "title": "Valuation history"
+      "title": "Valuation history",
+      "chart": "Total value over time, from {first} on {from} to {last} on {to}. The table below has every point.",
+      "dashed": "Dashed: counted in another or an unknown way, so the difference may not be a change in value."
     },
     "intro": "Each item counts at its market value estimate, or at its purchase price when it has no estimate. Estimates are for a private sale, before selling fees. Vehicle values are gross, before loans. These are not insurance or replacement values. Archived, sold and disposed items are left out.",
     "inventory": "Inventory detail",
     "load_failed": "Could not load the value report.",
     "location_hint": "Totals include every sublocation. Select a row to drill down.",
-    "next": "Next",
     "no_estimates": "No items have a market value estimate or a purchase price yet.",
     "no_location": "No location",
     "no_match": "No matching items.",
     "purchase_prices": "{amount} of this is purchase prices, for {count, plural, =1 {1 item} other {# items}} without a market estimate.",
-    "page_of": "Page {page} of {pages}",
     "parent_location": "Parent location",
     "parent_tag": "Parent tag",
-    "previous": "Previous",
     "records": "{count, plural, =1 {1 item} other {# items}}",
     "retry": "Retry",
     "search": "Search items",
@@ -5175,7 +5224,10 @@
       "with_sub_items": "Including sub-items"
     },
     "tag_hint": "Parent tags include child tags. An item with several tags appears under each, so rows can add up to more than the total.",
-    "untagged": "Untagged"
+    "untagged": "Untagged",
+    "show_worthless": "Show {count} at zero or without a value",
+    "hide_worthless": "Hide those at zero or without a value",
+    "show_tags": "Show {count, plural, =1 {1 more tag} other {# more tags}}"
   },
   "warranty_overview": {
     "days_left": "{days, plural, =1 {1 day left} other {# days left}}",
@@ -5193,7 +5245,11 @@
     },
     "today": "Expires today",
     "window": "Expiring soon means within",
-    "window_days": "{days} days"
+    "window_days": "{days} days",
+    "expires_on": "Expires {date}",
+    "expired_on": "Expired {date}",
+    "date_limit": "Date limit: {date}",
+    "garage_failed": "Could not load the Garage warranties, so these counts may be incomplete."
   },
   "garage_wheels": {
     "marking_length": "Keep wheel markings within 80 bytes.",

@@ -12,6 +12,8 @@ import (
 // TruncatedNote identifies documents for which order discounts require review.
 const TruncatedNote = "Only the first 6 pages were read."
 
+const unallocatedNote = "Order discount could not be allocated."
+
 // Normalize converts validated extraction data to the collection registry's minor units.
 func Normalize(p Parsed, reg *currencies.CurrencyRegistry, truncated bool) (repo.ReceiptParsedFields, []repo.ReceiptLineCreate, error) {
 	clean := func(s string) string { return admit.Scrub(strings.TrimSpace(strings.ReplaceAll(s, "\x00", ""))) }
@@ -68,10 +70,14 @@ func Normalize(p Parsed, reg *currencies.CurrencyRegistry, truncated bool) (repo
 			sum += n
 		}
 		if sum == 0 {
-			notes = append(notes, "Order discount could not be allocated.")
+			notes = append(notes, unallocatedNote)
 		} else {
 			notes = append(notes, "Order discount allocated in proportion to line totals.")
 		}
+	} else if h.Discount != nil && *h.Discount > 0 {
+		// A line with its own discount or no total leaves the order discount
+		// unshared, so no line's price reflects it.
+		notes = append(notes, unallocatedNote)
 	}
 	h.Notes = strings.Join(notes, " ")
 	return h, lines, err

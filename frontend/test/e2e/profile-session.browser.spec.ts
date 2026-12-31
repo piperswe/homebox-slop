@@ -31,7 +31,7 @@ for (const timezoneId of ["Pacific/Auckland", "America/Chicago"]) {
         await route.continue();
       });
 
-      await page.goto("/profile");
+      await page.goto("/profile?tab=api");
       const failure = page.getByText("Could not load API keys.", { exact: true });
       await expect(failure).toBeVisible();
       await failure.locator("..").getByRole("button", { name: "Retry" }).click();

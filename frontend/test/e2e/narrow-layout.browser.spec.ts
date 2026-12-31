@@ -203,11 +203,11 @@ async function mockBatch(page: Page, sheet = true) {
   );
 }
 
-test("Batch Print Labels keeps every control on the page", async ({ page }) => {
+test("Print labels keeps every control on the page", async ({ page }) => {
   test.slow();
   await signIn(page);
   await mockBatch(page);
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   await page.getByRole("checkbox", { name: LONG_NAME }).first().click();
   await expect(page.getByText("101 results, 1 selected")).toBeVisible();
 
@@ -254,7 +254,7 @@ test("Batch Print Labels keeps every control on the page", async ({ page }) => {
   });
 });
 
-test("Batch Print Labels stays readable on a small phone with a larger font", async ({ page }) => {
+test("Print labels stays readable on a small phone with a larger font", async ({ page }) => {
   await signIn(page);
   await mockBatch(page, false);
   await page.route("**/api/v1/status", async route => {
@@ -262,7 +262,7 @@ test("Batch Print Labels stays readable on a small phone with a larger font", as
     await route.fulfill({ response, json: { ...(await response.json()), labelPrinting: true } });
   });
   await page.setViewportSize({ width: 320, height: 900 });
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   await page.addStyleTag({ content: "html { font-size: 20px }" });
   const printer = page.getByRole("radio", { name: /Label printer/ });
   await expect(printer).toBeEnabled();
@@ -284,7 +284,7 @@ test("Batch Print Labels stays readable on a small phone with a larger font", as
     .toBeLessThanOrEqual(0.5);
 });
 
-test("the Batch Print Labels filters fit a small phone", async ({ page }) => {
+test("the Print labels filters fit a small phone", async ({ page }) => {
   await signIn(page);
   await mockBatch(page);
   const names = Array.from({ length: 25 }, (_, i) => `${UNBROKEN_NAME}_${i}`);
@@ -300,7 +300,7 @@ test("the Batch Print Labels filters fit a small phone", async ({ page }) => {
     route.fulfill({ json: names.map((name, i) => ({ id: id(i), name, type: "location", children: [] })) })
   );
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   for (const fontSize of ["16px", "20px"]) {
     await page.addStyleTag({ content: `html { font-size: ${fontSize} }` });
     for (const name of ["Locations", "Tags"]) {
@@ -348,7 +348,7 @@ test("dropdowns fit a short phone and keep the focused option in view", async ({
   );
   await page.setViewportSize({ width: 320, height: 568 });
   for (const [path, label, content] of [
-    ["/label-templates/batch", "Choose a template", "101 results"],
+    ["/label-templates/print", "Choose a template", "101 results"],
     ["/value", "Location", "Workbench"],
   ] as const) {
     for (const [title, choices, fontSize] of [
@@ -407,7 +407,7 @@ test("a dropdown opens on a long current choice and scrolls freely by mouse", as
     route.fulfill({ json: names.map((name, i) => ({ id: `choice-${i}`, name, preset: "", width: 30, height: 20 })) })
   );
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto("/label-templates/batch");
+  await page.goto("/label-templates/print");
   const picker = page.getByRole("combobox", { name: "Choose a template" });
   await expect(picker).toBeVisible();
   await expect(page.getByText("101 results")).toBeVisible();
@@ -447,18 +447,20 @@ test("a dropdown opens on a long current choice and scrolls freely by mouse", as
 test.describe("in a language with longer words", () => {
   test.use({ locale: "ru" });
 
-  test("Batch Print Labels and Profile still fit a small phone", async ({ page }) => {
+  test("Print labels and Profile still fit a small phone", async ({ page }) => {
     allowLocaleFallback("ru");
     await signIn(page);
     await mockBatch(page);
     await page.setViewportSize({ width: 320, height: 900 });
-    await page.goto("/label-templates/batch");
+    await page.goto("/label-templates/print");
     await expect(page.getByRole("button", { name: "Следующая страница" })).toBeVisible();
     await expect.poll(() => cutOff(page)).toEqual([]);
 
-    await page.goto("/profile");
-    await expect(page.getByTestId("theme-system")).toBeVisible();
-    await expect.poll(() => cutOff(page)).toEqual([]);
+    for (const tab of ["account", "display", "adding", "api", "device"]) {
+      await page.goto(`/profile?tab=${tab}`);
+      await expect(page.locator("[role=tabpanel][data-state=active] h2").first()).toBeVisible();
+      await expect.poll(() => cutOff(page)).toEqual([]);
+    }
   });
 });
 
@@ -472,18 +474,18 @@ test("Label Templates wraps its buttons", async ({ page }) => {
   });
 });
 
-test("Profile wraps its buttons", async ({ page }) => {
+test("Profile wraps its buttons and switches", async ({ page }) => {
   await signIn(page);
   await page.goto("/profile");
-  // A long page that takes a slow machine a while to draw.
-  await expect(page.getByRole("button", { name: /Crop images to fill|Show whole images/ })).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(page.getByText("Product databases")).toBeVisible();
   await atEachWidth(page, async width => {
-    await expectWithinWidth(page.getByRole("button", { name: "Duplicate settings" }), width);
-    await expectWithinWidth(page.getByRole("button", { name: /the old header/ }), width);
-    await expectWithinWidth(page.getByRole("button", { name: /Crop images to fill|Show whole images/ }), width);
+    await expectWithinWidth(page.getByRole("button", { name: "Log out of all devices" }), width);
+  });
+  await page.goto("/profile?tab=display");
+  await atEachWidth(page, async width => {
+    for (const label of ["Old header", "Crop photos to fill their frame", "Follow the light or dark setting"]) {
+      await expectWithinWidth(page.locator("label", { hasText: label }), width);
+    }
+    await expectWithinWidth(page.getByRole("button", { name: /^Show all \d+ themes$/ }), width);
   });
 });
 
@@ -506,7 +508,7 @@ test("the remove-member button is in view", async ({ page }) => {
   );
   await page.goto("/collection/members");
   const row = page.getByRole("row", { name: /Alexandria/ });
-  const remove = row.getByRole("button", { name: "Delete" });
+  const remove = row.getByRole("button", { name: /^Remove Alexandria/ });
   await expect(remove).toBeEnabled();
   await atEachWidth(page, async width => {
     await expectWithinWidth(remove, width);

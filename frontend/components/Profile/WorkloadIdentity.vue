@@ -84,6 +84,7 @@
   onMounted(() => void load());
   onBeforeUnmount(() => {
     disposed = true;
+    closeDialog(DialogID.CreateFederatedCredential);
   });
   watch(
     activeDialog,
@@ -270,7 +271,6 @@
         </DialogHeader>
 
         <form class="flex flex-col gap-3" @submit.prevent="submitCreate">
-          <CableScopeSelect v-model="form.cableScope" />
           <FormTextField
             v-model="form.name"
             :label="$t('profile.workload_identity.name')"
@@ -349,6 +349,8 @@
               </Button>
             </div>
           </div>
+
+          <CableScopeSelect v-model="form.cableScope" />
 
           <p v-if="duplicateCondition" role="alert" class="text-sm text-destructive">
             {{ $t("profile.workload_identity.duplicate_condition") }}

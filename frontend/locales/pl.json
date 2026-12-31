@@ -480,7 +480,6 @@
                     "label": "Etykieta",
                     "layers": "Warstwy"
                 },
-                "text_toolbar_hint": "Wybierz pole tekstowe, które chcesz sformatować",
                 "title": "Edytuj szablon",
                 "toast": {
                     "test_print_failed": "Błąd wydruku testowego",
@@ -1049,8 +1048,7 @@
             "failed_to_delete": "Nie udało się usunąć wpisu",
             "failed_to_update": "Nie udało się zaktualizować wpisu"
         },
-        "total_cost": "Całkowity koszt",
-        "total_entries": "Suma wpisów"
+        "total_cost": "Całkowity koszt"
     },
     "menu": {
         "collection": "Kolekcja",
@@ -1068,13 +1066,10 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_many": "Pobierz PDF, {count} arkuszy",
-                "action_download_pdf_one": "Pobierz PDF, jeden arkusz",
                 "action_download_png": "Pobierz PNG",
                 "action_print_browser": "Wydrukowano {count} etykiet",
                 "clear_selection": "Wyczyść zaznaczenie",
                 "create_template": "Najpierw utwórz szablon",
-                "description": "Wybierz szablon i kilka przedmiotów do wydruku kilku etykiet.",
                 "deselect_all": "Odznacz wszystko",
                 "direct_print_failed": "Nie udało się wydrukować etykiety",
                 "direct_print_success": "Wysłano {count} etykiet do drukarki",
@@ -1104,19 +1099,14 @@
                 "select_all": "Zaznacz wszystko",
                 "select_items": "2. Wybierz przedmioty",
                 "select_items_description": "Wyszukaj i wybierz przedmioty, dla których chcesz wydrukować etykiety.",
-                "select_template": "1. Wybierz szablon",
                 "select_template_description": "Wybierz szablon etykiety do druku.",
                 "selected_count": "wybrano {count}",
                 "send_to_printer": "Wysłano {count} do drukarki",
-                "sheet_count_many": "{count} arkuszy",
-                "sheet_count_one": "Jeden arkusz",
                 "sheet_preview": "Pierwszy arkusz z {sheets} arkuszy, {per} etykiet na arkuszu",
                 "sheets_need_pdf": "arkusze potrzebują PDF",
                 "show_cut_guides": "Pokaż linie cięcia (wyłącz dla arkuszy z wstępnie wyciętymi etykietami)",
                 "single_image": "Pojedyncza grafika",
-                "skip_first": "Pomiń pierwszą",
-                "summary": "{labels} etykiet z {count} wybranych {template}",
-                "title": "Wydrukuj wiele etykiet"
+                "summary": "{labels} etykiet z {count} wybranych {template}"
             },
             "empty_hint": "Szablon określa wygląd etykiety: rozmieszczenie tekstu, pól danych i kodów kreskowych w wybranym formacie. Służy do drukowania etykiet dla przedmiotów i lokalizacji.",
             "import_json": "Importuj z JSON",
@@ -1163,12 +1153,6 @@
         "measurement_imperial": "Imperialne (cale)",
         "measurement_metric": "Metryczne (mm)",
         "measurement_system": "Jednostki wymiarów etykiety",
-        "moved_notice_body": "Ustawienia powiadomień, zaproszeń i walut zostały przeniesione na strony kolekcji.",
-        "moved_notice_description": "Te ustawienia są teraz zarządzane według kolekcji.",
-        "moved_notice_link_invites": "Zaproszenia do kolekcji",
-        "moved_notice_link_notifiers": "Powiadomienia kolekcji",
-        "moved_notice_link_settings": "Ustawienia waluty kolekcji",
-        "moved_notice_title": "Szukasz ustawień dla powiadomień, zaproszeń lub waluty?",
         "new_password": "Nowe hasło",
         "no_api_keys": "Brak kluczy API",
         "no_notifiers": "Nie skonfigurowano powiadomień",
@@ -1178,7 +1162,6 @@
         "override_locale": "Zastąp język daty i waluty",
         "test": "Test",
         "theme_settings": "Ustawienia tematu",
-        "theme_settings_sub": "Ustawienia motywu są przechowywane w lokalnej pamięci przeglądarki. Możesz zmienić motyw w dowolnym momencie. \nJeśli masz problemy z ustawieniem motywu, spróbuj odświeżyć przeglądarkę.",
         "toast": {
             "account_deleted": "Twoje konto zostało usunięte.",
             "api_key_created": "Utworzono klucz API.",
@@ -1198,8 +1181,7 @@
             "password_changed": "Hasło zostało pomyślnie zmienione."
         },
         "url": "Adres URL",
-        "user_profile": "Profil użytkownika",
-        "user_profile_sub": "Zaproś użytkowników i zarządzaj swoim kontem."
+        "user_profile": "Profil użytkownika"
     },
     "reports": {
         "label_generator": {
@@ -1215,9 +1197,7 @@
             "print_tip": "Przy drukowaniu, ustaw skalowanie do 100% i brak marginesów, żeby wydrukować pierwszą stronę testową.",
             "range_hint": "Pozostawia określoną liczbę pustych miejsc na etykiety na początku arkusza, umożliwiając ponowne wykorzystanie częściowo zużytego arkusza.",
             "range_title": "Identyfikator zasobu",
-            "sheet_capacity": "Ten szablon arkusza zawiera {count} etykiet.",
-            "skip_first_labels": "Pomiń pierwsze etykiety",
-            "title": "Generator etykiet"
+            "sheet_capacity": "Ten szablon arkusza zawiera {count} etykiet."
         }
     },
     "scanner": {

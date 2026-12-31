@@ -28594,17 +28594,33 @@
                     "id": {
                         "type": "string"
                     },
+                    "imageId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "insured": {
                         "type": "boolean"
                     },
                     "lifetimeWarranty": {
                         "type": "boolean"
                     },
+                    "locationId": {
+                        "description": "LocationID is where the item is kept, also when it is inside another item.",
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
+                    },
                     "name": {
                         "type": "string"
                     },
                     "quantity": {
                         "type": "number"
+                    },
+                    "thumbnailId": {
+                        "type": "string",
+                        "x-omitempty": true,
+                        "nullable": true
                     },
                     "value": {
                         "type": "number"
@@ -28624,6 +28640,13 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/repo.CoverageItem"
+                        }
+                    },
+                    "locations": {
+                        "description": "Locations are all of the collection's, so that an item's path can be told.",
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/repo.ValueLocation"
                         }
                     }
                 }
@@ -32278,6 +32301,10 @@
             "repo.GarageWarrantyOverview": {
                 "type": "object",
                 "properties": {
+                    "timeZone": {
+                        "description": "TimeZone is where Today is, so that a page left open knows when the next day begins there.",
+                        "type": "string"
+                    },
                     "today": {
                         "type": "string"
                     },

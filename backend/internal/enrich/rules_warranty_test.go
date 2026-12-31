@@ -127,6 +127,35 @@ func TestWarrantyRule_StaleDate(t *testing.T) {
 	})
 }
 
+func TestWarrantyRule_ModelChangedBeforeTheAnswer(t *testing.T) {
+	writerTest(t, StageWarranty, false, func(f *writerFixture) {
+		f.edit(func(x *repo.EntityUpdate) {
+			x.PurchaseDate = types.DateFromString("2024-02-29")
+			x.WarrantyExpires = types.DateFromString("2026-01-01")
+		})
+		require.Len(f.T, f.result(warrantyFixture(f, true)).Asked, 1)
+		// The coverage was researched for the old model.
+		f.db.Entity.UpdateOneID(f.EntityID).SetModelNumber("X20").ExecX(repo.WithoutHistory(f.Context))
+		_, err := f.Answer(f.Context, f.GroupID, f.uid, f.questions()[0].ID, repo.AnswerInput{Choice: applyChoice})
+		require.ErrorIs(f.T, err, ErrProposalChanged)
+		require.False(f.T, f.item().LifetimeWarranty)
+	})
+}
+
+func TestWarrantyRule_ModelChangedAfterIdentify(t *testing.T) {
+	writerTest(t, StageWarranty, false, func(f *writerFixture) {
+		f.edit(func(x *repo.EntityUpdate) { x.PurchaseDate = types.DateFromString("2024-02-29") })
+		f.Identity = &Identity{Brand: "Maker", Model: "X10", Basis: identityBasis(f.item())}
+		// The owner renames the model after Identify settled; Warranty then
+		// snapshots the new item, so its own inputs never change.
+		f.db.Entity.UpdateOneID(f.EntityID).SetModelNumber("X20").ExecX(repo.WithoutHistory(f.Context))
+		d := f.result(warrantyFixture(f, false))
+		require.Empty(f.T, d.Applied)
+		require.Empty(f.T, f.item().WarrantyDetails)
+		require.Empty(f.T, f.history())
+	})
+}
+
 func TestWarrantyRule_Calendar(t *testing.T) {
 	p := warrantyOffer{WarrantyProposal: WarrantyProposal{Terms: "Parts", TermMonths: new(24), Source: Evidence{Kind: fileTestRetrieved, URL: "https://example.com/terms"}}}
 	p.PurchaseDate = "2025-03-14"

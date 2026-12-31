@@ -454,7 +454,6 @@
                     "label": "Étiquette",
                     "layers": "Couches"
                 },
-                "text_toolbar_hint": "Sélectionner un élément de texte pour modifier son formatage",
                 "title": "Modifier le modèle d'étiquette",
                 "toast": {
                     "test_print_failed": "Essai d'impression échoué",
@@ -976,8 +975,7 @@
             "failed_to_delete": "Échec de suppression de l'entrée",
             "failed_to_update": "Échec de mise à jour de l'entrée"
         },
-        "total_cost": "Coût total",
-        "total_entries": "Nombre d'entrées"
+        "total_cost": "Coût total"
     },
     "menu": {
         "collection": "Collection",
@@ -995,7 +993,6 @@
     "pages": {
         "label_templates": {
             "batch": {
-                "action_download_pdf_one": "Télécharger le PDF, 1 page",
                 "action_download_png": "Télécharger le PNG",
                 "clear_selection": "Effacer la sélection",
                 "create_template": "Créer un modèle",
@@ -1009,8 +1006,7 @@
                 "output_format": "Format de sortie",
                 "output_options": "3. Options de sortie",
                 "page_size": "Taille de la page",
-                "select_all": "Tout sélectionner",
-                "sheet_count_one": "1 page"
+                "select_all": "Tout sélectionner"
             },
             "title": "Modèles d'étiquette"
         },
@@ -1050,12 +1046,6 @@
         "logout_all_devices": "Se déconnecter de tous les appareils",
         "measurement_imperial": "Mesure impériale (inches)",
         "measurement_metric": "Métrique (mm)",
-        "moved_notice_body": "Les notifications, les invitations et les paramètres de devise ont été déplacés vers les pages de collection.",
-        "moved_notice_description": "Ces paramètres sont désormais gérés par collection.",
-        "moved_notice_link_invites": "Invitations pour cette collection",
-        "moved_notice_link_notifiers": "Notification pour la collection",
-        "moved_notice_link_settings": "Paramètres de devise monétaire pour la collection",
-        "moved_notice_title": "Vous recherchez les paramètres de notification, d'invitation ou de devise monétaire ?",
         "new_password": "Nouveau mot de passe",
         "no_api_keys": "Pas de clé API actuellement",
         "no_notifiers": "Aucun notificateur configuré",
@@ -1065,7 +1055,6 @@
         "override_locale": "Remplacer la date et la langue de la devise",
         "test": "Test",
         "theme_settings": "Paramètres du thème",
-        "theme_settings_sub": "Les paramètres du thème sont stockés dans le navigateur. Vous pouvez les changer à tout moment. Si vous\nrencontrez des problèmes, il est conseillé de rafraichir la page.",
         "toast": {
             "account_deleted": "Votre compte a été supprimé.",
             "api_key_created": "Clé API créée.",
@@ -1089,7 +1078,6 @@
         },
         "url": "URL",
         "user_profile": "Profil utilisateur",
-        "user_profile_sub": "Gérez votre compte et invitez des utilisateurs.",
         "workload_identity": {
             "condition_value": "Valeur",
             "name": "Nom"
@@ -1098,9 +1086,7 @@
     "reports": {
         "label_generator": {
             "download_pdf": "Télécharger le PDF",
-            "print_pdf": "Imprimer",
-            "skip_first_labels": "Passer les premières étiquettes",
-            "title": "Générateur d'étiquettes"
+            "print_pdf": "Imprimer"
         }
     },
     "scanner": {

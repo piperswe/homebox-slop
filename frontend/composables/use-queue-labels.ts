@@ -21,7 +21,7 @@ export function useQueueLabels() {
       description: capped ? t("components.label_template.queue.capped") : undefined,
       action: {
         label: t("components.label_template.queue.view"),
-        onClick: () => void navigateTo("/label-templates/queue"),
+        onClick: () => void navigateTo({ path: "/label-templates/print", query: { tab: "queue" } }),
       },
     });
   };

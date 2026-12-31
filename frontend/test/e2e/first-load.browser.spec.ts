@@ -281,3 +281,46 @@ for (const kind of ["location", "tag"] as const)
     await quiet(page);
     expect(late).toEqual([]);
   });
+
+test("a template begun before the collection is known stays open, and adds no tag before the tags are known", async ({
+  page,
+  request,
+}) => {
+  const { session } = await account(request, "Early tag");
+  await setSessionCookies(page, session);
+  const collections = Promise.withResolvers<void>();
+  const tags = Promise.withResolvers<void>();
+  const hold = (until: Promise<void>) => async (route: Route) => {
+    if (route.request().method() === "GET") await until;
+    await route.continue().catch(() => undefined);
+  };
+  await page.route("**/api/v1/groups/all", hold(collections.promise));
+  await page.route("**/api/v1/tags", hold(tags.promise));
+  const added: string[] = [];
+  page.on("request", sent => {
+    if (sent.method() === "POST" && sent.url().endsWith("/api/v1/tags")) added.push(sent.url());
+  });
+
+  await page.goto("/templates");
+  await page.getByRole("main").getByRole("button", { name: "Add", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Template name").fill("Early template");
+  const field = dialog.getByPlaceholder("Select tags");
+  await field.click();
+  await field.fill("Early tag");
+  const asked = page.waitForRequest(sent => sent.url().endsWith("/api/v1/tags"));
+  collections.resolve();
+  await asked;
+  await expect(field).toHaveValue("Early tag");
+  await field.press("Enter");
+  await expect(page.getByRole("option", { name: "Add Early tag" })).toHaveCount(0);
+
+  tags.resolve();
+  await page.getByRole("option", { name: "Early tag", exact: true }).click();
+  await expect(field).toHaveValue("");
+  await expect(dialog.getByLabel("Template name")).toHaveValue("Early template");
+  await dialog.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(link(page, "Early template").or(page.getByRole("main").getByText("Early template"))).toBeVisible();
+  expect(added).toEqual([]);
+});

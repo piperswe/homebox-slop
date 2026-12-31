@@ -178,7 +178,7 @@ test.describe("west of UTC", () => {
     await expect(row("Old lamp")).toContainText("—");
     await expect(row("Old lamp")).not.toContainText("$0.00");
 
-    await page.goto("/profile");
+    await page.goto("/profile?tab=display");
     const saved = page.waitForResponse(
       response =>
         response.request().method() === "PUT" && response.request().postDataJSON()?.dateFormat === "YYYY-MM-DD"

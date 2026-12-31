@@ -56,6 +56,15 @@ export function setCopies(queue: QueueEntry[], id: string, copies: number): Queu
   return queue.map(e => (e.id === id ? { ...e, copies: clampCopies(copies) } : e));
 }
 
+/** What is still in the queue of an earlier list of entries, and no more copies than either has. */
+export function limitTo(queue: QueueEntry[], asked: QueueEntry[]): QueueEntry[] {
+  const copies = new Map(asked.map(e => [e.id, e.copies]));
+  return queue.flatMap(e => {
+    const limit = copies.get(e.id);
+    return limit ? [{ ...e, copies: Math.min(e.copies, limit) }] : [];
+  });
+}
+
 /** One printed label: take a copy off, and the entry with the last one. */
 export function consumeCopy(queue: QueueEntry[], id: string): QueueEntry[] {
   return queue.flatMap(e => {

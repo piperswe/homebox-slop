@@ -2,22 +2,14 @@
   import { clearOIDCReturn, rememberOIDCReturn } from "~/lib/oidc-return";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
-  import MdiGithub from "~icons/mdi/github";
-  import MdiDiscord from "~icons/mdi/discord";
-  import MdiFolder from "~icons/mdi/folder";
   import MdiAccount from "~icons/mdi/account";
   import MdiAccountPlus from "~icons/mdi/account-plus";
-  import MdiLogin from "~icons/mdi/login";
-  import MdiArrowRight from "~icons/mdi/arrow-right";
+  import MdiArrowLeft from "~icons/mdi/arrow-left";
   import MdiLock from "~icons/mdi/lock";
-  import MdiMastodon from "~icons/mdi/mastodon";
   import MdiFingerprint from "~icons/mdi/fingerprint";
   import MdiLoading from "~icons/mdi/loading";
   import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
   import { Button } from "@/components/ui/button";
-  import LanguageSelector from "~/components/App/LanguageSelector.vue";
-  import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-  import AppLogo from "~/components/App/Logo.vue";
   import FormTextField from "~/components/Form/TextField.vue";
   import FormPassword from "~/components/Form/Password.vue";
   import FormCheckbox from "~/components/Form/Checkbox.vue";
@@ -43,7 +35,7 @@
   usePageTitle(() => t("index.title"));
 
   definePageMeta({
-    layout: "empty",
+    layout: "signed-out",
     middleware: [
       to => {
         const ctx = useAuthContext();
@@ -69,6 +61,8 @@
       },
     ],
   });
+
+  const DEMO_EMAIL = "demo@example.com";
 
   const ctx = useAuthContext();
   const api = usePublicApi();
@@ -115,7 +109,7 @@
   const authCommitInFlight = ref(false);
   const passkeyLoading = ref(false);
   const webAuthnSupported = ref(false);
-  const [registerForm, toggleLogin] = useToggle();
+  const registerForm = ref(false);
 
   const oauthHandle = computed(() => (typeof route.query.oauth_request === "string" ? route.query.oauth_request : ""));
   const hasOAuthContext = computed(() => Boolean(oauthHandle.value || route.query.oauth_error));
@@ -125,18 +119,12 @@
 
   const { data: status } = useAsyncData(PUBLIC_AUTH_STATUS_KEY, async () => {
     const { data, error } = await api.status();
-    if (error) return null;
-
-    if (data.demo) {
-      username.value = "demo@example.com";
-      password.value = "demodemo";
-    }
-    return data;
+    return error ? null : data;
   });
 
   whenever(status, status => {
     if (status?.demo) {
-      email.value = "demo@example.com";
+      email.value = DEMO_EMAIL;
       loginPassword.value = "demodemo";
     }
   });
@@ -484,8 +472,10 @@
     }
   });
 
-  const username = ref("");
   const email = ref("");
+  // The form for a new account has its own values: what logs in to the demo is no suggestion for it.
+  const newEmail = ref("");
+  const username = ref("");
   const password = ref("");
   const canRegister = ref(false);
   const remember = ref(false);
@@ -509,20 +499,38 @@
     if (st && (st.oidc?.allowLocal === false || (!st.allowRegistration && !token))) registerForm.value = false;
   });
 
+  /** Changes between the two forms. An email that was typed in one of them comes along. */
+  let carriedEmail = "";
+  let formTurn = 0;
+  function showRegisterForm(show: boolean) {
+    formTurn++;
+    // It was for the account that is being added right now.
+    if (!show && loading.value) password.value = "";
+    const [from, to] = show ? [email, newEmail] : [newEmail, email];
+    if (from.value && from.value !== DEMO_EMAIL && from.value !== carriedEmail && from.value !== to.value) {
+      to.value = from.value;
+      if (!show) loginPassword.value = "";
+    }
+    carriedEmail = to.value;
+    registerForm.value = show;
+  }
+
   async function registerUser() {
     if (!canRegisterAccount.value || !canRegister.value || loading.value) return;
     loading.value = true;
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email.value)) {
+    if (!emailRegex.test(newEmail.value)) {
       toast.error(t("index.toast.invalid_email"));
       loading.value = false;
       return;
     }
 
+    const address = newEmail.value;
+    const turn = formTurn;
     const { error, networkError } = await api.register({
       name: username.value,
-      email: email.value,
+      email: address,
       password: password.value,
       token: groupToken.value,
     });
@@ -537,6 +545,15 @@
 
     toast.success(t("index.toast.user_registered"));
     loading.value = false;
+    // Somebody who changed forms in the meantime may be typing there, or be filling in this one for somebody else.
+    if (turn !== formTurn && registerForm.value) return;
+    password.value = "";
+    newEmail.value = "";
+    username.value = "";
+    if (turn !== formTurn) return;
+    email.value = address;
+    carriedEmail = address;
+    loginPassword.value = "";
     registerForm.value = false;
   }
 
@@ -679,338 +696,239 @@
 </script>
 
 <template>
-  <div class="relative flex min-h-[var(--safe-screen-height)] flex-col">
-    <div class="pointer-events-none absolute top-0 z-0 min-w-full fill-primary">
-      <div class="flex min-h-[20vh] flex-col bg-primary" />
-      <svg
-        class="fill-primary drop-shadow-xl"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 1440 320"
-        preserveAspectRatio="none"
-      >
-        <path
-          fill-opacity="1"
-          d="M0,32L80,69.3C160,107,320,181,480,181.3C640,181,800,107,960,117.3C1120,128,1280,224,1360,272L1440,320L1440,0L1360,0C1280,0,1120,0,960,0C800,0,640,0,480,0C320,0,160,0,80,0L0,0Z"
-        />
-      </svg>
-    </div>
-    <div class="relative z-10">
-      <header class="mx-auto p-4 text-primary-foreground sm:flex sm:items-end sm:p-6 lg:p-14">
-        <div class="z-10">
-          <h1 class="mt-1 flex text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-            <span class="contents" aria-hidden="true">
-              HomeB
-              <AppLogo class="-mb-4 w-12" />
-              x
-            </span>
-            <span class="sr-only">HomeBox</span>
-          </h1>
-          <p class="ml-1 text-lg">
-            {{ $t("index.tagline") }}
-          </p>
-        </div>
-        <TooltipProvider :delay-duration="0">
-          <div class="z-10 ml-auto mt-6 flex items-center gap-4 sm:mt-0">
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <a
-                  href="https://github.com/sysadminsmedia/homebox"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="$t('global.github')"
-                >
-                  <MdiGithub class="size-8" aria-hidden="true" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t("global.github") }}</TooltipContent>
-            </Tooltip>
+  <div>
+    <FoundItemCard v-if="contact && hasContact" :contact="contact" />
 
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <a
-                  href="https://noc.social/@sysadminszone"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="$t('global.follow_dev')"
-                >
-                  <MdiMastodon class="size-8" aria-hidden="true" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t("global.follow_dev") }}</TooltipContent>
-            </Tooltip>
+    <OAuthConsentCard v-if="pageMode === 'error'" :error-message="oauthErrorMessage" @back-home="backToHome" />
 
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <a
-                  href="https://discord.gg/aY4DCkpNA9"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="$t('global.join_discord')"
-                >
-                  <MdiDiscord class="size-8" aria-hidden="true" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t("global.join_discord") }}</TooltipContent>
-            </Tooltip>
+    <OAuthConsentCard
+      v-else-if="pageMode === 'consent' && oauthMeta"
+      :client-name="oauthMeta.clientName"
+      :redirect-host="oauthMeta.redirectHost"
+      :scopes="oauthMeta.scopes"
+      :available-scopes="oauthMeta.availableScopes"
+      :session-email="oauthMeta.sessionEmail"
+      :busy="oauthBusy"
+      @approve="handleOAuthApprove"
+      @deny="handleOAuthDeny"
+      @switch-account="handleOAuthSwitchAccount"
+    />
 
-            <Tooltip>
-              <TooltipTrigger as-child>
-                <a
-                  href="https://homebox.software/en/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  :aria-label="$t('global.read_docs')"
-                >
-                  <MdiFolder class="size-8" aria-hidden="true" />
-                </a>
-              </TooltipTrigger>
-              <TooltipContent>{{ $t("global.read_docs") }}</TooltipContent>
-            </Tooltip>
+    <Card v-else-if="pageMode === 'loading' || pageMode === 'switching'" class="sm:w-[500px]">
+      <CardContent class="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
+        <MdiLoading class="size-5 animate-spin" />
+        <span>{{ $t("global.loading") }}</span>
+      </CardContent>
+    </Card>
 
-            <LanguageSelector class="z-10 text-foreground" :expanded="false" />
-          </div>
-        </TooltipProvider>
-      </header>
-      <div class="grid min-h-[50vh] p-6 sm:place-items-center">
-        <div>
-          <FoundItemCard v-if="contact && hasContact" :contact="contact" />
-
-          <OAuthConsentCard v-if="pageMode === 'error'" :error-message="oauthErrorMessage" @back-home="backToHome" />
-
-          <OAuthConsentCard
-            v-else-if="pageMode === 'consent' && oauthMeta"
-            :client-name="oauthMeta.clientName"
-            :redirect-host="oauthMeta.redirectHost"
-            :scopes="oauthMeta.scopes"
-            :available-scopes="oauthMeta.availableScopes"
-            :session-email="oauthMeta.sessionEmail"
-            :busy="oauthBusy"
-            @approve="handleOAuthApprove"
-            @deny="handleOAuthDeny"
-            @switch-account="handleOAuthSwitchAccount"
-          />
-
-          <Card v-else-if="pageMode === 'loading' || pageMode === 'switching'" class="md:w-[500px]">
-            <CardContent class="flex items-center justify-center gap-2 py-12 text-sm text-muted-foreground">
-              <MdiLoading class="size-5 animate-spin" />
-              <span>{{ $t("global.loading") }}</span>
-            </CardContent>
-          </Card>
-
-          <Transition v-else name="slide-fade">
-            <form v-if="registerForm" id="register-form" name="register" method="post" @submit.prevent="registerUser">
-              <Card class="md:w-[500px]">
-                <CardHeader>
-                  <CardTitle as="h2" class="flex items-center gap-2">
-                    <MdiAccount class="mr-1 size-7" />
-                    {{ $t("index.register") }}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-2">
-                  <FormTextField
-                    id="register-email"
-                    v-model="email"
-                    :label="$t('index.set_email')"
-                    type="email"
-                    name="email"
-                    autocomplete="username"
-                    :required="true"
-                    data-testid="email-input"
-                  />
-                  <FormTextField
-                    id="register-name"
-                    v-model="username"
-                    :label="$t('index.set_name')"
-                    name="name"
-                    autocomplete="name"
-                    :required="true"
-                    data-testid="name-input"
-                  />
-                  <div v-if="!(groupToken == '')" class="pb-1 pt-4 text-center">
-                    <p>{{ $t("index.joining_group") }}</p>
-                    <button type="button" class="text-xs underline" @click="groupToken = ''">
-                      {{ $t("index.dont_join_group") }}
-                    </button>
-                  </div>
-                  <FormPassword
-                    id="register-password"
-                    v-model="password"
-                    :label="$t('index.set_password')"
-                    name="new-password"
-                    autocomplete="new-password"
-                    :min-length="PASSWORD_MIN_LENGTH"
-                    :passwordrules="PASSWORD_RULES"
-                    :required="true"
-                    data-testid="password-input"
-                  />
-                  <PasswordScore v-model:valid="canRegister" :password="password" />
-                </CardContent>
-                <CardFooter>
-                  <Button
-                    data-testid="confirm-register-button"
-                    class="w-full"
-                    type="submit"
-                    :class="loading ? 'loading' : ''"
-                    :disabled="loading || !canRegister || !canRegisterAccount"
-                  >
-                    {{ $t("index.register") }}
-                  </Button>
-                </CardFooter>
-              </Card>
-            </form>
-            <form v-else id="login-form" name="login" method="post" @submit.prevent="login">
-              <Card class="md:w-[500px]">
-                <CardHeader>
-                  <CardTitle as="h2" class="flex items-center gap-2">
-                    <MdiAccount class="mr-1 size-7" />
-                    {{ $t("index.login") }}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent class="flex flex-col gap-2">
-                  <div
-                    v-if="oauthMeta"
-                    class="mb-2 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground"
-                    data-testid="oauth-login-banner"
-                  >
-                    <p>
-                      <bdi dir="auto" class="break-words font-semibold text-foreground">
-                        {{ oauthMeta.clientName || $t("index.oauth.unnamed_client") }}
-                      </bdi>
-                      {{ " " }}
-                      {{ $t("index.oauth.request_summary") }}
-                    </p>
-                    <p class="mt-1">
-                      {{ $t("index.oauth.redirect_notice") }}
-                      <bdi dir="ltr" class="break-all font-mono font-semibold text-foreground">
-                        {{ oauthMeta.redirectHost }}
-                      </bdi>
-                    </p>
-                  </div>
-
-                  <template v-if="status?.oidc?.allowLocal !== false">
-                    <template v-if="status && status.demo">
-                      <p class="text-center text-xs italic">
-                        {{ $t("global.demo_instance") }}
-                      </p>
-                      <p class="text-center text-xs">
-                        <b>{{ $t("global.email") }}</b> demo@example.com
-                      </p>
-                      <p class="text-center text-xs">
-                        <b>{{ $t("global.password") }}</b> demodemo
-                      </p>
-                    </template>
-                    <FormTextField
-                      id="login-username"
-                      v-model="email"
-                      :label="$t('global.email')"
-                      name="username"
-                      autocomplete="username webauthn"
-                      :required="true"
-                    />
-                    <FormPassword
-                      id="login-password"
-                      v-model="loginPassword"
-                      :label="$t('global.password')"
-                      name="password"
-                      autocomplete="current-password"
-                      :required="true"
-                    />
-                    <div class="flex items-center justify-between">
-                      <div class="max-w-[140px]">
-                        <FormCheckbox v-model="remember" :label="$t('index.remember_me')" />
-                      </div>
-                      <NuxtLink to="/forgot-password" class="text-sm hover:underline">
-                        {{ $t("index.forgot_password") }}
-                      </NuxtLink>
-                    </div>
-                  </template>
-                </CardContent>
-                <CardFooter class="flex flex-col gap-2">
-                  <Button
-                    v-if="status?.oidc?.allowLocal !== false"
-                    class="w-full"
-                    type="submit"
-                    :class="loading ? 'loading' : ''"
-                    :disabled="loading || authCommitInFlight"
-                  >
-                    {{ $t("index.login") }}
-                  </Button>
-
-                  <div
-                    v-if="hasAlternativeAuth && status?.oidc?.allowLocal !== false"
-                    class="flex w-full items-center gap-2"
-                  >
-                    <hr class="flex-1" />
-                    <span class="text-xs text-muted-foreground">{{ $t("index.or") }}</span>
-                    <hr class="flex-1" />
-                  </div>
-
-                  <Button
-                    v-if="canUsePasskeys"
-                    type="button"
-                    variant="outline"
-                    class="w-full"
-                    :disabled="passkeyLoading || authCommitInFlight"
-                    data-testid="passkey-login-button"
-                    @click="loginWithPasskey"
-                  >
-                    <MdiLoading v-if="passkeyLoading" class="mr-2 size-4 animate-spin" />
-                    <MdiFingerprint v-else class="mr-2 size-4" aria-hidden="true" />
-                    {{ $t("index.login_with_passkey") }}
-                  </Button>
-
-                  <Button
-                    v-if="status?.oidc?.enabled && status?.oidc?.initialized"
-                    type="button"
-                    variant="outline"
-                    class="w-full"
-                    :disabled="authCommitInFlight"
-                    @click="loginWithOIDC"
-                  >
-                    {{ status.oidc.buttonText || $t("index.login_with_sso") }}
-                  </Button>
-
-                  <p
-                    v-if="status?.oidc?.enabled && !status?.oidc?.initialized && status?.oidc?.allowLocal === false"
-                    class="text-center text-sm text-destructive"
-                  >
-                    {{ $t("index.oidc_unavailable") }}
-                  </p>
-                </CardFooter>
-              </Card>
-            </form>
-          </Transition>
-          <div v-if="pageMode === 'login'" class="mt-6 text-center">
+    <Transition v-else name="slide-fade">
+      <form v-if="registerForm" id="register-form" name="register" method="post" @submit.prevent="registerUser">
+        <Card class="sm:w-[500px]">
+          <CardHeader>
+            <CardTitle as="h1" class="flex items-center gap-2">
+              <MdiAccount class="mr-1 size-7" />
+              {{ $t("index.register") }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="flex flex-col gap-2">
+            <FormTextField
+              id="register-email"
+              v-model="newEmail"
+              :label="$t('index.set_email')"
+              type="email"
+              name="email"
+              autocomplete="username"
+              :required="true"
+              data-testid="email-input"
+            />
+            <FormTextField
+              id="register-name"
+              v-model="username"
+              :label="$t('index.set_name')"
+              name="name"
+              autocomplete="name"
+              :required="true"
+              data-testid="name-input"
+            />
+            <div v-if="!(groupToken == '')" class="pb-1 pt-4 text-center">
+              <p>{{ $t("index.joining_group") }}</p>
+              <button type="button" class="text-xs underline" @click="groupToken = ''">
+                {{ $t("index.dont_join_group") }}
+              </button>
+            </div>
+            <FormPassword
+              id="register-password"
+              v-model="password"
+              :label="$t('index.set_password')"
+              name="new-password"
+              autocomplete="new-password"
+              :min-length="PASSWORD_MIN_LENGTH"
+              :passwordrules="PASSWORD_RULES"
+              :required="true"
+              data-testid="password-input"
+            />
+            <PasswordScore v-model:valid="canRegister" :password="password" />
+          </CardContent>
+          <CardFooter class="flex flex-col gap-2">
             <Button
-              v-if="registerForm || (canRegisterAccount && !oauthMeta)"
-              class="group"
-              variant="link"
-              data-testid="register-button"
-              @click="() => toggleLogin()"
+              data-testid="confirm-register-button"
+              class="w-full"
+              type="submit"
+              :class="loading ? 'loading' : ''"
+              :disabled="loading || !canRegister || !canRegisterAccount"
             >
-              <div class="relative mx-2">
-                <div
-                  class="absolute inset-0 flex items-center justify-center transition-transform duration-300 group-hover:rotate-[360deg]"
-                >
-                  <MdiAccountPlus v-if="!registerForm" class="size-5 group-hover:hidden" />
-                  <MdiLogin v-else class="size-5 group-hover:hidden" />
-                  <MdiArrowRight class="hidden size-5 group-hover:block" />
-                </div>
-              </div>
-              {{ registerForm ? $t("index.login") : $t("index.register") }}
+              {{ $t("index.register") }}
             </Button>
-            <p v-else-if="!oauthMeta" class="inline-flex items-center gap-2 text-sm italic">
-              <MdiLock class="inline-block size-4" />
-              {{ $t("index.disabled_registration") }}
+            <Button
+              type="button"
+              variant="ghost"
+              class="w-full"
+              data-testid="login-button"
+              @click="showRegisterForm(false)"
+            >
+              <MdiArrowLeft aria-hidden="true" />
+              {{ $t("index.back_to_login") }}
+            </Button>
+          </CardFooter>
+        </Card>
+      </form>
+      <form v-else id="login-form" name="login" method="post" @submit.prevent="login">
+        <Card class="sm:w-[500px]">
+          <CardHeader>
+            <CardTitle as="h1" class="flex items-center gap-2">
+              <MdiAccount class="mr-1 size-7" />
+              {{ $t("index.login") }}
+            </CardTitle>
+          </CardHeader>
+          <CardContent class="flex flex-col gap-2">
+            <div
+              v-if="oauthMeta"
+              class="mb-2 rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground"
+              data-testid="oauth-login-banner"
+            >
+              <p>
+                <bdi dir="auto" class="break-words font-semibold text-foreground">
+                  {{ oauthMeta.clientName || $t("index.oauth.unnamed_client") }}
+                </bdi>
+                {{ " " }}
+                {{ $t("index.oauth.request_summary") }}
+              </p>
+              <p class="mt-1">
+                {{ $t("index.oauth.redirect_notice") }}
+                <bdi dir="ltr" class="break-all font-mono font-semibold text-foreground">
+                  {{ oauthMeta.redirectHost }}
+                </bdi>
+              </p>
+            </div>
+
+            <template v-if="status?.oidc?.allowLocal !== false">
+              <template v-if="status && status.demo">
+                <p class="text-center text-xs italic">
+                  {{ $t("global.demo_instance") }}
+                </p>
+                <p class="text-center text-xs">
+                  <b>{{ $t("global.email") }}</b> demo@example.com
+                </p>
+                <p class="text-center text-xs">
+                  <b>{{ $t("global.password") }}</b> demodemo
+                </p>
+              </template>
+              <FormTextField
+                id="login-username"
+                v-model="email"
+                :label="$t('global.email')"
+                name="username"
+                autocomplete="username webauthn"
+                :required="true"
+              />
+              <FormPassword
+                id="login-password"
+                v-model="loginPassword"
+                :label="$t('global.password')"
+                name="password"
+                autocomplete="current-password"
+                :required="true"
+              />
+              <div class="flex items-center justify-between">
+                <div class="max-w-[140px]">
+                  <FormCheckbox v-model="remember" :label="$t('index.remember_me')" />
+                </div>
+                <NuxtLink to="/forgot-password" class="text-sm hover:underline">
+                  {{ $t("index.forgot_password") }}
+                </NuxtLink>
+              </div>
+            </template>
+          </CardContent>
+          <CardFooter class="flex flex-col gap-2">
+            <Button
+              v-if="status?.oidc?.allowLocal !== false"
+              class="w-full"
+              type="submit"
+              :class="loading ? 'loading' : ''"
+              :disabled="loading || authCommitInFlight"
+            >
+              {{ $t("index.login") }}
+            </Button>
+
+            <div v-if="hasAlternativeAuth && status?.oidc?.allowLocal !== false" class="flex w-full items-center gap-2">
+              <hr class="flex-1" />
+              <span class="text-xs text-muted-foreground">{{ $t("index.or") }}</span>
+              <hr class="flex-1" />
+            </div>
+
+            <Button
+              v-if="canUsePasskeys"
+              type="button"
+              variant="outline"
+              class="w-full"
+              :disabled="passkeyLoading || authCommitInFlight"
+              data-testid="passkey-login-button"
+              @click="loginWithPasskey"
+            >
+              <MdiLoading v-if="passkeyLoading" class="mr-2 size-4 animate-spin" />
+              <MdiFingerprint v-else class="mr-2 size-4" aria-hidden="true" />
+              {{ $t("index.login_with_passkey") }}
+            </Button>
+
+            <Button
+              v-if="status?.oidc?.enabled && status?.oidc?.initialized"
+              type="button"
+              variant="outline"
+              class="w-full"
+              :disabled="authCommitInFlight"
+              @click="loginWithOIDC"
+            >
+              {{ status.oidc.buttonText || $t("index.login_with_sso") }}
+            </Button>
+
+            <p
+              v-if="status?.oidc?.enabled && !status?.oidc?.initialized && status?.oidc?.allowLocal === false"
+              class="text-center text-sm text-destructive"
+            >
+              {{ $t("index.oidc_unavailable") }}
             </p>
-          </div>
-        </div>
-      </div>
-    </div>
-    <footer class="bottom-0 mt-auto w-full pb-4 text-center">
-      <!-- Shown without a server as well: that is when it is wanted. -->
-      <NuxtLink to="/diagnostics" class="text-sm underline">{{ $t("diagnostics.title") }}</NuxtLink>
-    </footer>
+
+            <template v-if="status && !oauthMeta">
+              <Button
+                v-if="canRegisterAccount"
+                type="button"
+                variant="outline"
+                class="w-full"
+                data-testid="register-button"
+                @click="showRegisterForm(true)"
+              >
+                <MdiAccountPlus aria-hidden="true" />
+                {{ $t("index.register") }}
+              </Button>
+              <p v-else class="flex items-center justify-center gap-2 pt-2 text-sm text-muted-foreground">
+                <MdiLock class="size-4 shrink-0" aria-hidden="true" />
+                {{ $t("index.disabled_registration") }}
+              </p>
+            </template>
+          </CardFooter>
+        </Card>
+      </form>
+    </Transition>
   </div>
 </template>
 
