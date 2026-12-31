@@ -12,7 +12,8 @@ import (
 )
 
 const (
-	testPurchasePrice      = "purchasePrice"
+	testItemPriceDryRun    = "dryRun"
+	testItemPurchaseFrom   = "purchaseFrom"
 	testSoldPrice          = "soldPrice"
 	testPurchasePriceKnown = "purchasePriceKnown"
 	testSoldPriceKnown     = "soldPriceKnown"
@@ -27,7 +28,7 @@ type priceBatchRow struct {
 func callPriceBatch(t *testing.T, o *mcpOwner, tool, key string, row map[string]any, dryRun bool) priceBatchRow {
 	t.Helper()
 	var result struct{ Results []priceBatchRow }
-	args := map[string]any{key: []any{row}, "dryRun": dryRun}
+	args := map[string]any{key: []any{row}, testItemPriceDryRun: dryRun}
 	require.NoError(t, json.Unmarshal([]byte(o.ok(tool, args)), &result))
 	require.Len(t, result.Results, 1)
 	return result.Results[0]
@@ -117,7 +118,7 @@ func TestMCPItemPriceKnown(t *testing.T) {
 			free := create(map[string]any{"name": "Free", testPurchasePriceKnown: true, testSoldPriceKnown: true})
 			checkPrices(free, 0, 0, true, true)
 			checkReports(free, 1, 0, &zero, &zero)
-			update(free, map[string]any{testPurchasePrice: 0, testSoldPrice: 0, "notes": "Keep known zero"})
+			update(free, map[string]any{testKeyPurchasePrice: 0, testSoldPrice: 0, "notes": "Keep known zero"})
 			checkPrices(free, 0, 0, true, true)
 			update(free, map[string]any{testPurchasePriceKnown: false})
 			checkPrices(free, 0, 0, false, true)
@@ -129,8 +130,8 @@ func TestMCPItemPriceKnown(t *testing.T) {
 			receipt := create(map[string]any{"name": "Receipt item"})
 			checkPrices(receipt, 0, 0, false, false)
 			update(receipt, map[string]any{
-				testPurchasePrice: 42.50, testPurchasePriceKnown: true, "purchaseFrom": "Receipt vendor",
-				"purchaseDate": "2025-06-01", testSoldPrice: 20, testSoldPriceKnown: true, "soldDate": "2025-06-02",
+				testKeyPurchasePrice: 42.50, testPurchasePriceKnown: true, testItemPurchaseFrom: "Receipt vendor",
+				testMergePurchaseDate: "2025-06-01", testSoldPrice: 20, testSoldPriceKnown: true, "soldDate": "2025-06-02",
 			})
 			checkPrices(receipt, 42.50, 20, true, true)
 			update(receipt, map[string]any{"name": "Verified receipt item"})
@@ -143,16 +144,16 @@ func TestMCPItemPriceKnown(t *testing.T) {
 			checkPrices(receipt, 42.50, 20, false, false)
 			purchaseMinor, soldMinor := int64(4250), int64(2000)
 			checkReports(receipt, 1, 42.50, &purchaseMinor, &soldMinor)
-			update(receipt, map[string]any{testPurchasePrice: 0, testSoldPrice: 0, testPurchasePriceKnown: true, testSoldPriceKnown: true})
+			update(receipt, map[string]any{testKeyPurchasePrice: 0, testSoldPrice: 0, testPurchasePriceKnown: true, testSoldPriceKnown: true})
 			checkPrices(receipt, 0, 0, true, true)
-			update(receipt, map[string]any{testPurchasePrice: 10, testSoldPrice: 5})
+			update(receipt, map[string]any{testKeyPurchasePrice: 10, testSoldPrice: 5})
 			checkPrices(receipt, 10, 5, false, false)
-			update(receipt, map[string]any{testPurchasePrice: 0, testSoldPrice: 0, testPurchasePriceKnown: false, testSoldPriceKnown: false})
+			update(receipt, map[string]any{testKeyPurchasePrice: 0, testSoldPrice: 0, testPurchasePriceKnown: false, testSoldPriceKnown: false})
 			checkPrices(receipt, 0, 0, false, false)
 			checkReports(receipt, 0, 0, nil, nil)
 
 			priced := create(map[string]any{
-				"name": "Priced", testPurchasePrice: 12, testSoldPrice: 4,
+				"name": "Priced", testKeyPurchasePrice: 12, testSoldPrice: 4,
 				testPurchasePriceKnown: true, testSoldPriceKnown: true,
 			})
 			checkPrices(priced, 12, 4, true, true)
