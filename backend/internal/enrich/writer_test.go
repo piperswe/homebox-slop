@@ -897,3 +897,15 @@ func TestWriter_RejectsDuplicateAsk(t *testing.T) {
 		require.Empty(f.T, decision.Asked)
 	})
 }
+
+func TestWriter_AnswersADuplicateQuestionSavedBeforeTheNotice(t *testing.T) {
+	writerTest(t, StageIdentify, false, func(f *writerFixture) {
+		require.Len(f.T, f.result(Result{State: StateVerified, Asks: []Ask{{Kind: spec.QuestionPackaging, Subject: "item"}}}).Asked, 1)
+		q := f.questions()[0]
+		_, choices := wording(spec.QuestionDuplicate)
+		f.db.EnrichQuestion.UpdateOneID(q.ID).SetKind(string(spec.QuestionDuplicate)).SetChoices(string(writerJSON(choices))).ExecX(f.Context)
+		_, err := f.Answer(f.Context, f.GroupID, f.uid, q.ID, repo.AnswerInput{Choice: "no"})
+		require.NoError(f.T, err)
+		require.Empty(f.T, f.questions())
+	})
+}

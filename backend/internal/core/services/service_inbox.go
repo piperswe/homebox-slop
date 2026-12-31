@@ -149,7 +149,7 @@ func (s *InboxService) maintenance(ctx context.Context, c EnrichCaller, now time
 	rows, err := s.repos.MaintEntry.GetAllMaintenanceAt(ctx, c.GroupID, repo.MaintenanceFilters{Status: repo.MaintenanceFilterStatusScheduled}, now)
 	var out []inbox.Entry
 	for _, r := range rows {
-		if entry, ok := inbox.Maintenance(r); ok {
+		if entry, ok := inbox.Maintenance(r, now.UTC().Format(time.DateOnly)); ok {
 			out = append(out, entry)
 		}
 	}
