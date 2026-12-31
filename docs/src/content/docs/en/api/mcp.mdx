@@ -61,6 +61,10 @@ Collect all pages before completing entries because the scheduled set shrinks. R
 
 Consistent with Homebox's data model, **`purchasePrice` and `estimatedMarketValue` represent the whole record** (not per-unit) when `quantity > 1`. `null` (no estimate) is strictly distinguished from `0` (explicitly valued at zero).
 
+The item create and update tools, including their batch variants, accept optional boolean `purchasePriceKnown` and `soldPriceKnown`. Set the flag to `true` to confirm a price, including zero. To mark a price unknown, send a zero amount and its flag set to `false`. A flag by itself leaves the amount intact. Nonzero amounts count as known in the UI and reports regardless of the stored flag.
+
+New items default to zero amounts and false flags. On updates, omitting an amount leaves it intact. Omitting a flag preserves it while the amount is unchanged and resets it when the amount changes. For a vehicle with a recorded Garage disposition, use the Garage disposition editor to change the sale amount or its known status.
+
 ## Tool Reference
 
 Every tool advertises MCP 2025-06-18 `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`). Destructive tools are prefixed with `[write] [destructive]`.
