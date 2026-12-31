@@ -73,7 +73,12 @@ test("keeping a name resolves the shared question for both collection members", 
   await page.goto("/home");
   const start = page.locator('[data-nav-group="start"]');
   const badge = start.locator('[data-sidebar="menu-badge"]');
-  await expect(badge).toHaveText(String(before.length + 1));
+  // The suite's specs share one collection, so name what is waiting when the count is off.
+  const waiting: { source: string; statement: string; itemName: string }[] = await (
+    await api.get("/api/v1/inbox", { headers })
+  ).json();
+  const dbg = JSON.stringify(waiting.map(row => [row.source, row.statement, row.itemName]));
+  await expect(badge, dbg).toHaveText(String(before.length + 1));
   await start.getByRole("link", { name: "Inbox" }).click();
   const row = page.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
   await expect(row).toContainText(`${name} → ${name} (enriched)`);
