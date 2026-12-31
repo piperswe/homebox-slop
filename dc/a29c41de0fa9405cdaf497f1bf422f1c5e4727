@@ -1,0 +1,437 @@
+frontend/test/e2e/first-load.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 284-326
+frontend/test/e2e/navigation.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 217,428-430,475,1991
+frontend/test/e2e/profile-session.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 34
+docs/public/api/openapi-3.0.yaml
+  s_a2739b256e8c18::t_66eeefec0180f4 18049-18052,18057-18062,18067-18070,18084-18089,20722-20725
+backend/internal/enrich/writer_publish.go
+  s_a2739b256e8c18::t_66eeefec0180f4 426-429,431
+frontend/lib/overview/insurance.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 54,60-61
+frontend/locales/pt-PT.json
+  s_a2739b256e8c18::t_66eeefec0180f4 568,611
+frontend/pages/collection/index/settings.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 12-13,16,33-36,51-52,70,79,110,172,177,190,214-216,246-271,273-282,284-317,319-336,339,346-350
+frontend/test/e2e/garage-settings.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 3,70-76,133,137,139,147,185-189,216-218,220-221,317-325,329-330,391-392,1046,1056,1060,1062,1064-1065,1070-1071,1098
+frontend/test/e2e/import-refresh.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 180-184
+frontend/composables/use-password-score.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 6,15-21,31
+frontend/components/Profile/Passkeys.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 80
+frontend/locales/sk-SK.json
+  s_a2739b256e8c18::t_66eeefec0180f4 1086,1144,1286
+frontend/locales/zh-HK.json
+  s_a2739b256e8c18::t_66eeefec0180f4 86
+frontend/composables/use-scroll-return.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-87
+frontend/composables/use-queue-labels.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 24
+frontend/locales/cs-CZ.json
+  s_a2739b256e8c18::t_66eeefec0180f4 1087,1145,1287
+frontend/locales/ro-RO.json
+  s_a2739b256e8c18::t_66eeefec0180f4 362,389
+frontend/pages/home/index.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 40-51,106-107,109-119,125-126,128-138
+frontend/lib/value/model.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 37,44-48,71-72,75-79,83
+frontend/components/ui/badge/index.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1,3,6,10-15,19,21-22,24
+frontend/components/ui/dialog-provider/utils.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 160-165
+frontend/test/e2e/value.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 189-190,199-200,214-216
+backend/internal/data/repo/repo_value.go
+  s_a2739b256e8c18::t_66eeefec0180f4 185,199
+backend/internal/core/services/service_garage_ownership_test.go
+  s_a2739b256e8c18::t_66eeefec0180f4 371-373
+frontend/locales/sl.json
+  s_a2739b256e8c18::t_66eeefec0180f4 347,390
+frontend/pages/label-templates/[id]/edit.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 36,39,43-44,109-122,191-199,201-202,319,516-521,523,590-605,608-682,684-686,690,692,796
+backend/internal/enrich/rules_purchase.go
+  s_a2739b256e8c18::t_66eeefec0180f4 181-194
+frontend/components/Value/HistoryChart.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-144
+frontend/locales/ca.json
+  s_a2739b256e8c18::t_66eeefec0180f4 650,677
+frontend/test/e2e/garage-service-history.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1875
+frontend/test/e2e/label-queue.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 113,116-117,141-143,164,175,190,201,211,235,240-241,248,250,274,324,399-410,452,546-692
+frontend/pages/forgot-password.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 15,43-49,51-69,71-82
+frontend/pages/value.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 4,30-31,44-45,60-67,70,77,96-108,124-133,143,145-150,328-330,333-340
+frontend/locales/el-GR.json
+  s_a2739b256e8c18::t_66eeefec0180f4 673,748
+frontend/components/Detail/ItemShell.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1106
+frontend/pages/collection/index/members.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 5-6,8-10,23-41,46-54,70,75-76,82,84,86-87,89,93-111
+backend/internal/data/repo/repo_entities.go
+  s_a2739b256e8c18::t_66eeefec0180f4 361-375,397
+frontend/components/Template/CreateModal.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 106,221-225
+backend/internal/enrich/rules_purchase_test.go
+  s_a2739b256e8c18::t_66eeefec0180f4 4-5,13,224-243
+  s_a2739b256e8c18::t_a7cd5e7ebb0993 244
+frontend/composables/use-detail-tabs.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 3-11
+frontend/components/Item/View/table/data-table-controls.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 5,51,59,62-63
+docs/src/content/docs/en/quick-start/index.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 24,29
+frontend/lib/item-detail.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 42,56,64,163,173
+frontend/components/App/OAuthConsentCard.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 69,72,89
+frontend/locales/ar-AA.json
+  s_a2739b256e8c18::t_66eeefec0180f4 608,680
+frontend/components/Item/BarcodeModal.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 52
+frontend/components/Maintenance/EntryBadges.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 9,13-14,43-44,54
+frontend/lib/formats.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 28-29
+docs/src/content/docs/en/api/authentication/getting-started/kubernetes.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 39
+frontend/locales/bg-BG.json
+  s_a2739b256e8c18::t_66eeefec0180f4 684,761
+frontend/locales/kmr.json
+  s_a2739b256e8c18::t_66eeefec0180f4 608,680
+frontend/components/Value/History.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 3,17-21,37,39-42,47,49,54-55,62-70,72-73
+frontend/lib/same-page.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-6
+frontend/pages/warranties.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 9-10,15,26,29-35,37-38,41,50,58-69,81-84,95-96,106-108,115,120,125,127-130
+docs/src/content/docs/en/api/authentication/getting-started/authentik.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 103
+frontend/test/e2e/oauth-state-safety.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 92,98
+frontend/lib/overview/warranty.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 2,4,73-105
+frontend/composables/use-formatters.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 115-133
+frontend/test/e2e/pwa-history.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 77-79,83
+  s_a2739b256e8c18::t_cc8a9b4ceaef18 84
+frontend/components/Overview/ItemList.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 2-3,5-6,9-20,25,35-42
+frontend/components/Value/Breakdown.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 23-31,46-49,51,76-86
+frontend/locales/pt-BR.json
+  s_a2739b256e8c18::t_66eeefec0180f4 658,710
+frontend/locales/zh-TW.json
+  s_a2739b256e8c18::t_66eeefec0180f4 643,695
+frontend/components/Profile/ProductLookupSettings.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 17-19,22-26,29-33,91
+frontend/lib/overview/insurance.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 31-35,40
+frontend/test/e2e/label-print.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-672
+frontend/lib/label-printing.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 17-32,41-51,103-104,106,110-115,118,127-128,137-138,140,147,158-159
+frontend/components/LabelTemplate/CreateModal.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 43-49,62,196,289-298,315-330,332-336,354-355,358,415-416
+frontend/test/e2e/shared-controls.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 101,367
+frontend/lib/item-detail.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 80,93
+frontend/test/e2e/wording-and-formats.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 181
+frontend/lib/navigation.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 83
+docs/src/content/docs/en/advanced/cable-library.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 8
+backend/internal/data/repo/repo_coverage.go
+  s_a2739b256e8c18::t_66eeefec0180f4 10,31-34,39-40,45,47,54-56,72-80,83,93-95,113-115,138
+backend/internal/core/receipts/parse_test.go
+  s_a2739b256e8c18::t_66eeefec0180f4 6,11,32-34,70-76
+  s_a2739b256e8c18::t_2e8095d31c1238 77
+docs/src/content/docs/en/api/authentication/getting-started/github-actions.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 19
+frontend/components/App/Pager.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-46
+frontend/components/Garage/ServiceHistoryList.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 16,125-126
+frontend/locales/nb-NO.json
+  s_a2739b256e8c18::t_66eeefec0180f4 991,3133,3351
+backend/app/api/static/docs/openapi-3.json
+  s_a2739b256e8c18::t_66eeefec0180f4 28597-28601,28608-28613,28620-28624,28644-28650,32304-32307
+frontend/pages/collection/index/invites.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 9,16,29,33-35,121,126-130,181-195,198-199,207-208,214,235,239-243,249-256,258-265,267,270,274,281-291
+frontend/test/e2e/ai-settings.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 392-399,401-402,404-412
+frontend/components/Detail/TabList.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 2,25-36,38-55,59,70,73,83
+frontend/lib/overview/dates.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1,24-38
+  s_a2739b256e8c18::t_d67d6aedee109f 39-40
+frontend/locales/ja-JP.json
+  s_a2739b256e8c18::t_66eeefec0180f4 1087,1145,1287
+frontend/components/LabelTemplate/Print/AssetRange.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-300
+frontend/components/global/PasswordScore.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 2-11,36
+frontend/test/e2e/pirate-language.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 29
+docs/public/api/swagger-2.0.yaml
+  s_a2739b256e8c18::t_66eeefec0180f4 6100-6103,6108-6113,6118-6121,6135-6140,8736-8739
+backend/internal/core/receipts/parse.go
+  s_a2739b256e8c18::t_66eeefec0180f4 15-16,73,77-80
+frontend/lib/overview/maintenance.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 27-58
+frontend/composables/use-formatters.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1,96-103,129-134
+backend/internal/enrich/rules_warranty.go
+  s_a2739b256e8c18::t_66eeefec0180f4 44-46,113,148,174
+frontend/lib/label-queue.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 3-12,65-74
+  s_a2739b256e8c18::t_8dded2710f6a9f 75-77
+frontend/locales/da-DK.json
+  s_a2739b256e8c18::t_66eeefec0180f4 1090,1148,1290
+frontend/locales/es.json
+  s_a2739b256e8c18::t_66eeefec0180f4 720,800
+docs/src/content/docs/en/user-guide/finder-contact.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 11
+frontend/lib/page-titles.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 26-28,31
+frontend/components/Form/TimeZone.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-88
+backend/app/api/static/docs/swagger.json
+  s_a2739b256e8c18::t_66eeefec0180f4 26524-26528,26535-26540,26547-26551,26571-26577,30231-30234
+frontend/components/App/FoundItemCard.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 10
+frontend/lib/time-zones.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-62
+frontend/locales/en.json
+  s_a2739b256e8c18::t_66eeefec0180f4 659-661,665,677,680-681,683,692-695,946-950,1021-1027,1475,1477-1479,1840,3881,3924-3925,3930,4444-4452,4464-4472,4630,4636,4642,4644-4645,4651,4655-4663,4670,4672,4675,4693-4702,4736,4750-4759,4762,4765,4834,4868,4877,4894,4909,4911,4920,4924,5086,5114,5196-5198,5227-5230,5248-5252
+frontend/pages/index.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 7,38,65-66,112,122,127,476-478,502-517,523,529-530,533,548-556,699-781,783-787,789-854,856-858,860-870,872-908,910-931
+docs/src/content/docs/en/contribute/development/label-editor.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 31,36-37
+frontend/lib/label-printing.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 8,65-77,184-241
+frontend/composables/use-label-templates.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 104-118
+frontend/lib/label-queue.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 59-67
+frontend/locales/zh-CN.json
+  s_a2739b256e8c18::t_66eeefec0180f4 1087,1145,1287
+frontend/locales/de.json
+  s_a2739b256e8c18::t_66eeefec0180f4 981,1075,1083
+frontend/pages/diagnostics.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 83
+frontend/test/e2e/offline.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 130
+frontend/test/e2e/overviews.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-743
+frontend/components/LabelTemplate/Editor/Canvas.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 149,316-317,320,952-953
+frontend/components/LabelTemplate/Editor/label-border.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 43-55
+docs/src/content/docs/en/user-guide/tips-tricks.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 70,86
+frontend/components/LabelTemplate/Print/Items.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-801
+docs/public/api/openapi-3.0.json
+  s_a2739b256e8c18::t_66eeefec0180f4 28597-28601,28608-28613,28620-28624,28644-28650,32304-32307
+frontend/components/ui/progress/Progress.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 24,30-32
+frontend/locales/sv.json
+  s_a2739b256e8c18::t_66eeefec0180f4 673,745
+frontend/pages/location/[id]/index/index.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 8,443
+frontend/pages/reports/label-generator.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 2,4,9
+frontend/test/e2e/mobile-shell.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 69,84
+frontend/components/WipeInventoryDialog.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 37-45,51,72,75,84-85,96-100,103,135
+frontend/lib/time-zones.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-40
+frontend/test/e2e/dialog-state.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 3,228-231,234,238-240,496-497,501-505,626,911-912,914,963,966-967,1022
+docs/src/content/docs/en/user-guide/label-templates.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 23-25,49,178,180,182,187,189-191,198-199,209,213-217,225,228-229
+frontend/test/e2e/settings-profile.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-849
+frontend/components/App/ImportDialog.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 58-65,83-92,104-105,107-108,111-112,120
+frontend/locales/id-ID.json
+  s_a2739b256e8c18::t_66eeefec0180f4 378,405
+frontend/composables/use-query-state.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-144
+frontend/lib/label-preset.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 35-48
+docs/src/content/docs/en/quick-start/configure/oidc.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 46
+frontend/lib/label-preset.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 3,59-78
+  s_a2739b256e8c18::t_b537c5767c3885 79
+frontend/lib/overview/dates.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 2,8-26
+frontend/locales/ko-KR.json
+  s_a2739b256e8c18::t_66eeefec0180f4 644,716
+docs/src/content/docs/en/advanced/garage-foundation.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 6
+docs/src/content/docs/en/api/authentication/getting-started/keycloak.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 69
+frontend/test/e2e/locations-tags.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 34,85-86
+frontend/pages/label-templates/index.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 116-117,123,125
+frontend/lib/copy.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 118-120,124
+frontend/pages/label-templates/batch.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 2,4,9
+frontend/components/Maintenance/ListView.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 15,36-42,56,84,97,124,149-151,157-161,175-177,181-182,188,194,200-201,212-223,276-279,287-299
+docs/src/content/docs/en/api/authentication/workload-identity.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 69
+frontend/components/Maintenance/EditModal.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 20-21,25-26,33-40,84-88,90-99,152-154,191-192,239,272,275-279
+frontend/lib/overview/maintenance.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 2,48-59
+  s_a2739b256e8c18::t_fc3872cfc8ceb0 60
+frontend/locales/tr.json
+  s_a2739b256e8c18::t_66eeefec0180f4 681,752
+docs/src/content/docs/en/user-guide/items.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 78-79
+frontend/test/e2e/label-template-scope.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 273,288,291-292,295,297,300
+frontend/lib/query-state.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-40
+frontend/locales/fr.json
+  s_a2739b256e8c18::t_66eeefec0180f4 978,1009,1089
+backend/pkgs/labelmaker/pdf_renderer_test.go
+  s_a2739b256e8c18::t_66eeefec0180f4 70-103
+frontend/composables/use-coverage.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1,6-7,14-15,17-18,52,65-80,85,102,105,111-125,148
+backend/app/api/static/docs/openapi-3.yaml
+  s_a2739b256e8c18::t_66eeefec0180f4 18049-18052,18057-18062,18067-18070,18084-18089,20722-20725
+frontend/components/App/ThemePicker.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 5,9,20-32,38-41,43-46,77-107,112-120
+docs/src/content/docs/en/api/authentication/index.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 59
+frontend/components/Collection/InviteCreateModal.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 4-6,64-67,78,80,112-114,118,148
+frontend/lib/overview/midnight.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1,3,8,11-12,14
+docs/src/content/docs/en/api/authentication/getting-started/gitlab-ci.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 20
+frontend/components/Tag/Selector.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 167-175,202-204,220,242
+frontend/locales/fi-FI.json
+  s_a2739b256e8c18::t_66eeefec0180f4 594,646
+frontend/locales/nl.json
+  s_a2739b256e8c18::t_66eeefec0180f4 793,870
+backend/internal/core/receipts/service.go
+  s_a2739b256e8c18::t_66eeefec0180f4 102,113-125
+frontend/locales/pl.json
+  s_a2739b256e8c18::t_66eeefec0180f4 1051,1109,1184,1200
+frontend/test/e2e/account.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 27,52-60
+  s_a2739b256e8c18::t_14003890e1ec84 61
+frontend/test/e2e/label-batch.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 68,73,81,115,118,138,151-152,156-158,170
+frontend/pages/profile.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 3,14-17,60-69,420,538-550,552-573,575,577-579,581,584-626,628-653,656-691,693-707,709-773,775-782
+backend/internal/data/repo/repo_coverage_test.go
+  s_a2739b256e8c18::t_66eeefec0180f4 11,83-126
+  s_a2739b256e8c18::t_3c50fc1d755348 127-128
+frontend/lib/overview/warranty.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 5-7,52-53,56-59,84,114
+frontend/locales/hu.json
+  s_a2739b256e8c18::t_66eeefec0180f4 668,717
+backend/internal/data/repo/repo_owned_items.go
+  s_a2739b256e8c18::t_66eeefec0180f4 182-206
+frontend/components/Maintenance/EntryCard.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 8,55,106
+frontend/lib/overview/midnight.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 31-44
+frontend/lib/query-state.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-56
+frontend/locales/ru.json
+  s_a2739b256e8c18::t_66eeefec0180f4 693,765
+frontend/lib/navigation.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 35
+frontend/pages/label-templates/queue.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 2,4,9
+frontend/locales/it.json
+  s_a2739b256e8c18::t_66eeefec0180f4 728,805
+frontend/test/e2e/detail-tabs.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 142
+docs/src/content/docs/en/advanced/garage-operations.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 10
+frontend/components/Profile/WorkloadIdentity.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 87,353
+  s_a2739b256e8c18::t_4d5898bbf7afba 354
+frontend/composables/use-collections.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 26-27,29,31-36
+backend/internal/enrich/rules_warranty_test.go
+  s_a2739b256e8c18::t_66eeefec0180f4 130-158
+docs/public/api/swagger-2.0.json
+  s_a2739b256e8c18::t_66eeefec0180f4 26524-26528,26535-26540,26547-26551,26571-26577,30231-30234
+frontend/components/LabelTemplate/Print/Queue.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-392
+frontend/layouts/signed-out.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-74
+frontend/lib/value/chart.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-73
+frontend/composables/use-collection-members.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 10-13
+frontend/test/e2e/narrow-layout.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 206,210,257,265,287,303,351,410,450,455,459-463,477,480-481,483,485-488,511
+frontend/pages/reset-password.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 17,90-96,98-113,115-131
+frontend/components/LabelTemplate/Editor/LabelSettings.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 39-40,94-96,181-188,191-193
+frontend/test/e2e/shared-components.browser.spec.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 138
+docs/src/content/docs/en/user-guide/index.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 13-15,21
+frontend/pages/collection/index/tools.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 17,23,39,45-48,88-89,92,97,118,127-142,155,160,165,171,177,183,188,196,206,209,219-259,281-282,297-298,301-306,313,315,325-326,331-332,336-377,379,381-390,392,398-416,418-419,421,424,426,428-440,443-444,447-448,451-452,455-456,459-460,463-464,467-468,472-473,476-477,480-481,489,498-500,504,518,538,540-541,545-546,554,574-576,579,592-596,599-601,604,617,626,629,633,636-638,642,670-675,677,679-680,687
+frontend/pages/label-templates/print.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 1-73
+frontend/lib/value/chart.test.ts
+  s_a2739b256e8c18::t_66eeefec0180f4 1-61
+frontend/pages/collection/index.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 197-199
+frontend/components/Value/ItemTags.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 15-27,31,33,41-49
+backend/app/api/static/docs/docs.go
+  s_a2739b256e8c18::t_66eeefec0180f4 26527-26531,26538-26543,26550-26554,26574-26580,30234-30237
+backend/app/api/static/docs/swagger.yaml
+  s_a2739b256e8c18::t_66eeefec0180f4 6100-6103,6108-6113,6118-6121,6135-6140,8736-8739
+docs/src/content/docs/en/user-guide/value.mdx
+  s_a2739b256e8c18::t_66eeefec0180f4 38-39
+frontend/components/LabelTemplate/Editor/TextToolbar.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 221-225,227,266,336,344,348,350
+frontend/pages/insurance.vue
+  s_a2739b256e8c18::t_66eeefec0180f4 7,12-15,24-25,27-37,68-69,133,135-151
+frontend/locales/uk-UA.json
+  s_a2739b256e8c18::t_66eeefec0180f4 673,749
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dca29c41de0fa9405cdaf497f1bf422f1c5e4727",
+  "prompts": {},
+  "sessions": {
+    "s_a2739b256e8c18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8391fa1f-f4f2-4287-a2ff-07483f56ee9f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
