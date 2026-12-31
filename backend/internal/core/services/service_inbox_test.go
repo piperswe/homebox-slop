@@ -266,3 +266,21 @@ func TestInbox_IssueReminderDeliveryAndGates(t *testing.T) {
 	f.client.Group.UpdateOneID(ctx.GID).SetGarageEnabled(false).ExecX(sc)
 	list(0)
 }
+
+func TestInbox_MaintenanceWithoutACollectionCalendar(t *testing.T) {
+	f, ctx, item, c := inboxFixture(t, config.DriverSqlite3)
+	sc := repo.FixtureCtx(ctx)
+	now := usageTestNow
+	f.client.Group.UpdateOneID(ctx.GID).SetGarageEnabled(false).SetGarageTimeZone("UTC").ExecX(sc)
+	due := f.client.MaintenanceEntry.Create().SetEntityID(item.ID).SetName("Overdue").SetScheduledDate(now.AddDate(0, 0, -2)).SaveX(sc)
+	f.client.MaintenanceEntry.Create().SetEntityID(item.ID).SetName("Later").SetScheduledDate(now.AddDate(0, 0, 2)).ExecX(sc)
+	rows, err := f.svc.Inbox.List(ctx, c, now)
+	require.NoError(t, err)
+	var ids []string
+	for _, r := range rows {
+		if r.Source == "maintenance" {
+			ids = append(ids, r.ID)
+		}
+	}
+	require.Equal(t, []string{"maintenance:" + due.ID.String()}, ids)
+}

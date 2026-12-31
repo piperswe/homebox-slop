@@ -13,19 +13,26 @@ func TestMaintenanceCalendar(t *testing.T) {
 	r := repo.MaintenanceEntryWithDetails{Today: "2026-12-30", EffectiveStatus: repo.MaintenanceFilterStatusScheduled}
 	for _, day := range []string{"", "2026-12-31"} {
 		r.ScheduledDate = types.DateFromString(day)
-		_, ok := Maintenance(r)
+		_, ok := Maintenance(r, "2000-01-01")
 		require.False(t, ok)
 	}
 	r.ScheduledDate = types.DateFromString(r.Today)
-	e, ok := Maintenance(r)
+	e, ok := Maintenance(r, "2000-01-01")
 	require.True(t, ok)
 	require.Equal(t, "complete", e.Actions[0].Kind)
+	// Without a collection calendar the caller's date decides.
+	bare := repo.MaintenanceEntryWithDetails{EffectiveStatus: repo.MaintenanceFilterStatusScheduled}
+	bare.ScheduledDate = types.DateFromString("2026-12-28")
+	_, ok = Maintenance(bare, "2026-12-30")
+	require.True(t, ok)
+	_, ok = Maintenance(bare, "2026-12-27")
+	require.False(t, ok)
 	r.AppointmentID = &r.ID
-	e, ok = Maintenance(r)
+	e, ok = Maintenance(r, "2000-01-01")
 	require.True(t, ok)
 	require.Equal(t, "open", e.Actions[0].Kind)
 	r.CompletedDate = r.ScheduledDate
-	_, ok = Maintenance(r)
+	_, ok = Maintenance(r, "2000-01-01")
 	require.False(t, ok)
 }
 
