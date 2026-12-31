@@ -43,7 +43,7 @@ The first time someone signs in with SSO:
 - If no Homebox account uses their email, a new account is created and linked to their SSO identity.
 - If a Homebox account already uses their email, the login is refused. Matching on email would let anyone who can set that email at the provider take over the account.
 
-To link an existing account, the user signs in with their password, opens **Profile**, and chooses **Link SSO account**. Homebox asks for their current password, sends them to the provider, and links the identity they sign in with. An SSO identity can be linked to only one account, and a linked account must be unlinked before it can be linked to a different identity. Unlinking also requires the account's password.
+To link an existing account, the user signs in with their password, opens **Profile → Account**, and chooses **Link SSO account**. Homebox asks for their current password, sends them to the provider, and links the identity they sign in with. An SSO identity can be linked to only one account, and a linked account must be unlinked before it can be linked to a different identity. Unlinking also requires the account's password.
 
 ### Automatic linking by verified email
 OIDC authorization flows are bound to their purpose, state, nonce and PKCE verifier. Linking also binds the confirmed account. All application instances must use the same server API-key pepper, and an outstanding OIDC flow must be restarted if that secret changes or the server is upgraded from an unsigned flow format. UserInfo, when returned, must name the same subject as the verified ID token; the issuer, subject and nonce always come from the ID token.

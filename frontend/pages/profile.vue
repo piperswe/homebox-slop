@@ -1,5 +1,6 @@
 <script setup lang="ts">
   import CableScopeSelect from "~/components/Profile/CableScopeSelect.vue";
+  import { TabsContent, TabsRoot } from "reka-ui";
   import { useI18n } from "vue-i18n";
   import { toast } from "@/components/ui/sonner";
   import type { Detail } from "~~/components/global/DetailsSection/types";
@@ -10,6 +11,10 @@
   import MdiKeyVariant from "~icons/mdi/key-variant";
   import MdiContentCopy from "~icons/mdi/content-copy";
   import MdiShieldAccount from "~icons/mdi/shield-account";
+  import MdiTranslate from "~icons/mdi/translate";
+  import type { DetailTab } from "~/composables/use-detail-tabs";
+  import DetailTabList from "~/components/Detail/TabList.vue";
+  import { Switch } from "@/components/ui/switch";
   import { Button } from "@/components/ui/button";
   import { Label } from "@/components/ui/label";
   import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -52,12 +57,16 @@
   const { openDialog, closeDialog, activeDialog, registerOpenDialogCallback } = useDialog();
 
   const preferences = useViewPreferences();
-  function setDisplayHeader() {
-    preferences.value.displayLegacyHeader = !preferences.value.displayLegacyHeader;
-  }
-  function setLegacyImageFit() {
-    preferences.value.legacyImageFit = !preferences.value.legacyImageFit;
-  }
+
+  const tabs = shallowRef<DetailTab[]>([
+    { id: "account", label: "profile.tabs.account" },
+    { id: "display", label: "profile.tabs.display" },
+    { id: "adding", label: "profile.tabs.adding" },
+    { id: "api", label: "profile.tabs.api" },
+    { id: "device", label: "profile.tabs.device" },
+  ]);
+  // Signing in with SSO to link it leads back here without a tab, and so to the account.
+  const { selectedTab, selectTab } = useDetailTabs(tabs, "account");
 
   const auth = useAuthContext();
 
@@ -379,18 +388,6 @@
 
 <template>
   <div>
-    <Dialog :dialog-id="DialogID.DuplicateSettings">
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{{ $t("items.duplicate.title") }}</DialogTitle>
-        </DialogHeader>
-        <ItemDuplicateSettings v-model="preferences.duplicateSettings" />
-        <p class="text-sm text-muted-foreground">
-          {{ $t("items.duplicate.override_instructions") }}
-        </p>
-      </DialogContent>
-    </Dialog>
-
     <Dialog :dialog-id="DialogID.CreateApiKey">
       <DialogContent>
         <DialogHeader>
@@ -398,7 +395,6 @@
         </DialogHeader>
 
         <form @submit.prevent="submitCreateApiKey">
-          <CableScopeSelect v-model="apiKeyForm.cableScope" />
           <FormTextField
             v-model="apiKeyForm.name"
             :label="$t('profile.api_key_name')"
@@ -421,6 +417,7 @@
               :required="apiKeyForm.setExpiration"
             />
           </div>
+          <CableScopeSelect v-model="apiKeyForm.cableScope" />
 
           <DialogFooter>
             <Button v-write-guard :disabled="apiKeyForm.submitting || !apiKeyForm.name.trim()" type="submit">
@@ -538,261 +535,251 @@
       <AppPageHeader :title="$t('profile.user_profile')" class="mb-0">
         <template #description>{{ $t("profile.user_profile_sub") }}</template>
       </AppPageHeader>
-      <BaseCard>
-        <DetailsSection :details="details" />
+      <TabsRoot :model-value="selectedTab" activation-mode="manual" class="space-y-4">
+        <DetailTabList :tabs="tabs" :selected="selectedTab" :label="$t('profile.user_profile')" @select="selectTab" />
+        <TabsContent value="account" class="space-y-4">
+          <BaseCard>
+            <DetailsSection :details="details" />
 
-        <div class="p-4">
-          <div class="flex flex-wrap gap-2">
-            <Button v-write-guard variant="outline" size="sm" @click="openDialog(DialogID.ChangePassword)">
-              {{ $t("profile.change_password") }}
-            </Button>
-            <Button v-write-guard variant="outline" size="sm" @click="logoutAllDevices">
-              {{ $t("profile.logout_all_devices") }}
-            </Button>
-            <Button variant="outline" size="sm" @click="openDialog(DialogID.DuplicateSettings)">
-              {{ $t("items.duplicate.title") }}
-            </Button>
-          </div>
-        </div>
-        <LanguageSelector />
-      </BaseCard>
-
-      <BaseCard v-if="ssoAvailable || ssoLinked" plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiShieldAccount class="-mt-1 mr-2" aria-hidden="true" />
-            <span>{{ $t("profile.sso") }}</span>
-            <template #description>{{ $t("profile.sso_sub") }}</template>
-          </BaseSectionHeader>
-        </template>
-
-        <div class="space-y-3 px-4 pb-4 text-sm">
-          <p>
-            {{ ssoLinked ? $t("profile.sso_linked") : $t("profile.sso_not_linked") }}
-          </p>
-          <p v-if="ssoLinked && !hasPassword" class="text-muted-foreground">
-            {{ $t("profile.sso_no_password") }}
-          </p>
-          <div v-if="canLinkSso || canUnlinkSso">
-            <Button v-if="canLinkSso" v-write-guard variant="outline" size="sm" @click="openSsoConfirm('link')">
-              {{ $t("profile.sso_link") }}
-            </Button>
-            <Button
-              v-else-if="canUnlinkSso"
-              v-write-guard
-              variant="outline"
-              size="sm"
-              @click="openSsoConfirm('unlink')"
-            >
-              {{ $t("profile.sso_unlink") }}
-            </Button>
-          </div>
-        </div>
-      </BaseCard>
-
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiKeyVariant class="-mt-1 mr-2" />
-            <span>{{ $t("profile.api_keys") }}</span>
-            <template #description>{{ $t("profile.api_keys_sub") }}</template>
-          </BaseSectionHeader>
-        </template>
-
-        <div class="px-4 pb-4">
-          <div class="mx-1 divide-y rounded-md border">
-            <div v-if="apiKeysFailed" class="flex flex-wrap items-center justify-between gap-2 p-2">
-              <p role="alert">{{ $t("profile.toast.failed_api_key_load") }}</p>
-              <Button variant="outline" size="sm" @click="loadApiKeys">{{ $t("global.retry") }}</Button>
+            <div class="flex flex-wrap gap-2 border-t p-4">
+              <Button v-write-guard variant="outline" size="sm" @click="openDialog(DialogID.ChangePassword)">
+                {{ $t("profile.change_password") }}
+              </Button>
+              <Button v-write-guard variant="outline" size="sm" @click="logoutAllDevices">
+                {{ $t("profile.logout_all_devices") }}
+              </Button>
             </div>
-            <p v-else-if="!apiKeysLoading && apiKeys.length === 0" class="p-2 text-center text-sm">
-              {{ $t("profile.no_api_keys") }}
-            </p>
-            <article v-for="k in apiKeys" :key="k.id" class="p-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <p class="mr-auto text-lg">{{ k.name }}</p>
+          </BaseCard>
+
+          <BaseCard v-if="ssoAvailable || ssoLinked" plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiShieldAccount class="-mt-1 mr-2" aria-hidden="true" />
+                <span>{{ $t("profile.sso") }}</span>
+                <template #description>{{ $t("profile.sso_sub") }}</template>
+              </BaseSectionHeader>
+            </template>
+
+            <div class="space-y-3 px-4 pb-4 text-sm">
+              <p>
+                {{ ssoLinked ? $t("profile.sso_linked") : $t("profile.sso_not_linked") }}
+              </p>
+              <p v-if="ssoLinked && !hasPassword" class="text-muted-foreground">
+                {{ $t("profile.sso_no_password") }}
+              </p>
+              <div v-if="canLinkSso || canUnlinkSso">
+                <Button v-if="canLinkSso" v-write-guard variant="outline" size="sm" @click="openSsoConfirm('link')">
+                  {{ $t("profile.sso_link") }}
+                </Button>
                 <Button
+                  v-else-if="canUnlinkSso"
                   v-write-guard
-                  variant="destructive-outline"
-                  size="icon"
-                  :aria-label="$t('global.delete')"
-                  @click="revokeApiKey(k)"
+                  variant="outline"
+                  size="sm"
+                  @click="openSsoConfirm('unlink')"
                 >
-                  <MdiDelete />
+                  {{ $t("profile.sso_unlink") }}
                 </Button>
               </div>
-              <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 py-1 text-sm text-muted-foreground">
-                <p>
-                  {{ $t("profile.api_key_created") }}:
-                  <DateTime format="relative" datetime-type="time" :date="k.createdAt" />
-                </p>
-                <p>
-                  {{ $t("profile.api_key_last_used") }}:
-                  <template v-if="k.lastUsedAt">
-                    <DateTime format="relative" datetime-type="time" :date="k.lastUsedAt" />
-                  </template>
-                  <template v-else>{{ $t("profile.api_key_never_used") }}</template>
-                </p>
-                <p>
-                  {{ $t("profile.api_key_expires_at") }}:
-                  <template v-if="k.expiresAt">
-                    <DateTime format="human" datetime-type="date" :date="k.expiresAt" />
-                  </template>
-                  <template v-else>{{ $t("profile.api_key_no_expiration") }}</template>
-                </p>
+            </div>
+          </BaseCard>
+
+          <ProfilePasskeys />
+
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiDelete class="-mt-1 mr-2" />
+                <span> {{ $t("profile.delete_account") }} </span>
+                <template #description>
+                  {{ $t("profile.delete_account_sub") }}
+                </template>
+              </BaseSectionHeader>
+            </template>
+            <div class="border-t-2 p-4 px-6">
+              <Button v-write-guard size="sm" variant="destructive-outline" @click="deleteProfile">
+                {{ $t("profile.delete_account") }}
+              </Button>
+            </div>
+          </BaseCard>
+        </TabsContent>
+        <TabsContent value="display" class="space-y-4">
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiTranslate class="mr-2" aria-hidden="true" />
+                <span>{{ $t("profile.language_and_formats") }}</span>
+              </BaseSectionHeader>
+            </template>
+            <LanguageSelector />
+          </BaseCard>
+
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiFill class="mr-2" />
+                <span> {{ $t("profile.theme_settings") }} </span>
+                <template #description>
+                  {{ $t("profile.theme_settings_sub") }}
+                </template>
+              </BaseSectionHeader>
+            </template>
+
+            <div class="px-4 pb-4">
+              <div class="mb-4 flex flex-col gap-4">
+                <Label class="flex cursor-pointer items-center gap-2">
+                  <Switch v-model="preferences.displayLegacyHeader" />
+                  {{ $t("profile.old_header") }}
+                </Label>
+                <Label class="flex cursor-pointer items-center gap-2">
+                  <Switch v-model="preferences.legacyImageFit" />
+                  {{ $t("profile.crop_photos") }}
+                </Label>
               </div>
-            </article>
-          </div>
+              <ThemePicker />
+            </div>
+          </BaseCard>
 
-          <div class="mt-4">
-            <Button v-write-guard variant="outline" size="sm" @click="openCreateApiKey">
-              {{ $t("profile.api_key_create") }}
-            </Button>
-          </div>
-        </div>
-      </BaseCard>
+          <ProfileListSettings />
 
-      <ProfilePasskeys />
-
-      <ProfileWorkloadIdentity />
-
-      <ProfileOfflineData />
-
-      <ProfileListSettings />
-
-      <ProfileProductLookupSettings />
-
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <span> {{ $t("diagnostics.title") }} </span>
-            <template #description> {{ $t("diagnostics.subtitle") }} </template>
-          </BaseSectionHeader>
-        </template>
-        <div class="border-t-2 p-4 px-6">
-          <Button as-child size="sm" variant="outline">
-            <NuxtLink to="/diagnostics">{{ $t("diagnostics.open") }}</NuxtLink>
-          </Button>
-        </div>
-      </BaseCard>
-
-      <!-- TODO: Remove this notice once users are familiar with the collection-based settings. -->
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <span> {{ $t("profile.moved_notice_title") }} </span>
-            <template #description>
-              {{ $t("profile.moved_notice_description") }}
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiCellphone class="mr-2" aria-hidden="true" />
+                <span> {{ $t("profile.mobile_tab_bar") }} </span>
+                <template #description>
+                  {{ $t("profile.mobile_tab_bar_sub") }}
+                </template>
+              </BaseSectionHeader>
             </template>
-          </BaseSectionHeader>
-        </template>
 
-        <div class="space-y-2 px-4 pb-4 text-sm text-muted-foreground">
-          <p>
-            {{ $t("profile.moved_notice_body") }}
-          </p>
-          <div class="flex flex-wrap gap-2">
-            <NuxtLink to="/collection/settings" class="text-primary underline">
-              {{ $t("profile.moved_notice_link_settings") }}
-            </NuxtLink>
-            <NuxtLink to="/collection/notifiers" class="text-primary underline">
-              {{ $t("profile.moved_notice_link_notifiers") }}
-            </NuxtLink>
-            <NuxtLink to="/collection/invites" class="text-primary underline">
-              {{ $t("profile.moved_notice_link_invites") }}
-            </NuxtLink>
-          </div>
-        </div>
-      </BaseCard>
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiFill class="mr-2" />
-            <span> {{ $t("profile.theme_settings") }} </span>
-            <template #description>
-              {{ $t("profile.theme_settings_sub") }}
+            <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+              <div>
+                <Label for="mobileCenterAction">{{ $t("profile.mobile_center_action") }}</Label>
+                <Select v-model="preferences.mobileCenterAction">
+                  <SelectTrigger id="mobileCenterAction">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="add">{{ $t("components.app.bottom_tab_bar.add") }}</SelectItem>
+                    <SelectItem value="scan">{{ $t("components.app.bottom_tab_bar.scan") }}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label for="mobilePrimaryTab">{{ $t("profile.mobile_primary_tab") }}</Label>
+                <Select v-model="preferences.mobilePrimaryTab">
+                  <SelectTrigger id="mobilePrimaryTab">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="locations">{{ $t("menu.locations") }}</SelectItem>
+                    <SelectItem value="tags">{{ $t("global.tags") }}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </BaseCard>
+        </TabsContent>
+        <TabsContent value="adding" class="space-y-4">
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiContentCopy class="mr-2" aria-hidden="true" />
+                <span>{{ $t("items.duplicate.title") }}</span>
+                <template #description>{{ $t("items.duplicate.override_instructions") }}</template>
+              </BaseSectionHeader>
             </template>
-          </BaseSectionHeader>
-        </template>
+            <div class="px-4 pb-4 sm:px-6">
+              <ItemDuplicateSettings v-model="preferences.duplicateSettings" />
+            </div>
+          </BaseCard>
 
-        <div class="px-4 pb-4">
-          <div class="mb-3 flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setDisplayHeader">
-              {{
-                $t("profile.display_legacy_header", {
-                  currentValue: preferences.displayLegacyHeader,
-                })
-              }}
-            </Button>
-            <Button variant="outline" size="sm" class="h-auto min-h-8 whitespace-normal" @click="setLegacyImageFit">
-              {{
-                $t("profile.legacy_image_fit", {
-                  currentValue: preferences.legacyImageFit,
-                })
-              }}
-            </Button>
-          </div>
-          <ThemePicker />
-        </div>
-      </BaseCard>
-
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiCellphone class="mr-2" aria-hidden="true" />
-            <span> {{ $t("profile.mobile_tab_bar") }} </span>
-            <template #description>
-              {{ $t("profile.mobile_tab_bar_sub") }}
+          <ProfileProductLookupSettings />
+        </TabsContent>
+        <TabsContent value="api" class="space-y-4">
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <MdiKeyVariant class="-mt-1 mr-2" />
+                <span>{{ $t("profile.api_keys") }}</span>
+                <template #description>{{ $t("profile.api_keys_sub") }}</template>
+              </BaseSectionHeader>
             </template>
-          </BaseSectionHeader>
-        </template>
 
-        <div class="grid gap-3 px-4 pb-4 sm:grid-cols-2">
-          <div>
-            <Label for="mobileCenterAction">{{ $t("profile.mobile_center_action") }}</Label>
-            <Select v-model="preferences.mobileCenterAction">
-              <SelectTrigger id="mobileCenterAction">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="add">{{ $t("components.app.bottom_tab_bar.add") }}</SelectItem>
-                <SelectItem value="scan">{{ $t("components.app.bottom_tab_bar.scan") }}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div>
-            <Label for="mobilePrimaryTab">{{ $t("profile.mobile_primary_tab") }}</Label>
-            <Select v-model="preferences.mobilePrimaryTab">
-              <SelectTrigger id="mobilePrimaryTab">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="locations">{{ $t("menu.locations") }}</SelectItem>
-                <SelectItem value="tags">{{ $t("global.tags") }}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </BaseCard>
+            <div class="px-4 pb-4">
+              <div class="mx-1 divide-y rounded-md border">
+                <div v-if="apiKeysFailed" class="flex flex-wrap items-center justify-between gap-2 p-2">
+                  <p role="alert">{{ $t("profile.toast.failed_api_key_load") }}</p>
+                  <Button variant="outline" size="sm" @click="loadApiKeys">{{ $t("global.retry") }}</Button>
+                </div>
+                <p v-else-if="!apiKeysLoading && apiKeys.length === 0" class="p-2 text-center text-sm">
+                  {{ $t("profile.no_api_keys") }}
+                </p>
+                <article v-for="k in apiKeys" :key="k.id" class="p-2">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="mr-auto text-lg">{{ k.name }}</p>
+                    <Button
+                      v-write-guard
+                      variant="destructive-outline"
+                      size="icon"
+                      :aria-label="$t('global.delete')"
+                      @click="revokeApiKey(k)"
+                    >
+                      <MdiDelete />
+                    </Button>
+                  </div>
+                  <div class="flex flex-wrap justify-between gap-x-4 gap-y-1 py-1 text-sm text-muted-foreground">
+                    <p>
+                      {{ $t("profile.api_key_created") }}:
+                      <DateTime format="relative" datetime-type="time" :date="k.createdAt" />
+                    </p>
+                    <p>
+                      {{ $t("profile.api_key_last_used") }}:
+                      <template v-if="k.lastUsedAt">
+                        <DateTime format="relative" datetime-type="time" :date="k.lastUsedAt" />
+                      </template>
+                      <template v-else>{{ $t("profile.api_key_never_used") }}</template>
+                    </p>
+                    <p>
+                      {{ $t("profile.api_key_expires_at") }}:
+                      <template v-if="k.expiresAt">
+                        <DateTime format="human" datetime-type="date" :date="k.expiresAt" />
+                      </template>
+                      <template v-else>{{ $t("profile.api_key_no_expiration") }}</template>
+                    </p>
+                  </div>
+                </article>
+              </div>
 
-      <BaseCard plain-title>
-        <template #title>
-          <BaseSectionHeader>
-            <MdiDelete class="-mt-1 mr-2" />
-            <span> {{ $t("profile.delete_account") }} </span>
-            <template #description>
-              {{ $t("profile.delete_account_sub") }}
+              <div class="mt-4">
+                <Button v-write-guard variant="outline" size="sm" @click="openCreateApiKey">
+                  {{ $t("profile.api_key_create") }}
+                </Button>
+              </div>
+            </div>
+          </BaseCard>
+
+          <ProfileWorkloadIdentity />
+        </TabsContent>
+        <TabsContent value="device" class="space-y-4">
+          <ProfileOfflineData />
+
+          <BaseCard plain-title>
+            <template #title>
+              <BaseSectionHeader>
+                <span> {{ $t("diagnostics.title") }} </span>
+                <template #description> {{ $t("diagnostics.subtitle") }} </template>
+              </BaseSectionHeader>
             </template>
-          </BaseSectionHeader>
-        </template>
-        <div class="border-t-2 p-4 px-6">
-          <Button v-write-guard size="sm" variant="destructive-outline" @click="deleteProfile">
-            {{ $t("profile.delete_account") }}
-          </Button>
-        </div>
-      </BaseCard>
+            <div class="border-t-2 p-4 px-6">
+              <Button as-child size="sm" variant="outline">
+                <NuxtLink to="/diagnostics">{{ $t("diagnostics.open") }}</NuxtLink>
+              </Button>
+            </div>
+          </BaseCard>
+        </TabsContent>
+      </TabsRoot>
     </BaseContainer>
   </div>
 </template>
-
-<style scoped></style>

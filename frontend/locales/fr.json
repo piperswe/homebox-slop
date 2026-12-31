@@ -1046,12 +1046,6 @@
         "logout_all_devices": "Se déconnecter de tous les appareils",
         "measurement_imperial": "Mesure impériale (inches)",
         "measurement_metric": "Métrique (mm)",
-        "moved_notice_body": "Les notifications, les invitations et les paramètres de devise ont été déplacés vers les pages de collection.",
-        "moved_notice_description": "Ces paramètres sont désormais gérés par collection.",
-        "moved_notice_link_invites": "Invitations pour cette collection",
-        "moved_notice_link_notifiers": "Notification pour la collection",
-        "moved_notice_link_settings": "Paramètres de devise monétaire pour la collection",
-        "moved_notice_title": "Vous recherchez les paramètres de notification, d'invitation ou de devise monétaire ?",
         "new_password": "Nouveau mot de passe",
         "no_api_keys": "Pas de clé API actuellement",
         "no_notifiers": "Aucun notificateur configuré",
@@ -1061,7 +1055,6 @@
         "override_locale": "Remplacer la date et la langue de la devise",
         "test": "Test",
         "theme_settings": "Paramètres du thème",
-        "theme_settings_sub": "Les paramètres du thème sont stockés dans le navigateur. Vous pouvez les changer à tout moment. Si vous\nrencontrez des problèmes, il est conseillé de rafraichir la page.",
         "toast": {
             "account_deleted": "Votre compte a été supprimé.",
             "api_key_created": "Clé API créée.",
@@ -1085,7 +1078,6 @@
         },
         "url": "URL",
         "user_profile": "Profil utilisateur",
-        "user_profile_sub": "Gérez votre compte et invitez des utilisateurs.",
         "workload_identity": {
             "condition_value": "Valeur",
             "name": "Nom"

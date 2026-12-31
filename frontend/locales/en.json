@@ -624,10 +624,13 @@
     "deleted_collection": "Collection deleted.",
     "expires_at": "Expires",
     "invite_token": "Token",
-    "invite_token_hidden": "No longer visible",
+    "invite_again": "The link of the older invite cannot be shown again. This adds another invite. The older one works until it expires, is used up, or you delete it.",
+    "invite_once": "The link is shown only once, right after you add the invite. Copy it then.",
+    "invite_token_hidden": "Shown only once, when it was added",
     "invite_token_warning": "Invite tokens are only shown once. Copy the link now; you will not be able to view this token again after leaving or refreshing this page.",
     "invites": "Invites",
     "invites_delete_confirm": "Are you sure you want to delete this invite?",
+    "invites_owner_only": "Only an owner of the collection can add or delete invites.",
     "leave_collection": "Leave collection",
     "leave_confirm": "Are you sure you want to leave this collection?",
     "left_collection": "You have left the collection.",
@@ -639,10 +642,13 @@
       "member": "Member",
       "name": "Name",
       "owner": "Owner",
+      "remove": "Remove {name}",
       "remove_confirm": "Are you sure you want to remove this member?",
       "removed": "Member removed",
-      "role": "Role"
+      "role": "Role",
+      "you": "You"
     },
+    "new_invite_link": "New link",
     "no_collections": {
       "create": "Add a new collection",
       "join": "Join an existing collection",
@@ -651,6 +657,10 @@
     },
     "no_invites": "No invites",
     "remaining_uses": "Remaining uses",
+    "settings": {
+      "name_and_currency": "Name and currency",
+      "owner_only": "Only an owner of the collection can change these settings."
+    },
     "tabs": {
       "entity_types": "Item types",
       "invites": "Invites",
@@ -901,6 +911,11 @@
       "password": {
         "toggle_show": "Show or hide the password"
       },
+      "time_zone": {
+        "not_found": "No time zone with this name.",
+        "search": "Search for a city or region",
+        "this_device": "This device"
+      },
       "icons": {
         "tag-outline": "Tag",
         "tree-outline": "Tree",
@@ -971,6 +986,13 @@
       },
       "password_score": {
         "does_not_meet_requirement": "Doesn't meet password strength requirement",
+        "levels": {
+          "good": "Good",
+          "strong": "Strong",
+          "very_strong": "Very strong",
+          "very_weak": "Very weak",
+          "weak": "Weak"
+        },
         "password_strength": "Password strength"
       },
       "alphabet_rail": {
@@ -3823,7 +3845,7 @@
     },
     "oidc_unavailable": "Single sign-on is unavailable right now. Please contact your administrator.",
     "or": "or",
-    "register": "Register",
+    "register": "Create an account",
     "remember_me": "Remember me",
     "reset_password_invalid": "This reset link is invalid or has expired. Request a new one.",
     "reset_password_missing_token": "Missing reset token. Open the link from your email again, or request a new one.",
@@ -4674,24 +4696,17 @@
     "delete_account_confirm": "Delete your account? Every collection where you are the only member is deleted with everything in it. A collection with other members needs another owner first. This action cannot be undone.",
     "delete_account_sub": "Delete your account and all its data. This cannot be undone.",
     "delete_notifier_confirm": "Are you sure you want to delete this notifier?",
-    "display_legacy_header": "{ currentValue, select, true {Hide the old header} other {Show the old header}}",
     "enabled": "Enabled",
     "example": "Example",
     "inactive": "Inactive",
     "language": "Language",
-    "legacy_image_fit": "{ currentValue, select, true {Show whole images} other {Crop images to fill the space}}",
+    "language_and_formats": "Language and formats",
     "logout_all_confirm": "This signs you out on every device, including this one. You will need to log in again. Continue?",
     "logout_all_devices": "Log out of all devices",
     "measurement_auto": "Automatic: {system}",
     "measurement_imperial": "Imperial (in)",
     "measurement_metric": "Metric (mm)",
     "measurement_system": "Label measurement units",
-    "moved_notice_body": "Notifiers, invites, and currency settings have been moved to the collection pages.",
-    "moved_notice_description": "These settings are now managed per collection.",
-    "moved_notice_link_invites": "Collection invites",
-    "moved_notice_link_notifiers": "Collection notifiers",
-    "moved_notice_link_settings": "Collection currency settings",
-    "moved_notice_title": "Looking for notifiers, invites, or currency settings?",
     "new_password": "New password",
     "no_api_keys": "No API keys yet",
     "no_notifiers": "No notifiers configured",
@@ -4699,11 +4714,22 @@
     "notifier_modal": "{ type, select, true {Edit} false {Add} other {Other}} notifier",
     "notifiers": "Notifiers",
     "notifiers_sub": "Get notifications for upcoming maintenance reminders and warranty expirations",
+    "old_header": "Old header",
+    "crop_photos": "Crop photos to fill their frame",
+    "show_all_themes": "Show all {count} themes",
+    "tabs": {
+      "account": "Account",
+      "adding": "Adding items",
+      "api": "API access",
+      "device": "This device",
+      "display": "Display"
+    },
     "override_locale": "Override date and currency language",
     "test": "Test",
+    "theme_current": "Current theme",
     "theme_dark": "Dark themes",
     "theme_light": "Light themes",
-    "theme_settings": "Theme settings",
+    "theme_settings": "Appearance",
     "sso": "Single sign-on",
     "sso_confirm_description": "Enter your current password to continue.",
     "sso_confirm_link_title": "Link SSO account",
@@ -4772,7 +4798,7 @@
       "usage": "How to use",
       "usage_help": "The response's access_token is a bearer token for the API. It expires with the workload's token, or sooner. Workload tokens can manage inventory but not your account, credentials, or collection membership."
     },
-    "theme_settings_sub": "Theme settings are stored in your browser's local storage. You can change the theme at any time. If you're\n having trouble setting your theme try refreshing your browser.",
+    "theme_settings_sub": "Kept with your account, so it applies on your other devices too.",
     "toast": {
       "account_deleted": "Your account has been deleted.",
       "api_key_created": "API key added.",
@@ -4806,17 +4832,16 @@
     },
     "url": "URL",
     "user_profile": "User profile",
-    "user_profile_sub": "Invite users, and manage your account.",
+    "user_profile_sub": "Your account, and how HomeBox looks and works for you.",
     "date_format": "Date format",
     "date_format_default": "Language default",
     "mobile_center_action": "Center button",
     "mobile_primary_tab": "Fourth tab",
     "mobile_tab_bar": "Phone tab bar",
     "mobile_tab_bar_sub": "Choose what the bar at the bottom of small screens offers.",
-    "theme_system": "System (automatic)",
     "theme_system_dark": "Theme in dark mode",
     "theme_system_light": "Theme in light mode",
-    "theme_system_sub": "Follow your device's light or dark appearance.",
+    "theme_system_sub": "Follow the light or dark setting of this device",
     "lists": {
       "card_subtitle": "Line under item card titles",
       "hide_blank_subtitle": "Hide the line when it is blank",
@@ -4833,6 +4858,7 @@
       "images": "Download product images",
       "move_down": "Move {provider} down",
       "move_up": "Move {provider} up",
+      "off": "Turn on the lookup to use these.",
       "providers": "Product databases",
       "providers_sub": "Results are listed in this order. Barcodespider and Discogs also need a token on the server.",
       "sub": "Kept for your account on this device.",
@@ -5024,6 +5050,7 @@
       "wipe_inventory_note": "Only an owner of the collection can do this.",
       "wipe_inventory_sub": "Permanently deletes all items in your inventory. This action is irreversible and will remove all item data including attachments and photos.",
       "wipe_inventory_tags": "Also wipe all tags",
+      "wipe_inventory_type": "To confirm, type the name of the collection: {name}",
       "zero_datetimes": "Repair dates saved with a time",
       "zero_datetimes_button": "Repair dates",
       "zero_datetimes_confirm": "Remove the time from every saved date? This can take a while and cannot be undone.",
@@ -5051,6 +5078,7 @@
     },
     "backups_sub": "Save your whole collection (items, locations, tags, attachments and settings) in one zip file. Restore it into a new, empty collection on this or another server.",
     "demo_mode_error": {
+      "restore": "Nothing can be restored in the demo.",
       "wipe_inventory": "The inventory cannot be wiped in the demo."
     },
     "import_export": "Import and export",

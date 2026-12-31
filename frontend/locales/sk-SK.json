@@ -1188,12 +1188,6 @@
         "measurement_imperial": "Imperiálne (palce)",
         "measurement_metric": "Metrické (mm)",
         "measurement_system": "Jednotky pre etikety",
-        "moved_notice_body": "Oznamovače, pozvánky a nastavenia meny boli presunuté na stránky zbierky.",
-        "moved_notice_description": "Tieto nastavenia sú teraz spravované na úrovni zbierky.",
-        "moved_notice_link_invites": "Pozvánky do zbierky",
-        "moved_notice_link_notifiers": "Oznamovače zbierok",
-        "moved_notice_link_settings": "Nastavenia meny zbierky",
-        "moved_notice_title": "Hľadáte oznamovače, pozvánky alebo nastavenie meny?",
         "new_password": "Nové heslo",
         "no_api_keys": "Žiadne API kľúče",
         "no_notifiers": "Nie sú nastavené žiadne oznamovače",
@@ -1215,7 +1209,6 @@
         "theme_dark": "Tmavé motívy",
         "theme_light": "Svetlé motívy",
         "theme_settings": "Nastavenie motívu",
-        "theme_settings_sub": "Nastavenia motívu sú uložené v lokálnom úložisku vášho prehliadača. Tému môžete kedykoľvek zmeniť. Ak mate\n problémy s nastavením motívu, skúste obnoviť prehliadač.",
         "toast": {
             "account_deleted": "Váš účet bol odstránený.",
             "api_key_created": "API kľúč bol vytvorený.",
@@ -1244,7 +1237,6 @@
         },
         "url": "URL adresa",
         "user_profile": "Profil používateľa",
-        "user_profile_sub": "Pozvite používateľov a spravujte svoj účet.",
         "workload_identity": {
             "add_condition": "Pridať podmienku",
             "audience": "Audience (publikum)",

@@ -14,12 +14,23 @@
         <span>{{ $t("profile.product_lookup.external") }}</span>
         <Switch :model-value="settings.external" @update:model-value="v => update({ external: v })" />
       </Label>
+      <p v-if="!settings.external" :id="offNote" class="text-sm text-muted-foreground">
+        {{ $t("profile.product_lookup.off") }}
+      </p>
       <Label class="flex cursor-pointer items-center justify-between gap-3">
         <span>{{ $t("profile.product_lookup.images") }}</span>
-        <Switch :model-value="settings.images" @update:model-value="v => update({ images: v })" />
+        <Switch
+          :disabled="!settings.external"
+          :model-value="settings.images"
+          @update:model-value="v => update({ images: v })"
+        />
       </Label>
 
-      <fieldset class="flex min-w-0 flex-col gap-2">
+      <fieldset
+        :disabled="!settings.external"
+        :aria-describedby="settings.external ? undefined : offNote"
+        class="flex min-w-0 flex-col gap-2 disabled:text-muted-foreground"
+      >
         <legend class="mb-1 text-sm font-medium">
           {{ $t("profile.product_lookup.providers") }}
         </legend>
@@ -77,6 +88,7 @@
   import { moveProvider, type ProductLookupSettings } from "~~/lib/product-lookup-settings";
 
   const settings = useProductLookupSettings();
+  const offNote = useId();
 
   function update(change: Partial<ProductLookupSettings>) {
     settings.value = { ...settings.value, ...change };

@@ -26,7 +26,7 @@ test("legacy Pirate preference and selecting Pirate render the profile and colle
   await page.goto("/collection/members");
   await expect(page.getByRole("link", { name: "Mateys", exact: true })).toBeVisible();
 
-  await page.goto("/profile");
+  await page.goto("/profile?tab=display");
   await expect(page.getByText("Label measurement units", { exact: true })).toBeVisible();
   const language = page.getByRole("combobox", { name: "Language", exact: true });
   await expect(language).toContainText("English (Pirate)");

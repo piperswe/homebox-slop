@@ -2,6 +2,14 @@ import type { Ref } from "vue";
 
 export type DetailTab = { id: string; label: string; /** Shown after the name unless it is 0. */ count?: number };
 
+/**
+ * For the panel that can be the only one. The bar shows no single tab, so the panel is no tab panel either:
+ * it would be named after a tab that is not there.
+ */
+export function soloPanel(tabs: readonly DetailTab[]) {
+  return tabs.length === 1 ? { role: undefined, "aria-labelledby": undefined, tabindex: undefined } : {};
+}
+
 export function useDetailTabs(
   tabs: Readonly<Ref<DetailTab[]>>,
   defaultTab: string,

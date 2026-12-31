@@ -693,10 +693,6 @@
         "example": "Példa",
         "inactive": "Inaktív",
         "language": "Nyelv",
-        "moved_notice_description": "Ezeket a beállításokat már a gyűjteményekben kezeljük.",
-        "moved_notice_link_invites": "Gyűjtemény meghívók",
-        "moved_notice_link_notifiers": "Gyűjtemény értesítői",
-        "moved_notice_title": "Az értesítőket, meghívókat, vagy a pénznem beállításokat keresed?",
         "new_password": "Új jelszó",
         "no_notifiers": "Nincs értesítő beállítva",
         "no_override": "Nincs felülírás",
@@ -705,7 +701,6 @@
         "override_locale": "Dátum és pénznem nyelvének felülbírálása",
         "test": "Teszt",
         "theme_settings": "Téma Beállítások",
-        "theme_settings_sub": "A témabeállítások a böngésző helyi tárhelyén tárolódnak. Bármikor megváltoztathatod a témát. Ha problémába\n ütközöl a téma beállításakor, próbáld meg frissíteni az oldalt a böngésződben.",
         "toast": {
             "account_deleted": "Fiókodat sikeresen töröltük.",
             "failed_change_password": "Jelszó megváltoztatása sikertelen.",
@@ -719,8 +714,7 @@
             "password_changed": "A jelszóváltoztatás sikeres volt."
         },
         "url": "URL",
-        "user_profile": "Felhasználói profil",
-        "user_profile_sub": "Hívj meg felhasználókat, és kezeld a fiókodat."
+        "user_profile": "Felhasználói profil"
     },
     "scanner": {
         "barcode_detected_message": "termék vonalkód észlelve",

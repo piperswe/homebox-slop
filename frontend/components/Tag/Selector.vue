@@ -164,7 +164,15 @@
     open.value = false;
   }
 
-  watch([tenant, () => auth.sessionVersion], clearPending, { flush: "sync" });
+  watch(
+    [tenant, () => auth.sessionVersion],
+    ([current, session], [before, sessionBefore]) => {
+      // That the collection is known now is no switch, so what was typed stays.
+      if (current && !before && session === sessionBefore) return;
+      clearPending();
+    },
+    { flush: "sync" }
+  );
   onScopeDispose(clearPending);
 
   function removeLastWhenEmpty(event: KeyboardEvent) {
@@ -191,6 +199,9 @@
     return joinPath(ancestors);
   };
 
+  // Before the tags are here nobody can tell whether a name is a new one.
+  const catalogKnown = computed(() => tagStore.allTags !== null || tagStore.failed);
+  const canCreate = computed(() => props.allowCreate && catalogKnown.value);
   const nameExists = (name: string) =>
     [...catalogById.value.values()].some(tag => tag.name.trim().toLowerCase() === name.trim().toLowerCase());
   const filteredTags = computed(() => {
@@ -206,7 +217,7 @@
         label: tag.name,
         ancestors: getTagAncestors(tag.id),
       }));
-    if (props.allowCreate && !creating.value && term && !catalogById.value.has(term) && !nameExists(term)) {
+    if (canCreate.value && !creating.value && term && !catalogById.value.has(term) && !nameExists(term)) {
       filtered.push({ value: "create-item", label: `${t("global.add")} ${term}`, ancestors: "" });
     }
     return filtered;
@@ -228,7 +239,7 @@
     if (
       !group ||
       readOnly.value ||
-      !props.allowCreate ||
+      !canCreate.value ||
       creating.value ||
       !name ||
       catalogById.value.has(name) ||

@@ -1189,12 +1189,6 @@
     "measurement_imperial": "ヤード・ポンド法（in）",
     "measurement_metric": "メートル法（mm）",
     "measurement_system": "ラベルの寸法の単位",
-    "moved_notice_body": "通知先、招待、通貨の設定はコレクションのページへ移動しました。",
-    "moved_notice_description": "これらの設定はコレクションごとに管理されるようになりました。",
-    "moved_notice_link_invites": "招待",
-    "moved_notice_link_notifiers": "通知先",
-    "moved_notice_link_settings": "通貨の設定",
-    "moved_notice_title": "通知先、招待、通貨の設定をお探しですか？",
     "new_password": "新しいパスワード",
     "no_api_keys": "APIキーはまだありません",
     "no_notifiers": "通知先の設定はありません",
@@ -1216,7 +1210,6 @@
     "theme_dark": "ダークテーマ",
     "theme_light": "ライトテーマ",
     "theme_settings": "テーマの設定",
-    "theme_settings_sub": "テーマの設定はブラウザのローカルストレージに保存されます。テーマはいつでも変更できます。うまく設定できない場合はブラウザを更新してみてください。",
     "toast": {
       "account_deleted": "アカウントを削除しました。",
       "api_key_created": "APIキーを生成しました。",
@@ -1245,7 +1238,6 @@
     },
     "url": "URL",
     "user_profile": "ユーザープロファイル",
-    "user_profile_sub": "アカウントを管理します。",
     "workload_identity": {
       "add_condition": "条件を追加",
       "audience": "オーディエンス",

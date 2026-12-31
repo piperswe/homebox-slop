@@ -374,7 +374,6 @@
         "override_locale": "Spremeni jezik datuma in valute",
         "test": "Preizkus",
         "theme_settings": "Nastavitve teme",
-        "theme_settings_sub": "Nastavitve teme so shranjene v lokalni shrambi vašega brskalnika. Temo lahko kadar koli spremenite. Če\n imate težave z nastavitvijo teme, poskusite osvežiti brskalnik.",
         "toast": {
             "account_deleted": "Vaš račun je bil izbrisan.",
             "failed_change_password": "Sprememba gesla ni uspela.",
@@ -388,8 +387,7 @@
             "password_changed": "Geslo je bilo uspešno spremenjeno."
         },
         "url": "URL",
-        "user_profile": "Profil uporabnika",
-        "user_profile_sub": "Povabite uporabnike in upravljajte svoj račun."
+        "user_profile": "Profil uporabnika"
     },
     "scanner": {
         "invalid_url": "Neveljaven URL naslov v črtni kodi",

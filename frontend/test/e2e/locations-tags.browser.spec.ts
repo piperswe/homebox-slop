@@ -31,7 +31,7 @@ test("a location shows its whole path, its child locations first, and its notes"
   // In sight without a tab, and no tab is left for them.
   const notes = page.getByRole("group", { name: "Notes" });
   await expect(notes).toContainText("The key is under the mat");
-  await expect(page.getByRole("tab")).toHaveText(["Contents"]);
+  await expect(page.getByRole("tab")).toHaveCount(0);
 
   const children = page.getByRole("region", { name: "Child locations" });
   const cards = children.getByRole("link");
@@ -81,8 +81,9 @@ test("custom fields have a tab of their own, and an old link to the details with
   await change(account, measured, { fields: [field] });
 
   await page.goto(`/location/${plain}?tab=details`);
-  await expect(page.getByRole("tab", { name: "Contents" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("group", { name: "Notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Items", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab")).toHaveCount(0);
   await page.goto(`/location/${measured}?tab=details`);
   await expect(page.getByRole("tab", { name: "Custom fields" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Custom fields" })).toContainText("80 cm");

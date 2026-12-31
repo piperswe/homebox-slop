@@ -622,12 +622,6 @@
         "example": "Esimerkki",
         "inactive": "Epäaktiivinen",
         "language": "Kieli",
-        "moved_notice_body": "Ilmoitustyökalut, kutsut, ja valuutta-asetukset ovat siirretty kokoelmasivuille.",
-        "moved_notice_description": "Näitä asetuksia hallinnoidaan nyt kokoelmakohtaisesti.",
-        "moved_notice_link_invites": "Kokoelmakutsut",
-        "moved_notice_link_notifiers": "Kokoelman ilmoitustyökalut",
-        "moved_notice_link_settings": "Kokoelman valuutta-asetukset",
-        "moved_notice_title": "Etsitkö ilmoitustyökaluja, kutsuja, tai valuutta-asetuksia?",
         "new_password": "Uusi salasana",
         "no_notifiers": "Ilmoittajia ei ole määritetty",
         "no_override": "Ei yliajettu",
@@ -636,7 +630,6 @@
         "override_locale": "Yliaja päivämäärä- ja valuutta-asetusten kieli",
         "test": "Testi",
         "theme_settings": "Teeman asetukset",
-        "theme_settings_sub": "Teeman asetukset tallennetaan selaimesi paikalliseen tallennustilaan. Voit vaihtaa teemaa milloin tahansa. Jos sinulla on ongelmia teeman asettamisessa, yritä päivittää sivu.",
         "toast": {
             "account_deleted": "Tilisi on poistettu.",
             "failed_change_password": "Salasanan vaihtaminen epäonnistui.",
@@ -650,8 +643,7 @@
             "password_changed": "Salasana vaihdettu onnistuneesti."
         },
         "url": "Verkko-osoite",
-        "user_profile": "Profiili",
-        "user_profile_sub": "Kutsu käyttäjiä ja hallitse tiliäsi."
+        "user_profile": "Profiili"
     },
     "scanner": {
         "barcode_detected_message": "Tuotteen viivakoodi tunnistettu",

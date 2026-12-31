@@ -1,7 +1,14 @@
 <template>
-  <div class="py-4">
-    <p class="text-sm">{{ $t("components.global.password_score.password_strength") }}: {{ message }}</p>
-    <Progress class="w-full" :model-value="score" />
+  <div class="py-2">
+    <p class="mb-1 text-sm">
+      {{ $t("components.global.password_score.password_strength")
+      }}<template v-if="password">: {{ $t(`components.global.password_score.levels.${level}`) }}</template>
+    </p>
+    <Progress
+      class="w-full"
+      :model-value="password ? Math.max(score, 5) : 0"
+      :aria-label="$t('components.global.password_score.password_strength')"
+    />
     <p v-if="password && !isValid" class="mt-1 text-sm text-destructive">
       {{ $t("components.global.password_score.does_not_meet_requirement") }}
     </p>
@@ -26,11 +33,9 @@
 
   const { password } = toRefs(props);
 
-  const { score, message, isValid } = usePasswordScore(password);
+  const { score, level, isValid } = usePasswordScore(password);
 
   watchEffect(() => {
     emits("update:valid", isValid.value);
   });
 </script>
-
-<style scoped></style>

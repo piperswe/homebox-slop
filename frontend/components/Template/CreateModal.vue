@@ -103,7 +103,7 @@
       </p>
 
       <div class="mt-4 flex justify-end">
-        <Button type="submit" :disabled="loading" :aria-busy="loading">{{ $t("global.add") }}</Button>
+        <Button type="submit" :disabled="loading || !tenant" :aria-busy="loading">{{ $t("global.add") }}</Button>
       </div>
     </form>
   </BaseModal>
@@ -218,8 +218,11 @@
   );
   watch(
     [tenant, () => auth.sessionVersion],
-    () => {
-      if (activeDialog.value === DialogID.CreateTemplate) closeDialog(DialogID.CreateTemplate);
+    ([current, session], [before, sessionBefore]) => {
+      if (activeDialog.value !== DialogID.CreateTemplate) return;
+      // Opened before the collection was known: that it is known now is no switch.
+      if (current && !before && session === sessionBefore) scope = { tenant: current, session };
+      else closeDialog(DialogID.CreateTemplate);
     },
     { flush: "sync" }
   );

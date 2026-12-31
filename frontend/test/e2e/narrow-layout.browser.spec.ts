@@ -456,9 +456,11 @@ test.describe("in a language with longer words", () => {
     await expect(page.getByRole("button", { name: "Следующая страница" })).toBeVisible();
     await expect.poll(() => cutOff(page)).toEqual([]);
 
-    await page.goto("/profile");
-    await expect(page.getByTestId("theme-system")).toBeVisible();
-    await expect.poll(() => cutOff(page)).toEqual([]);
+    for (const tab of ["account", "display", "adding", "api", "device"]) {
+      await page.goto(`/profile?tab=${tab}`);
+      await expect(page.locator("[role=tabpanel][data-state=active] h2").first()).toBeVisible();
+      await expect.poll(() => cutOff(page)).toEqual([]);
+    }
   });
 });
 
@@ -472,18 +474,18 @@ test("Label Templates wraps its buttons", async ({ page }) => {
   });
 });
 
-test("Profile wraps its buttons", async ({ page }) => {
+test("Profile wraps its buttons and switches", async ({ page }) => {
   await signIn(page);
   await page.goto("/profile");
-  // A long page that takes a slow machine a while to draw.
-  await expect(page.getByRole("button", { name: /Crop images to fill|Show whole images/ })).toBeVisible({
-    timeout: 20_000,
-  });
-  await expect(page.getByText("Product databases")).toBeVisible();
   await atEachWidth(page, async width => {
-    await expectWithinWidth(page.getByRole("button", { name: "Duplicate settings" }), width);
-    await expectWithinWidth(page.getByRole("button", { name: /the old header/ }), width);
-    await expectWithinWidth(page.getByRole("button", { name: /Crop images to fill|Show whole images/ }), width);
+    await expectWithinWidth(page.getByRole("button", { name: "Log out of all devices" }), width);
+  });
+  await page.goto("/profile?tab=display");
+  await atEachWidth(page, async width => {
+    for (const label of ["Old header", "Crop photos to fill their frame", "Follow the light or dark setting"]) {
+      await expectWithinWidth(page.locator("label", { hasText: label }), width);
+    }
+    await expectWithinWidth(page.getByRole("button", { name: /^Show all \d+ themes$/ }), width);
   });
 });
 
@@ -506,7 +508,7 @@ test("the remove-member button is in view", async ({ page }) => {
   );
   await page.goto("/collection/members");
   const row = page.getByRole("row", { name: /Alexandria/ });
-  const remove = row.getByRole("button", { name: "Delete" });
+  const remove = row.getByRole("button", { name: /^Remove Alexandria/ });
   await expect(remove).toBeEnabled();
   await atEachWidth(page, async width => {
     await expectWithinWidth(remove, width);

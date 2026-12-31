@@ -1192,12 +1192,6 @@
     "measurement_imperial": "Imperial (tm)",
     "measurement_metric": "Metrisk (mm)",
     "measurement_system": "Etiketmåleenheder",
-    "moved_notice_body": "Meddelelser, invitationer og valutaindstillinger er blevet flyttet til samlingssiderne.",
-    "moved_notice_description": "Disse indstillinger håndteres nu for hver samling.",
-    "moved_notice_link_invites": "Samlingsinvitationer",
-    "moved_notice_link_notifiers": "Samlingsnotifikationer",
-    "moved_notice_link_settings": "Valutaindstillinger for samling",
-    "moved_notice_title": "Leder du efter notifikations-, invitations- eller valutaindstillinger?",
     "new_password": "Ny adgangskode",
     "no_api_keys": "Endnu ingen API-nøgler",
     "no_notifiers": "Ingen notifikationer konfigureret",
@@ -1219,7 +1213,6 @@
     "theme_dark": "Mørke temaer",
     "theme_light": "Lyse temaer",
     "theme_settings": "Temaindstillinger",
-    "theme_settings_sub": "Temaindstillinger gemmes i din browsers lokale lager og kan ændres til enhver tid. Hvis du har\n problemer med at indstille dit tema, kan du prøve at opdatere din browser.",
     "toast": {
       "account_deleted": "Din konto er blevet slettet.",
       "api_key_created": "API-nøgle oprettet.",
@@ -1248,7 +1241,6 @@
     },
     "url": "URL",
     "user_profile": "Brugerprofil",
-    "user_profile_sub": "Invitér brugere og administrér din konto.",
     "workload_identity": {
       "add_condition": "Tilføj betingelse",
       "audience": "Publikum",

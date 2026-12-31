@@ -769,12 +769,6 @@
     "language": "Idioma",
     "logout_all_confirm": "Se cerrará la sesión en todos los dispositivos, incluido el actual. Será necesario iniciar sesión de nuevo. ¿Seguro que desea continuar?",
     "logout_all_devices": "Cerrar Sesión en Todos los Dispositivos",
-    "moved_notice_body": "Las notificaciones, invitaciones y configuraciones de divisa se han trasladado a las páginas de colección.",
-    "moved_notice_description": "Ahora estos ajustes se gestionan por colección.",
-    "moved_notice_link_invites": "Invitaciones de colección",
-    "moved_notice_link_notifiers": "Notificadores de la colección",
-    "moved_notice_link_settings": "Configuración de la divisa de la colección",
-    "moved_notice_title": "¿Buscas notificaciones, invitaciones o ajustes de divisa?",
     "new_password": "Nueva Contraseña",
     "no_api_keys": "Aún no hay claves API",
     "no_notifiers": "No hay notificadores configurados",
@@ -784,7 +778,6 @@
     "override_locale": "No Reemplazar Idioma de Fecha y Divisa",
     "test": "Probar",
     "theme_settings": "Ajustes de Tema",
-    "theme_settings_sub": "La configuración del tema se guarda en el almacenamiento local de tu navegador. Puedes cambiar el tema en cualquier momento. Si tienes\n problemas para configurar el tema, prueba a actualizar el navegador.",
     "toast": {
       "account_deleted": "Tu cuenta ha sido eliminada.",
       "api_key_created": "Clave API creada.",
@@ -804,8 +797,7 @@
       "password_changed": "Contraseña cambiada correctamente."
     },
     "url": "URL",
-    "user_profile": "Perfil de Usuario",
-    "user_profile_sub": "Invita a usuarios y gestiona tu cuenta."
+    "user_profile": "Perfil de Usuario"
   },
   "scanner": {
     "barcode_detected_message": "código de barras del producto detectado",

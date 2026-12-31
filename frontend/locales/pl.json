@@ -1153,12 +1153,6 @@
         "measurement_imperial": "Imperialne (cale)",
         "measurement_metric": "Metryczne (mm)",
         "measurement_system": "Jednostki wymiarów etykiety",
-        "moved_notice_body": "Ustawienia powiadomień, zaproszeń i walut zostały przeniesione na strony kolekcji.",
-        "moved_notice_description": "Te ustawienia są teraz zarządzane według kolekcji.",
-        "moved_notice_link_invites": "Zaproszenia do kolekcji",
-        "moved_notice_link_notifiers": "Powiadomienia kolekcji",
-        "moved_notice_link_settings": "Ustawienia waluty kolekcji",
-        "moved_notice_title": "Szukasz ustawień dla powiadomień, zaproszeń lub waluty?",
         "new_password": "Nowe hasło",
         "no_api_keys": "Brak kluczy API",
         "no_notifiers": "Nie skonfigurowano powiadomień",
@@ -1168,7 +1162,6 @@
         "override_locale": "Zastąp język daty i waluty",
         "test": "Test",
         "theme_settings": "Ustawienia tematu",
-        "theme_settings_sub": "Ustawienia motywu są przechowywane w lokalnej pamięci przeglądarki. Możesz zmienić motyw w dowolnym momencie. \nJeśli masz problemy z ustawieniem motywu, spróbuj odświeżyć przeglądarkę.",
         "toast": {
             "account_deleted": "Twoje konto zostało usunięte.",
             "api_key_created": "Utworzono klucz API.",
@@ -1188,8 +1181,7 @@
             "password_changed": "Hasło zostało pomyślnie zmienione."
         },
         "url": "Adres URL",
-        "user_profile": "Profil użytkownika",
-        "user_profile_sub": "Zaproś użytkowników i zarządzaj swoim kontem."
+        "user_profile": "Profil użytkownika"
     },
     "reports": {
         "label_generator": {

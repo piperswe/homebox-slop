@@ -721,12 +721,6 @@
     "language": "Dil",
     "logout_all_confirm": "Bu işlem, bu cihaz dahil tüm cihazlarda oturumunuzu kapatır. Tekrar giriş yapmanız gerekecek. Devam edilsin mi?",
     "logout_all_devices": "Tüm Cihazlarda Oturumu Kapat",
-    "moved_notice_body": "Bildirimler, davetler ve para birimi ayarları koleksiyon sayfalarına taşındı.",
-    "moved_notice_description": "Bu ayarlar artık her koleksiyon için ayrı yönetiliyor.",
-    "moved_notice_link_invites": "Koleksiyon davetleri",
-    "moved_notice_link_notifiers": "Koleksiyon bildirimleri",
-    "moved_notice_link_settings": "Koleksiyon para birimi ayarları",
-    "moved_notice_title": "Bildirimleri, davetleri veya para birimi ayarlarını mı arıyorsunuz?",
     "new_password": "Yeni Şifre",
     "no_api_keys": "Henüz API anahtarı yok",
     "no_notifiers": "Yapılandırılmış bildirimci yok",
@@ -736,7 +730,6 @@
     "override_locale": "Tarih ve Para Birimi Dilini Değiştir",
     "test": "Test",
     "theme_settings": "Tema Ayarları",
-    "theme_settings_sub": "Tema ayarları tarayıcınızın yerel depolama alanında saklanır. Temayı istediğiniz zaman değiştirebilirsiniz. \nTemanızı ayarlamakta sorun yaşıyorsanız, tarayıcınızı yenilemeyi deneyin.",
     "toast": {
       "account_deleted": "Hesabınız silindi.",
       "api_key_created": "API anahtarı oluşturuldu.",
@@ -756,8 +749,7 @@
       "password_changed": "Şifre başarıyla değiştirildi."
     },
     "url": "URL",
-    "user_profile": "Kullanıcı Profili",
-    "user_profile_sub": "Kullanıcıları davet edin ve hesabınızı yönetin."
+    "user_profile": "Kullanıcı Profili"
   },
   "scanner": {
     "barcode_detected_message": "ürün barkodu algılandı",
