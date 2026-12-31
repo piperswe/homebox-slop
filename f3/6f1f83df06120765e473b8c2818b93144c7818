@@ -1,0 +1,23 @@
+backend/internal/enrich/rules_garage.go
+  s_a2739b256e8c18::t_6284d2d296ca4b 142-145,154-156
+backend/internal/enrich/rules_garage_test.go
+  s_a2739b256e8c18::t_7f67e778cdc67d 65-80
+backend/internal/enrich/writer_publish.go
+  s_a2739b256e8c18::t_9a51cf0f81ef44 454-458
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f36f1f83df06120765e473b8c2818b93144c7818",
+  "prompts": {},
+  "sessions": {
+    "s_a2739b256e8c18": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8391fa1f-f4f2-4287-a2ff-07483f56ee9f",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
