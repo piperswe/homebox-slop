@@ -1,0 +1,40 @@
+backend/app/api/app.go
+  h_cb7f8177e9a94f 6,31
+backend/app/api/attachment_organization_test.go
+  h_cb7f8177e9a94f 207
+backend/app/api/handlers/v1/controller.go
+  h_cb7f8177e9a94f 5,10,111-115,175,179-227,229-230,259
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  h_cb7f8177e9a94f 599,616,648,654,658,714,789,808
+backend/app/api/handlers/v1/v1_ctrl_oidc_link_test.go
+  h_cb7f8177e9a94f 57-59,61,94,98,209,229-259
+backend/app/api/handlers/v1/v1_ctrl_passkeys.go
+  h_cb7f8177e9a94f 354
+backend/app/api/mcp.go
+  h_cb7f8177e9a94f 138,156-157
+backend/app/api/mcp_robust_search_test.go
+  h_cb7f8177e9a94f 68,234
+backend/app/api/mcp_test.go
+  h_cb7f8177e9a94f 69,544
+backend/app/api/providers/oidc.go
+  h_cb7f8177e9a94f 35-38,60-61,66,71-108,110,113,115,118,121,129-134,139,142-144,146,149
+backend/app/api/recurring.go
+  h_cb7f8177e9a94f 118
+backend/app/api/routes.go
+  h_cb7f8177e9a94f 104,670
+backend/internal/mcp/oauth/oauth_test.go
+  h_cb7f8177e9a94f 413-428
+backend/internal/mcp/oauth/router.go
+  h_cb7f8177e9a94f 37-38,59-62,367,551
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "499e966a04b23850e5de145363d54875f63612ab",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
