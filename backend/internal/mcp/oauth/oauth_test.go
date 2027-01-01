@@ -410,3 +410,19 @@ func TestRouterConsentScopeSelection(t *testing.T) {
 	require.NotEmpty(t, refTok.RefreshToken)
 	require.Equal(t, expected, refTok.Scope)
 }
+
+func TestOIDCAvailabilityTracksReconnect(t *testing.T) {
+	ready := false
+	opts := RouterOptions{OIDCEnabled: true, OIDCReady: func() bool { return ready }}
+	if opts.oidcAvailable() {
+		t.Fatal("OIDC should be unavailable before reconnect")
+	}
+	ready = true
+	if !opts.oidcAvailable() {
+		t.Fatal("OIDC should be available after reconnect")
+	}
+	opts.OIDCEnabled = false
+	if opts.oidcAvailable() {
+		t.Fatal("readiness must not override disabled OIDC")
+	}
+}

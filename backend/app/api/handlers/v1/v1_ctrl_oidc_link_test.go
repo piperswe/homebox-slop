@@ -54,8 +54,11 @@ func newOIDCLinkHarness(t *testing.T) *oidcLinkHarness {
 	p, err := providers.NewOIDCProvider(svc.User, &conf.OIDC, &conf.Options, &conf.Web, false, "synthetic-oidc-flow-key")
 	require.NoError(t, err)
 
+	ctrl := &V1Controller{svc: svc, repo: repos, config: conf}
+	ctrl.oidcProvider.Store(p)
+
 	return &oidcLinkHarness{
-		ctrl:  &V1Controller{svc: svc, repo: repos, config: conf, oidcProvider: p},
+		ctrl:  ctrl,
 		idp:   idp,
 		repos: repos,
 	}
@@ -88,11 +91,11 @@ func (h *oidcLinkHarness) callback(t *testing.T, linkUID uuid.UUID, sessionToken
 	start := httptest.NewRecorder()
 	var authURL string
 	if linkUID != uuid.Nil {
-		u, err := h.ctrl.oidcProvider.InitiateLinkFlow(start, httptest.NewRequest(http.MethodPost, "http://homebox.test/api/v1/users/self/oidc/link", nil), linkUID)
+		u, err := h.ctrl.oidcProvider.Load().InitiateLinkFlow(start, httptest.NewRequest(http.MethodPost, "http://homebox.test/api/v1/users/self/oidc/link", nil), linkUID)
 		require.NoError(t, err)
 		authURL = u
 	} else {
-		_, err := h.ctrl.oidcProvider.InitiateOIDCFlow(start, httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc", nil))
+		_, err := h.ctrl.oidcProvider.Load().InitiateOIDCFlow(start, httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc", nil))
 		require.NoError(t, err)
 		authURL = start.Header().Get("Location")
 	}
@@ -203,7 +206,7 @@ func TestOIDCCallback_LoginFlowCannotLinkCurrentAccount(t *testing.T) {
 	victim, session := h.newUser(t, "normal-login-flow@example.com")
 	h.idp.Set(func(i *oidcfake.IdP) { i.Subject, i.Email = "different-idp", "other-account@example.com" })
 	start := httptest.NewRecorder()
-	_, err := h.ctrl.oidcProvider.InitiateOIDCFlow(start, httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc", nil))
+	_, err := h.ctrl.oidcProvider.Load().InitiateOIDCFlow(start, httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc", nil))
 	require.NoError(t, err)
 	u, err := url.Parse(start.Header().Get("Location"))
 	require.NoError(t, err)
@@ -222,4 +225,35 @@ func TestOIDCCallback_LoginFlowCannotLinkCurrentAccount(t *testing.T) {
 	require.Equal(t, http.StatusFound, rec.Code)
 	require.NotContains(t, rec.Header().Get("Location"), "oidc_linked=1")
 	require.Nil(t, h.subjectOf(t, victim.Email), "only a password-confirmed link flow may change this account")
+}
+
+func TestOIDCReconnectRestoresLogin(t *testing.T) {
+	h := newOIDCLinkHarness(t)
+	h.ctrl.oidcProvider.Store(nil)
+	h.ctrl.oidcRetry = true
+	h.ctrl.config.Auth.APIKeyPepper = "synthetic-oidc-flow-key"
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
+	defer cancel()
+	ready := h.ctrl.OIDCInitialized
+	require.False(t, ready())
+	h.ctrl.reconnectOIDC(ctx, time.Millisecond, time.Second)
+	require.True(t, ready())
+	start := httptest.NewRecorder()
+	require.NoError(t, h.ctrl.HandleOIDCLogin()(start, httptest.NewRequest(http.MethodGet, "http://homebox.test/api/v1/users/login/oidc", nil)))
+	require.NotEmpty(t, start.Header().Get("Location"))
+}
+
+func TestOIDCReconnectStopsOnInvalidConfigOrCancellation(t *testing.T) {
+	h := newOIDCLinkHarness(t)
+	h.ctrl.oidcProvider.Store(nil)
+	h.ctrl.config.OIDC.ClientID = ""
+	h.ctrl.initOIDCProvider()
+	require.False(t, h.ctrl.oidcRetry)
+	require.False(t, h.ctrl.OIDCInitialized())
+	h.ctrl.config.OIDC.ClientID = "homebox"
+	h.ctrl.oidcRetry = true
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	require.NoError(t, h.ctrl.RunOIDCReconnect(ctx))
+	require.False(t, h.ctrl.OIDCInitialized())
 }
