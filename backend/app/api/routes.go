@@ -101,6 +101,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		v1.WithDemoStatus(a.conf.Demo), // Disable Password Change in Demo Mode
 		v1.WithURL(webAddress(a.conf.Web.Host, a.conf.Web.Port)),
 	)
+	a.v1Ctrl = v1Ctrl
 
 	r.Route(strings.TrimRight(base, "/")+prefix+"/v1", func(r chi.Router) {
 		r.Get("/status", chain.ToHandlerFunc(v1Ctrl.HandleBase(func() bool { return true }, v1.Build{
@@ -666,7 +667,7 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 		r.NotFound(http.NotFound)
 	})
 
-	a.mountMCPRoutes(r, v1Ctrl.OIDCInitialized())
+	a.mountMCPRoutes(r, v1Ctrl.OIDCInitialized)
 
 	r.NotFound(chain.ToHandlerFunc(notFoundHandler(public, base)))
 }

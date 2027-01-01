@@ -32,6 +32,10 @@ var ErrOIDCStateMismatch = errors.New("OIDC state parameter mismatch")
 // signed-in user rather than to log in. It holds that user's ID.
 const oidcLinkCookie = "oidc_link"
 
+// ErrOIDCConfig marks setup errors that come from Homebox's own configuration, so retrying is
+// pointless.
+var ErrOIDCConfig = errors.New("invalid OIDC configuration")
+
 type OIDCProvider struct {
 	service      *services.UserService
 	config       *config.OIDCConf
@@ -53,27 +57,68 @@ type OIDCClaims struct {
 	EmailVerified *bool
 }
 
+// NewOIDCProvider connects to the provider, retrying a few times so a provider that starts
+// alongside Homebox (e.g. Docker Compose) has a moment to come up.
 func NewOIDCProvider(service *services.UserService, config *config.OIDCConf, options *config.Options, webConfig *config.WebConfig, cookieSecure bool, flowSecret string) (*OIDCProvider, error) {
 	return NewOIDCProviderContext(context.Background(), service, config, options, webConfig, cookieSecure, flowSecret)
 }
 
+// NewOIDCProviderContext retries initial discovery until the context is canceled or attempts run out.
 func NewOIDCProviderContext(baseCtx context.Context, service *services.UserService, config *config.OIDCConf, options *config.Options, webConfig *config.WebConfig, cookieSecure bool, flowSecret string) (*OIDCProvider, error) {
 	if err := baseCtx.Err(); err != nil {
 		return nil, err
 	}
+	// waits between attempts, so there is one more attempt than there are delays
+	delays := []time.Duration{0, 500 * time.Millisecond, 2 * time.Second}
+
+	for attempt := 1; ; attempt++ {
+		provider, err := ConnectOIDCProvider(baseCtx, service, config, options, webConfig, cookieSecure, flowSecret)
+		if err == nil {
+			if attempt > 1 {
+				log.Info().Int("attempt", attempt).Msg("OIDC provider initialized successfully after retry")
+			}
+			return provider, nil
+		}
+		if baseCtx.Err() != nil {
+			return nil, baseCtx.Err()
+		}
+		if errors.Is(err, ErrOIDCConfig) {
+			return nil, err
+		}
+		if attempt > len(delays) {
+			return nil, fmt.Errorf("failed after %d attempts: %w", attempt, err)
+		}
+
+		delay := delays[attempt-1]
+		log.Warn().
+			Err(err).
+			Int("attempt", attempt).
+			Dur("retrying_in", delay).
+			Msg("failed to create OIDC provider, retrying...")
+		select {
+		case <-baseCtx.Done():
+			return nil, baseCtx.Err()
+		case <-time.After(delay):
+		}
+	}
+}
+
+// ConnectOIDCProvider makes a single attempt to discover the provider. Errors wrapping ErrOIDCConfig
+// can't be fixed by trying again.
+func ConnectOIDCProvider(ctx context.Context, service *services.UserService, config *config.OIDCConf, options *config.Options, webConfig *config.WebConfig, cookieSecure bool, flowSecret string) (*OIDCProvider, error) {
 	if !config.Enabled {
-		return nil, fmt.Errorf("OIDC is not enabled")
+		return nil, fmt.Errorf("%w: OIDC is not enabled", ErrOIDCConfig)
 	}
 
-	// Validate required configuration
+	// validate required configuration
 	if config.ClientID == "" {
-		return nil, fmt.Errorf("OIDC client ID is required when OIDC is enabled (set HBOX_OIDC_CLIENT_ID)")
+		return nil, fmt.Errorf("%w: client ID is required when OIDC is enabled (set HBOX_OIDC_CLIENT_ID)", ErrOIDCConfig)
 	}
 	if config.ClientSecret == "" {
-		return nil, fmt.Errorf("OIDC client secret is required when OIDC is enabled (set HBOX_OIDC_CLIENT_SECRET)")
+		return nil, fmt.Errorf("%w: client secret is required when OIDC is enabled (set HBOX_OIDC_CLIENT_SECRET)", ErrOIDCConfig)
 	}
 	if config.IssuerURL == "" {
-		return nil, fmt.Errorf("OIDC issuer URL is required when OIDC is enabled (set HBOX_OIDC_ISSUER_URL)")
+		return nil, fmt.Errorf("%w: issuer URL is required when OIDC is enabled (set HBOX_OIDC_ISSUER_URL)", ErrOIDCConfig)
 	}
 
 	flowKey, err := newOIDCFlowKey(flowSecret)
@@ -81,59 +126,27 @@ func NewOIDCProviderContext(baseCtx context.Context, service *services.UserServi
 		return nil, fmt.Errorf("generate OIDC flow key: %w", err)
 	}
 
-	// Discover from the discovery URL when one is set. This allows Homebox to reach a provider
+	// the library fetches signing keys in one request shared by every login, and
+	// that request ignores the context of the login waiting on it. Without a
+	// timeout on the client, one hung fetch blocks all logins until a restart.
+	ctx = oidc.ClientContext(ctx, &http.Client{Timeout: config.RequestTimeout})
+
+	// discover from the discovery URL when one is set. This allows Homebox to reach a provider
 	// on another address than its public issuer URL. ID tokens must still come from the issuer.
 	discoveryURL := config.IssuerURL
 	if config.DiscoveryURL != "" {
 		discoveryURL = config.DiscoveryURL
-		baseCtx = oidc.InsecureIssuerURLContext(baseCtx, config.IssuerURL)
+		ctx = oidc.InsecureIssuerURLContext(ctx, config.IssuerURL)
 	}
 
-	// Attempt to create OIDC provider with retry logic for Docker Compose environments
-	// Retries up to 4 times with exponential backoff delays
-	var provider *oidc.Provider
-	delays := []time.Duration{0, 500 * time.Millisecond, 2 * time.Second, 5 * time.Second}
-
-	attempts := len(delays) + 1
-	for attempt := 1; attempt <= attempts; attempt++ {
-		ctx, cancel := context.WithTimeout(baseCtx, config.RequestTimeout)
-		provider, err = oidc.NewProvider(ctx, discoveryURL)
-		cancel()
-
-		if err == nil {
-			// Success on this attempt
-			if attempt > 1 {
-				log.Info().Int("attempt", attempt).Msg("OIDC provider initialized successfully after retry")
-			}
-			break
-		}
-
-		// Log the error and prepare for retry if we have more attempts
-		if err := baseCtx.Err(); err != nil {
-			return nil, err
-		}
-		if attempt < attempts {
-			delay := delays[attempt-1]
-			log.Warn().
-				Err(err).
-				Int("attempt", attempt).
-				Dur("retrying_in", delay).
-				Msg("failed to create OIDC provider, retrying...")
-			timer := time.NewTimer(delay)
-			select {
-			case <-timer.C:
-			case <-baseCtx.Done():
-				timer.Stop()
-				return nil, baseCtx.Err()
-			}
-		}
-	}
-
+	ctx, cancel := context.WithTimeout(ctx, config.RequestTimeout)
+	defer cancel()
+	provider, err := oidc.NewProvider(ctx, discoveryURL)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create OIDC provider from issuer URL after %d attempts: %w", attempts, err)
+		return nil, fmt.Errorf("failed to create OIDC provider from issuer URL: %w", err)
 	}
 
-	// Create ID token verifier
+	// create ID token verifier
 	verifier := provider.Verifier(&oidc.Config{
 		ClientID: config.ClientID,
 	})

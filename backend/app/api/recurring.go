@@ -115,6 +115,7 @@ func registerPurgeTasks(app *app, runner *graceful.Runner) {
 
 func registerRecurringTasks(app *app, cfg *config.Config, runner *graceful.Runner) {
 	runner.AddFunc("eventbus", app.bus.Run)
+	runner.AddFunc("oidc-reconnect", app.v1Ctrl.RunOIDCReconnect)
 
 	runner.AddFunc("seed_database", func(ctx context.Context) error {
 		if cfg.Demo {

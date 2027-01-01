@@ -204,7 +204,7 @@ func TestRESTAttachmentCredentialBoundaries(t *testing.T) {
 	require.Equal(t, http.StatusOK, apiCatalog.Code, apiCatalog.Body.String())
 	require.Contains(t, apiCatalog.Body.String(), `"canManage":false`)
 	o.r = chi.NewMux()
-	o.a.mountMCPRoutes(o.r, false)
+	o.a.mountMCPRoutes(o.r, nil)
 	raw, denied := o.callAs(login.Raw, "attachment_categories_create", map[string]any{"name": "Forbidden category", attachmentTestGroupKey: attachmentTestSoftwareGroup})
 	require.True(t, denied, raw)
 	require.Contains(t, raw, "only the owner")

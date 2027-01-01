@@ -34,6 +34,8 @@ type RouterOptions struct {
 	AllowLocalLogin bool
 	// OIDCEnabled controls whether the OIDC sign-in button is shown.
 	OIDCEnabled bool
+	// OIDCReady reports availability at request time, including after a late reconnect.
+	OIDCReady func() bool
 	// OIDCAutoRedirect redirects straight to OIDC when local login is disabled
 	// and there is no existing session.
 	OIDCAutoRedirect bool
@@ -52,6 +54,10 @@ type RouterOptions struct {
 	IsSecure func(r *http.Request) bool
 	// ClientIP returns the trusted client address used to key rate limits.
 	ClientIP func(r *http.Request) string
+}
+
+func (opts RouterOptions) oidcAvailable() bool {
+	return opts.OIDCEnabled && (opts.OIDCReady == nil || opts.OIDCReady())
 }
 
 type (
@@ -358,7 +364,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 
 			su, _ := sessionUser(req)
 			setNoStoreHeaders(w)
-			if su == nil && opts.OIDCEnabled && opts.OIDCAutoRedirect && !opts.AllowLocalLogin {
+			if su == nil && opts.oidcAvailable() && opts.OIDCAutoRedirect && !opts.AllowLocalLogin {
 				http.Redirect(w, req, oauthPrefix+"/oidc?request="+url.QueryEscape(handle), http.StatusFound)
 				return
 			}
@@ -542,7 +548,7 @@ func MountRoutes(r chi.Router, opts RouterOptions) { //nolint:gocyclo // declara
 
 		// Start OIDC login via Homebox's existing /api/v1/users/login/oidc endpoint.
 		routes.Get("/oidc", func(w http.ResponseWriter, req *http.Request) {
-			if !opts.OIDCEnabled {
+			if !opts.oidcAvailable() {
 				redirectToError(w, req, "oidc_disabled")
 				return
 			}

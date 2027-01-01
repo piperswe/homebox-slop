@@ -351,7 +351,7 @@ func (ctrl *V1Controller) HandlePasskeyDelete() errchain.HandlerFunc {
 		}
 
 		actor := services.UseUserCtx(spanCtx)
-		if err := ctrl.svc.Passkeys.Delete(spanCtx, actor.ID, passkeyID, ctrl.oidcProvider != nil); err != nil {
+		if err := ctrl.svc.Passkeys.Delete(spanCtx, actor.ID, passkeyID, ctrl.OIDCInitialized()); err != nil {
 			recordCtrlSpanError(span, err)
 			return mapPasskeyError(w, err)
 		}
