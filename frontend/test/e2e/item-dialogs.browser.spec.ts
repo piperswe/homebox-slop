@@ -679,8 +679,9 @@ test("the item header gives the name, the paths and the tags the whole width", a
   browserName,
 }) => {
   const data = await setup(page, request);
-  const workshop = await data.location("Workshop");
-  const storage = await data.location("Storage", workshop);
+  // Too long for one line on a phone, whatever the font.
+  const workshop = await data.location("Workshop in the basement");
+  const storage = await data.location("Storage shelves", workshop);
   const carton = await data.location("Parts carton", await data.location("Bin A", storage));
   const tower = await data.item("Desktop PC tower", { parentId: storage });
   const tagIds: string[] = [];
@@ -754,7 +755,12 @@ test("the item header gives the name, the paths and the tags the whole width", a
 
   for (const width of [1440, 1280]) {
     await open(`/item/${id}`, width);
-    await expect(own.getByRole("link")).toHaveText(["Workshop", "Storage", "Bin A", "Parts carton"]);
+    await expect(own.getByRole("link")).toHaveText([
+      "Workshop in the basement",
+      "Storage shelves",
+      "Bin A",
+      "Parts carton",
+    ]);
     await expect(tags).toHaveCount(3);
     await expect(header.getByRole("button", { name: /^Show (all|fewer)/ })).toHaveCount(0);
     expect(await layout(), `at ${width}`).toEqual({
