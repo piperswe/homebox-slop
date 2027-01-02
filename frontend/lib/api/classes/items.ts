@@ -335,6 +335,13 @@ export class ItemsApi extends BaseAPI {
         result.error ||
         result.fromCache ||
         !Array.isArray(result.data?.items) ||
+        !result.data.items.every(
+          item =>
+            typeof item?.id === "string" &&
+            typeof item.name === "string" &&
+            typeof item.assetId === "string" &&
+            typeof item.place === "string"
+        ) ||
         !Number.isSafeInteger(result.data.total) ||
         result.data.total < 0
       ) {
