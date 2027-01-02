@@ -1,0 +1,19 @@
+frontend/test/e2e/item-dialogs.browser.spec.ts
+  s_afa29091279d85::t_3a28e914070d6c 681-682
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44090882ec8b071ac52308dda4f0a10041fb8dea",
+  "prompts": {},
+  "sessions": {
+    "s_afa29091279d85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3394e6ec-3024-42ca-8423-c98bd70dc9a2",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
