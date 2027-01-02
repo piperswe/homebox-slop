@@ -5,6 +5,9 @@ import { API_CACHE, IMAGE_CACHE } from "./lib/offline/cache.ts";
 import { isGarageRequest } from "./lib/offline/garage.ts";
 import {
   apiCacheKey,
+  trackDownload,
+  finishDownload,
+  discardRefusedWrite,
   fromCache,
   gatewayIsOffline,
   imageCacheKey,
@@ -196,6 +199,9 @@ export default defineNuxtConfig({
             expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
             plugins: [
               {
+                handlerWillStart: trackDownload,
+                handlerDidComplete: finishDownload,
+                cacheDidUpdate: discardRefusedWrite,
                 fetchDidSucceed: invalidateRefused,
                 cacheKeyWillBeUsed: imageCacheKey,
                 requestWillFetch: noteStart,
@@ -219,6 +225,9 @@ export default defineNuxtConfig({
                 cacheKeyWillBeUsed: apiCacheKey,
                 cacheWillUpdate: jsonOnly,
                 requestWillFetch: skipNetworkWhenOffline,
+                handlerWillStart: trackDownload,
+                handlerDidComplete: finishDownload,
+                cacheDidUpdate: discardRefusedWrite,
                 fetchDidSucceed: invalidateRefused,
                 cachedResponseWillBeUsed: fromCache,
               },

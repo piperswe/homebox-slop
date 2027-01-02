@@ -12,7 +12,15 @@ import {
   saveRetention,
   storeRetention,
 } from "./cache";
-import { invalidateRefused, jsonOnly, noteStart, smallImagesOnly } from "./sw-plugins";
+import {
+  trackDownload,
+  finishDownload,
+  discardRefusedWrite,
+  invalidateRefused,
+  jsonOnly,
+  noteStart,
+  smallImagesOnly,
+} from "./sw-plugins";
 
 const url = (path: string) => new URL(path, "https://hb.example").href;
 
@@ -267,7 +275,7 @@ describe("authoritative offline invalidation", () => {
   async function setup() {
     const { storage, caches, put } = memoryStorage();
     vi.stubGlobal("caches", storage);
-    vi.stubGlobal("homeboxMemberships", undefined);
+    vi.stubGlobal("homeboxDownloads", undefined);
     await put(API_CACHE, item + scope);
     await put(API_CACHE, item + "/path" + scope);
     await put(API_CACHE, item + scope + "&mode=full");
@@ -294,39 +302,87 @@ describe("authoritative offline invalidation", () => {
     }
   });
 
-  test("a missing thumbnail keeps its parent and an earlier first read cannot refill a refused key", async () => {
+  async function pending(request: Request) {
+    const state = { started: Date.now() };
+    await trackDownload({ request, state });
+    return state;
+  }
+
+  test("a missing thumbnail preserves its pending parent and other collections", async () => {
     const caches = await setup();
     try {
       const request = new Request(url(item + "/attachments/file?tenant=a"));
+      const parent = await pending(new Request(url(item), { headers }));
+      const other = await pending(new Request(url(item), { headers: { ...headers, "X-Tenant": "b" } }));
+      const photo = await pending(request);
+      const response = Response.json({});
       await invalidateRefused({ request, response: new Response(null, { status: 404 }) });
       expect(caches.get(IMAGE_CACHE)?.size).toBe(1);
       expect(caches.get(API_CACHE)?.size).toBe(6);
+      expect(await jsonOnly({ response, state: parent })).toBe(response);
+      const image = new Response("x", { headers: { "Content-Type": "image/webp" } });
+      expect(await smallImagesOnly({ response: image, state: photo })).toBeNull();
       caches.clear();
       await invalidateRefused({
         request: new Request(url(item), { headers }),
         response: new Response(null, { status: 410 }),
       });
-      expect(await jsonOnly({ response: Response.json({}), state: { started: 1 } })).toBeNull();
+      expect(await jsonOnly({ response, state: parent })).toBeNull();
+      expect(await jsonOnly({ response, state: other })).toBe(response);
+      const retry = await pending(new Request(url(item), { headers }));
+      expect(await jsonOnly({ response, state: retry })).toBe(response);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  test("membership refresh blocks revoked first downloads before either cache is populated", async () => {
+  test("discards a write that was approved before the refusal but completed after it", async () => {
+    const entries = await setup();
+    try {
+      entries.clear();
+      const request = new Request(url(item), { headers });
+      const state = await pending(request);
+      const response = Response.json({});
+      expect(await jsonOnly({ response, state })).toBe(response);
+      await invalidateRefused({ request, response: new Response(null, { status: 403 }) });
+      const key = new Request(url(item + scope));
+      const cache = await caches.open(API_CACHE);
+      await cache.put(key, response);
+      await discardRefusedWrite({ cacheName: API_CACHE, request: key, state });
+      await finishDownload({ state });
+      expect(await cache.match(key)).toBeUndefined();
+      expect(
+        (globalThis as typeof globalThis & { homeboxDownloads: Map<unknown, unknown> }).homeboxDownloads.size
+      ).toBe(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test.each([200, 403])("membership status %i blocks revoked first downloads even with empty caches", async status => {
     const caches = await setup();
     try {
       caches.clear();
-      const state = { started: Date.now() };
       const request = new Request(url(root + "/groups/all"), { headers });
-      const response = Response.json([{ id: "b" }]);
+      const state = await pending(request);
+      const downloads = await Promise.all(
+        ["a", "b"].map(async tenant => ({
+          tenant,
+          read: await pending(new Request(url(item), { headers: { ...headers, "X-Tenant": tenant } })),
+          photo: await pending(new Request(url(item + "/attachments/file?tenant=" + tenant))),
+        }))
+      );
+      const response =
+        status === 200
+          ? Response.json([{ id: "b" }])
+          : new Response(null, { status, headers: { "X-HB-Tenant-Denied": "a" } });
       await invalidateRefused({ request, response });
-      expect(await jsonOnly({ request, response, state })).toBe(response);
-      for (const tenant of ["a", "b"]) {
-        const read = new Request(url(item), { headers: { ...headers, "X-Tenant": tenant } });
-        const photo = new Request(url(item + "/attachments/file?tenant=" + tenant));
+      if (status === 200) expect(await jsonOnly({ response, state })).toBe(response);
+      for (const { tenant, read, photo } of downloads) {
         const image = new Response("x", { headers: { "Content-Type": "image/webp" } });
-        expect(await jsonOnly({ request: read, response, state })).toBe(tenant === "a" ? null : response);
-        expect(await smallImagesOnly({ request: photo, response: image, state })).toBe(tenant === "a" ? null : image);
+        const data = Response.json({});
+        expect(await jsonOnly({ response: data, state: read })).toBe(tenant === "a" ? null : data);
+        expect(await smallImagesOnly({ response: image, state: photo })).toBe(tenant === "a" ? null : image);
       }
     } finally {
       vi.unstubAllGlobals();

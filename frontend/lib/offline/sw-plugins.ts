@@ -58,20 +58,48 @@ export const noteStart = async ({
   return request;
 };
 
-/* Pending fetches live only as long as this worker. Keep the membership cutoff
- * here so a successful refresh does not discard downloads for retained groups. */
-type MembershipWorker = typeof globalThis & {
-  homeboxMemberships?: { owner: string; at: number; allowed: Set<string> };
+/* Workbox shares one state object across the plugin callbacks for a fetch.
+ * Track only active requests, so a refusal never blocks a later retry. */
+type Download = { started?: number; refused?: boolean };
+type InventoryWorker = typeof globalThis & { homeboxDownloads?: Map<Download, Request> };
+
+export const trackDownload = async ({ request, state }: { request: Request; state?: Download }) => {
+  if (state) {
+    const worker = globalThis as InventoryWorker;
+    worker.homeboxDownloads ??= new Map();
+    worker.homeboxDownloads.set(state, request);
+  }
+};
+
+export const finishDownload = async ({ state }: { state?: Download }) => {
+  if (state) {
+    (globalThis as InventoryWorker).homeboxDownloads?.delete(state);
+  }
+};
+
+/* A refusal can arrive after cacheWillUpdate but before cache.put completes.
+ * Workbox supplies the effective (partitioned) key here. */
+export const discardRefusedWrite = async ({
+  cacheName,
+  request,
+  state,
+}: {
+  cacheName: string;
+  request: Request;
+  state?: Download;
+}) => {
+  if (state?.refused) {
+    const cache = await caches.open(cacheName);
+    await cache.delete(request);
+  }
 };
 
 export const jsonOnly = async ({
-  request,
   response,
   state,
 }: {
-  request?: Request;
   response: Response;
-  state?: { started?: number };
+  state?: Download;
 }): Promise<Response | null> => {
   const type = response.headers.get("Content-Type") || "";
   if (response.status !== 200 || !type.startsWith("application/json")) {
@@ -83,31 +111,17 @@ export const jsonOnly = async ({
     if (cleared && state.started <= Number(await cleared.text())) {
       return null;
     }
-    const membership = (globalThis as MembershipWorker).homeboxMemberships;
-    const tenant = request?.headers.get("X-Tenant");
-    if (
-      membership &&
-      state.started <= membership.at &&
-      tenant &&
-      request?.headers.get("X-HB-Owner") === membership.owner &&
-      !membership.allowed.has(tenant) &&
-      !/\/api\/v1\/(groups\/all|users\/self|currencies)\/?$/.test(new URL(request.url).pathname)
-    ) {
-      return null;
-    }
   }
-  return response;
+  return state?.refused ? null : response;
 };
 
 /* Full-size photos would fill the phone; thumbnails are well under this. */
 export const smallImagesOnly = async ({
-  request,
   response,
   state,
 }: {
-  request?: Request;
   response: Response;
-  state?: { started?: number };
+  state?: Download;
 }): Promise<Response | null> => {
   if (response.status !== 200 || !(response.headers.get("Content-Type") || "").startsWith("image/")) {
     return null;
@@ -122,13 +136,8 @@ export const smallImagesOnly = async ({
     if (cleared && state.started <= Number(await cleared.text())) {
       return null;
     }
-    const membership = (globalThis as MembershipWorker).homeboxMemberships;
-    const tenant = request && new URL(request.url).searchParams.get("tenant");
-    if (membership && state.started <= membership.at && (!tenant || !membership.allowed.has(tenant))) {
-      return null;
-    }
   }
-  return response;
+  return state?.refused ? null : response;
 };
 
 /* Run before Workbox hands a refusal to the page, including network-only detail reads. */
@@ -162,42 +171,49 @@ export const invalidateRefused = async ({
         return response;
       }
       allowed = new Set(groups.map(group => group.id));
-      (globalThis as MembershipWorker).homeboxMemberships = { owner, at: Date.now(), allowed };
-    } else {
-      const config = await caches.open("hb-offline-config");
-      await config.put("/__hb-offline/cleared", new Response(String(Date.now())));
+    }
+    const matches = (key: Request, image: boolean) => {
+      const saved = new URL(key.url);
+      const account = key.headers.get("X-HB-Owner") || saved.searchParams.get("__owner");
+      if (
+        saved.origin !== url.origin ||
+        !saved.pathname.startsWith(prefix) ||
+        (owner && account && account !== owner)
+      ) {
+        return false;
+      }
+      const collection =
+        key.headers.get("X-Tenant") || saved.searchParams.get("__tenant") || saved.searchParams.get("tenant");
+      if (allowed || denied) {
+        if (/\/api\/v1\/(groups\/all|users\/self|currencies)\/?$/.test(saved.pathname)) {
+          return false;
+        }
+        if (!collection) {
+          return image;
+        }
+        return allowed ? !allowed.has(collection) : collection === denied;
+      }
+      return (
+        !!record &&
+        (saved.pathname === record || saved.pathname.startsWith(record + "/")) &&
+        !(tenant && collection && collection !== tenant)
+      );
+    };
+    const pending = (globalThis as InventoryWorker).homeboxDownloads;
+    if (pending) {
+      for (const [download, original] of pending) {
+        if (matches(original, original.destination === "image")) {
+          download.refused = true;
+        }
+      }
     }
     const removals: { cache: Cache; key: Request }[] = [];
     for (const name of ["hb-api-v1", "hb-images-v1"]) {
       const cache = await caches.open(name);
       for (const key of await cache.keys()) {
-        const saved = new URL(key.url);
-        const account = saved.searchParams.get("__owner");
-        if (
-          saved.origin !== url.origin ||
-          !saved.pathname.startsWith(prefix) ||
-          (owner && account && account !== owner)
-        ) {
-          continue;
+        if (matches(key, name === "hb-images-v1")) {
+          removals.push({ cache, key });
         }
-        const collection = saved.searchParams.get("__tenant") || saved.searchParams.get("tenant");
-        const image = name === "hb-images-v1";
-        if (allowed) {
-          if (!collection || allowed.has(collection)) {
-            continue;
-          }
-        } else if (denied) {
-          if (collection !== denied && !(image && !collection)) {
-            continue;
-          }
-        } else if (
-          !record ||
-          (saved.pathname !== record && !saved.pathname.startsWith(record + "/")) ||
-          (tenant && collection && collection !== tenant)
-        ) {
-          continue;
-        }
-        removals.push({ cache, key });
       }
     }
     await Promise.all(removals.map(({ cache, key }) => cache.delete(key)));
