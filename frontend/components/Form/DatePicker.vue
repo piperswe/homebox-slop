@@ -146,7 +146,7 @@
   }
 
   [data-date-picker] :deep(.dp__input:not(.dp__input_invalid)) {
-    border-color: hsl(var(--input));
+    @apply border-input;
   }
 
   @media (min-width: 768px) {
