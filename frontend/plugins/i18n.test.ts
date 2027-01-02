@@ -18,10 +18,8 @@ it("follows browser languages after clearing the stored language in the running 
   try {
     const app = createApp({});
     const result = await scope.run(() => plugin({ vueApp: app } as unknown as Parameters<typeof plugin>[0]));
-    const global = result?.provide?.i18nGlobal as {
-      locale: { value: string };
-      t(key: string): string;
-    };
+    const global = result?.provide?.i18nGlobal;
+    if (!global) throw new Error("The i18n plugin did not provide a composer");
     expect(global.locale.value).toBe("fr");
     expect(global.availableLocales).toEqual(["en", "fr"]);
 
