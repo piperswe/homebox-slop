@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -16,6 +17,7 @@ import (
 )
 
 func TestCableRESTAccess(t *testing.T) {
+	const inputKey = "input"
 	o := newContactOwner(t)
 	item := o.create("items_create", map[string]any{"name": "Cable fixture", testEnergyQuantity: 1})
 	call := func(token, method, path string, in any) *httptest.ResponseRecorder {
@@ -74,7 +76,7 @@ func TestCableRESTAccess(t *testing.T) {
 	result = call(o.token, http.MethodPut, path, rewire)
 	require.Equal(t, http.StatusConflict, result.Code, result.Body.String())
 	require.JSONEq(t, `{"code":"cable_has_tests","error":"this cable has recorded tests, so its connectors, configurations and paths cannot change"}`, result.Body.String())
-	refused := map[string]any{"id": item.String(), "input": rewire, "dryRun": false}
+	refused := map[string]any{"id": item.String(), inputKey: rewire, "dryRun": false}
 	o.fails("cables_profile_save", refused, "cable_has_tests")
 	o.fails("cables_profile_save", refused, "this cable has recorded tests")
 
@@ -85,10 +87,17 @@ func TestCableRESTAccess(t *testing.T) {
 	text, failed = o.callAs(reader.Token, "cables_export", args)
 	require.False(t, failed, text)
 	require.Contains(t, text, "wire.gauge")
-	require.Contains(t, o.ok("cables_query", map[string]any{"input": map[string]any{"kind": cables.Spool, "stock": true}}), item.String())
-	newItem := o.create("items_create", map[string]any{"name": "Spare reel", testEnergyQuantity: 1})
+	require.Contains(t, o.ok("cables_query", map[string]any{inputKey: map[string]any{"kind": cables.Spool, "stock": true}}), item.String())
+	newItem := o.create("items_create", map[string]any{
+		"name": "Spare reel", testEnergyQuantity: 1,
+		"fields": []map[string]string{{"type": "text", "name": "Source", "textValue": "Workshop"}},
+	})
+	o.ok("attachments_upload", map[string]any{
+		testKeyItemID: newItem, testKeyFilename: "manual.pdf",
+		testKeyContentBase64: base64.StdEncoding.EncodeToString(makeTestPDF("manual")),
+	})
 	input := map[string]any{testServiceRequestKey: uuid.NewString(), testEnergyExpectedRevision: 0, "profile": map[string]any{"kind": cables.Spool, "lengthEvidence": cables.Unknown}}
-	command := map[string]any{"id": newItem.String(), "input": input, "dryRun": true}
+	command := map[string]any{"id": newItem.String(), inputKey: input, "dryRun": true}
 	require.Contains(t, o.ok("cables_profile_save", command), newItem.String())
 	newPath := "entities/" + newItem.String() + "/cable-profile"
 	require.Equal(t, http.StatusNotFound, call(o.token, http.MethodGet, newPath, nil).Code)
@@ -98,4 +107,32 @@ func TestCableRESTAccess(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, call(o.token, http.MethodGet, newPath, nil).Code)
 	require.Contains(t, o.ok("cables_profile_save", command), newItem.String())
 	require.Equal(t, http.StatusOK, call(reader.Token, http.MethodGet, newPath, nil).Code)
+
+	const remove = "cables_profile_delete"
+	deletion := repo.CableProfileDelete{RequestKey: uuid.NewString(), ExpectedRevision: 2}
+	command[inputKey] = deletion
+	command["id"] = item.String()
+	o.fails(remove, command, "cable_has_tests")
+	command["id"] = newItem.String()
+	o.fails(remove, command, "conflict")
+	deletion.ExpectedRevision = 1
+	command[inputKey] = deletion
+	text, failed = o.callAs(reader.Token, remove, command)
+	require.True(t, failed, text)
+	command["dryRun"] = true
+	require.Contains(t, o.ok(remove, command), newItem.String())
+	require.Equal(t, http.StatusOK, call(o.token, http.MethodGet, newPath, nil).Code)
+	original := call(o.token, http.MethodGet, "entities/"+newItem.String(), nil)
+	require.Equal(t, http.StatusOK, original.Code)
+	require.Contains(t, original.Body.String(), "Workshop")
+	require.Contains(t, original.Body.String(), "manual.pdf")
+	command["dryRun"] = false
+	require.Contains(t, o.ok(remove, command), newItem.String())
+	require.Contains(t, o.ok(remove, command), newItem.String())
+	require.Equal(t, http.StatusNotFound, call(o.token, http.MethodGet, newPath, nil).Code)
+	require.NotContains(t, o.ok("cables_query", map[string]any{inputKey: map[string]any{"kind": cables.Spool}}), newItem.String())
+	after := call(o.token, http.MethodGet, "entities/"+newItem.String(), nil)
+	require.Equal(t, http.StatusOK, after.Code)
+	require.Contains(t, after.Body.String(), "Workshop")
+	require.Contains(t, after.Body.String(), "manual.pdf")
 }

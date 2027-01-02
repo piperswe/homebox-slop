@@ -204,6 +204,11 @@ This validates the profile only and always rolls back. After review, submit
 the same input to `cables_profile_save` with `dryRun: false`. History stays
 with the original unit. Use collection restore to move history.
 
+To remove a mistaken profile, call `cables_profile_delete` with the item ID,
+`dryRun: true` and an input containing the current `expectedRevision` and a new
+`requestKey`. Repeat with `dryRun: false` to commit. The item and its files stay
+in inventory. Connections, recorded tests, evidence or stock history block removal.
+
 Write tools require an explicit `dryRun` flag. For `cables_batch_create`
 and `wire_stock_cut`, omit `input.confirm` to preview the allocation, then
 send the reviewed plan as `input.confirm` to commit. On a revision conflict,

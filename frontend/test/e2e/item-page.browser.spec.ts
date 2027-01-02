@@ -962,3 +962,38 @@ test("default locations wait for the list and belong to the parent that is chose
   releaseTemplate();
   await expect(location).toHaveText("Loft");
 });
+
+test("quantity and copy buttons stay below their labels on narrow screens", async ({ page, request }) => {
+  const data = await setup(page, request);
+  const id = await data.create("Drill");
+  const serialNumber = "Serial-".repeat(9);
+  await data.update(id, { modelNumber: "X123", manufacturer: "Acme", serialNumber });
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText: async (text: string) => sessionStorage.setItem("copied", text) },
+    });
+  });
+  await page.goto(`/item/${id}`);
+  const rows = page.locator("dl").first();
+  await expect(rows.getByText("X123")).toBeVisible();
+  await page.addStyleTag({ content: "html { font-size: 125% !important }" });
+  const quantity = rows.locator(":scope > div").filter({ hasText: "Quantity" });
+  const controls = quantity.getByRole("button");
+  await expect(controls).toHaveCount(2);
+  const quantityLabel = (await quantity.locator("dt").boundingBox())!;
+  for (const control of await controls.all()) {
+    await expect(control).toBeVisible();
+    expect((await control.boundingBox())!.y).toBeGreaterThanOrEqual(quantityLabel.y + quantityLabel.height);
+  }
+  for (const value of ["X123", "Acme", serialNumber]) {
+    const row = rows.locator(":scope > div").filter({ hasText: value });
+    const button = row.getByRole("button");
+    const label = (await row.locator("dt").boundingBox())!;
+    const target = (await button.boundingBox())!;
+    expect(target.y).toBeGreaterThanOrEqual(label.y + label.height);
+    expect(target.x + target.width).toBeLessThanOrEqual(360);
+    await button.press("Enter");
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem("copied"))).toBe(value);
+  }
+});

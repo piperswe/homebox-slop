@@ -539,6 +539,41 @@ test.describe("value", () => {
     await expect(page.getByText(/Filtered value:/)).toBeVisible();
   }
 
+  test("keeps the valuation tooltip inside the plot at every point", async ({ page }) => {
+    await demo(page);
+    const history = data.history.map((point, i) => ({ ...point, total: 123456.78 - (2 - i) * 20000 }));
+    await page.route("**/api/v1/value", route => route.fulfill({ json: { ...data, history } }));
+    await page.goto("/value");
+    const plot = page.getByTestId("value-chart").getByRole("group");
+    const status = plot.getByRole("status");
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await plot.focus();
+      for (const [key, amount] of [
+        ["Home", "$83,456.78"],
+        ["ArrowRight", "$103,456.78"],
+        ["End", "$123,456.78"],
+      ] as const) {
+        await plot.press(key);
+        await expect(status).toContainText(amount);
+        await expect
+          .poll(() =>
+            status.evaluate(node => {
+              const box = node.getBoundingClientRect();
+              const frame = node.parentElement!.getBoundingClientRect();
+              return (
+                box.left >= frame.left &&
+                box.right <= frame.right + 1 &&
+                box.bottom <= frame.bottom &&
+                [...node.children].every(line => line.clientHeight <= parseFloat(getComputedStyle(line).lineHeight) + 1)
+              );
+            })
+          )
+          .toBe(true);
+      }
+    }
+  });
+
   test("draws its history, and names each point for a pointer and the keyboard", async ({ page }) => {
     await open(page);
     const chart = page.getByTestId("value-chart");

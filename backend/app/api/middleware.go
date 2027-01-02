@@ -472,6 +472,7 @@ func (a *app) mwTenant(next errchain.Handler) errchain.Handler {
 
 		if !hasAccess {
 			span.SetAttributes(attribute.String("tenant.outcome", "forbidden"))
+			w.Header().Set("X-HB-Tenant-Denied", tenantID.String())
 			return validate.NewRequestError(errors.New("user does not have access to the requested tenant"), http.StatusForbidden)
 		}
 

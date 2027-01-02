@@ -673,3 +673,46 @@ test("Garage private reads bypass cached responses after an account change", asy
     await proxy.stop();
   }
 });
+
+test("a deleted item stays unavailable after going offline", async ({ page, request, baseURL }) => {
+  test.setTimeout(150_000);
+  const worker = await request.get("/sw.js");
+  test.skip(!worker.headers()["content-type"]?.includes("javascript"), "needs the built app");
+  const session = await signUp(request);
+  const headers = { Authorization: session.token };
+  const created = await request.post("/api/v1/entities", {
+    headers,
+    data: {
+      name: "Retired lantern",
+      description: "Private lantern notes",
+      quantity: 1,
+      tagIds: [],
+    },
+  });
+  expect(created.ok()).toBeTruthy();
+  const path = "/api/v1/entities/" + (await created.json()).id;
+  const proxy = outage(baseURL!);
+  const origin = await proxy.start();
+  try {
+    await setSessionCookies(page, session, origin);
+    await throughWorker(page, origin + path.replace("/api/v1/entities/", "/item/"));
+    const heading = page.getByRole("heading", { name: "Retired lantern" });
+    await expect(heading).toBeVisible();
+    const saved = () =>
+      page.evaluate(async prefix => {
+        const keys = await (await caches.open("hb-api-v1")).keys();
+        return keys.map(key => new URL(key.url).pathname).filter(path => path.startsWith(prefix));
+      }, path);
+    await expect.poll(saved).toContain(path);
+    expect((await request.delete(path, { headers })).ok()).toBeTruthy();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect.poll(saved).toEqual([]);
+    proxy.cut();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByTestId("offline-banner")).toBeVisible();
+    await expect(heading).toHaveCount(0);
+    await expect(page.getByText("Private lantern notes")).toHaveCount(0);
+  } finally {
+    await proxy.stop();
+  }
+});
