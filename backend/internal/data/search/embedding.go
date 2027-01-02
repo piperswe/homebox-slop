@@ -119,8 +119,10 @@ type EmbeddingEngine struct {
 	cache   map[uuid.UUID]*cachedGroup
 
 	// Query embedding LRU cache, guarded by qcacheMu.
-	qcacheMu sync.Mutex
-	qcache   *queryLRUCache
+	qcacheMu      sync.Mutex
+	qcache        *queryLRUCache
+	visualQueries visualQueryCache
+	collections   *collectionCache
 
 	// Circuit breaker state, guarded by cbMu.
 	cbMu         sync.Mutex
@@ -288,6 +290,7 @@ func newEmbeddingEngineWithProvider(prov embed.Provider, cfg config.EmbeddingCon
 		circuitCooldown:     cooldown,
 		cache:               map[uuid.UUID]*cachedGroup{},
 		qcache:              newQueryLRUCache(embeddingQueryCache),
+		collections:         &collectionCache{},
 		startWorker:         startWorker,
 		textWorker:          newIndexWorkerState(embeddingReindexDebounce, embeddingMaxBackoff),
 		photoWorker:         newIndexWorkerState(photoReindexDebounce, photoMaxBackoff),

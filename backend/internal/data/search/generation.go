@@ -124,6 +124,7 @@ func (e *EmbeddingEngine) scoped(ctx context.Context, s ai.Snapshot, actor uuid.
 	child.ctx = e.ctx
 	child.managed = m
 	child.inference = e.inference
+	child.collections = e.collections
 	child.indexWrites, child.textIndexPass = e.indexWrites, e.textIndexPass
 	child.textWorker, child.photoWorker = e.textWorker, e.photoWorker
 	child.robustReranker = nil

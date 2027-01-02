@@ -470,14 +470,11 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 	if eligible != nil && len(eligible) == 0 {
 		return entity.IDIn(), nil, nil
 	}
-	rows, err := e.db.Entity.Query().Where(entity.HasGroupWith(group.ID(gid))).WithFields().WithTag().WithEntityType().WithParent().WithLocation().All(ctx)
+	snapshot, err := e.loadCollection(ctx, gid)
 	if err != nil {
 		return nil, nil, err
 	}
-	documents, err := e.experimentalDocs(ctx, gid, rows)
-	if err != nil {
-		return nil, nil, err
-	}
+	rows, documents := snapshot.rows, snapshot.docs
 	allowed := map[uuid.UUID]bool{}
 	for _, id := range eligible {
 		allowed[id] = true
@@ -576,48 +573,29 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 		}
 		queryText = intent.query
 	}
-	if e.semanticWeight > 0 && !e.isCircuitOpen() {
-		cache, cacheErr := e.loadGroupCache(ctx, gid)
-		if cacheErr == nil && cache.ready {
-			qvec, qerr := e.embedQueryCached(ctx, queryText)
-			if ctx.Err() != nil {
-				return nil, nil, ctx.Err()
-			}
-			if errors.Is(qerr, context.Canceled) {
-				return nil, nil, qerr
-			}
-			if qerr == nil {
-				scores := []rankedScore{}
-				for _, entry := range cache.vectors {
-					if eligible != nil && !allowed[entry.id] {
-						continue
-					}
-					if e.recommended {
-						if score, err := embed.Dot(qvec, entry.vector); err == nil && float64(score) >= e.minScore {
-							scores = append(scores, rankedScore{entry.id, float64(score)})
-							semanticScores[entry.id] = float64(score)
-						}
-						continue
-					}
-					if len(entry.vector) != 2*len(qvec) {
-						continue
-					}
-					identity, _ := embed.Dot(qvec, entry.vector[:len(qvec)])
-					detail, _ := embed.Dot(qvec, entry.vector[len(qvec):])
-					score := e.identityWeight*float64(identity) + (1-e.identityWeight)*float64(detail)
-					if score >= e.minScore {
-						scores = append(scores, rankedScore{entry.id, score})
-					}
-				}
-				vecIDs = descending(scores)
-			}
+	// The text and visual branches are independent after local/privacy routing.
+	// Keep the repository callback on this goroutine and join text before using
+	// its results (including on cancellation or a callback's early exit).
+	retrievalCtx, cancelRetrieval := context.WithCancel(ctx)
+	textDone := make(chan struct{})
+	var semanticErr error
+	go func() {
+		defer close(textDone)
+		vecIDs, semanticScores, semanticErr = e.rankSemantic(retrievalCtx, gid, queryText, eligible, allowed)
+		if errors.Is(semanticErr, context.Canceled) {
+			cancelRetrieval()
 		}
-	}
+	}()
+	defer func() {
+		cancelRetrieval()
+		<-textDone
+	}()
+
 	var photoIDs, jointIDs []uuid.UUID
 	var photoScores, jointScores map[uuid.UUID]float64
 	if photoRank != nil && e.CrossModalEnabled() {
 		// Bound the extra inference stage independently of ordinary text search.
-		photoCtx, cancel := context.WithTimeout(ctx, e.queryTimeout)
+		photoCtx, cancel := context.WithTimeout(retrievalCtx, e.queryTimeout)
 		identities := map[uuid.UUID]string{}
 		if e.JointEnabled() || e.robust {
 			for id, doc := range documents {
@@ -660,6 +638,11 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 			jointIDs = valid
 		}
 	}
+	<-textDone
+	if semanticErr != nil {
+		return nil, nil, semanticErr
+	}
+
 	if e.robust {
 		ids := robustRerank(intent, rows, documents, allowed, semanticScores, jointScores, photoScores, vecIDs, jointIDs, photoIDs, lexIDs, e.minScore, e.imageTextMinScore)
 		if e.robustReranker != nil && len(ids) > 0 {
@@ -708,6 +691,51 @@ func (e *EmbeddingEngine) RankEligibleWithImages(ctx context.Context, gid uuid.U
 		return nil, nil, fmt.Errorf("experimental search: %w", ctx.Err())
 	}
 	return entity.IDIn(ids...), ids, nil
+}
+
+// rankSemantic retains the same complete, eligible vector scan and thresholds
+// while the caller retrieves visual candidates independently.
+func (e *EmbeddingEngine) rankSemantic(ctx context.Context, gid uuid.UUID, query string, eligible []uuid.UUID, allowed map[uuid.UUID]bool) ([]uuid.UUID, map[uuid.UUID]float64, error) {
+	var vecIDs []uuid.UUID
+	semanticScores := map[uuid.UUID]float64{}
+	if e.semanticWeight > 0 && !e.isCircuitOpen() && !e.db.IsTx() {
+		cache, cacheErr := e.loadGroupCache(ctx, gid)
+		if cacheErr == nil && cache.ready {
+			qvec, qerr := e.embedQueryCached(ctx, query)
+			if ctx.Err() != nil {
+				return nil, nil, ctx.Err()
+			}
+			if errors.Is(qerr, context.Canceled) {
+				return nil, nil, qerr
+			}
+			if qerr == nil {
+				scores := []rankedScore{}
+				for _, entry := range cache.vectors {
+					if eligible != nil && !allowed[entry.id] {
+						continue
+					}
+					if e.recommended {
+						if score, err := embed.Dot(qvec, entry.vector); err == nil && float64(score) >= e.minScore {
+							scores = append(scores, rankedScore{entry.id, float64(score)})
+							semanticScores[entry.id] = float64(score)
+						}
+						continue
+					}
+					if len(entry.vector) != 2*len(qvec) {
+						continue
+					}
+					identity, _ := embed.Dot(qvec, entry.vector[:len(qvec)])
+					detail, _ := embed.Dot(qvec, entry.vector[len(qvec):])
+					score := e.identityWeight*float64(identity) + (1-e.identityWeight)*float64(detail)
+					if score >= e.minScore {
+						scores = append(scores, rankedScore{entry.id, score})
+					}
+				}
+				vecIDs = descending(scores)
+			}
+		}
+	}
+	return vecIDs, semanticScores, nil
 }
 
 // ImageQueryVector selects one compatible provider for the entire query. If the
@@ -824,12 +852,15 @@ func (e *EmbeddingEngine) CrossModalEnabled() bool {
 	return e.ImageSearchEnabled() && e.imageCrossModal && learned && (e.imageSemanticWeight > 0 || (e.imageJoint && e.imageJointWeight > 0))
 }
 func (e *EmbeddingEngine) ImageTextMinScore() float32 { return float32(e.imageTextMinScore) }
-func (e *EmbeddingEngine) ImageTextQueryVector(ctx context.Context, text string) ([]float32, error) {
+
+// ImageTextQueryVector reuses collection-scoped query embeddings in the
+// current image encoder's shared text/image space.
+func (e *EmbeddingEngine) ImageTextQueryVector(ctx context.Context, gid uuid.UUID, text string) ([]float32, error) {
 	ctx = e.inference.ForegroundContext(ctx)
 	if !e.CrossModalEnabled() {
 		return nil, fmt.Errorf("cross-modal search disabled")
 	}
-	return e.imageProvider.(embed.MultimodalImageProvider).EmbedText(ctx, text)
+	return e.cachedVisualQuery(ctx, gid.String()+"\x00"+e.groundedFingerprint, text, e.imageProvider.(embed.MultimodalImageProvider).EmbedText)
 }
 
 // rerankLexical is an inexpensive optional second stage. It only reorders the

@@ -425,6 +425,17 @@ HBOX_SEARCH_EMBEDDING_EXPERIMENTAL: "true"
 It uses the same recommended text embedding profile and reuses compatible
 rich-text vectors. It changes retrieval and ranking, not inventory records.
 
+After local identifier and privacy checks, text and visual retrieval run
+concurrently before their results are ranked together. Visual query embeddings
+use a bounded, collection- and model-scoped in-memory cache; identical in-flight
+queries share inference while retaining independent cancellation. Visual query
+keys are hashes, and failed embeddings are not cached. Collection rows and
+prepared search documents also use a bounded in-memory snapshot cache, shared
+across managed profiles. Database revision triggers invalidate snapshots after
+committed item, field, type, tag, location, or attachment changes, including
+writes from other server processes. Feature-specific grants are applied on
+each request, and transaction-local rows never enter the shared cache.
+
 - **Object intent before relatedness:** local candidate generation and ranking
   use normalized informative terms, partial identity coverage, high-confidence
   object classes and explicit attributes. Exact names, model tokens and
