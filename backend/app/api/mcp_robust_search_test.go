@@ -126,7 +126,7 @@ func installSearchFixtureMigrations(t *testing.T, o *mcpOwner) {
 	t.Helper()
 	migrationFS, err := migrations.Migrations(config.DriverSqlite3)
 	require.NoError(t, err)
-	for _, path := range []string{"sqlite3/20261225000000_add_entity_embeddings.sql", "sqlite3/20261230000001_add_grounded_photo_vectors.sql"} {
+	for _, path := range []string{"sqlite3/20261225000000_add_entity_embeddings.sql", "sqlite3/20261230000001_add_grounded_photo_vectors.sql", "sqlite3/20261231000058_search_revisions.sql"} {
 		raw, err := fs.ReadFile(migrationFS, path)
 		require.NoError(t, err)
 		up, _, _ := strings.Cut(string(raw), "-- +goose Down")
