@@ -1,0 +1,73 @@
+backend/app/api/handlers/v1/v1_ctrl_auth.go
+  s_adbe76bf26eb75::t_9c82097089a8bf 587,695-699
+backend/app/api/handlers/v1/v1_ctrl_oidc_return_test.go
+  s_adbe76bf26eb75::t_d4e990da795f1d 1-94
+backend/app/api/providers/oidc.go
+  s_adbe76bf26eb75::t_aca04418c33688 12,40-46,519-559,643-663,734-744
+backend/app/api/providers/oidc_return_test.go
+  s_ef220f2b46cdab::t_e12b96d643cf5a 1-46
+backend/app/api/static/docs/docs.go
+  s_ef220f2b46cdab::t_9b4433546856c7 16800-16807
+backend/app/api/static/docs/openapi-3.json
+  s_ef220f2b46cdab::t_0f3ee8628559b5 18518-18527
+backend/app/api/static/docs/openapi-3.yaml
+  s_ef220f2b46cdab::t_8961b438eac377 11155-11160
+backend/app/api/static/docs/swagger.json
+  s_ef220f2b46cdab::t_d7c3a180d9b57e 16797-16804
+backend/app/api/static/docs/swagger.yaml
+  s_ef220f2b46cdab::t_0edecb94de459c 25920-25924
+backend/internal/core/services/service_exports.go
+  s_ef220f2b46cdab::t_2526399c0f0317 1859
+docs/public/api/openapi-3.0.json
+  s_ef220f2b46cdab::t_11d8192de6c61e 18518-18527
+docs/public/api/openapi-3.0.yaml
+  s_ef220f2b46cdab::t_ed60b328eed375 11155-11160
+docs/public/api/swagger-2.0.json
+  s_ef220f2b46cdab::t_6f6a62cfb238a1 16797-16804
+docs/public/api/swagger-2.0.yaml
+  s_ef220f2b46cdab::t_7914dc1c98196d 25920-25924
+docs/src/content/docs/en/quick-start/configure/oidc.mdx
+  s_ef220f2b46cdab::t_71ea2a9d845d1b 34
+frontend/assets/css/main.css
+  s_008212b64ec39f::t_335150dc403604 66-69,79-80,84,87-88,100-105,114,118,121-122,132-137,140,144,146,152-156,158,166-167,169,171,173-174,178,180,182,187-188,190,192,200,206-208,215-216,221,230,236-241,254,257-258,264,267-276,279-284,288-292,294,304-305,307,309,311-312,316,318,320,325-326,328,330,338,346,353-354,359,372,374-375,377,380,387-388,392-393,395-396,408-413,421-422,426,429-430,436,440,446-448,455-456,461,473-476,478-482,485-490,494-497,500,508-513,516,520,522-524,528-532,534,538,542,550,557-558,563,572,576,579-581,583,592,600,610-611,622,624,632,636,640,650-651,674,677-686,689-694,698-702,704,742,746-754,758,760-762,766-770,772,776,782-783,789-790,794,796,803-804,808,816-817,819,821,823,828,830,832,838,840,842,846,849-858,861-866,870-874,876,886-891,899-900,904,907-908,918-921,923,925-926,930,932,934,938-942,944,954-955,957-959,968,972,975-976,993-994,1002,1007
+frontend/components/ui/sidebar/index.ts
+  s_ef220f2b46cdab::t_82c4e7ff5029d9 47
+frontend/locales/zh-TW.test.ts
+  s_008212b64ec39f::t_e9206b225b3504 1-26
+frontend/pages/index.vue
+  s_adbe76bf26eb75::t_0e31a519315bdd 689
+frontend/tailwind.config.js
+  s_adbe76bf26eb75::t_64f1975919a295 47-49,93,96-97,141,148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ab9992569eddbc11cd7f374ed101346cf9ba4ab",
+  "prompts": {},
+  "sessions": {
+    "s_008212b64ec39f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d4be-60bc-7d22-8361-8b0a48b623de",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_adbe76bf26eb75": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "651ff5ce-5b28-4d6a-946f-7f0a5594da65",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    },
+    "s_ef220f2b46cdab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "92f77b6d-44f5-4c66-97af-b307b0eb6757",
+        "model": "unknown"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
