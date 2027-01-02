@@ -3,6 +3,7 @@ package repo
 import (
 	"cmp"
 	"context"
+	stdsql "database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -57,10 +58,11 @@ func recordSpanError(span trace.Span, err error) {
 }
 
 type EntityRepository struct {
-	db          *ent.Client
-	bus         *eventbus.EventBus
-	attachments *AttachmentRepo
-	search      search.Engine
+	db           *ent.Client
+	bus          *eventbus.EventBus
+	attachments  *AttachmentRepo
+	search       search.Engine
+	naturalIndex bool
 }
 
 type (
@@ -853,16 +855,7 @@ func (r *EntityRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID)
 	// Child locations need the same item count the location list returns,
 	// so their cards on the location page can show it.
 	if len(out.Children) > 0 {
-		ids := lo.Map(out.Children, func(c EntitySummary, _ int) uuid.UUID { return c.ID })
-		counts, cErr := r.getChildItemCounts(ctx, gid, ids)
-		if cErr != nil {
-			recordSpanError(span, cErr)
-		} else {
-			for i := range out.Children {
-				out.Children[i].ItemCount = counts[out.Children[i].ID]
-			}
-		}
-		recordSpanError(span, r.setContainedItemCounts(ctx, gid, out.Children))
+		recordSpanError(span, r.setLocationCounts(ctx, gid, out.Children))
 	}
 	return out, nil
 }
@@ -1041,6 +1034,14 @@ func writeNaturalKey(b *sql.Builder, name func(*sql.Builder)) {
 	b.WriteString("), '([^0-9]*)(0*)([0-9]*)', 'g') WITH ORDINALITY AS part(d, i)) END")
 }
 
+func writeIndexedNaturalKey(b *sql.Builder, s *sql.Selector) {
+	if b.Dialect() == dialect.SQLite {
+		b.Ident(s.C("natural_name_key"))
+		return
+	}
+	b.WriteString("hb_natural(").Ident(s.C(entity.FieldName)).WriteString(")")
+}
+
 // nameColumn writes a column for writeNaturalKey.
 func nameColumn(column string) func(*sql.Builder) {
 	return func(b *sql.Builder) { b.Ident(column) }
@@ -1049,13 +1050,21 @@ func nameColumn(column string) func(*sql.Builder) {
 // orderNaturally orders by name in natural order. Names with the same key, such
 // as "Box 2" and "Box 02", go by their text and then by ID, so pages are stable.
 func orderNaturally(s *sql.Selector, desc bool) {
+	orderEntityName(s, desc, false)
+}
+
+func orderEntityName(s *sql.Selector, desc, indexed bool) {
 	direction := func(b *sql.Builder) {
 		if desc {
 			b.WriteString(" DESC")
 		}
 	}
 	s.OrderExprFunc(func(b *sql.Builder) {
-		writeNaturalKey(b, nameColumn(s.C(entity.FieldName)))
+		if indexed {
+			writeIndexedNaturalKey(b, s)
+		} else {
+			writeNaturalKey(b, nameColumn(s.C(entity.FieldName)))
+		}
 		direction(b)
 	})
 	s.OrderExprFunc(func(b *sql.Builder) {
@@ -1073,29 +1082,41 @@ func orderByName(desc bool) entity.OrderOption {
 // nameBefore matches names that orderByName puts ahead of value, whatever their
 // ID. The value goes through the same expressions as the names, so the number of
 // matches is the position of the first name at or after value.
-func nameBefore(value string) predicate.Entity {
+func nameBefore(value string, indexed bool) predicate.Entity {
 	return func(s *sql.Selector) {
 		s.Where(sql.P(func(b *sql.Builder) {
-			column := nameColumn(s.C(entity.FieldName))
-			argument := func(b *sql.Builder) { b.WriteString("CAST(").Arg(value).WriteString(" AS text)") }
-			pair := func(name func(*sql.Builder)) {
-				b.WriteString("(")
-				writeNaturalKey(b, name)
-				b.WriteString(", LOWER(")
-				name(b)
-				b.WriteString("))")
-			}
-			pair(column)
-			b.WriteString(" < ")
-			pair(argument)
+			writeNameBefore(b, s, value, indexed)
 		}))
+	}
+}
+
+func writeNameBefore(b *sql.Builder, s *sql.Selector, value string, indexed bool) {
+	argument := func(b *sql.Builder) { b.WriteString("CAST(").Arg(value).WriteString(" AS text)") }
+	b.WriteString("(")
+	if indexed {
+		writeIndexedNaturalKey(b, s)
+	} else {
+		writeNaturalKey(b, nameColumn(s.C(entity.FieldName)))
+	}
+	b.WriteString(", LOWER(").Ident(s.C(entity.FieldName)).WriteString(")) < (")
+	writeNaturalKey(b, argument)
+	b.WriteString(", LOWER(")
+	argument(b)
+	b.WriteString("))")
+}
+
+// entityInGroup compares the foreign key directly so the database can use an
+// index ordered by group and name.
+func entityInGroup(gid uuid.UUID) predicate.Entity {
+	return func(s *sql.Selector) {
+		s.Where(sql.EQ(s.C(entity.GroupColumn), gid))
 	}
 }
 
 // applyEntityOrder applies the ORDER BY for q.OrderBy / q.OrderDirection and
 // returns the resolved order field name for logging. When no direction is
 // given, timestamps sort newest first and every other field ascending.
-func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.EntityQuery, string) {
+func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery, indexed bool) (*ent.EntityQuery, string) {
 	var orderBy string
 	defaultDesc := false
 
@@ -1139,7 +1160,7 @@ func applyEntityOrder(qb *ent.EntityQuery, gid uuid.UUID, q EntityQuery) (*ent.E
 		// Ignore case, so names group by letter; SQLite would otherwise put
 		// every capital before every lower-case letter.
 		desc := q.OrderDirection == "desc"
-		return qb.Order(orderByName(desc)), entity.FieldName
+		return qb.Order(func(s *sql.Selector) { orderEntityName(s, desc, indexed) }), entity.FieldName
 	}
 
 	desc := q.OrderDirection == "desc" || (q.OrderDirection == "" && defaultDesc)
@@ -1160,9 +1181,7 @@ func (r *EntityRepository) matchingEntities(ctx context.Context, gid uuid.UUID, 
 		trace.WithAttributes(entityQuerySpanAttrs(gid, q)...))
 	defer span.End()
 
-	qb := r.db.Entity.Query().Where(
-		entity.HasGroupWith(group.ID(gid)),
-	)
+	qb := r.db.Entity.Query().Where(entityInGroup(gid))
 
 	attachmentFilter := AttachmentSearch{
 		Query: q.AttachmentQuery, Category: q.AttachmentCategory, Description: q.AttachmentDescription, DateFrom: q.AttachmentDateFrom,
@@ -1326,18 +1345,19 @@ func (r *EntityRepository) matchingEntities(ctx context.Context, gid uuid.UUID, 
 	// engines decide what matches from the rows they are given, and this must
 	// only count part of that result.
 	if q.NameBefore != "" {
-		qb = qb.Where(nameBefore(q.NameBefore))
+		qb = qb.Where(nameBefore(q.NameBefore, r.naturalIndex))
 	}
 
-	return &entityMatches{qb, matchingAttachmentPredicates, rankedIDs, gid, q}, nil
+	return &entityMatches{qb, matchingAttachmentPredicates, rankedIDs, gid, q, r.naturalIndex}, nil
 }
 
 type entityMatches struct {
-	query       *ent.EntityQuery
-	attachments []predicate.Attachment
-	rankedIDs   []uuid.UUID
-	gid         uuid.UUID
-	filters     EntityQuery
+	query        *ent.EntityQuery
+	attachments  []predicate.Attachment
+	rankedIDs    []uuid.UUID
+	gid          uuid.UUID
+	filters      EntityQuery
+	naturalIndex bool
 }
 
 // Apply ordering after counting: location ordering installs a recursive join.
@@ -1348,7 +1368,7 @@ func (m *entityMatches) ordered() *ent.EntityQuery {
 		qb = qb.Order(orderByRankedIDs(rankedIDs))
 		orderBy = "relevance"
 	} else {
-		qb, orderBy = applyEntityOrder(qb, gid, q)
+		qb, orderBy = applyEntityOrder(qb, gid, q, m.naturalIndex)
 	}
 
 	// log order direction
@@ -1368,19 +1388,33 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	if err != nil {
 		return PaginationResult[EntitySummary]{}, err
 	}
-	countCtx, countSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.count")
-	count, err := matches.query.Count(countCtx)
-	if err != nil {
-		recordSpanError(countSpan, err)
+	return r.fetchEntityPage(ctx, matches, -1)
+}
+
+func (r *EntityRepository) fetchEntityPage(ctx context.Context, matches *entityMatches, count int) (PaginationResult[EntitySummary], error) {
+	q, gid := matches.filters, matches.gid
+	span := trace.SpanFromContext(ctx)
+	if count < 0 {
+		countCtx, countSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.count")
+		var err error
+		count, err = matches.query.Count(countCtx)
+		if err != nil {
+			recordSpanError(countSpan, err)
+			countSpan.End()
+			recordSpanError(span, err)
+			return PaginationResult[EntitySummary]{}, err
+		}
+		countSpan.SetAttributes(attribute.Int("query.total.count", count))
 		countSpan.End()
-		recordSpanError(span, err)
-		return PaginationResult[EntitySummary]{}, err
 	}
-	countSpan.SetAttributes(attribute.Int("query.total.count", count))
-	countSpan.End()
+	if count == 0 {
+		return PaginationResult[EntitySummary]{Page: q.Page, PageSize: q.PageSize, Items: []EntitySummary{}}, nil
+	}
 
 	matchingAttachmentPredicates := matches.attachments
-	qb := withEntitySummaryEdges(matches.ordered())
+	ordered := *matches
+	ordered.query = matches.query.Clone()
+	qb := withEntitySummaryEdges(ordered.ordered())
 
 	if q.PageSize >= 0 {
 		qb = qb.
@@ -1423,18 +1457,7 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 	if q.IsLocation != nil && *q.IsLocation && len(entities) > 0 {
 		childCtx, childSpan := entityTracer().Start(ctx, "repo.EntityRepository.QueryByGroup.childItemCounts",
 			trace.WithAttributes(attribute.Int("locations.count", len(entities))))
-		ids := lo.Map(entities, func(e EntitySummary, _ int) uuid.UUID { return e.ID })
-		counts, cErr := r.getChildItemCounts(childCtx, gid, ids)
-		if cErr != nil {
-			recordSpanError(childSpan, cErr)
-		} else {
-			for i := range entities {
-				if c, ok := counts[entities[i].ID]; ok {
-					entities[i].ItemCount = c
-				}
-			}
-		}
-		recordSpanError(childSpan, r.setContainedItemCounts(childCtx, gid, entities))
+		recordSpanError(childSpan, r.setLocationCounts(childCtx, gid, entities))
 		childSpan.End()
 	}
 
@@ -1449,6 +1472,62 @@ func (r *EntityRepository) QueryByGroup(ctx context.Context, gid uuid.UUID, q En
 		Total:    count,
 		Items:    entities,
 	}, nil
+}
+
+// QueryByGroupWithValue shares one location match set with the page and value
+// queries when it is small enough to pass to SQL as a bounded list of IDs.
+func (r *EntityRepository) QueryByGroupWithValue(ctx context.Context, gid uuid.UUID, q EntityQuery) (EntityListResult, error) {
+	if len(q.ParentIDs) != 0 && (q.IsLocation == nil || !*q.IsLocation) && q.Search == "" && len(q.ImageQuery) == 0 {
+		result, used, err := r.locationPageWithValue(ctx, gid, q)
+		if used || err != nil {
+			return result, err
+		}
+	}
+	page, err := r.QueryByGroup(ctx, gid, q)
+	if err != nil {
+		return EntityListResult{}, err
+	}
+	value, known := OwnedValue(page.Items)
+	if page.Total > len(page.Items) {
+		value, known, err = r.MatchingValue(ctx, gid, q)
+	}
+	return EntityListResult{PaginationResult: page, TotalPrice: value, TotalPriceKnown: known}, err
+}
+
+func (r *EntityRepository) locationPageWithValue(ctx context.Context, gid uuid.UUID, q EntityQuery) (EntityListResult, bool, error) {
+	options := &stdsql.TxOptions{ReadOnly: true}
+	if r.db.Dialect() == dialect.Postgres {
+		options.Isolation = stdsql.LevelRepeatableRead
+	}
+	tx, err := r.db.BeginTx(ctx, options)
+	if err != nil {
+		return EntityListResult{}, false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	scoped := *r
+	scoped.db = tx.Client()
+	matches, err := scoped.matchingEntities(ctx, gid, q)
+	if err != nil {
+		return EntityListResult{}, false, err
+	}
+	const maxLocationMatches = 500
+	ids, err := matches.query.Clone().Limit(maxLocationMatches + 1).IDs(ctx)
+	if err != nil || len(ids) > maxLocationMatches {
+		return EntityListResult{}, false, err
+	}
+	matches.query = scoped.db.Entity.Query().Where(entityInGroup(gid), entity.IDIn(ids...))
+	page, err := scoped.fetchEntityPage(ctx, matches, len(ids))
+	if err != nil {
+		return EntityListResult{}, false, err
+	}
+	value, known := OwnedValue(page.Items)
+	if page.Total > len(page.Items) {
+		value, known, err = matchingValue(ctx, matches.query)
+		if err != nil {
+			return EntityListResult{}, false, err
+		}
+	}
+	return EntityListResult{PaginationResult: page, TotalPrice: value, TotalPriceKnown: known}, true, tx.Commit()
 }
 
 // getChildItemCounts returns a map of entity ID → sum of child item quantities for the given location IDs.

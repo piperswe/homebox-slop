@@ -1893,7 +1893,7 @@ for (const [how, answer] of [
     await expect(create).toBeEnabled();
     await expect.poll(() => activeCollection(page)).toBeTruthy();
     await page.waitForLoadState("networkidle");
-    const items = (url: URL) => url.pathname === "/api/v1/entities";
+    const items = (url: URL) => url.pathname === "/api/v1/entities/maintenance-picker";
     await page.route(items, answer);
     await create.click();
     const dialog = page.getByRole("dialog", { name: "Add entry" });

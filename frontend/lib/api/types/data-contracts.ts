@@ -3960,6 +3960,11 @@ export interface EntityListResult {
   totalPriceKnown: boolean;
 }
 
+export interface EntityNameCounts {
+  before: number;
+  total: number;
+}
+
 export interface EntityOut {
   /** AIDescription is written only by enrichment. It can be cleared, not edited. */
   aiDescription: string;
@@ -4072,6 +4077,13 @@ export interface EntityPath {
   id: string;
   name: string;
   type: EntityPathType;
+}
+
+export interface EntityPickerItem {
+  assetId: string;
+  id: string;
+  name: string;
+  place: string;
 }
 
 export interface EntitySelection {
@@ -5644,6 +5656,13 @@ export interface PaginationResultEnrichBatch {
 
 export interface PaginationResultEnrichRun {
   items: EnrichRun[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface PaginationResultEntityPickerItem {
+  items: EntityPickerItem[];
   page: number;
   pageSize: number;
   total: number;

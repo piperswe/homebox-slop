@@ -1,39 +1,63 @@
 <script setup lang="ts">
   import ItemSelector from "~/components/Item/Selector.vue";
+  import type { ItemSearchOutcome } from "~/composables/use-item-search";
   import { Button } from "~/components/ui/button";
-  import type { EntitySummary } from "~~/lib/api/types/data-contracts";
+  import type { EntityPickerItem } from "~~/lib/api/types/data-contracts";
 
   // Mounted with the dialog, for the collection the entry will be created in.
   const props = defineProps<{ collection: string; disabled?: boolean }>();
   const emit = defineEmits<{ select: [id: string | null] }>();
 
-  // All of the collection's items are loaded. The selector searches them by what it
-  // shows, which the server would not do for an asset ID or a location.
-  // Kept copies are left out: an entry must not go to an item by a name it no longer has.
   const closed = new AbortController();
   onScopeDispose(() => closed.abort());
-  const { results, isLoading, searchOutcome, triggerSearch } = useItemSearch(useUserApi(props.collection), {
-    immediate: true,
-    localSearch: true,
-    liveScope: { tenant: props.collection, signal: closed.signal, current: () => true },
-  });
-  const failed = computed(() => searchOutcome.value?.success === false);
+  const api = useUserApi(props.collection);
+  const results = shallowRef<EntityPickerItem[]>([]);
+  const isLoading = ref(false);
+  const failed = ref(false);
+  const searchOutcome = shallowRef<ItemSearchOutcome>();
+  let revision = 0;
+  async function triggerSearch() {
+    if (closed.signal.aborted || isLoading.value) return false;
+    failed.value = false;
+    isLoading.value = true;
+    try {
+      const items = await api.items.maintenancePicker(props.collection, closed.signal);
+      if (closed.signal.aborted) return false;
+      results.value = items;
+      searchOutcome.value = { query: "", revision: ++revision, success: true };
+      return true;
+    } catch {
+      if (!closed.signal.aborted) {
+        failed.value = true;
+        searchOutcome.value = { query: "", revision: ++revision, success: false };
+      }
+      return false;
+    } finally {
+      isLoading.value = false;
+    }
+  }
+  void triggerSearch();
   // Names repeat, and what this is for has to be the right one of them.
   const items = computed(() => {
-    const rows = results.value.filter(item => !item.entityType?.isLocation);
-    const asset = (item: EntitySummary) => (/[1-9]/.test(item.assetId) ? `#${item.assetId}` : "");
-    const shown = (item: EntitySummary) => JSON.stringify([item.name, asset(item)]);
+    const rows = results.value;
+    const asset = (item: EntityPickerItem) => (/[1-9]/.test(item.assetId) ? `#${item.assetId}` : "");
+    const shown = (item: EntityPickerItem) => JSON.stringify([item.name, asset(item)]);
     const seen = new Map<string, number>();
     for (const item of rows) seen.set(shown(item), (seen.get(shown(item)) ?? 0) + 1);
     return rows.map(item => {
       const marks = [asset(item), seen.get(shown(item))! > 1 ? item.id.slice(0, 8) : ""].filter(Boolean);
-      const place = item.location?.name || item.parent?.name || "";
-      return { ...item, marks, place, label: [item.name, ...marks, place].filter(Boolean).join(" · ") };
+      const place = item.place;
+      return {
+        ...item,
+        marks,
+        place,
+        label: [item.name, ...marks, place].filter(Boolean).join(" · "),
+      };
     });
   });
   type Row = (typeof items.value)[number];
   const row = (shown: unknown) => shown as Row;
-  const item = ref<EntitySummary | null>(null);
+  const item = ref<EntityPickerItem | null>(null);
   watch(item, chosen => emit("select", chosen?.id ?? null));
 </script>
 

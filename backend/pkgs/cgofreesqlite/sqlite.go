@@ -61,8 +61,8 @@ func init() { //nolint:gochecknoinits
 	registerTextFunction("hb_fold", textutils.Fold)
 
 	// hb_natural(text) is the key that puts names in natural order, "Box 2"
-	// before "Box 10". Only queries use it, never the schema: a database whose
-	// indexes need the function could not be read by other tools.
+	// before "Box 10". Triggers store the key on name writes. The indexes
+	// refer to the stored column, so SQLite readers can use them without this function.
 	registerTextFunction("hb_natural", textutils.NaturalKey)
 }
 

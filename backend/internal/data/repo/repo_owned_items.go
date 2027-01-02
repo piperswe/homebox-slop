@@ -2,6 +2,7 @@ package repo
 
 import (
 	"context"
+	"database/sql"
 	"math"
 	"math/big"
 
@@ -135,7 +136,11 @@ func (r *EntityRepository) MatchingValue(ctx context.Context, gid uuid.UUID, q E
 	if err != nil {
 		return 0, false, err
 	}
-	rows, err := matches.query.Where(
+	return matchingValue(ctx, matches.query)
+}
+
+func matchingValue(ctx context.Context, query *ent.EntityQuery) (float64, bool, error) {
+	rows, err := query.Clone().Where(
 		entity.Not(vehicleDispositionPredicate()),
 		entity.Not(entity.HasEntityTypeWith(entitytype.IsLocation(true))),
 	).Select(entity.FieldPurchasePrice, entity.FieldEstimatedMarketValue, entity.FieldGaragePurchasePriceKnown).All(ctx)
@@ -217,6 +222,10 @@ func (p placement) ownedCounts(ctx context.Context, db *ent.Client, gid uuid.UUI
 			direct[location]++
 		}
 	}
+	return p.rollUpCounts(direct), nil
+}
+
+func (p placement) rollUpCounts(direct map[uuid.UUID]int) map[uuid.UUID]int {
 	counts := make(map[uuid.UUID]int, len(direct))
 	for location, n := range direct {
 		// Locations can be nested to any depth. Only a loop, which old data may
@@ -227,7 +236,7 @@ func (p placement) ownedCounts(ctx context.Context, db *ent.Client, gid uuid.UUI
 			counts[cur] += n
 		}
 	}
-	return counts, nil
+	return counts
 }
 
 func (r *EntityRepository) ownedItemCounts(ctx context.Context, gid uuid.UUID) (map[uuid.UUID]int, error) {
@@ -238,18 +247,58 @@ func (r *EntityRepository) ownedItemCounts(ctx context.Context, gid uuid.UUID) (
 	return p.ownedCounts(ctx, r.db, gid)
 }
 
-// setContainedItemCounts fills ContainedItemCount in for the locations in a list.
-func (r *EntityRepository) setContainedItemCounts(ctx context.Context, gid uuid.UUID, list []EntitySummary) error {
-	counts, err := r.ownedItemCounts(ctx, gid)
+// setLocationCounts calculates direct quantity and owned descendant counts
+// from the same placement. A sold item can still count toward direct quantity.
+func (r *EntityRepository) setLocationCounts(ctx context.Context, gid uuid.UUID, items []EntitySummary) error {
+	query := effectiveLocationCTE + `
+		SELECT p.location_id, NULL, SUM(e.quantity),
+			COUNT(CASE WHEN e.garage_disposition_kind = '' AND (e.sold_date IS NULL OR e.sold_date < $2) THEN 1 END)
+		FROM effective_location p
+		JOIN entities e ON e.id = p.item_id
+		JOIN entity_types et ON et.id = e.entity_type_entities
+		WHERE e.archived = false AND et.is_location = false
+		GROUP BY p.location_id
+		UNION ALL
+		SELECT p.item_id, p.location_id, 0, 0
+		FROM effective_location p
+		JOIN entities e ON e.id = p.item_id
+		JOIN entity_types et ON et.id = e.entity_type_entities
+		WHERE et.is_location = true
+	`
+	rows, err := r.db.Sql().QueryContext(ctx, query, gid, firstInventoryDate)
 	if err != nil {
 		return err
 	}
-	for i := range list {
-		if list[i].EntityType == nil || !list[i].EntityType.IsLocation {
-			continue
+	defer func() { _ = rows.Close() }()
+	places := placement{location: map[uuid.UUID]uuid.UUID{}}
+	quantities := map[uuid.UUID]float64{}
+	direct := map[uuid.UUID]int{}
+	for rows.Next() {
+		var id uuid.UUID
+		var parent uuid.NullUUID
+		var quantity sql.NullFloat64
+		var owned int
+		if err := rows.Scan(&id, &parent, &quantity, &owned); err != nil {
+			return err
 		}
-		n := counts[list[i].ID]
-		list[i].ContainedItemCount = &n
+		if parent.Valid {
+			places.location[id] = parent.UUID
+		} else {
+			quantities[id] = quantity.Float64
+			if owned > 0 {
+				direct[id] = owned
+			}
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	totals := places.rollUpCounts(direct)
+	for i := range items {
+		items[i].ItemCount = quantities[items[i].ID]
+		if items[i].EntityType != nil && items[i].EntityType.IsLocation {
+			items[i].ContainedItemCount = new(totals[items[i].ID])
+		}
 	}
 	return nil
 }

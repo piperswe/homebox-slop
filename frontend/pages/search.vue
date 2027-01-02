@@ -28,7 +28,7 @@
   import type { LocationQueryRaw } from "vue-router";
   import AlphabetJump from "@/components/global/AlphabetJump.vue";
   import SearchActiveFilters from "~/components/Search/ActiveFilters.vue";
-  import { pagePosition, scrollBelowHeader, serverJumpOffset } from "~/lib/alphabet";
+  import { jumpBoundary, jumpOffset, pagePosition, scrollBelowHeader } from "~/lib/alphabet";
   import { showAlphabetRail } from "~/lib/list-settings";
   import { flatTags } from "~/lib/tag-path";
   import {
@@ -808,21 +808,19 @@
     const sequence = jumpSequence;
     const filters = filterKey.value;
 
-    /** How many results match now, or sort before `nameBefore`. */
-    async function count(nameBefore?: string) {
-      const { data, error } = await api.items.ids({
-        ...searchOptions(1),
-        pageSize: 1,
-        ...(nameBefore !== undefined && { nameBefore }),
-      });
-      if (error) throw new Error("count failed");
-      return data.total;
-    }
-
-    let offset: number;
+    const direction = orderDirection.value === "desc" ? "desc" : "asc";
+    const boundary = jumpBoundary(letter, direction);
+    let offset = 0;
     try {
-      // Not the total on screen: that may belong to filters since changed.
-      offset = await serverJumpOffset(letter, orderDirection.value === "desc" ? "desc" : "asc", await count(), count);
+      if (boundary !== undefined) {
+        const { page: _page, pageSize: _pageSize, ...options } = searchOptions(1);
+        const { data, error } = await api.items.nameCounts({
+          ...options,
+          nameBefore: boundary,
+        });
+        if (error || !data) throw new Error("count failed");
+        offset = jumpOffset(direction, data.total, data.before);
+      }
     } catch {
       if (sequence === jumpSequence) toast.error(t("items.toast.failed_search_items"));
       return;

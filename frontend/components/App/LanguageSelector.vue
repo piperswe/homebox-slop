@@ -8,15 +8,16 @@
   import { DATE_FORMATS } from "~~/lib/datelib/dateFormat";
   import { localeMeasurementSystem, measurementLocale } from "~~/composables/use-measurement";
   import { formatLocale, localeCatalog } from "~~/lib/format-locale";
+  import { translationLocales } from "~~/plugins/i18n";
+  import nativeNames from "~~/lib/translation-names.json";
   import { useViewPreferences } from "~~/composables/use-preferences";
 
   const preferences = useViewPreferences();
-  const { t, te } = useI18n();
+  const { t } = useI18n();
   const dateFormats = DATE_FORMATS;
 
   function nativeLanguageName(locale: string) {
-    const key = `languages.${locale}`;
-    return t(key, 1, { locale: te(key, locale) ? locale : "en" });
+    return nativeNames[locale as keyof typeof nativeNames] ?? t("languages." + locale, 1, { locale: "en" });
   }
 
   const locales = computed(() =>
@@ -76,7 +77,7 @@
   <div class="w-full" :class="{ 'p-5 pt-0': expanded }">
     <Label v-if="expanded" for="language"> {{ $t("profile.language") }} </Label>
     <Select
-      v-model="$i18n.locale"
+      :model-value="$i18n.locale"
       @update:model-value="
         event => {
           setLanguage(event as string);
@@ -87,7 +88,7 @@
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem v-for="lang in $i18n.availableLocales" :key="lang" :value="lang">
+        <SelectItem v-for="lang in translationLocales" :key="lang" :value="lang">
           {{ $t(`languages.${lang}`) }} ({{ nativeLanguageName(lang) }})
         </SelectItem>
       </SelectContent>

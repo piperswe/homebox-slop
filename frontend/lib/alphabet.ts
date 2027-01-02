@@ -27,31 +27,26 @@ export function jumpIndex(names: string[], letter: string): number {
   return letter === "#" ? Math.min(0, names.length - 1) : names.length - 1;
 }
 
-/**
- * The position of `letter` in a list the server sorts by name, ignoring case.
- * `countBefore` asks the server how many names sort before a value.
- *
- * Where "#" names land depends on the database collation, and on SQLite names
- * with non-ASCII initials sort after "z", so those two are approximate.
- */
+/** The boundary to count for the alphabetical rail, if it needs a count. */
+export function jumpBoundary(letter: string, direction: SortDirection): string | undefined {
+  if (direction === "asc") return letter === "#" ? undefined : letter.toLowerCase();
+  if (letter === "Z") return undefined;
+  return letter === "#" ? "a" : String.fromCharCode(letter.charCodeAt(0) + 1).toLowerCase();
+}
+
+/** The offset in database name order, using counts from a single snapshot. */
+export function jumpOffset(direction: SortDirection, total: number, before: number): number {
+  return Math.max(0, Math.min(direction === "asc" ? before : total - before, total - 1));
+}
+
 export async function serverJumpOffset(
   letter: string,
   direction: SortDirection,
   total: number,
   countBefore: (value: string) => Promise<number>
 ): Promise<number> {
-  let offset: number;
-  if (direction === "asc") {
-    offset = letter === "#" ? 0 : await countBefore(letter.toLowerCase());
-  } else if (letter === "Z") {
-    // Nothing portable sorts after "z", and Z names lead a descending list.
-    offset = 0;
-  } else {
-    // Skip every name from the next letter on.
-    const next = letter === "#" ? "a" : String.fromCharCode(letter.charCodeAt(0) + 1).toLowerCase();
-    offset = total - (await countBefore(next));
-  }
-  return Math.max(0, Math.min(offset, total - 1));
+  const boundary = jumpBoundary(letter, direction);
+  return boundary === undefined ? 0 : jumpOffset(direction, total, await countBefore(boundary));
 }
 
 /** The 1-based page holding the item at `offset`, and its index on that page. */

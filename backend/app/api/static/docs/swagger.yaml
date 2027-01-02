@@ -7282,6 +7282,13 @@ definitions:
         description: TotalPriceKnown is false when none of the items has a known value.
         type: boolean
     type: object
+  repo.EntityNameCounts:
+    properties:
+      before:
+        type: integer
+      total:
+        type: integer
+    type: object
   repo.EntityOut:
     properties:
       aiDescription:
@@ -7518,6 +7525,17 @@ definitions:
     x-enum-varnames:
     - EntityPathTypeLocation
     - EntityPathTypeItem
+  repo.EntityPickerItem:
+    properties:
+      assetId:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      place:
+        type: string
+    type: object
   repo.EntitySelection:
     properties:
       archived:
@@ -10741,6 +10759,19 @@ definitions:
       items:
         items:
           $ref: '#/definitions/repo.EnrichRun'
+        type: array
+      page:
+        type: integer
+      pageSize:
+        type: integer
+      total:
+        type: integer
+    type: object
+  repo.PaginationResult-repo_EntityPickerItem:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/repo.EntityPickerItem'
         type: array
       page:
         type: integer
@@ -22801,6 +22832,45 @@ paths:
       security:
       - Bearer: []
       summary: Import Entities
+      tags:
+      - Entities
+  /v1/entities/maintenance-picker:
+    get:
+      parameters:
+      - description: One-based page
+        in: query
+        name: page
+        type: integer
+      - description: Page size (default 50, maximum 500)
+        in: query
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.PaginationResult-repo_EntityPickerItem'
+      security:
+      - Bearer: []
+      summary: List active item labels for the maintenance picker
+      tags:
+      - Entities
+  /v1/entities/name-counts:
+    get:
+      parameters:
+      - description: Name boundary
+        in: query
+        name: nameBefore
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/repo.EntityNameCounts'
+      security:
+      - Bearer: []
+      summary: Count matching entities and those before a name boundary
       tags:
       - Entities
   /v1/entities/selection:

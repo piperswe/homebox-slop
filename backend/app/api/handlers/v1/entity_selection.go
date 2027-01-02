@@ -38,11 +38,39 @@ func (ctrl *V1Controller) HandleEntitySelection() errchain.HandlerFunc {
 	return ctrl.entityResults("selection")
 }
 
+// HandleEntityNameCounts returns both counts used to jump to a name boundary.
+//
+//	@Summary	Count matching entities and those before a name boundary
+//	@Tags		Entities
+//	@Param		nameBefore	query		string	true	"Name boundary"
+//	@Success	200			{object}	repo.EntityNameCounts
+//	@Router		/v1/entities/name-counts [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleEntityNameCounts() errchain.HandlerFunc {
+	return ctrl.entityResults("name-counts")
+}
+
+// HandleMaintenancePicker returns item labels for the maintenance picker.
+//
+//	@Summary	List active item labels for the maintenance picker
+//	@Tags		Entities
+//	@Param		page		query		int	false	"One-based page"
+//	@Param		pageSize	query		int	false	"Page size (default 50, maximum 500)"
+//	@Success	200			{object}	repo.PaginationResult[repo.EntityPickerItem]
+//	@Router		/v1/entities/maintenance-picker [get]
+//	@Security	Bearer
+func (ctrl *V1Controller) HandleMaintenancePicker() errchain.HandlerFunc {
+	return ctrl.entityResults("maintenance-picker")
+}
+
 var errInvalidSelection = errors.New("invalid inventory selection filter or pagination")
 
 func entityPage(r *http.Request, q *repo.EntityQuery, projection string) error {
 	params, err := url.ParseQuery(r.URL.RawQuery)
 	if err != nil {
+		return errInvalidSelection
+	}
+	if projection == "name-counts" && params.Get("nameBefore") == "" {
 		return errInvalidSelection
 	}
 	if projection != "" {
@@ -65,6 +93,9 @@ func entityPage(r *http.Request, q *repo.EntityQuery, projection string) error {
 }
 
 func validSelectionFilter(key string, values []string, projection string) bool {
+	if projection == "maintenance-picker" {
+		return (key == "page" || key == "pageSize" || key == "live") && len(values) == 1
+	}
 	switch key {
 	case "parentIds", "parentItemIds", "entityTypeIds", "tags", "exclude":
 		if key == "exclude" && projection != "selection" {
@@ -97,9 +128,14 @@ func validSelectionFilter(key string, values []string, projection string) bool {
 func (ctrl *V1Controller) writeEntityProjection(w http.ResponseWriter, r *http.Request, gid uuid.UUID, q repo.EntityQuery, projection string) error {
 	var result any
 	var err error
-	if projection == "ids" {
+	switch projection {
+	case "ids":
 		result, err = ctrl.repo.Entities.EntityIDs(r.Context(), gid, q)
-	} else {
+	case "name-counts":
+		result, err = ctrl.repo.Entities.CountEntityNames(r.Context(), gid, q)
+	case "maintenance-picker":
+		result, err = ctrl.repo.Entities.MaintenancePickerPage(r.Context(), gid, q)
+	default:
 		result, err = ctrl.repo.Entities.SelectMatching(r.Context(), gid, q, queryUUIDList(r.URL.Query(), "exclude"))
 	}
 	switch {

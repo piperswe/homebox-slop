@@ -28,6 +28,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 )
 
+const cableSortLocation = "location"
+
 type CableQuery struct {
 	cables.Specification
 	RequireTip      bool       `json:"requireTip"`
@@ -97,7 +99,14 @@ func (r *EntityRepository) SearchCables(ctx context.Context, gid uuid.UUID, q Ca
 		if after != uuid.Nil {
 			qb.Where(cableprofile.IDGT(after))
 		}
-		profiles, err := qb.WithEntity(func(eq *ent.EntityQuery) { eq.WithLocation().WithParent() }).All(ctx)
+		profiles, err := qb.Select(cableprofile.FieldEntityID, cableprofile.FieldKind, cableprofile.FieldLengthMm, cableprofile.FieldReserved).
+			WithEntity(func(eq *ent.EntityQuery) {
+				eq.Select(entity.FieldName, entity.FieldArchived, entity.FieldSoldDate, entity.FieldGarageDispositionKind)
+				if q.Sort == cableSortLocation {
+					name := func(q *ent.EntityQuery) { q.Select(entity.FieldName) }
+					eq.WithLocation(name).WithParent(name)
+				}
+			}).All(ctx)
 		if err != nil {
 			return CablePage{}, err
 		}
@@ -134,10 +143,13 @@ func (r *EntityRepository) SearchCables(ctx context.Context, gid uuid.UUID, q Ca
 		for _, item := range items {
 			summaries[item.ID] = mapEntitySummary(item)
 		}
-		for i, row := range page.Items {
-			if v, ok := summaries[row.Item.ID]; ok {
-				page.Items[i].Item = v
-			}
+		// A concurrent delete can invalidate a candidate between the reads.
+		page.Items = slices.DeleteFunc(page.Items, func(row CableRow) bool {
+			_, ok := summaries[row.Item.ID]
+			return !ok
+		})
+		for i := range page.Items {
+			page.Items[i].Item = summaries[page.Items[i].Item.ID]
 		}
 	}
 	return page, nil
@@ -246,13 +258,13 @@ func sortCableRows(rows []CableRow, by string) {
 		}
 		return ""
 	}
-	length := func(row CableRow) int64 {
+	length := func(row *CableRow) int64 {
 		if row.LengthMM != nil {
 			return *row.LengthMM
 		}
 		return 1 << 62
 	}
-	date := func(row CableRow) time.Time {
+	date := func(row *CableRow) time.Time {
 		if row.LastTest != nil {
 			return *row.LastTest
 		}
@@ -260,15 +272,18 @@ func sortCableRows(rows []CableRow, by string) {
 	}
 	// Names and places sort naturally, so that "Cable 2" comes before "Cable 10".
 	type keyed struct {
-		row         CableRow
+		index       int
 		name, place nameKey
 	}
 	list := make([]keyed, len(rows))
 	for i, row := range rows {
-		list[i] = keyed{row: row, name: newNameKey(row.Item.Name, row.Item.ID), place: newNameKey(location(row), uuid.Nil)}
+		list[i] = keyed{index: i, name: newNameKey(row.Item.Name, row.Item.ID)}
+		if by == cableSortLocation {
+			list[i].place = newNameKey(location(row), uuid.Nil)
+		}
 	}
 	slices.SortFunc(list, func(x, y keyed) int {
-		a, b := x.row, y.row
+		a, b := &rows[x.index], &rows[y.index]
 		var n int
 		switch by {
 		case "length":
@@ -277,13 +292,26 @@ func sortCableRows(rows []CableRow, by string) {
 			n = date(b).Compare(date(a))
 		case "rate":
 			n = cmp.Compare(b.rate, a.rate)
-		case "location":
+		case cableSortLocation:
 			n = x.place.compare(y.place)
 		}
 		return cmp.Or(n, x.name.compare(y.name))
 	})
-	for i, entry := range list {
-		rows[i] = entry.row
+	// Apply the sorted index permutation in place, moving each row once.
+	for i := range list {
+		if list[i].index == i {
+			continue
+		}
+		row := rows[i]
+		current := i
+		for list[current].index != i {
+			next := list[current].index
+			rows[current] = rows[next]
+			list[current].index = current
+			current = next
+		}
+		rows[current] = row
+		list[current].index = current
 	}
 }
 
@@ -292,6 +320,17 @@ type cableCandidate struct {
 	row     CableRow
 	configs int
 	blocked []cables.Configuration
+}
+
+func cableCandidateSummary(e *ent.Entity) EntitySummary {
+	item := EntitySummary{ID: e.ID, Name: e.Name, Archived: e.Archived}
+	if e.Edges.Location != nil {
+		item.Location = &EntitySummary{Name: e.Edges.Location.Name}
+	}
+	if e.Edges.Parent != nil {
+		item.Parent = &EntitySummary{Name: e.Edges.Parent.Name}
+	}
+	return item
 }
 
 func loadCableBatch(ctx context.Context, db *ent.Client, gid uuid.UUID, q CableQuery, profiles []*ent.CableProfile) ([]CableRow, error) {
@@ -305,7 +344,7 @@ func loadCableBatch(ctx context.Context, db *ent.Client, gid uuid.UUID, q CableQ
 		ids = append(ids, p.ID)
 		items = append(items, p.EntityID)
 		e := p.Edges.Entity
-		candidates[p.ID] = &cableCandidate{profile: cables.Profile{Kind: p.Kind, Endpoints: []cables.Endpoint{}}, row: CableRow{Item: mapEntitySummary(e), LengthMM: p.LengthMm, Kind: p.Kind, Reserved: p.Reserved, Sold: !e.SoldDate.IsZero() || e.GarageDispositionKind != "", Evidence: []CableResult{}}}
+		candidates[p.ID] = &cableCandidate{profile: cables.Profile{Kind: p.Kind, Endpoints: []cables.Endpoint{}}, row: CableRow{Item: cableCandidateSummary(e), LengthMM: p.LengthMm, Kind: p.Kind, Reserved: p.Reserved, Sold: !e.SoldDate.IsZero() || e.GarageDispositionKind != "", Evidence: []CableResult{}}}
 	}
 	if err := loadSearchPaths(ctx, db, gid, ids, candidates); err != nil {
 		return nil, err
@@ -353,11 +392,13 @@ func (c *cableCandidate) matches(q CableQuery, results []CableResult) bool {
 	if c.configs > 0 && len(c.profile.Configurations) == 0 && (q.Availability == "available" || len(q.Requirements) > 0) {
 		return false
 	}
-	facts := make([]cables.Fact, len(results))
-	for i, r := range results {
-		facts[i] = cables.Fact{Reading: r.Reading, Assessment: r.Assessment}
+	var facts []cables.Fact
+	for _, r := range results {
 		if !r.Current {
 			continue
+		}
+		if len(q.Requirements) != 0 {
+			facts = append(facts, cables.Fact{Reading: r.Reading, Assessment: r.Assessment})
 		}
 		if _, ok := cables.MethodProperties[r.Source]; ok && r.Outcome != "not_attempted" && row.LastTest == nil {
 			row.LastTest = &r.ObservedAt
@@ -542,7 +583,7 @@ func (q CableQuery) valid(c cables.Catalog) bool {
 	if q.Stock && q.RequireTip {
 		return false
 	}
-	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", "location", "recent", "rate"}, q.Sort) {
+	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", cableSortLocation, "recent", "rate"}, q.Sort) {
 		return false
 	}
 	for _, req := range q.Requirements {

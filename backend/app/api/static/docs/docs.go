@@ -2942,6 +2942,71 @@ const docTemplate = `{
                 }
             }
         },
+        "/v1/entities/maintenance-picker": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "List active item labels for the maintenance picker",
+                "parameters": [
+                    {
+                        "type": "integer",
+                        "description": "One-based page",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Page size (default 50, maximum 500)",
+                        "name": "pageSize",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.PaginationResult-repo_EntityPickerItem"
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/name-counts": {
+            "get": {
+                "security": [
+                    {
+                        "Bearer": []
+                    }
+                ],
+                "tags": [
+                    "Entities"
+                ],
+                "summary": "Count matching entities and those before a name boundary",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Name boundary",
+                        "name": "nameBefore",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/repo.EntityNameCounts"
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities/selection": {
             "get": {
                 "security": [
@@ -28214,6 +28279,17 @@ const docTemplate = `{
                 }
             }
         },
+        "repo.EntityNameCounts": {
+            "type": "object",
+            "properties": {
+                "before": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
         "repo.EntityOut": {
             "type": "object",
             "properties": {
@@ -28515,6 +28591,23 @@ const docTemplate = `{
                 "EntityPathTypeLocation",
                 "EntityPathTypeItem"
             ]
+        },
+        "repo.EntityPickerItem": {
+            "type": "object",
+            "properties": {
+                "assetId": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "place": {
+                    "type": "string"
+                }
+            }
         },
         "repo.EntitySelection": {
             "type": "object",
@@ -33163,6 +33256,26 @@ const docTemplate = `{
                     "type": "array",
                     "items": {
                         "$ref": "#/definitions/repo.EnrichRun"
+                    }
+                },
+                "page": {
+                    "type": "integer"
+                },
+                "pageSize": {
+                    "type": "integer"
+                },
+                "total": {
+                    "type": "integer"
+                }
+            }
+        },
+        "repo.PaginationResult-repo_EntityPickerItem": {
+            "type": "object",
+            "properties": {
+                "items": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/repo.EntityPickerItem"
                     }
                 },
                 "page": {

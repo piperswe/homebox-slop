@@ -245,35 +245,21 @@ func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc 
 		if projection != "" {
 			return ctrl.writeEntityProjection(w, r, ctx.GID, query, projection)
 		}
+		if r.URL.Query().Get("allPagesValue") == "true" {
+			result, err := ctrl.repo.Entities.QueryByGroupWithValue(ctx, ctx.GID, query)
+			if err == nil {
+				return server.JSON(w, http.StatusOK, result)
+			}
+			return entityResultsError(w, span, err)
+		}
 		items, err := ctrl.repo.Entities.QueryByGroup(ctx, ctx.GID, query)
 		if err != nil {
-			if errors.Is(err, repo.ErrInvalidAttachmentDetails) {
-				return validate.NewRequestError(err, http.StatusUnprocessableEntity)
-			}
-			if errors.Is(err, repo.ErrImageSearchBusy) {
-				return validate.NewRequestError(err, http.StatusTooManyRequests)
-			}
-			if errors.Is(err, sql.ErrNoRows) {
-				span.SetAttributes(attribute.Int("response.items.count", 0))
-				return server.JSON(w, http.StatusOK, repo.PaginationResult[repo.EntitySummary]{
-					Items: []repo.EntitySummary{},
-				})
-			}
-			recordCtrlSpanError(span, err)
-			log.Err(err).Msg("failed to get entities")
-			return validate.NewRequestError(err, http.StatusInternalServerError)
+			return entityResultsError(w, span, err)
 		}
 
 		_, totalSpan := startEntityCtrlSpan(spanCtx, "controller.V1.HandleEntitiesGetAll.totalPrice",
 			attribute.Int("items.count", len(items.Items)))
 		totalPrice, known := repo.OwnedValue(items.Items)
-		if r.URL.Query().Get("allPagesValue") == "true" && items.Total > len(items.Items) {
-			totalPrice, known, err = ctrl.repo.Entities.MatchingValue(ctx, ctx.GID, query)
-			if err != nil {
-				totalSpan.End()
-				return validate.NewRequestError(err, http.StatusInternalServerError)
-			}
-		}
 		totalSpan.SetAttributes(attribute.Float64("total_price", totalPrice))
 		totalSpan.End()
 
@@ -289,6 +275,24 @@ func (ctrl *V1Controller) entityResults(projection string) errchain.HandlerFunc 
 			TotalPriceKnown:  known,
 		})
 	}
+}
+
+func entityResultsError(w http.ResponseWriter, span trace.Span, err error) error {
+	if errors.Is(err, repo.ErrInvalidAttachmentDetails) {
+		return validate.NewRequestError(err, http.StatusUnprocessableEntity)
+	}
+	if errors.Is(err, repo.ErrImageSearchBusy) {
+		return validate.NewRequestError(err, http.StatusTooManyRequests)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		span.SetAttributes(attribute.Int("response.items.count", 0))
+		return server.JSON(w, http.StatusOK, repo.PaginationResult[repo.EntitySummary]{
+			Items: []repo.EntitySummary{},
+		})
+	}
+	recordCtrlSpanError(span, err)
+	log.Err(err).Msg("failed to get entities")
+	return validate.NewRequestError(err, http.StatusInternalServerError)
 }
 
 // HandleEntityFullPath godoc

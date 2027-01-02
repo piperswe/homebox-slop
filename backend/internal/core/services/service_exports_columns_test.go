@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"testing"
 
@@ -92,4 +93,16 @@ func TestExportTableColumnsAreValidIdentifiers(t *testing.T) {
 			assert.True(t, isValidSQLIdent(col), "%s.%s", spec.name, col)
 		}
 	}
+}
+
+func TestArchiveOmitsNaturalNameKey(t *testing.T) {
+	const column = "natural_name_key"
+	const name = "Archive item 14"
+	index := slices.IndexFunc(exportTables, func(spec tableSpec) bool { return spec.name == entitiesTable })
+	require.GreaterOrEqual(t, index, 0)
+	spec := exportTables[index]
+	require.Contains(t, spec.omitColumns, column)
+	row := map[string]any{"name": name, column: "outdated key"}
+	require.NoError(t, prepareRestoreRow(spec, ExportSchemaVersion, "", row, "usd"))
+	require.Equal(t, map[string]any{"name": name}, row)
 }
