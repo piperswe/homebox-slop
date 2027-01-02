@@ -796,6 +796,50 @@ test("the item header gives the name, the paths and the tags the whole width", a
     }
   }
 
+  // What the actions open stays on the page: beside the sidebar, and on a small screen with large text.
+  const opened = async (name: string, role: "menu" | "dialog") => {
+    await header.getByRole("button", { name, exact: true }).click();
+    const panel = page.getByRole(role);
+    await expect(panel).toBeVisible();
+    // The opening animation moves and scales it.
+    await expect.poll(() => panel.evaluate(element => element.getAnimations().length)).toBe(0);
+    const found = await panel.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const from = document.querySelector("[data-page-header]")!.getBoundingClientRect().left;
+      const cut = [...element.querySelectorAll<HTMLElement>("a, button, [role=menuitem], [role=radio], img, p")]
+        .filter(part => {
+          const { left, right } = part.getBoundingClientRect();
+          return left < -1 || right > innerWidth + 1;
+        })
+        .map(part => part.innerText || part.tagName);
+      return { overSidebar: box.left < from - 1, outside: box.left < -1 || box.right > innerWidth + 1, cut };
+    });
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    return found;
+  };
+  const inPlace = { overSidebar: false, outside: false, cut: [] };
+  for (const path of [`/item/${id}`, `/location/${carton}`]) {
+    for (const width of [1280, 1024]) {
+      await open(path, width);
+      expect(await opened("More print options", "menu"), `${path} at ${width}`).toEqual(inPlace);
+      expect(await opened("More actions", "menu"), `${path} at ${width}`).toEqual(inPlace);
+    }
+    await open(path, 320, "32px");
+    for (const [name, role] of [
+      ["More print options", "menu"],
+      ["More actions", "menu"],
+      ["Show QR code", "dialog"],
+    ] as const) {
+      const { outside, cut } = await opened(name, role);
+      expect({ outside, cut }, `${path}: ${name} with large text`).toEqual({ outside: false, cut: [] });
+    }
+  }
+  // With the sidebar beside them and large text, the labels wrap inside their buttons.
+  await open(`/item/${id}`, 820, "32px");
+  // The paths have a few letters' width left there, which is not what this is about.
+  expect((await layout()).wrong.filter(what => !what.endsWith("NAV"))).toEqual([]);
+
   // A location has the same actions in the same place.
   await open(`/location/${carton}`, 1280);
   await expect(header.getByRole("heading", { level: 1 })).toHaveText("Parts carton");

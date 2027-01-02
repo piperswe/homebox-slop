@@ -411,7 +411,7 @@
               {{ $t("global.edit") }}
             </span>
           </Button>
-          <AppMoreActions>
+          <AppMoreActions align="start">
             <DropdownMenuItem v-write-guard variant="destructive" @click="confirmDelete()">
               <MdiDelete class="mr-2 size-4" />
               {{ $t("global.delete") }}

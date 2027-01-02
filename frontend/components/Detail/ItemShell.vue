@@ -1498,7 +1498,7 @@
           v-if="!snapshot && canArchive"
           v-write-guard
           variant="outline"
-          class="min-h-11"
+          class="h-auto min-h-11 max-w-full whitespace-normal"
           :disabled="archiving"
           @click="setArchived(false)"
         >
@@ -1593,7 +1593,7 @@
           </Button>
 
           <!-- More actions dropdown -->
-          <AppMoreActions>
+          <AppMoreActions align="start">
             <template v-if="setupChoices.length">
               <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
                 <MdiShapePlusOutline class="mr-2 size-4" />

@@ -9,6 +9,8 @@
    */
   // A class is for the button.
   defineOptions({ inheritAttrs: false });
+  /** "start" where the button may stand at the left of the page: the menu then opens to its right. */
+  withDefaults(defineProps<{ align?: "start" | "end" }>(), { align: "end" });
 </script>
 
 <template>
@@ -18,7 +20,7 @@
         <MdiDotsVertical class="size-5" />
       </Button>
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" class="w-56">
+    <DropdownMenuContent :align="align" class="w-56">
       <slot />
     </DropdownMenuContent>
   </DropdownMenu>

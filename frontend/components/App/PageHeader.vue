@@ -54,7 +54,9 @@
         data-page-actions
         :class="[
           'flex max-w-full flex-wrap items-center gap-1 empty:hidden sm:gap-2',
-          { 'basis-full': actions === 'below' },
+          // On a row of their own, and a label too long for the row wraps inside its button.
+          actions === 'below' &&
+            'basis-full [&_[data-button]]:h-auto [&_[data-button]]:min-h-9 [&_[data-button]]:max-w-full [&_[data-button]]:whitespace-normal',
         ]"
       >
         <slot name="actions" />
