@@ -678,6 +678,8 @@ test("the item header gives the name, the paths and the tags the whole width", a
   request,
   browserName,
 }) => {
+  // Many widths and text sizes, each with a load of its own.
+  test.setTimeout(150_000);
   const data = await setup(page, request);
   // Too long for one line on a phone, whatever the font.
   const workshop = await data.location("Workshop in the basement");
