@@ -1,0 +1,16 @@
+frontend/components/Form/DatePicker.vue
+  h_cb7f8177e9a94f 149
+frontend/pages/collection/index/ai.vue
+  h_cb7f8177e9a94f 1632,1674
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "27a59c72daf4a0df5a33739d50902baa47f9053a",
+  "prompts": {},
+  "humans": {
+    "h_cb7f8177e9a94f": {
+      "author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
