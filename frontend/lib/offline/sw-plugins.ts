@@ -58,10 +58,18 @@ export const noteStart = async ({
   return request;
 };
 
+/* Pending fetches live only as long as this worker. Keep the membership cutoff
+ * here so a successful refresh does not discard downloads for retained groups. */
+type MembershipWorker = typeof globalThis & {
+  homeboxMemberships?: { owner: string; at: number; allowed: Set<string> };
+};
+
 export const jsonOnly = async ({
+  request,
   response,
   state,
 }: {
+  request?: Request;
   response: Response;
   state?: { started?: number };
 }): Promise<Response | null> => {
@@ -75,15 +83,29 @@ export const jsonOnly = async ({
     if (cleared && state.started <= Number(await cleared.text())) {
       return null;
     }
+    const membership = (globalThis as MembershipWorker).homeboxMemberships;
+    const tenant = request?.headers.get("X-Tenant");
+    if (
+      membership &&
+      state.started <= membership.at &&
+      tenant &&
+      request?.headers.get("X-HB-Owner") === membership.owner &&
+      !membership.allowed.has(tenant) &&
+      !/\/api\/v1\/(groups\/all|users\/self|currencies)\/?$/.test(new URL(request.url).pathname)
+    ) {
+      return null;
+    }
   }
   return response;
 };
 
 /* Full-size photos would fill the phone; thumbnails are well under this. */
 export const smallImagesOnly = async ({
+  request,
   response,
   state,
 }: {
+  request?: Request;
   response: Response;
   state?: { started?: number };
 }): Promise<Response | null> => {
@@ -100,6 +122,11 @@ export const smallImagesOnly = async ({
     if (cleared && state.started <= Number(await cleared.text())) {
       return null;
     }
+    const membership = (globalThis as MembershipWorker).homeboxMemberships;
+    const tenant = request && new URL(request.url).searchParams.get("tenant");
+    if (membership && state.started <= membership.at && (!tenant || !membership.allowed.has(tenant))) {
+      return null;
+    }
   }
   return response;
 };
@@ -108,9 +135,7 @@ export const smallImagesOnly = async ({
 export const invalidateRefused = async ({
   request,
   response,
-  state,
 }: {
-  state?: { started?: number };
   request: Request;
   response: Response;
 }): Promise<Response> => {
@@ -137,18 +162,10 @@ export const invalidateRefused = async ({
         return response;
       }
       allowed = new Set(groups.map(group => group.id));
-    }
-    /* Mark refusals even on the first read, before scanning for existing copies. */
-    const mark = async () => {
-      const now = Date.now();
+      (globalThis as MembershipWorker).homeboxMemberships = { owner, at: Date.now(), allowed };
+    } else {
       const config = await caches.open("hb-offline-config");
-      await config.put("/__hb-offline/cleared", new Response(String(now)));
-      if (memberships && state) {
-        state.started = now + 1;
-      }
-    };
-    if (!memberships) {
-      await mark();
+      await config.put("/__hb-offline/cleared", new Response(String(Date.now())));
     }
     const removals: { cache: Cache; key: Request }[] = [];
     for (const name of ["hb-api-v1", "hb-images-v1"]) {
@@ -183,12 +200,7 @@ export const invalidateRefused = async ({
         removals.push({ cache, key });
       }
     }
-    if (removals.length) {
-      if (memberships) {
-        await mark();
-      }
-      await Promise.all(removals.map(({ cache, key }) => cache.delete(key)));
-    }
+    await Promise.all(removals.map(({ cache, key }) => cache.delete(key)));
   } catch (error) {
     /* Throwing here would make NetworkFirst serve the very copy we were refused. */
     console.warn("Could not invalidate offline data", error);

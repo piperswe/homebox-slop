@@ -267,6 +267,7 @@ describe("authoritative offline invalidation", () => {
   async function setup() {
     const { storage, caches, put } = memoryStorage();
     vi.stubGlobal("caches", storage);
+    vi.stubGlobal("homeboxMemberships", undefined);
     await put(API_CACHE, item + scope);
     await put(API_CACHE, item + "/path" + scope);
     await put(API_CACHE, item + scope + "&mode=full");
@@ -311,6 +312,27 @@ describe("authoritative offline invalidation", () => {
     }
   });
 
+  test("membership refresh blocks revoked first downloads before either cache is populated", async () => {
+    const caches = await setup();
+    try {
+      caches.clear();
+      const state = { started: Date.now() };
+      const request = new Request(url(root + "/groups/all"), { headers });
+      const response = Response.json([{ id: "b" }]);
+      await invalidateRefused({ request, response });
+      expect(await jsonOnly({ request, response, state })).toBe(response);
+      for (const tenant of ["a", "b"]) {
+        const read = new Request(url(item), { headers: { ...headers, "X-Tenant": tenant } });
+        const photo = new Request(url(item + "/attachments/file?tenant=" + tenant));
+        const image = new Response("x", { headers: { "Content-Type": "image/webp" } });
+        expect(await jsonOnly({ request: read, response, state })).toBe(tenant === "a" ? null : response);
+        expect(await smallImagesOnly({ request: photo, response: image, state })).toBe(tenant === "a" ? null : image);
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test.each([200, 403])("collection access lost with groups/all status %i", async status => {
     const caches = await setup();
     try {
@@ -323,7 +345,6 @@ describe("authoritative offline invalidation", () => {
             });
       const state = { started: 1 };
       await invalidateRefused({
-        state,
         request: new Request(url(root + "/groups/all"), { headers }),
         response,
       });
