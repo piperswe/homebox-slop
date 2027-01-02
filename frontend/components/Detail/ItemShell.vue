@@ -1885,10 +1885,7 @@
                 <template #quantity="{ detail }">
                   <div class="flex items-center">
                     {{ detail.text }}
-                    <span
-                      v-if="!snapshot && !context?.identityLocked"
-                      class="ml-4 inline-flex gap-2 [@media(hover:hover)]:-my-1.5"
-                    >
+                    <span v-if="!snapshot && !context?.identityLocked" class="ml-4 inline-flex gap-2">
                       <Button
                         v-write-guard
                         size="icon"

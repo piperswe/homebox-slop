@@ -46,6 +46,14 @@
 
   const chosen = ref<number>();
   const active = computed(() => (chosen.value === undefined ? undefined : chart.value?.points[chosen.value]));
+  const tooltip = ref<HTMLElement>();
+  const { width: tooltipWidth } = useElementSize(tooltip, { width: 0, height: 0 }, { box: "border-box" });
+  const tooltipLeft = computed(() => {
+    const x = active.value?.x ?? 0;
+    const limit = width.value - tooltipWidth.value;
+    const preferred = x + 8 <= limit ? x + 8 : x - 8 - tooltipWidth.value;
+    return Math.max(0, Math.min(preferred, limit));
+  });
   const basis = (snapshot: ValueSnapshot) =>
     snapshot.basis === "value" ? "" : t(`value.history.basis_${snapshot.basis}`);
 
@@ -117,10 +125,10 @@
       </svg>
       <div
         v-if="active"
+        ref="tooltip"
         role="status"
-        class="pointer-events-none absolute top-0 z-10 max-w-48 rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
-        :class="active.x > width / 2 ? '-translate-x-full' : ''"
-        :style="{ left: `${active.x + (active.x > width / 2 ? -8 : 8)}px` }"
+        class="pointer-events-none absolute top-0 z-10 w-max max-w-full rounded-md border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+        :style="{ left: `${tooltipLeft}px` }"
       >
         <span class="block font-semibold tabular-nums">{{ money(active.snapshot.total) }}</span>
         <span class="block text-muted-foreground">{{ fmtDate(active.snapshot.date) }}</span>

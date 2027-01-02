@@ -9,7 +9,7 @@
         <dt class="text-sm font-medium">
           {{ detail.literalName ? detail.name : $t(detail.name) }}
         </dt>
-        <dd class="text-start text-sm sm:col-span-2">
+        <dd class="min-w-0 text-start text-sm sm:col-span-2">
           <slot :name="detail.slot ?? ''" v-bind="{ detail }">
             <DateTime
               v-if="detail.type == 'date'"
@@ -62,7 +62,7 @@
                   >{{ url.text || url.url }}</a
                 >
                 <span v-else class="overflow-hidden break-all">{{ detail.text }}</span>
-                <span v-if="detail.copyable" class="-my-2 ml-4 flex shrink-0">
+                <span v-if="detail.copyable" class="ml-4 flex shrink-0">
                   <CopyText v-if="rawText" :text="rawText" :icon-size="16" />
                 </span>
               </span>
