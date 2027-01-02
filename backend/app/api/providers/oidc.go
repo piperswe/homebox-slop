@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,13 @@ const oidcLinkCookie = "oidc_link"
 // ErrOIDCConfig marks setup errors that come from Homebox's own configuration, so retrying is
 // pointless.
 var ErrOIDCConfig = errors.New("invalid OIDC configuration")
+
+// oidcReturnToCookie holds the page the user asked for before signing in, so the
+// callback can send them back to it.
+const oidcReturnToCookie = "oidc_return_to"
+
+// maxReturnPathLen keeps the return path well inside the browser's cookie limit.
+const maxReturnPathLen = 2048
 
 type OIDCProvider struct {
 	service      *services.UserService
@@ -508,10 +516,47 @@ func (p *OIDCProvider) LinkIntent(r *http.Request) (uuid.UUID, bool) {
 	return uid, valid && uid != uuid.Nil
 }
 
-// startFlow sets the state, nonce, PKCE, and link-intent cookies for a new
-// authorization request and returns the provider's authorization URL. A login
-// flow (linkUID == uuid.Nil) clears any stale link intent so an abandoned link
-// attempt can never turn a later login into a link.
+// ReturnPath returns the page to open after a successful login, or "" when none
+// was requested. The cookie is client-controlled, so it is validated again here.
+func (p *OIDCProvider) ReturnPath(r *http.Request) string {
+	c, err := r.Cookie(oidcReturnToCookie)
+	if err != nil {
+		return ""
+	}
+	raw, err := url.QueryUnescape(c.Value)
+	if err != nil {
+		return ""
+	}
+	return safeReturnPath(p.webConfig.AppBase, raw)
+}
+
+// safeReturnPath returns raw as a path and query on this site, or "" if it could
+// lead anywhere other than a page of the app under appBase.
+func safeReturnPath(appBase, raw string) string {
+	if raw == "" || len(raw) > maxReturnPathLen {
+		return ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "" || u.Host != "" || u.User != nil || u.Opaque != "" {
+		return ""
+	}
+	// Browsers treat "\" as "/", and resolve "//" and dot segments, any of which
+	// could move the target off this site or out of appBase.
+	if strings.Contains(u.Path, "\\") || path.Clean(u.Path) != strings.TrimSuffix(u.Path, "/") {
+		return ""
+	}
+	page, ok := strings.CutPrefix(u.Path, appBase)
+	if !ok || page == "" || strings.HasPrefix(page, "api/") {
+		return ""
+	}
+	return u.RequestURI()
+}
+
+// startFlow sets the state, nonce, PKCE, link-intent, and return-path cookies for
+// a new authorization request and returns the provider's authorization URL. A
+// login flow (linkUID == uuid.Nil) clears any stale link intent so an abandoned
+// link attempt can never turn a later login into a link. An empty returnTo clears
+// any stale return path in the same way.
 func (p *OIDCProvider) startFlow(w http.ResponseWriter, r *http.Request, linkUID uuid.UUID, onState func(state string)) (string, error) {
 	// Generate state parameter for CSRF protection
 	state, err := generateSecureToken()
@@ -595,6 +640,27 @@ func (p *OIDCProvider) startFlow(w http.ResponseWriter, r *http.Request, linkUID
 		SameSite: http.SameSiteLaxMode,
 	})
 
+	// Explicit API returns are only for ordinary logins. Link and MCP flows
+	// have their own destinations and must clear any previous return cookie.
+	var returnTo string
+	if linkUID == uuid.Nil && onState == nil {
+		returnTo = safeReturnPath(p.webConfig.AppBase, r.URL.Query().Get("redirect"))
+	}
+	returnExpires := time.Unix(0, 0)
+	if returnTo != "" {
+		returnExpires = time.Now().Add(p.config.StateExpiry)
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     oidcReturnToCookie,
+		Value:    url.QueryEscape(returnTo),
+		Expires:  returnExpires,
+		Domain:   domain,
+		Secure:   p.isSecure(r),
+		HttpOnly: true,
+		Path:     p.webConfig.AppBase,
+		SameSite: http.SameSiteLaxMode,
+	})
+
 	if onState != nil {
 		onState(state)
 	}
@@ -660,6 +726,17 @@ func (p *OIDCProvider) checkCallback(w http.ResponseWriter, r *http.Request, lin
 		})
 		http.SetCookie(w, &http.Cookie{
 			Name:     oidcLinkCookie,
+			Value:    "",
+			Expires:  time.Unix(0, 0),
+			Domain:   domain,
+			MaxAge:   -1,
+			Secure:   p.isSecure(r),
+			HttpOnly: true,
+			Path:     p.webConfig.AppBase,
+			SameSite: http.SameSiteLaxMode,
+		})
+		http.SetCookie(w, &http.Cookie{
+			Name:     oidcReturnToCookie,
 			Value:    "",
 			Expires:  time.Unix(0, 0),
 			Domain:   domain,

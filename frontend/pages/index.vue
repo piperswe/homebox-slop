@@ -686,6 +686,7 @@
       window.location.href = `${base}mcp/oauth/oidc?request=${encodeURIComponent(oauthHandle.value)}`;
       return;
     }
+    // Keep SPA targets (including fragments) tab-local, not in the login URL.
     rememberOIDCReturn(router, base, redirectTo.value);
     window.location.href = base + "api/v1/users/login/oidc";
   }

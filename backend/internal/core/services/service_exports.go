@@ -1856,7 +1856,7 @@ func tableColumns(ctx context.Context, db sqlQuerier, dialect, table string) (ma
 	}
 
 	query := `SELECT name FROM pragma_table_info(?)`
-	if dialect == "postgres" {
+	if dialect == config.DriverPostgres {
 		query = `SELECT column_name FROM information_schema.columns
 			WHERE table_schema = current_schema() AND table_name = $1`
 	}

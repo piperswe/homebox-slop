@@ -1629,7 +1629,7 @@
     padding: 0.5rem 0.75rem;
     background: hsl(var(--background));
     color: inherit;
-    border: 1px solid hsl(var(--input));
+    @apply border border-solid border-input;
     border-radius: 0.375rem;
     font-size: 0.875rem;
   }
@@ -1671,7 +1671,7 @@
   [data-ai-settings] :deep(th) {
     text-align: left;
     padding: 0.5rem;
-    border-bottom: 1px solid hsl(var(--border));
+    border-bottom: 1px solid theme("colors.border");
     white-space: nowrap;
   }
 </style>
