@@ -27,6 +27,19 @@ func (c *Client) Sql() *sql.DB {
 	}
 }
 
+// IsTx reports whether queries use an open transaction rather than the pool.
+func (c *Client) IsTx() bool {
+	driver := c.driver
+	for {
+		if debug, ok := driver.(*dialect.DebugDriver); ok {
+			driver = debug.Driver
+			continue
+		}
+		_, ok := driver.(*txDriver)
+		return ok
+	}
+}
+
 func isDebugDriver(driver dialect.Driver) bool {
 	_, ok := driver.(*dialect.DebugDriver)
 	return ok

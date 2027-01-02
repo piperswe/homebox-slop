@@ -107,7 +107,7 @@ func (r *EntityRepository) rankTextPhotos(ctx context.Context, gid uuid.UUID, qb
 		return search.PhotoRankings{}, nil
 	}
 	defer release()
-	qvec, err := engine.ImageTextQueryVector(ctx, text)
+	qvec, err := engine.ImageTextQueryVector(ctx, gid, text)
 	if err != nil {
 		return search.PhotoRankings{}, err
 	}

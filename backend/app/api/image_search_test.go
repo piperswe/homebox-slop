@@ -51,6 +51,7 @@ func testImage(t *testing.T, c color.Color) []byte {
 func TestExperimentalImageSearchAPI(t *testing.T) {
 	ctx := context.Background()
 	o := newMCPOwner(t)
+	installSearchFixtureMigrations(t, o)
 	require.Equal(t, http.StatusOK, o.rest(http.MethodGet, testImageSearchPath, o.token, nil).Code)
 	require.Contains(t, o.rest(http.MethodGet, testImageSearchPath, o.token, nil).Body.String(), "\"enabled\":false")
 	// Local-only mock text provider. Image search uses the independent local
@@ -242,6 +243,7 @@ func TestExperimentalUploadedImageWarmupAPI(t *testing.T) {
 }
 func testVisualWarmup(t *testing.T, uploaded bool) {
 	o := newMCPOwner(t)
+	installSearchFixtureMigrations(t, o)
 	require.Equal(t, http.StatusOK, o.rest(http.MethodGet, testImageSearchPath, o.token, nil).Code)
 	red := testImage(t, color.RGBA{255, 0, 0, 255})
 	var calls atomic.Int32
