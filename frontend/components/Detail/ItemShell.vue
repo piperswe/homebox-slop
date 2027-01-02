@@ -1498,7 +1498,7 @@
           v-if="!snapshot && canArchive"
           v-write-guard
           variant="outline"
-          class="min-h-11"
+          class="h-auto min-h-11 max-w-full whitespace-normal"
           :disabled="archiving"
           @click="setArchived(false)"
         >
@@ -1506,7 +1506,12 @@
           {{ $t("items.restore_from_archive") }}
         </Button>
       </div>
-      <AppPageHeader :title="isEditing ? $t('items.edit.title', { name: item.name }) : item.name" :back="back">
+      <!-- The actions are wider than a name can spare, so they have a row of their own. -->
+      <AppPageHeader
+        :title="isEditing ? $t('items.edit.title', { name: item.name }) : item.name"
+        :back="back"
+        actions="below"
+      >
         <template #leading>
           <div
             class="flex size-12 shrink-0 items-center justify-center rounded-full"
@@ -1527,11 +1532,15 @@
           <EntityPath :parts="ancestors" />
           <div
             v-if="ownLocationPath && ownLocationPath.length > 0"
-            class="flex flex-wrap items-center gap-1 text-sm text-muted-foreground"
+            data-own-location
+            class="flex items-start gap-1 text-sm text-muted-foreground"
           >
-            <MdiMapMarkerOutline class="size-4 shrink-0" />
-            <EntityPath :aria-label="$t('items.location')" :parts="ownLocationPath" />
-            <span>({{ $t("items.own_location") }})</span>
+            <!-- Beside the first line of the path, however the path wraps. -->
+            <MdiMapMarkerOutline class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            <div class="flex min-w-0 flex-1 flex-wrap items-center gap-x-1">
+              <EntityPath :aria-label="$t('items.location')" :parts="ownLocationPath" />
+              <span class="min-w-0 [overflow-wrap:anywhere]">({{ $t("items.own_location") }})</span>
+            </div>
           </div>
         </template>
         <template v-if="!isEditing">
@@ -1584,7 +1593,7 @@
           </Button>
 
           <!-- More actions dropdown -->
-          <AppMoreActions>
+          <AppMoreActions align="start">
             <template v-if="setupChoices.length">
               <DropdownMenuItem v-write-guard @click="openDialog(DialogID.ItemSetup)">
                 <MdiShapePlusOutline class="mr-2 size-4" />

@@ -63,7 +63,7 @@
       v-if="fits"
       variant="link"
       size="sm"
-      class="h-7 px-1 coarse:h-11"
+      class="h-auto min-h-7 max-w-full whitespace-normal px-1 text-left coarse:min-h-11"
       :aria-expanded="all"
       :aria-controls="listId"
       @click="all = !all"

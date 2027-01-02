@@ -8,6 +8,10 @@
    *
    * Slots: leading (a photo), eyebrow (above the title), default (badges beside the
    * title, outside its accessible name), description, actions.
+   *
+   * The actions stand beside the title and move below it when the title has no room
+   * left. A record with a toolbar wider than its name can spare has them below at
+   * every width: `actions="below"`.
    */
   const props = withDefaults(
     defineProps<{
@@ -15,9 +19,10 @@
       /** 2 for a section with a header of its own, such as a Collection tab. */
       level?: 1 | 2;
       back?: { to: string; label: string };
+      actions?: "beside" | "below";
       class?: string;
     }>(),
-    { level: 1, back: undefined, class: undefined }
+    { level: 1, back: undefined, actions: "beside", class: undefined }
   );
 </script>
 
@@ -44,7 +49,16 @@
           </div>
         </div>
       </div>
-      <div v-if="$slots.actions" class="flex max-w-full flex-wrap items-center gap-1 sm:gap-2">
+      <div
+        v-if="$slots.actions"
+        data-page-actions
+        :class="[
+          'flex max-w-full flex-wrap items-center gap-1 empty:hidden sm:gap-2',
+          // On a row of their own, and a label too long for the row wraps inside its button.
+          actions === 'below' &&
+            'basis-full [&_[data-button]]:h-auto [&_[data-button]]:min-h-9 [&_[data-button]]:max-w-full [&_[data-button]]:whitespace-normal [&_[data-button]]:py-1.5',
+        ]"
+      >
         <slot name="actions" />
       </div>
     </div>

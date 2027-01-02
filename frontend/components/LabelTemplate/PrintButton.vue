@@ -110,11 +110,11 @@
 </script>
 
 <template>
-  <div class="flex items-center">
-    <ButtonGroup>
+  <div class="flex min-w-0 max-w-full items-center">
+    <ButtonGroup class="min-w-0 max-w-full">
       <Button
         variant="outline"
-        class="w-9 md:w-auto"
+        class="w-9 min-w-0 shrink md:w-auto"
         :disabled="busy"
         :aria-label="$t('components.label_template.print_button.print_label')"
         @click="quickPrint"
@@ -129,13 +129,14 @@
             variant="outline"
             size="icon"
             :disabled="busy"
-            class="w-8"
+            class="w-8 shrink-0"
             :aria-label="$t('components.label_template.print_button.more')"
           >
             <MdiChevronDown class="size-4" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-80">
+        <!-- To the right of the button, which may be the first of its row, beside the sidebar. -->
+        <DropdownMenuContent align="start" class="w-80">
           <template v-if="isQuickPrintAvailable && defaultTemplate">
             <DropdownMenuItem class="flex-col items-start gap-0.5" :disabled="busy" @click="quickPrint">
               <span class="font-medium">
