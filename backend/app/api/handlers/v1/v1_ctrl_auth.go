@@ -584,6 +584,7 @@ func (ctrl *V1Controller) unsetCookies(w http.ResponseWriter, r *http.Request) {
 //	@Summary	OIDC Login Initiation
 //	@Tags		Authentication
 //	@Produce	json
+//	@Param		redirect	query	string	false	"Path of the page to open after signing in"
 //	@Success	302
 //	@Router		/v1/users/login/oidc [GET]
 func (ctrl *V1Controller) HandleOIDCLogin() errchain.HandlerFunc {
@@ -691,7 +692,11 @@ func (ctrl *V1Controller) HandleOIDCCallback() errchain.HandlerFunc {
 			http.Redirect(w, r, strings.TrimRight(ctrl.config.Web.AppBase, "/")+"/mcp/oauth/oidc/complete?request="+url.QueryEscape(mcpHandle), http.StatusFound)
 			return nil
 		}
-		http.Redirect(w, r, ctrl.config.Web.AppBase+"home?oidc_return=1", http.StatusFound)
+		target := ctrl.oidcProvider.Load().ReturnPath(r)
+		if target == "" {
+			target = ctrl.config.Web.AppBase + "home?oidc_return=1"
+		}
+		http.Redirect(w, r, target, http.StatusFound)
 		return nil
 	}
 }
