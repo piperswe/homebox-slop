@@ -855,16 +855,7 @@ func (r *EntityRepository) GetOneByGroup(ctx context.Context, gid, id uuid.UUID)
 	// Child locations need the same item count the location list returns,
 	// so their cards on the location page can show it.
 	if len(out.Children) > 0 {
-		ids := lo.Map(out.Children, func(c EntitySummary, _ int) uuid.UUID { return c.ID })
-		counts, cErr := r.getChildItemCounts(ctx, gid, ids)
-		if cErr != nil {
-			recordSpanError(span, cErr)
-		} else {
-			for i := range out.Children {
-				out.Children[i].ItemCount = counts[out.Children[i].ID]
-			}
-		}
-		recordSpanError(span, r.setContainedItemCounts(ctx, gid, out.Children))
+		recordSpanError(span, r.setLocationCounts(ctx, gid, out.Children))
 	}
 	return out, nil
 }

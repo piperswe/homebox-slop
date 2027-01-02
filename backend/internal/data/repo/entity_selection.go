@@ -108,8 +108,10 @@ type EntityPickerItem struct {
 	Place   string    `json:"place"`
 }
 
+// EntityPickerPage holds one page of labels and its full match count.
 type EntityPickerPage = PaginationResult[EntityPickerItem]
 
+// MaintenancePickerPage loads only the labels displayed by the picker.
 func (r *EntityRepository) MaintenancePickerPage(ctx context.Context, gid uuid.UUID, q EntityQuery) (EntityPickerPage, error) {
 	matches, err := r.matchingEntities(ctx, gid, q)
 	if err != nil {

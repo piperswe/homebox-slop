@@ -11,6 +11,7 @@
         <!-- Not again after an unknown outcome: the entry may already exist. -->
         <MaintenanceItemPicker
           v-if="itemCollection"
+          :key="itemCollection"
           :collection="itemCollection"
           :disabled="busy || unknownCount > 0"
           @select="id => (entry.itemIds = id ? [id] : [])"

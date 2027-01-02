@@ -247,22 +247,6 @@ func (r *EntityRepository) ownedItemCounts(ctx context.Context, gid uuid.UUID) (
 	return p.ownedCounts(ctx, r.db, gid)
 }
 
-// setContainedItemCounts fills ContainedItemCount in for the locations in a list.
-func (r *EntityRepository) setContainedItemCounts(ctx context.Context, gid uuid.UUID, list []EntitySummary) error {
-	counts, err := r.ownedItemCounts(ctx, gid)
-	if err != nil {
-		return err
-	}
-	for i := range list {
-		if list[i].EntityType == nil || !list[i].EntityType.IsLocation {
-			continue
-		}
-		n := counts[list[i].ID]
-		list[i].ContainedItemCount = &n
-	}
-	return nil
-}
-
 // setLocationCounts calculates direct quantity and owned descendant counts
 // from the same placement. A sold item can still count toward direct quantity.
 func (r *EntityRepository) setLocationCounts(ctx context.Context, gid uuid.UUID, items []EntitySummary) error {
