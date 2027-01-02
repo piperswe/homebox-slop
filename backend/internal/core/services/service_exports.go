@@ -207,7 +207,7 @@ var exportTables = slices.Concat([]tableSpec{
 
 	{
 		name:        entitiesTable,
-		omitColumns: searchfold.DerivedColumns(entitiesTable),
+		omitColumns: append(searchfold.DerivedColumns(entitiesTable), "natural_name_key"),
 		scope:       "group_entities = ?",
 		pkCol:       "id",
 		groupCols:   []string{"group_entities"},
