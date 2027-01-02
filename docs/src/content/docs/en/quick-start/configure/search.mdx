@@ -694,3 +694,11 @@ Leaving the provider unset, choosing an unsupported model or omitting credential
 **Usage.** Each run scores up to 500 collection tags in batches of up to 64 unselected tags and 16 KiB of tag paths. Each batch resends item details and any photos. A collection with 100 short unselected tags needs two provider calls. The item details must fit in 4 KiB of JSON. HomeBox shows up to eight tags scoring at least 0.70. If any batch fails, the entire run returns no suggestions.
 
 `HBOX_DECISIONS_REQUESTS_PER_DAY` defaults to 60 batches per server process (maximum 1,000). A collection can use half and a user can use one quarter, rounded down with a minimum of one. HomeBox reserves all batches before starting and counts them even if the provider fails. Counters reset at midnight UTC or on restart. Provider charges and quotas apply separately.
+
+## Offline search results
+
+After the server refuses a record or reports it missing, HomeBox removes its
+saved details and thumbnails. Previously saved lists and search results can
+still show information from that record until refreshed, cleared or expired.
+When HomeBox learns that you lost access to a collection, it removes the
+collection’s cached responses, including its lists and searches.

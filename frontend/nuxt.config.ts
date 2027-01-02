@@ -8,6 +8,7 @@ import {
   fromCache,
   gatewayIsOffline,
   imageCacheKey,
+  invalidateRefused,
   isApiRequest,
   isImageRequest,
   jsonOnly,
@@ -184,7 +185,7 @@ export default defineNuxtConfig({
           urlPattern: isGarageRequest,
           handler: "NetworkOnly",
           method: "GET",
-          options: { fetchOptions: { cache: "no-store" } },
+          options: { fetchOptions: { cache: "no-store" }, plugins: [{ fetchDidSucceed: invalidateRefused }] },
         },
         {
           urlPattern: isImageRequest,
@@ -195,6 +196,7 @@ export default defineNuxtConfig({
             expiration: { maxEntries: 300, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
             plugins: [
               {
+                fetchDidSucceed: invalidateRefused,
                 cacheKeyWillBeUsed: imageCacheKey,
                 requestWillFetch: noteStart,
                 cacheWillUpdate: smallImagesOnly,
@@ -212,11 +214,12 @@ export default defineNuxtConfig({
             networkTimeoutSeconds: 5,
             expiration: { maxEntries: 500, maxAgeSeconds: 60 * 60 * 24 * 30, purgeOnQuotaError: true },
             plugins: [
+              { fetchDidSucceed: gatewayIsOffline },
               {
                 cacheKeyWillBeUsed: apiCacheKey,
                 cacheWillUpdate: jsonOnly,
                 requestWillFetch: skipNetworkWhenOffline,
-                fetchDidSucceed: gatewayIsOffline,
+                fetchDidSucceed: invalidateRefused,
                 cachedResponseWillBeUsed: fromCache,
               },
             ],

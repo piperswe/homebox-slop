@@ -104,6 +104,98 @@ export const smallImagesOnly = async ({
   return response;
 };
 
+/* Run before Workbox hands a refusal to the page, including network-only detail reads. */
+export const invalidateRefused = async ({
+  request,
+  response,
+  state,
+}: {
+  state?: { started?: number };
+  request: Request;
+  response: Response;
+}): Promise<Response> => {
+  const url = new URL(request.url);
+  const denied = response.status === 403 && response.headers.get("X-HB-Tenant-Denied");
+  const memberships = response.status === 200 && /\/api\/v1\/groups\/all\/?$/.test(url.pathname);
+  /* A missing attachment or optional subresource does not imply a missing parent. */
+  const path = url.pathname.replace(/\/$/, "");
+  const record =
+    [403, 404, 410].includes(response.status) && /\/api\/v1\/[^/]+\/[0-9a-f-]{36}(?:\/|$)/i.test(path)
+      ? path.replace(/\/(?:path|detail-context)$/, "")
+      : undefined;
+  if (!denied && !memberships && !record) {
+    return response;
+  }
+  try {
+    const owner = request.headers.get("X-HB-Owner");
+    const tenant = request.headers.get("X-Tenant") || url.searchParams.get("tenant");
+    const prefix = url.pathname.split("/api/v1/")[0] + "/api/v1/";
+    let allowed: Set<string> | undefined;
+    if (memberships) {
+      const groups = await response.clone().json();
+      if (!owner || !Array.isArray(groups) || !groups.every(group => typeof group?.id === "string")) {
+        return response;
+      }
+      allowed = new Set(groups.map(group => group.id));
+    }
+    /* Mark refusals even on the first read, before scanning for existing copies. */
+    const mark = async () => {
+      const now = Date.now();
+      const config = await caches.open("hb-offline-config");
+      await config.put("/__hb-offline/cleared", new Response(String(now)));
+      if (memberships && state) {
+        state.started = now + 1;
+      }
+    };
+    if (!memberships) {
+      await mark();
+    }
+    const removals: { cache: Cache; key: Request }[] = [];
+    for (const name of ["hb-api-v1", "hb-images-v1"]) {
+      const cache = await caches.open(name);
+      for (const key of await cache.keys()) {
+        const saved = new URL(key.url);
+        const account = saved.searchParams.get("__owner");
+        if (
+          saved.origin !== url.origin ||
+          !saved.pathname.startsWith(prefix) ||
+          (owner && account && account !== owner)
+        ) {
+          continue;
+        }
+        const collection = saved.searchParams.get("__tenant") || saved.searchParams.get("tenant");
+        const image = name === "hb-images-v1";
+        if (allowed) {
+          if (!collection || allowed.has(collection)) {
+            continue;
+          }
+        } else if (denied) {
+          if (collection !== denied && !(image && !collection)) {
+            continue;
+          }
+        } else if (
+          !record ||
+          (saved.pathname !== record && !saved.pathname.startsWith(record + "/")) ||
+          (tenant && collection && collection !== tenant)
+        ) {
+          continue;
+        }
+        removals.push({ cache, key });
+      }
+    }
+    if (removals.length) {
+      if (memberships) {
+        await mark();
+      }
+      await Promise.all(removals.map(({ cache, key }) => cache.delete(key)));
+    }
+  } catch (error) {
+    /* Throwing here would make NetworkFirst serve the very copy we were refused. */
+    console.warn("Could not invalidate offline data", error);
+  }
+  return response;
+};
+
 /* A reverse proxy answering for a server that is down is not an answer. */
 export const gatewayIsOffline = async ({ response }: { response: Response }): Promise<Response> => {
   if ([502, 504, 521, 522, 523, 524, 530].includes(response.status)) {

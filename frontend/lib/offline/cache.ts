@@ -221,7 +221,7 @@ export async function refreshCachedData(options: RefreshOptions): Promise<Refres
       if (options.owner) headers["X-HB-Owner"] = options.owner;
       try {
         const response = await options.fetcher(job.url, { headers });
-        if ((response.status === 403 || response.status === 404) && job.key) {
+        if ([403, 404, 410].includes(response.status) && job.key) {
           await cache.delete(job.key);
           result.removed += 1;
         } else if (response.ok && !response.headers.get("X-HB-Cache")) {
