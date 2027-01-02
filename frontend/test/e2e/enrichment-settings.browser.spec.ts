@@ -108,10 +108,13 @@ test("source keys stay write-only and conflicting edits survive until reload", a
 });
 
 test("listing credentials have one status and do not enable a provider", async ({ page }) => {
+  // The source catalog loads after the membership check on both visits.
+  test.setTimeout(90_000);
   await signIn(page, "listing-keys");
   await page.goto("/collection/enrichment");
   const ebay = page.locator('[data-source="ebay"]');
   const status = ebay.getByRole("status");
+  await ebay.waitFor({ state: "visible", timeout: 30_000 });
   await expect(ebay.getByRole("switch")).toBeDisabled();
   await expect(ebay.getByText("Value", { exact: true })).toBeVisible();
   await expect(ebay.getByText("EBAY_US", { exact: true }).first()).toBeVisible();
@@ -128,6 +131,7 @@ test("listing credentials have one status and do not enable a provider", async (
   await expect(status).toHaveText("Saved");
   await expect(secret).toHaveValue("");
   await page.reload();
+  await ebay.waitFor({ state: "visible", timeout: 30_000 });
   await expect(status).toHaveText("Saved");
   await ebay.getByRole("button", { name: "Remove" }).click();
   await expect(status).toHaveText("Not set");
