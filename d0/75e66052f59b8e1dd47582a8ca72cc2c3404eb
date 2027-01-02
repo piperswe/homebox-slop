@@ -1,0 +1,23 @@
+frontend/components/global/PageQRCode.vue
+  s_afa29091279d85::t_99ee71fab70542 98,127,134
+frontend/test/e2e/item-dialogs.browser.spec.ts
+  s_afa29091279d85::t_99ee71fab70542 743-744,762
+frontend/components/App/PageHeader.vue
+  s_afa29091279d85::t_99ee71fab70542 59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d075e66052f59b8e1dd47582a8ca72cc2c3404eb",
+  "prompts": {},
+  "sessions": {
+    "s_afa29091279d85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3394e6ec-3024-42ca-8423-c98bd70dc9a2",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
