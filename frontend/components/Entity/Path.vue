@@ -12,11 +12,11 @@
 </script>
 
 <template>
-  <Breadcrumb v-if="parts.length">
+  <Breadcrumb v-if="parts.length" class="min-w-0 max-w-full">
     <BreadcrumbList>
       <BreadcrumbItem v-for="(part, idx) in parts" :key="part.id" class="min-w-0">
         <BreadcrumbLink as-child class="text-muted-foreground hover:underline">
-          <NuxtLink class="min-w-0 break-words" :to="`/${part.type}/${part.id}`">{{ part.name }}</NuxtLink>
+          <NuxtLink class="min-w-0 [overflow-wrap:anywhere]" :to="`/${part.type}/${part.id}`">{{ part.name }}</NuxtLink>
         </BreadcrumbLink>
         <BreadcrumbSeparator v-if="idx < parts.length - 1" />
       </BreadcrumbItem>
