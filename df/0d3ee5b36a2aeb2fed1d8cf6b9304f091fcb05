@@ -1,0 +1,36 @@
+frontend/components/App/PageHeader.vue
+  s_afa29091279d85::t_d94b9b102fb8c3 11-14,22,25,52-54,59
+  s_afa29091279d85::t_039ce95d7cd998 55-58
+frontend/components/Entity/Path.vue
+  s_afa29091279d85::t_d94b9b102fb8c3 15,19
+frontend/test/e2e/item-dialogs.browser.spec.ts
+  s_afa29091279d85::t_e64331466b9f92 676-680,771
+  s_afa29091279d85::t_4a69afb92ed7c3 733
+  s_afa29091279d85::t_5b7f444023f1c7 734-735
+  s_afa29091279d85::t_039ce95d7cd998 681-732,736-770,772-812
+frontend/components/Tag/ChipList.vue
+  s_afa29091279d85::t_b7caba431483dd 66
+frontend/test/e2e/locations-tags.browser.spec.ts
+  s_afa29091279d85::t_039ce95d7cd998 298,310,315,321
+frontend/components/Detail/ItemShell.vue
+  s_afa29091279d85::t_d94b9b102fb8c3 1509-1514,1535-1536,1538-1543
+frontend/pages/location/[id]/index/index.vue
+  s_afa29091279d85::t_039ce95d7cd998 340
+  s_afa29091279d85::t_d94b9b102fb8c3 339
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df0d3ee5b36a2aeb2fed1d8cf6b9304f091fcb05",
+  "prompts": {},
+  "sessions": {
+    "s_afa29091279d85": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3394e6ec-3024-42ca-8423-c98bd70dc9a2",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Piper McCorkle <contact@piperswe.me>"
+    }
+  }
+}
