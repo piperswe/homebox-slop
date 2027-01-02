@@ -95,7 +95,7 @@
   <Dialog :dialog-id="DialogID.PageQRCode">
     <!-- One column that may be narrower than its widest word, for large text on a small screen. -->
     <DialogContent class="max-h-dvh grid-cols-[minmax(0,1fr)] overflow-y-auto">
-      <DialogHeader class="px-6">
+      <DialogHeader class="px-6 sm:pl-0">
         <DialogTitle>
           {{ $t("components.global.page_qr_code.title") }}
         </DialogTitle>
@@ -124,14 +124,14 @@
       <div class="flex flex-wrap justify-end gap-2">
         <Button
           variant="outline"
-          class="h-auto min-h-9 max-w-full whitespace-normal"
+          class="h-auto min-h-9 max-w-full whitespace-normal py-1.5"
           :disabled="!file"
           @click="download"
         >
           <MdiDownload class="mr-2 size-4" />
           {{ t("components.global.page_qr_code.download_png") }}
         </Button>
-        <Button class="h-auto min-h-9 max-w-full whitespace-normal" :disabled="!file || sharing" @click="share">
+        <Button class="h-auto min-h-9 max-w-full whitespace-normal py-1.5" :disabled="!file || sharing" @click="share">
           <MdiShareVariant class="mr-2 size-4" />
           {{ t("components.global.page_qr_code.share") }}
         </Button>

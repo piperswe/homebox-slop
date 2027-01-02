@@ -740,6 +740,8 @@ test("the item header gives the name, the paths and the tags the whole width", a
       const centre = (pin.top + pin.bottom) / 2 - path.getBoundingClientRect().top;
       return {
         wrong,
+        // One height, with a border or without.
+        heights: [...new Set(buttons.map(button => button.getBoundingClientRect().height))],
         titleLines: lines(element.querySelector("h1")!),
         tagRows: new Set([...element.querySelectorAll<HTMLElement>("ul[role=list] > li")].map(tag => tag.offsetTop))
           .size,
@@ -757,6 +759,7 @@ test("the item header gives the name, the paths and the tags the whole width", a
     await expect(header.getByRole("button", { name: /^Show (all|fewer)/ })).toHaveCount(0);
     expect(await layout(), `at ${width}`).toEqual({
       wrong: [],
+      heights: [36],
       titleLines: 1,
       tagRows: 1,
       pathLines: 1,
