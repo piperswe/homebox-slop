@@ -179,6 +179,9 @@ func TestCableCodemodePermissions(t *testing.T) {
 		assert.Contains(t, write.byName, name)
 		assert.Equal(t, oauth.ScopeInventoryWrite, requiredOAuthScope(write.byName[name]))
 	}
+	assert.NotContains(t, read.byName, "cables_profile_delete")
+	assert.Contains(t, write.byName, "cables_profile_delete")
+	assert.Equal(t, oauth.ScopeInventoryDelete, requiredOAuthScope(write.byName["cables_profile_delete"]))
 	assert.Equal(t, oauth.ScopeInventoryDelete, requiredOAuthScope(write.byName["cable_ports_delete"]))
 }
 

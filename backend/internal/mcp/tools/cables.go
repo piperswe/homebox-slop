@@ -183,6 +183,10 @@ func cableTools(env *Env) []ToolDef {
 		cableTool("cables_profile_save", "Save a complete profile including configurations and paths. Use revision zero for initial creation.", true, true, func(sc services.Context, id uuid.UUID, in repo.CableSave) (any, error) {
 			return env.Services.Entities.SaveCable(sc, id, in)
 		}),
+		cableTool("cables_profile_delete", "Remove a mistaken profile while preserving the item and attachments. Requires expectedRevision and requestKey. Refuses connected or historical profiles.", true, true, func(sc services.Context, id uuid.UUID, in repo.CableProfileDelete) (any, error) {
+			err := env.Repos.Entities.DeleteCableProfile(sc, sc.GID, id, in)
+			return map[string]any{"id": id}, err
+		}),
 		cableTool("cables_tests_list", "Read evidence and correction history including private test details.", true, false, func(sc services.Context, id uuid.UUID, _ struct{}) (any, error) {
 			return env.Repos.Entities.CableHistory(sc, sc.GID, id)
 		}),
