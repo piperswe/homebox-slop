@@ -42,8 +42,8 @@ func (ctrl *V1Controller) HandleEntitySelection() errchain.HandlerFunc {
 //
 //	@Summary	Count matching entities and those before a name boundary
 //	@Tags		Entities
-//	@Param		nameBefore query string true "Name boundary"
-//	@Success	200 {object} repo.EntityNameCounts
+//	@Param		nameBefore	query		string	true	"Name boundary"
+//	@Success	200			{object}	repo.EntityNameCounts
 //	@Router		/v1/entities/name-counts [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleEntityNameCounts() errchain.HandlerFunc {
@@ -54,9 +54,9 @@ func (ctrl *V1Controller) HandleEntityNameCounts() errchain.HandlerFunc {
 //
 //	@Summary	List active item labels for the maintenance picker
 //	@Tags		Entities
-//	@Param		page query int false "One-based page"
-//	@Param		pageSize query int false "Page size (default 50, maximum 500)"
-//	@Success	200 {object} repo.PaginationResult[repo.EntityPickerItem]
+//	@Param		page		query		int	false	"One-based page"
+//	@Param		pageSize	query		int	false	"Page size (default 50, maximum 500)"
+//	@Success	200			{object}	repo.PaginationResult[repo.EntityPickerItem]
 //	@Router		/v1/entities/maintenance-picker [get]
 //	@Security	Bearer
 func (ctrl *V1Controller) HandleMaintenancePicker() errchain.HandlerFunc {

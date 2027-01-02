@@ -3,6 +3,7 @@ package repo
 
 import (
 	"context"
+
 	"entgo.io/ent/dialect"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
