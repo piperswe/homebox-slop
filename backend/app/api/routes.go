@@ -530,6 +530,8 @@ func (a *app) mountRoutes(r *chi.Mux, chain *errchain.ErrChain, repos *repo.AllR
 
 		// Entity endpoints (primary)
 		r.Get("/entities", chain.ToHandlerFunc(v1Ctrl.HandleEntitiesGetAll(), userMW...))
+		r.Get("/entities/name-counts", chain.ToHandlerFunc(v1Ctrl.HandleEntityNameCounts(), userMW...))
+		r.Get("/entities/maintenance-picker", chain.ToHandlerFunc(v1Ctrl.HandleMaintenancePicker(), userMW...))
 		r.Get("/entities/ids", chain.ToHandlerFunc(v1Ctrl.HandleEntityIDs(), userMW...))
 		r.Get("/entities/selection", chain.ToHandlerFunc(v1Ctrl.HandleEntitySelection(), userMW...))
 		r.Post("/entities/search/image/selection", chain.ToHandlerFunc(v1Ctrl.HandleEntitySelection(), userMW...))

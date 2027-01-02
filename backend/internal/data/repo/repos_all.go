@@ -2,6 +2,8 @@
 package repo
 
 import (
+	"context"
+	"entgo.io/ent/dialect"
 	"github.com/sysadminsmedia/homebox/backend/internal/core/services/reporting/eventbus"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/ent"
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
@@ -42,7 +44,14 @@ func New(db *ent.Client, bus *eventbus.EventBus, storage config.Storage, pubSubC
 	}
 	RegisterHistory(db)
 	attachments := &AttachmentRepo{thumbnails: new(thumbnailCache), db: db, storage: storage, pubSubConn: pubSubConn, thumbnail: thumbnail, bus: bus}
-	entities := &EntityRepository{db, bus, attachments, searchEngine}
+	entities := &EntityRepository{db: db, bus: bus, attachments: attachments, search: searchEngine}
+	// Some embedders and tests use an Ent-created schema without migrations.
+	var indexes int
+	query := "SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND name = 'entities_group_natural_asc'"
+	if db.Dialect() == dialect.Postgres {
+		query = "SELECT COUNT(*) FROM pg_class WHERE oid = to_regclass('entities_group_natural_asc')"
+	}
+	entities.naturalIndex = db.Sql().QueryRowContext(context.Background(), query).Scan(&indexes) == nil && indexes > 0
 	if embedding, ok := searchEngine.(*search.EmbeddingEngine); ok {
 		embedding.SetPhotoIndexer(entities.IndexGroupPhotos)
 	}

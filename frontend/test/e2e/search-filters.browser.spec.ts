@@ -193,10 +193,14 @@ test.describe("search filters and jumping to a letter", () => {
       const data = { name: `b-thing ${i}`, description: "", quantity: 1 };
       expect((await page.request.post("/api/v1/entities", { data })).ok()).toBe(true);
     }
+    const nameCounts = page.waitForResponse(response =>
+      new URL(response.url()).pathname.endsWith("/entities/name-counts")
+    );
     await jumpTo(page, "Z");
+    expect(await (await nameCounts).json()).toEqual({ total: 58, before: 48 });
 
-    // 48 names now sort before Z: the top of the fifth page. The 20 on screen
-    // only reach the second. The new account's locations are not listed.
+    // The 48 names ahead of Z put it at the top of the fifth page.
+    // The new account's locations are excluded.
     await expect(page).toHaveURL(/[?&]page=5(&|$)/);
     await expect(names(page).first()).toHaveText("z-thing 10");
   });

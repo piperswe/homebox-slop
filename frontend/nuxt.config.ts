@@ -37,6 +37,9 @@ export default defineNuxtConfig({
       rollupOptions: {
         output: {
           chunkFileNames(chunk) {
+            if (chunk.moduleIds.some(id => /\/locales\/(?!en\.json$)[^/]+\.json$/.test(id))) {
+              return "_nuxt/locale-[hash].js";
+            }
             const deferred = chunk.moduleIds.some(id =>
               /(?:\/node_modules\/(?:.*\/)?(?:three|pdfjs-dist)\/|\/components\/Item\/(?:AttachmentMesh|AttachmentMarkup|DecodedAttachment|PdfViewer|PdfPage|TextViewer)\.vue)/.test(
                 id
@@ -149,6 +152,7 @@ export default defineNuxtConfig({
         "totals-cache-upgrade.js",
         "attachment-decoders/**",
         "_nuxt/**/preview-*.js",
+        "_nuxt/**/locale-*.js",
         "_nuxt/**/pdf.worker*",
       ],
       importScripts: ["garage-cache-upgrade.js", "totals-cache-upgrade.js"],
@@ -164,6 +168,18 @@ export default defineNuxtConfig({
       clientsClaim: true,
       // Only GETs are cached; writes and anything unmatched go to the network.
       runtimeCaching: [
+        {
+          urlPattern: /\/_nuxt\/locale-[^/]+\.js$/,
+          handler: "CacheFirst",
+          options: {
+            cacheName: "hb-translations",
+            expiration: {
+              maxEntries: 64,
+              maxAgeSeconds: 60 * 60 * 24 * 90,
+              purgeOnQuotaError: true,
+            },
+          },
+        },
         {
           urlPattern: isGarageRequest,
           handler: "NetworkOnly",

@@ -25,6 +25,8 @@ import type {
   EntityDeletionPreview,
   EntityListResult,
   EntityIDPage,
+  EntityNameCounts,
+  EntityPickerItem,
   EntitySelection,
   EntityOut,
   EntityPatch,
@@ -305,6 +307,49 @@ export class ItemsApi extends BaseAPI {
     return this.http.get<EntityIDPage>({
       url: route("/entities/ids", q),
     });
+  }
+
+  nameCounts(q: ItemsQuery) {
+    return this.http.get<EntityNameCounts>({
+      url: route("/entities/name-counts", q),
+    });
+  }
+
+  async maintenancePicker(tenant: string, signal: AbortSignal) {
+    const items: EntityPickerItem[] = [];
+    let total: number | undefined;
+    for (let page = 1; total === undefined || items.length < total; page++) {
+      const result = await this.http.get<{
+        items: EntityPickerItem[];
+        total: number;
+      }>({
+        url: route("/entities/maintenance-picker", {
+          live: 1,
+          page,
+          pageSize: 500,
+        }),
+        signal,
+        headers: { "X-Tenant": tenant },
+      });
+      if (
+        result.error ||
+        result.fromCache ||
+        !Array.isArray(result.data?.items) ||
+        !Number.isSafeInteger(result.data.total) ||
+        result.data.total < 0
+      ) {
+        throw new Error("Could not load item labels");
+      }
+      total ??= result.data.total;
+      if (result.data.total !== total || (!result.data.items.length && items.length < total)) {
+        throw new Error("Inventory changed while paging");
+      }
+      items.push(...result.data.items);
+    }
+    if (items.length !== total || new Set(items.map(item => item.id)).size !== total) {
+      throw new Error("Inventory changed while paging");
+    }
+    return items;
   }
 
   selectMatching(q: ItemsQuery, image?: File, roi?: string) {
