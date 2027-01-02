@@ -673,6 +673,198 @@ test("the item header names the item once and shows its controls", async ({ page
   await expect.poll(async () => (await top("More actions")) - (await top("Enrich"))).toBe(0);
 });
 
+test("the item header gives the name, the paths and the tags the whole width", async ({
+  page,
+  request,
+  browserName,
+}) => {
+  // Many widths and text sizes, each with a load of its own.
+  test.setTimeout(150_000);
+  const data = await setup(page, request);
+  // Too long for one line on a phone, whatever the font.
+  const workshop = await data.location("Workshop in the basement");
+  const storage = await data.location("Storage shelves", workshop);
+  const carton = await data.location("Parts carton", await data.location("Bin A", storage));
+  const tower = await data.item("Desktop PC tower", { parentId: storage });
+  const tagIds: string[] = [];
+  for (const name of ["Computer parts", "Spares", "Needs testing"]) {
+    tagIds.push((await data.post("/tags", { name, color: "", icon: "", description: "" })).id);
+  }
+  const id = await data.item("Example desktop motherboard (Rev 1.03)", { parentId: tower, tagIds });
+  const saved = await request.put(`${APP}/entities/${id}`, {
+    headers: data.headers,
+    data: { ...(await data.get(`/entities/${id}`)), parentId: tower, tagIds, locationId: carton },
+  });
+  expect(saved.ok(), await saved.text()).toBeTruthy();
+
+  const header = page.locator("[data-page-header]");
+  const own = header.getByRole("navigation", { name: "Location" });
+  const tags = header.getByRole("list", { name: "Tags" }).getByRole("link");
+  const open = async (path: string, width: number, fontSize = "") => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    await page.evaluate(size => (document.documentElement.style.fontSize = size), fontSize);
+    await expect(header.getByRole("button", { name: "More actions" })).toBeVisible();
+  };
+  /** Where the parts of the header are, and what is wrong with them. */
+  const layout = () =>
+    header.evaluate(element => {
+      const lines = (part: Element) =>
+        Math.round(part.getBoundingClientRect().height / parseFloat(getComputedStyle(part).lineHeight));
+      const actions = element.querySelector("[data-page-actions]")!;
+      const within = element.getBoundingClientRect();
+      const wrong: string[] = [];
+      const controls = [...element.querySelectorAll<HTMLElement>("a, button")].filter(control =>
+        control.checkVisibility({ visibilityProperty: true })
+      );
+      const name = (control: HTMLElement) => control.getAttribute("aria-label") || control.innerText.trim();
+      for (const control of controls) {
+        const box = control.getBoundingClientRect();
+        if (box.left < within.left - 1 || box.right > within.right + 1) wrong.push(`cut off: ${name(control)}`);
+      }
+      // The two halves of the print button share an edge.
+      const buttons = controls.filter(control => actions.contains(control));
+      for (const [index, one] of buttons.entries()) {
+        const a = one.getBoundingClientRect();
+        for (const other of buttons.slice(index + 1)) {
+          const b = other.getBoundingClientRect();
+          const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const height = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (overlap > 0.5 && height > 0.5) wrong.push(`overlap: ${name(one)} and ${name(other)}`);
+        }
+      }
+      for (const part of [actions, ...element.querySelectorAll("nav")]) {
+        const over = part.scrollWidth - part.clientWidth;
+        if (over > 1) wrong.push(`too wide by ${over}: ${part.tagName}`);
+      }
+      const pin = element.querySelector("[data-own-location] > svg")!.getBoundingClientRect();
+      const path = element.querySelector("[data-own-location] nav")!;
+      const line = parseFloat(getComputedStyle(path).lineHeight);
+      const centre = (pin.top + pin.bottom) / 2 - path.getBoundingClientRect().top;
+      return {
+        wrong,
+        // One height, with a border or without.
+        heights: [...new Set(buttons.map(button => button.getBoundingClientRect().height))],
+        titleLines: lines(element.querySelector("h1")!),
+        tagRows: new Set([...element.querySelectorAll<HTMLElement>("ul[role=list] > li")].map(tag => tag.offsetTop))
+          .size,
+        pathLines: lines(path),
+        pinOnFirstLine: centre > 0 && centre < line,
+        actionsBelow:
+          actions.getBoundingClientRect().top >= actions.previousElementSibling!.getBoundingClientRect().bottom,
+      };
+    });
+
+  for (const width of [1440, 1280]) {
+    await open(`/item/${id}`, width);
+    await expect(own.getByRole("link")).toHaveText([
+      "Workshop in the basement",
+      "Storage shelves",
+      "Bin A",
+      "Parts carton",
+    ]);
+    await expect(tags).toHaveCount(3);
+    await expect(header.getByRole("button", { name: /^Show (all|fewer)/ })).toHaveCount(0);
+    expect(await layout(), `at ${width}`).toEqual({
+      wrong: [],
+      heights: [36],
+      titleLines: 1,
+      tagRows: 1,
+      pathLines: 1,
+      pinOnFirstLine: true,
+      actionsBelow: true,
+    });
+  }
+  // Every action is there, in this order for the keyboard.
+  const names = ["Edit", "Enrich", "Print label", "More print options", "Find box", "Show QR code", "Add subitem"];
+  await header.getByRole("link", { name: "Edit", exact: true }).focus();
+  for (const name of [...names.slice(1), "More actions"]) {
+    await page.keyboard.press(browserName === "webkit" ? "Alt+Tab" : "Tab");
+    await expect(header.getByRole(name === "Find box" ? "link" : "button", { name, exact: true })).toBeFocused();
+  }
+
+  // Narrower, and with larger text, everything wraps inside the header.
+  for (const [width, fontSize] of [
+    [820, ""],
+    [640, ""],
+    [390, ""],
+    [390, "32px"],
+    [320, "32px"],
+  ] as const) {
+    await open(`/item/${id}`, width, fontSize);
+    await expect(own.getByRole("link")).toHaveCount(4);
+    await expect(tags.first()).toBeVisible();
+    const found = await layout();
+    expect(found.wrong, `at ${width} ${fontSize}`).toEqual([]);
+    expect(found.actionsBelow, `at ${width} ${fontSize}`).toBe(true);
+    // The pin stays beside the first line of a path that takes more than one.
+    expect(found.pinOnFirstLine, `at ${width} ${fontSize}`).toBe(true);
+    if (width <= 390) expect(found.pathLines, `at ${width} ${fontSize}`).toBeGreaterThan(1);
+    for (const name of [...names, "More actions"]) {
+      await expect(
+        header.getByRole(/^(Edit|Find box)$/.test(name) ? "link" : "button", { name, exact: true })
+      ).toBeVisible();
+    }
+  }
+
+  // What the actions open stays on the page: beside the sidebar, and on a small screen with large text.
+  const opened = async (name: string, role: "menu" | "dialog") => {
+    await header.getByRole("button", { name, exact: true }).click();
+    const panel = page.getByRole(role);
+    await expect(panel).toBeVisible();
+    // The opening animation moves and scales it.
+    await expect.poll(() => panel.evaluate(element => element.getAnimations().length)).toBe(0);
+    const found = await panel.evaluate(element => {
+      const box = element.getBoundingClientRect();
+      const from = document.querySelector("[data-page-header]")!.getBoundingClientRect().left;
+      const cut = [...element.querySelectorAll<HTMLElement>("a, button, [role=menuitem], [role=radio], img, p")]
+        .filter(part => {
+          const { left, right } = part.getBoundingClientRect();
+          return left < -1 || right > innerWidth + 1;
+        })
+        .map(part => part.innerText || part.tagName);
+      return { overSidebar: box.left < from - 1, outside: box.left < -1 || box.right > innerWidth + 1, cut };
+    });
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    return found;
+  };
+  const inPlace = { overSidebar: false, outside: false, cut: [] };
+  for (const path of [`/item/${id}`, `/location/${carton}`]) {
+    for (const width of [1280, 1024]) {
+      await open(path, width);
+      expect(await opened("More print options", "menu"), `${path} at ${width}`).toEqual(inPlace);
+      expect(await opened("More actions", "menu"), `${path} at ${width}`).toEqual(inPlace);
+    }
+    await open(path, 320, "32px");
+    for (const [name, role] of [
+      ["More print options", "menu"],
+      ["More actions", "menu"],
+      ["Show QR code", "dialog"],
+    ] as const) {
+      const { outside, cut } = await opened(name, role);
+      expect({ outside, cut }, `${path}: ${name} with large text`).toEqual({ outside: false, cut: [] });
+    }
+  }
+  // With the sidebar beside them and large text, the labels wrap inside their buttons.
+  await open(`/item/${id}`, 820, "32px");
+  // The paths have a few letters' width left there, which is not what this is about.
+  expect((await layout()).wrong.filter(what => !what.endsWith("NAV"))).toEqual([]);
+
+  // A location has the same actions in the same place.
+  await open(`/location/${carton}`, 1280);
+  await expect(header.getByRole("heading", { level: 1 })).toHaveText("Parts carton");
+  const place = await header.evaluate(element => {
+    const actions = element.querySelector("[data-page-actions]")!;
+    const title = element.querySelector("h1")!;
+    return {
+      below: actions.getBoundingClientRect().top >= actions.previousElementSibling!.getBoundingClientRect().bottom,
+      lines: Math.round(title.getBoundingClientRect().height / parseFloat(getComputedStyle(title).lineHeight)),
+    };
+  });
+  expect(place).toEqual({ below: true, lines: 1 });
+});
+
 test.describe("the edit form", () => {
   const facts = {
     description: "**Strong**",

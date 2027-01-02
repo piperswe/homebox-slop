@@ -93,20 +93,21 @@
 
 <template>
   <Dialog :dialog-id="DialogID.PageQRCode">
-    <DialogContent class="max-h-dvh overflow-y-auto">
-      <DialogHeader>
+    <!-- One column that may be narrower than its widest word, for large text on a small screen. -->
+    <DialogContent class="max-h-dvh grid-cols-[minmax(0,1fr)] overflow-y-auto">
+      <DialogHeader class="px-6 sm:pl-0">
         <DialogTitle>
           {{ $t("components.global.page_qr_code.title") }}
         </DialogTitle>
       </DialogHeader>
-      <div v-if="hasAssetId" role="radiogroup" class="flex gap-2">
+      <div v-if="hasAssetId" role="radiogroup" class="flex flex-wrap gap-2">
         <Button
           v-for="option in ['page', 'asset'] as const"
           :key="option"
           type="button"
           role="radio"
           size="sm"
-          class="flex-1"
+          class="h-auto min-h-8 flex-1 whitespace-normal"
           :variant="source === option ? 'default' : 'outline'"
           :aria-checked="source === option"
           @click="source = option"
@@ -121,11 +122,16 @@
         :alt="$t('components.global.page_qr_code.qr_alt')"
       />
       <div class="flex flex-wrap justify-end gap-2">
-        <Button variant="outline" :disabled="!file" @click="download">
+        <Button
+          variant="outline"
+          class="h-auto min-h-9 max-w-full whitespace-normal py-1.5"
+          :disabled="!file"
+          @click="download"
+        >
           <MdiDownload class="mr-2 size-4" />
           {{ t("components.global.page_qr_code.download_png") }}
         </Button>
-        <Button :disabled="!file || sharing" @click="share">
+        <Button class="h-auto min-h-9 max-w-full whitespace-normal py-1.5" :disabled="!file || sharing" @click="share">
           <MdiShareVariant class="mr-2 size-4" />
           {{ t("components.global.page_qr_code.share") }}
         </Button>

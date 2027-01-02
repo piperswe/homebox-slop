@@ -295,7 +295,7 @@ test("many tags take two rows until all are asked for", async ({ page, request }
   const house = await account.location("House");
   const tags: string[] = [];
   // Names of one width, so that the order of the tags does not count.
-  for (let n = 10; n < 34; n++) tags.push(await account.tag(`Measure ${n}`));
+  for (let n = 10; n < 70; n++) tags.push(await account.tag(`Measure ${n}`));
   const many = await account.item("Calliper", house, tags);
   const few = await account.item("Ruler", house, tags.slice(0, 2));
   await change(account, house, { tagIds: tags });
@@ -307,18 +307,18 @@ test("many tags take two rows until all are asked for", async ({ page, request }
   ] as const) {
     await page.setViewportSize(size);
     await page.goto(path);
-    const show = page.getByRole("button", { name: "Show all 24 tags" });
+    const show = page.getByRole("button", { name: "Show all 60 tags" });
     await expect(show).toHaveAttribute("aria-expanded", "false");
     const chips = tagList(page).getByRole("link");
     const shown = await chips.count();
     expect(shown).toBeGreaterThan(1);
-    expect(shown).toBeLessThan(24);
+    expect(shown).toBeLessThan(60);
     const rows = new Set<number>();
     for (const chip of await chips.all()) rows.add(Math.round((await box(chip)).y));
     expect(rows.size).toBe(2);
     await show.focus();
     await page.keyboard.press("Enter");
-    await expect(chips).toHaveCount(24);
+    await expect(chips).toHaveCount(60);
     await expect(page.getByRole("button", { name: "Show fewer tags" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(chips).toHaveCount(shown);

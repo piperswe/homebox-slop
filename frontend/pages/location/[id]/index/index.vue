@@ -336,7 +336,8 @@
     <ItemVideoDialog />
 
     <div v-if="location && location.id === locationId && pageContext.scopeCurrent.value">
-      <AppPageHeader :title="location.name" :back="{ to: '/locations', label: $t('menu.locations') }">
+      <!-- As on an item: the actions have a row of their own. -->
+      <AppPageHeader :title="location.name" :back="{ to: '/locations', label: $t('menu.locations') }" actions="below">
         <template #leading>
           <div
             class="flex size-12 shrink-0 items-center justify-center rounded-full"
@@ -410,7 +411,7 @@
               {{ $t("global.edit") }}
             </span>
           </Button>
-          <AppMoreActions>
+          <AppMoreActions align="start">
             <DropdownMenuItem v-write-guard variant="destructive" @click="confirmDelete()">
               <MdiDelete class="mr-2 size-4" />
               {{ $t("global.delete") }}
