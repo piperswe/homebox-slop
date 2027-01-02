@@ -28,6 +28,8 @@ import (
 	"github.com/sysadminsmedia/homebox/backend/internal/data/search"
 )
 
+const cableSortLocation = "location"
+
 type CableQuery struct {
 	cables.Specification
 	RequireTip      bool       `json:"requireTip"`
@@ -100,7 +102,7 @@ func (r *EntityRepository) SearchCables(ctx context.Context, gid uuid.UUID, q Ca
 		profiles, err := qb.Select(cableprofile.FieldEntityID, cableprofile.FieldKind, cableprofile.FieldLengthMm, cableprofile.FieldReserved).
 			WithEntity(func(eq *ent.EntityQuery) {
 				eq.Select(entity.FieldName, entity.FieldArchived, entity.FieldSoldDate, entity.FieldGarageDispositionKind)
-				if q.Sort == "location" {
+				if q.Sort == cableSortLocation {
 					name := func(q *ent.EntityQuery) { q.Select(entity.FieldName) }
 					eq.WithLocation(name).WithParent(name)
 				}
@@ -276,7 +278,7 @@ func sortCableRows(rows []CableRow, by string) {
 	list := make([]keyed, len(rows))
 	for i, row := range rows {
 		list[i] = keyed{index: i, name: newNameKey(row.Item.Name, row.Item.ID)}
-		if by == "location" {
+		if by == cableSortLocation {
 			list[i].place = newNameKey(location(row), uuid.Nil)
 		}
 	}
@@ -290,7 +292,7 @@ func sortCableRows(rows []CableRow, by string) {
 			n = date(b).Compare(date(a))
 		case "rate":
 			n = cmp.Compare(b.rate, a.rate)
-		case "location":
+		case cableSortLocation:
 			n = x.place.compare(y.place)
 		}
 		return cmp.Or(n, x.name.compare(y.name))
@@ -581,7 +583,7 @@ func (q CableQuery) valid(c cables.Catalog) bool {
 	if q.Stock && q.RequireTip {
 		return false
 	}
-	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", "location", "recent", "rate"}, q.Sort) {
+	if q.Limit < 1 || q.Limit > 100 || q.Offset < 0 || len(q.Requirements) > 32 || len(q.Signals) > 128 || len(q.Text) > 512 || len(q.RankText) > 512 || q.RemainingMM != nil && !q.Stock || !slices.Contains([]string{"", "installed", "available"}, q.Availability) || !slices.Contains([]string{"", "name", "length", cableSortLocation, "recent", "rate"}, q.Sort) {
 		return false
 	}
 	for _, req := range q.Requirements {
